@@ -36,8 +36,8 @@ func TestTheBarShowsTheButtonsOfTheModeOn(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true})
 	window := newWindow(test, application)
 	window.Frames(2)
-	base := "Compare against another branch, tag or commit (b)"
-	lock := "Read-only: on, files are only read (⌘⇧L)"
+	base := "Compare against another branch, tag or commit (⌘⇧B)"
+	lock := "Read-only: files are only read, or can be edited (⌘⇧L)"
 	if hasButton(window, base) || !hasButton(window, lock) {
 		test.Error("the files mode's bar does not offer the lock alone, without the base")
 	}
@@ -61,7 +61,7 @@ func TestTheMenuReadsTheProjectsAgain(test *testing.T) {
 		test.Fatal(err)
 	}
 	window.Frames(2)
-	if err := window.Click("Read the projects again r"); err != nil {
+	if err := window.Click("Read the projects again ⌘R"); err != nil {
 		test.Fatal(err)
 	}
 	window.Frames(2)
@@ -76,7 +76,7 @@ func TestTheBarSitsOverTheViewerAlone(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true})
 	window := newWindow(test, application)
 	window.Frames(2)
-	search, err := window.Element(searchName)
+	search, err := window.Element("Find a file by its name, in any project (⇧⇧)")
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -109,11 +109,11 @@ func TestWithAFileOpenTheSearchStandsBesideTheModesButtons(test *testing.T) {
 	window := newWindow(test, application)
 	application.openByLabel("lighthouse/src/lamp.go")
 	window.Frames(2)
-	search, err := window.Element(searchName)
+	search, err := window.Element("Find a file by its name, in any project (⇧⇧)")
 	if err != nil {
 		test.Fatal(err)
 	}
-	lock, err := window.Element("Read-only: on, files are only read (⌘⇧L)")
+	lock, err := window.Element("Read-only: files are only read, or can be edited (⌘⇧L)")
 	if err != nil {
 		test.Fatal(err)
 	}

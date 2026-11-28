@@ -61,18 +61,21 @@ func (view *Viewer) buildChange(context *ui.Context, compact bool) {
 func (view *Viewer) buildViewButtons(context *ui.Context, window Window, compact bool) {
 	context.Box(ui.Layout{Width: ui.Fixed(6)}, nil)
 	if len(view.Hunks) > 0 {
-		view.buildHunkArrows(context)
+		view.buildHunkArrows(context, window)
 	}
 	if view.Mode != FileView {
-		icon, label, tip := "unfold-vertical", "Expand", "Show every unchanged line (⌘U)"
+		fold, label := window.Action("toggle-fold"), "Expand"
+		fold.Description, fold.Icon = "Show every unchanged line", "unfold-vertical"
 		if view.Unfolded() {
-			icon, label, tip = "fold-vertical", "Fold", "Fold the unchanged lines (⌘U)"
+			fold.Description, fold.Icon, label = "Fold the unchanged lines", "fold-vertical", "Fold"
 		}
-		if compact && controls.ToolButton(context, tip, icon, false) || !compact && controls.LabelledButton(context, tip, icon, label) {
-			view.ToggleContext()
+		if compact {
+			controls.ActionButton(context, fold, false)
+		} else {
+			controls.LabelledActionButton(context, fold, label)
 		}
 	}
-	view.buildViewSwitch(context)
+	view.buildViewSwitch(context, window)
 	marker, marks := window.(Marker)
 	if !marks {
 		return
@@ -85,26 +88,29 @@ func (view *Viewer) buildViewButtons(context *ui.Context, window Window, compact
 }
 
 // buildHunkArrows goes to the previous or the next run of changes, as [ and ] do.
-func (view *Viewer) buildHunkArrows(context *ui.Context) {
-	if controls.ToolButton(context, "Previous change (⇧F7, [)", "chevron-up", false) {
-		view.StepHunk(-1)
-	}
-	if controls.ToolButton(context, "Next change (F7, ])", "chevron-down", false) {
-		view.StepHunk(1)
-	}
+func (view *Viewer) buildHunkArrows(context *ui.Context, window Window) {
+	previous, next := window.Action("previous-change"), window.Action("next-change")
+	previous.Icon, next.Icon = "chevron-up", "chevron-down"
+	controls.ActionButton(context, previous, false)
+	controls.ActionButton(context, next, false)
 }
 
 // buildViewSwitch switches between the changes, or the uses, and the whole file.
-func (view *Viewer) buildViewSwitch(context *ui.Context) {
-	other, choice := DiffView, controls.IconChoice{Icon: "file-diff", Name: "The changes (⌘D)"}
+func (view *Viewer) buildViewSwitch(context *ui.Context, window Window) {
+	switching := window.Action("toggle-diff")
+	tipped := func(description string) string {
+		switching.Description = description
+		return switching.Tip()
+	}
+	other, choice := DiffView, controls.IconChoice{Icon: "file-diff", Name: tipped("The changes")}
 	if len(view.Uses) > 0 {
-		other, choice = UsesView, controls.IconChoice{Icon: "file-search", Name: "The uses (⌘D)"}
+		other, choice = UsesView, controls.IconChoice{Icon: "file-search", Name: tipped("The uses")}
 	}
 	chosen := 0
 	if view.Mode == FileView {
 		chosen = 1
 	}
-	if controls.IconSwitch(context, "view mode", &chosen, []controls.IconChoice{choice, {Icon: "file-code", Name: "The whole file (⌘D)"}}) {
+	if controls.IconSwitch(context, "view mode", &chosen, []controls.IconChoice{choice, {Icon: "file-code", Name: tipped("The whole file")}}) {
 		if chosen == 1 {
 			view.SetMode(FileView)
 		} else {

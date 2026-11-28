@@ -47,8 +47,9 @@ func (sidebar *Sidebar) buildEnteredHeader(context *ui.Context, window Window) {
 		return
 	}
 	project := window.Projects()[index]
-	if controls.ToolButton(context, "Every project (Esc)", "arrow-left", false) {
-		sidebar.Leave(window)
+	back := window.Action("leave-project")
+	back.Description = "Every project"
+	if controls.ActionButton(context, back, false) {
 		return
 	}
 	count, countStyle := sidebar.enteredCount(context, index, project)

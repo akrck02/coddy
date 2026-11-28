@@ -2,6 +2,7 @@ package sidebar
 
 import (
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
@@ -17,13 +18,15 @@ type testWindow struct {
 	explored []string
 }
 
-func (window *testWindow) Look() theme.Look                     { return theme.Look{} }
-func (window *testWindow) Keys() pane.Keys                      { return pane.Keys{} }
+func (window *testWindow) Look() theme.Look { return theme.Look{} }
+func (window *testWindow) Keys() pane.Keys  { return pane.Keys{} }
+func (window *testWindow) Action(id string) action.Action {
+	return action.Action{ID: id, Description: id}
+}
 func (window *testWindow) ModalOpen() bool                      { return false }
 func (window *testWindow) Projects() []*codebase.Project        { return window.projects }
 func (window *testWindow) Hidden(*codebase.Project) bool        { return false }
 func (window *testWindow) ShowEveryProject()                    {}
-func (window *testWindow) ToggleChangedFilter()                 {}
 func (window *testWindow) IsOpened(codebase.FileReference) bool { return false }
 func (window *testWindow) Unsaved(codebase.FileReference) bool  { return false }
 func (window *testWindow) FocusViewer()                         {}

@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"github.com/akrck02/coddy/editor/internal/text"
+	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	ui "github.com/akrck02/go-ui"
 )
@@ -34,8 +35,8 @@ var caretMoves = []caretMove{
 
 // CaretActions are the keys that move the caret while a file is edited, and with Shift select
 // as they move.
-func (view *Viewer) CaretActions(window Window) []shortcut.Action {
-	var actions []shortcut.Action
+func (view *Viewer) CaretActions(window Window) []action.Action {
+	var actions []action.Action
 	for _, move := range caretMoves {
 		actions = append(actions, view.caretAction(window, move, false), view.caretAction(window, move, true))
 	}
@@ -44,11 +45,11 @@ func (view *Viewer) CaretActions(window Window) []shortcut.Action {
 
 // EditingActions are the keys that change a file being edited: those that delete, break a line
 // and indent. Typing the characters is not an action: TypeText does it with what no action took.
-func (view *Viewer) EditingActions(window Window) []shortcut.Action {
+func (view *Viewer) EditingActions(window Window) []action.Action {
 	edit := func(change func(buffer *text.Buffer)) func(*ui.Context) {
 		return func(*ui.Context) { view.Apply(window, change) }
 	}
-	return []shortcut.Action{
+	return []action.Action{
 		{ID: "delete-before", Icon: "delete", Description: "Delete the character before the caret",
 			Keys: repeating("Backspace", "Shift+Backspace"), Do: edit(func(buffer *text.Buffer) { buffer.Backspace() })},
 		{ID: "delete-word-before", Icon: "delete", Description: "Delete the word before the caret",
@@ -63,8 +64,8 @@ func (view *Viewer) EditingActions(window Window) []shortcut.Action {
 }
 
 // caretAction is the action of a move of the caret, or of selecting as it moves.
-func (view *Viewer) caretAction(window Window, move caretMove, selecting bool) shortcut.Action {
-	action := shortcut.Action{ID: "move-" + move.id, Icon: move.icon, Description: "Move the caret " + move.description}
+func (view *Viewer) caretAction(window Window, move caretMove, selecting bool) action.Action {
+	action := action.Action{ID: "move-" + move.id, Icon: move.icon, Description: "Move the caret " + move.description}
 	keys := move.keys
 	if selecting {
 		action.ID, action.Description = "select-"+move.id, "Select "+move.description

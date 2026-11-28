@@ -1,9 +1,10 @@
-package shortcut
+package action
 
 import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/go-renderer/input"
 	ui "github.com/akrck02/go-ui"
 )
@@ -17,47 +18,16 @@ func pressing(keys ...input.Key) pane.Keys {
 	return pane.KeysOf(state)
 }
 
-// action is an action of the keys that tells, in ran, whether it ran.
-func action(id string, ran *string, keys ...Press) Action {
+// counting is an action that tells, in ran, whether it ran.
+func counting(id string, ran *string, keys ...shortcut.Press) Action {
 	return Action{ID: id, Keys: keys, Do: func(*ui.Context) { *ran = id }}
-}
-
-// A key with a modifier is another key: F7 does not run what ⇧F7 does, nor ⇧F7 what F7 does.
-func TestAPressMatchesOnlyWithExactlyItsModifiers(test *testing.T) {
-	cases := []struct {
-		chord string
-		keys  []input.Key
-		want  bool
-	}{
-		{"F7", []input.Key{input.KeyF7}, true},
-		{"F7", []input.Key{input.KeyShift, input.KeyF7}, false},
-		{"Shift+F7", []input.Key{input.KeyF7}, false},
-		{"Shift+F7", []input.Key{input.KeyShift, input.KeyF7}, true},
-		{"Command+B", []input.Key{input.KeyControl, input.KeyB}, true},
-		{"Command+B", []input.Key{input.KeyControl, input.KeyAlt, input.KeyB}, false},
-	}
-	for _, each := range cases {
-		if got := Chord(each.chord).Matches(pressing(each.keys...)); got != each.want {
-			test.Errorf("%s with %v pressed matches %v, want %v", each.chord, each.keys, got, each.want)
-		}
-	}
-	if !Chord("Esc").WithAnyModifiers().Matches(pressing(input.KeyControl, input.KeyEscape)) {
-		test.Error("Esc, with any modifiers, did not answer with Control held")
-	}
-}
-
-// A text that names no keys is declared by mistake: it runs nothing rather than something else.
-func TestAChordThatNamesNoKeysRunsNothing(test *testing.T) {
-	if press := Chord("Command+Nothing"); press.Key != input.KeyUnknown || press.Matches(pressing(input.KeyControl)) {
-		test.Errorf("a chord of no keys is %+v, and runs", press)
-	}
 }
 
 // The first action that applies takes the key, so an inner pane's comes before the window's.
 func TestTheFirstActionThatAppliesTakesTheKey(test *testing.T) {
 	var ran string
-	inner := action("inner", &ran, Chord("Down"))
-	outer := action("outer", &ran, Chord("Down"))
+	inner := counting("inner", &ran, shortcut.Chord("Down"))
+	outer := counting("outer", &ran, shortcut.Chord("Down"))
 	found, pressed := Pressed(pressing(input.KeyDown), []Action{inner, outer}, false)
 	if !pressed || found.ID != "inner" {
 		test.Fatalf("Down ran %q, want inner", found.ID)
@@ -75,7 +45,7 @@ func TestTheFirstActionThatAppliesTakesTheKey(test *testing.T) {
 // While a text has the keyboard, a key that types a character types it: an action on Space waits.
 func TestWhileTypingAKeyThatTypesRunsNoAction(test *testing.T) {
 	var ran string
-	actions := []Action{action("page-down", &ran, Chord("Space")), action("save", &ran, Chord("Command+S"))}
+	actions := []Action{counting("page-down", &ran, shortcut.Chord("Space")), counting("save", &ran, shortcut.Chord("Command+S"))}
 	if _, pressed := Pressed(pressing(input.KeySpace), actions, true); pressed {
 		test.Error("Space ran an action while typing")
 	}
@@ -84,5 +54,26 @@ func TestWhileTypingAKeyThatTypesRunsNoAction(test *testing.T) {
 	}
 	if found, _ := Pressed(pressing(input.KeyControl, input.KeyS), actions, true); found.ID != "save" {
 		test.Errorf("⌘S while typing ran %q, want save", found.ID)
+	}
+}
+
+// A button and a menu name the key a profile gave the action, and run nothing that cannot act.
+func TestAnActionSaysItsKeyAndRunsOnlyWhenItCan(test *testing.T) {
+	var ran string
+	settings := counting("show-settings", &ran, shortcut.Chord("Command+,"))
+	settings.Description = "The settings"
+	if tip := settings.Tip(); tip != "The settings (⌘,)" {
+		test.Errorf("the tip is %q", tip)
+	}
+	settings.Keys = nil
+	if tip := settings.Tip(); tip != "The settings" {
+		test.Errorf("with no key, the tip is %q", tip)
+	}
+	settings.Applies = func() bool { return false }
+	if settings.Run(nil) || ran != "" {
+		test.Error("an action that does not apply ran")
+	}
+	if (Action{ID: "nothing"}).Run(nil) {
+		test.Error("an action that does nothing ran")
 	}
 }

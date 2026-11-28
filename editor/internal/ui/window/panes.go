@@ -243,11 +243,6 @@ func (application *Window) Target() (file codebase.FileReference, inViewer bool,
 	return file, found && (application.focus == viewerPane || opened), found
 }
 
-// ToggleChangedFilter shows only the changes, projects and files, or everything again.
-func (application *Window) ToggleChangedFilter() {
-	application.setOnlyChanged(!application.onlyChanged)
-}
-
 // Toast shows a short note at the bottom of the window.
 func (application *Window) Toast(words string) { application.toast = words }
 
@@ -277,11 +272,10 @@ func (application *Window) unfoldForTheKeyboard() {
 
 // buildFoldButton is the rail's button that folds the sidebar away, or brings it back.
 func (application *Window) buildFoldButton(context *ui.Context) {
-	name, icon := "Hide the sidebar (⌘⇧E)", "panel-left-close"
+	fold := application.Action("toggle-sidebar")
+	fold.Description, fold.Icon = "Hide the sidebar", "panel-left-close"
 	if application.sidebarFolded {
-		name, icon = "Show the sidebar (⌘⇧E)", "panel-left-open"
+		fold.Description, fold.Icon = "Show the sidebar", "panel-left-open"
 	}
-	if controls.ToolButton(context, name, icon, false) {
-		application.toggleSidebar()
-	}
+	controls.ActionButton(context, fold, false)
 }

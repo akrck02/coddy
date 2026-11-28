@@ -7,6 +7,7 @@ package uses
 import (
 	"fmt"
 	"github.com/akrck02/coddy/editor/internal/builds"
+	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"sort"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
@@ -296,8 +297,8 @@ func (uses *Mode) seenCount() int {
 // Actions are the uses mode's keys, while it is on: F3 and ⇧F3 through the uses, ⌥V to tick one,
 // ⌥R to search again, ⌥0 to fit the graph, and ⌥1 to ⌥3 for its views. Every one has Alt or is a
 // function key, so that none is a letter typed by mistake.
-func (uses *Mode) Actions() []shortcut.Action {
-	actions := []shortcut.Action{
+func (uses *Mode) Actions() []action.Action {
+	actions := []action.Action{
 		{ID: "next-use", Icon: "arrow-down", Description: "Next use, across files",
 			Keys: []shortcut.Press{shortcut.Chord("F3")}, Do: func(*ui.Context) { uses.step(1) }},
 		{ID: "previous-use", Icon: "arrow-up", Description: "Previous use, across files",
@@ -313,7 +314,7 @@ func (uses *Mode) Actions() []shortcut.Action {
 	}
 	for index, name := range viewNames {
 		chosen := view(index)
-		actions = append(actions, shortcut.Action{ID: fmt.Sprint("view-", index+1), Icon: "eye", Description: "Show the uses as " + name,
+		actions = append(actions, action.Action{ID: viewIDs[index], Icon: "eye", Description: "Show the uses as " + name,
 			Keys: []shortcut.Press{shortcut.Chord(fmt.Sprint("Alt+", index+1))}, Do: func(*ui.Context) { uses.view = chosen }})
 	}
 	return actions

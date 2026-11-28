@@ -2,8 +2,6 @@ package window
 
 import (
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
-	"github.com/akrck02/coddy/editor/internal/ui/finder"
-	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -15,8 +13,6 @@ const (
 	toolWidth = 34
 	// barGap is the room between the bar's title and its buttons
 	barGap = 8
-	// searchName names the search button, its tooltip and its place in the tests
-	searchName = "Search files (⇧⇧)"
 )
 
 // buildTitleBar is the top of the viewer's side, right of the rail and the sidebar, and follows
@@ -49,9 +45,7 @@ func (application *Window) buildTitleBar(context *ui.Context) {
 				application.viewer.BuildButtons(context, application, compact, application.mode.ShowsChanges())
 				context.Frame(ui.Layout{Width: ui.Fixed(1), Height: ui.Fixed(20)}, ui.Look{Fill: context.Theme.Line}, nil)
 			}
-			if controls.ToolButton(context, searchName, "search", false) {
-				application.finder.Show(finder.NamesScope)
-			}
+			controls.ActionButton(context, application.Action("find-file"), false)
 			application.buildModeButtons(context)
 			application.buildMenu(context)
 		})
@@ -86,24 +80,17 @@ func (application *Window) buildWorkspaceTitle(context *ui.Context) {
 // the base; in the others, whether files are edited. The settings themselves are in every mode.
 func (application *Window) buildModeButtons(context *ui.Context) {
 	if application.mode.ShowsChanges() {
-		if controls.ToolButton(context, "Count the changes not committed yet (⌘⇧W)", "file-pen-line", application.workspace.WorkingTree) {
-			application.keepingEdits(application.toggleWorkingTree)
-		}
-		if controls.ToolButton(context, "Compare against another branch, tag or commit (b)", "git-branch", false) {
-			application.openBaseDialog()
-		}
+		controls.ActionButton(context, application.Action("working-tree"), application.workspace.WorkingTree)
+		controls.ActionButton(context, application.Action("choose-base"), false)
 	} else {
-		lock, tip := "lock-open", "Read-only: off, files can be edited (⌘⇧L)"
+		readOnly := application.Action("read-only")
+		readOnly.Icon = "lock-open"
 		if application.settings.ReadOnly {
-			lock, tip = "lock", "Read-only: on, files are only read (⌘⇧L)"
+			readOnly.Icon = "lock"
 		}
-		if controls.ToolButton(context, tip, lock, application.settings.ReadOnly) {
-			application.setReadOnly(!application.settings.ReadOnly)
-		}
+		controls.ActionButton(context, readOnly, application.settings.ReadOnly)
 	}
-	if controls.ToolButton(context, "Settings (⌘,)", "settings", application.settingsScreen.Open) {
-		application.settingsScreen.Toggle(settings.Appearance)
-	}
+	controls.ActionButton(context, application.Action("show-settings"), application.settingsScreen.Open)
 }
 
 // modeButtonsWidth is how wide buildModeButtons is.

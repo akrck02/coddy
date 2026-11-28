@@ -21,7 +21,7 @@ window looks for each once, when the mode is turned on:
 
 | Power | What it gives |
 |---|---|
-| `WithActions` | its keys: `shortcut.Action`s, kept to while it is on |
+| `WithActions` | its keys: `action.Action`s, kept to while it is on; its buttons draw them with `Window.OwnAction` |
 | `WithFileButton` | a button in the viewer's header, and what pressing a row does |
 | `WithProgress` | a count of its work in the status bar |
 | `WithPage` | a page shown while no file is open |

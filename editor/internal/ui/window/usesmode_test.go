@@ -195,7 +195,7 @@ func TestALongNoteLeavesTheViewsButtonsInSight(test *testing.T) {
 	}
 	holder.SetUsesNote(strings.Repeat("some wait for kotlin-lsp · importing platform.libs.utils (4 of 17) · ", 6))
 	window.Frames(2)
-	button, err := window.Element("Who uses the name (⇧2)")
+	button, err := window.Element("Who uses the name (⌥2)")
 	if err != nil {
 		test.Fatalf("the views' graph button is not there: %v", err)
 	}

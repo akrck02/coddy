@@ -2,6 +2,7 @@ package review
 
 import (
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/ui/action"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
@@ -125,7 +126,9 @@ func (review *Mode) FileButton(file codebase.FileReference) (viewer.Button, bool
 	if viewed {
 		icon = "circle-check"
 	}
-	return viewer.Button{Icon: icon, Tip: "Viewed (v)", On: viewed}, true
+	mark := review.window.OwnAction("mark-viewed")
+	mark.Description = "Viewed"
+	return viewer.Button{Icon: icon, Tip: mark.Tip(), On: viewed}, true
 }
 
 // Press marks a changed file as viewed, or not. Marking a file as viewed with moveOn opens the
@@ -172,8 +175,8 @@ func (review *Mode) openNextUnviewed(after codebase.FileReference) bool {
 }
 
 // Commands are the review mode's keys.
-func (review *Mode) Actions() []shortcut.Action {
-	return []shortcut.Action{{
+func (review *Mode) Actions() []action.Action {
+	return []action.Action{{
 		ID:          "mark-viewed",
 		Icon:        "circle-check-big",
 		Description: "Mark the file as viewed and open the next one not viewed",

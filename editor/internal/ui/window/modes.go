@@ -2,10 +2,10 @@ package window
 
 import (
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	ui "github.com/akrck02/go-ui"
@@ -93,7 +93,7 @@ func (application *Window) modeCommands() []command {
 			break // the number keys run out; the rail and ⌘⇧0 still reach the rest
 		}
 		chosen := each
-		result = append(result, command{topic: topicModes, Action: shortcut.Action{
+		result = append(result, command{topic: topicModes, Action: action.Action{
 			ID:          "mode-" + modeID(chosen),
 			Icon:        chosen.Icon(),
 			Description: chosen.Name() + " mode",
@@ -101,7 +101,7 @@ func (application *Window) modeCommands() []command {
 			Do:          func(*ui.Context) { application.setMode(chosen) },
 		}})
 	}
-	return append(result, command{topic: topicModes, Action: shortcut.Action{
+	return append(result, command{topic: topicModes, Action: action.Action{
 		ID:          "next-mode",
 		Icon:        "repeat",
 		Description: "The next mode",
@@ -136,6 +136,11 @@ func (application *Window) modesOwnCommands() []command {
 // modeID is a mode's name as an id of its commands: "Review" is "review", "Uses of" is "uses-of".
 func modeID(each mode.Mode) string {
 	return strings.ToLower(strings.Join(strings.Fields(each.Name()), "-"))
+}
+
+// OwnAction is an action the mode on declared, with the keys of the profile chosen.
+func (application *Window) OwnAction(id string) action.Action {
+	return application.Action(modeID(application.mode) + "-" + id)
 }
 
 // ownCommands are the keys of the mode on that are kept to it.

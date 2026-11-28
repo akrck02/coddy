@@ -18,8 +18,9 @@ Coddy writes a file of a repository only when someone saves it, and git only rea
   `workspace/applyEdit` with "not applied".
 - Every git command goes through `editor/internal/versioncontrol/git`, which runs only the commands on its read-only
   list and refuses the rest (`git.command-not-read-only`): no commit, no push, no checkout.
-- No pane reads a key: every key is a `shortcut.Action` in the window's table, so the help lists
-  it and a profile can change it. While a file is edited, a key that types a character types it
+- No pane reads a key: every key is an `action.Action` in the window's table, so the help lists
+  it and a profile can change it. A button or a menu item that does what a key does draws the same
+  action (`controls.ActionButton`), so its tip names the key the profile gave it. While a file is edited, a key that types a character types it
   (`TestNoCommandTakesAKeyThatTypesWhileEditing`).
 
 ## Where things are
@@ -49,7 +50,8 @@ editor/                        a module of its own: Coddy, built on the sdk
         review/                the review mode: the changes, each marked as viewed
         uses/                  the uses mode: every use of a name across the projects in sight
         pluginmode/            a mode a plugin gives, its screen drawn by the plugin
-      shortcut/                the keys' contract: actions, presses, chords and the profiles of them
+      action/                  what a person can do: an action, its keys, when it can, what it does
+      shortcut/                the keys' contract: presses, chords and the profiles of them
       pane/                    what every pane shares: the keys pressed, a scrolling list, Words
       controls/                the reader's own controls: key caps, buttons, rows, file icons
       theme/                   colour themes and icon themes in Zed's format, and Lucide's icons

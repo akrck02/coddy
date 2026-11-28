@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"slices"
 	"strings"
 
@@ -69,11 +70,8 @@ func (application *Window) buildCommandTable() {
 	var builtIn []command
 	for _, group := range [][]command{application.modesOwnCommands(), application.paneCommands(),
 		application.windowCommands(), application.modeCommands()} {
-		for _, each := range group {
-			builtIn = append(builtIn, application.applying(each))
-		}
+		builtIn = append(builtIn, group...)
 	}
-	application.builtInTable = builtIn
 	table := slices.Clone(builtIn)
 	if index := application.profileIndex(application.keyProfile); index >= 0 {
 		profile := application.keyProfiles[index]
@@ -83,11 +81,25 @@ func (application *Window) buildCommandTable() {
 			}
 		}
 	}
+	application.builtInTable = builtIn
 	application.commandTable = table
-	application.actions = make([]shortcut.Action, len(table))
+	application.offered = make(map[string]action.Action, len(table))
+	application.actions = make([]action.Action, len(table))
 	for index, each := range table {
-		application.actions[index] = each.Action
+		application.offered[each.ID] = each.Action
+		application.actions[index] = application.applying(each).Action
 	}
+}
+
+// Action is the action of an id with the keys of the profile chosen, for a button or a menu item
+// to say its key and do what the key does. It applies wherever the keyboard is: a click says where.
+// An id is written in the code, so one that names no action is a mistake the screen's tests find.
+func (application *Window) Action(id string) action.Action {
+	found, known := application.offered[id]
+	if !known {
+		panic("window: no action is called " + id)
+	}
+	return found
 }
 
 // profileIndex is where a profile of a name is among the person's, -1 when it is not there.

@@ -5,6 +5,7 @@ package sidebar
 import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/language"
+	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -13,6 +14,9 @@ import (
 
 // Window is what the sidebar needs from the window it sits in.
 type Window interface {
+	// Action is the window's action of an id, with the keys of the profile chosen, for a button
+	// to say its key and do what the key does.
+	Action(id string) action.Action
 	Look() theme.Look
 	Keys() pane.Keys
 	// ModalOpen tells whether a dialog or the finder is over the window, taking the input.
@@ -24,8 +28,6 @@ type Window interface {
 	// projects with changes are shown.
 	Hidden(project *codebase.Project) bool
 	ShowEveryProject()
-	// ToggleChangedFilter shows only the changes, projects and files, or everything again.
-	ToggleChangedFilter()
 	OpenFile(file codebase.FileReference)
 	// ExploreFolder shows a folder chosen in the sidebar in the file's place, "" a project's top.
 	ExploreFolder(project int, folder string)

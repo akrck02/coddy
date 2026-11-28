@@ -2,6 +2,7 @@ package window
 
 import (
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"strings"
 	"time"
@@ -214,12 +215,12 @@ const menuName = "More"
 // git's status, closing.
 func (application *Window) buildMenu(context *ui.Context) {
 	context.MenuButton("ellipsis", "##"+menuName, func() {
-		if context.MenuItem("folder-open", "Open folder…", "⌘O") {
-			application.OpenFolder()
-		}
-		if context.MenuItem("refresh-cw", "Read the projects again", "r") {
-			application.reloadAll()
-		}
+		open := application.Action("open-folder")
+		open.Description = "Open folder…"
+		controls.ActionItem(context, open)
+		reload := application.Action("reload")
+		reload.Description = "Read the projects again"
+		controls.ActionItem(context, reload)
 		status, statusIcon := "Hide git status", "eye-off"
 		if application.sidebar.HidesStatus {
 			status, statusIcon = "Show git status", "eye"

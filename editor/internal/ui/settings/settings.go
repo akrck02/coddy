@@ -5,6 +5,7 @@ package settings
 
 import (
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
@@ -37,6 +38,9 @@ var sections = []struct {
 // Window is what the settings show and change: the window's look and keys, its themes and icon
 // themes, its commands' keys and its plugins.
 type Window interface {
+	// Action is the window's action of an id, with the keys of the profile chosen, for a button
+	// to say its key and do what the key does.
+	Action(id string) action.Action
 	Look() theme.Look
 	Keys() pane.Keys
 	// Themes are the colour themes to choose from, ThemeName the one painting the window, and
@@ -151,7 +155,7 @@ func (screen *Screen) Build(context *ui.Context, window Window) {
 	})
 	context.Frame(ui.Layout{Width: ui.Fixed(1), Height: ui.Grow()}, ui.Look{Fill: context.Theme.Line}, nil)
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow()}, func() {
-		screen.buildSectionHead(context)
+		screen.buildSectionHead(context, window)
 		context.ScrollArea("settings", ui.Layout{Width: ui.Grow(), Height: ui.Grow()}, func() {
 			context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.Pad(settingsPadding), Gap: 16}, func() {
 				switch screen.Section {
@@ -195,7 +199,7 @@ func (screen *Screen) buildSectionButton(context *ui.Context, window Window, sec
 
 // buildSectionHead is the bar over the section shown: its name, and the button that closes the
 // settings.
-func (screen *Screen) buildSectionHead(context *ui.Context) {
+func (screen *Screen) buildSectionHead(context *ui.Context, window Window) {
 	name := ""
 	for _, each := range sections {
 		if each.section == screen.Section {
@@ -205,17 +209,15 @@ func (screen *Screen) buildSectionHead(context *ui.Context) {
 	context.Box(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(controls.BarHeight), Padding: ui.PadXY(controls.BarPadding, 0), AlignY: ui.Center}, func() {
 		context.Text(name, ui.TextStyle{Weight: draw2d.Medium})
 		context.Spacer()
-		if controls.ToolButton(context, "Close the settings (Esc)", "x", false) {
-			screen.Open = false
-		}
+		controls.ActionButton(context, window.Action("close-settings"), false)
 	})
 	context.Frame(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(1)}, ui.Look{Fill: context.Theme.Line}, nil)
 }
 
 // Actions are the settings' keys: Esc closes them, as a dialog closes, unless a sheet is over
 // them or a key is being recorded, which Esc closes or cancels first.
-func (screen *Screen) Actions() []shortcut.Action {
-	return []shortcut.Action{{
+func (screen *Screen) Actions() []action.Action {
+	return []action.Action{{
 		ID: "close-settings", Icon: "x", Description: "Close the settings",
 		Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()},
 		Applies: func() bool {

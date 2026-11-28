@@ -6,10 +6,10 @@ package mode
 
 import (
 	"context"
+	"github.com/akrck02/coddy/editor/internal/ui/action"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
@@ -56,7 +56,7 @@ type WithPage interface {
 // only while it is on, before the window's own, so a mode may give a key of the window a meaning
 // of its own; their IDs need be unique only among the mode's.
 type WithActions interface {
-	Actions() []shortcut.Action
+	Actions() []action.Action
 }
 
 // Use is a place a name is used: a line of a file, from 1, and the characters of the name in it.
@@ -106,7 +106,6 @@ type Window interface {
 	// Target is the file a key acts on: the one selected in the sidebar while it has the
 	// keyboard, else the one open; inViewer tells whether it is the one open.
 	Target() (file codebase.FileReference, inViewer bool, found bool)
-	ToggleChangedFilter()
 	Loading() bool
 	// Toast shows a short note at the bottom of the window.
 	Toast(words string)
@@ -116,6 +115,9 @@ type Window interface {
 	Relist()
 	// Keys are the frame's keys and pointer, for a mode that draws something of its own.
 	Keys() pane.Keys
+	// OwnAction is one of the actions the mode declared (see WithActions), by its ID, with the
+	// keys of the profile chosen, for a button to say its key and do what the key does.
+	OwnAction(id string) action.Action
 	// Run starts background work under a key, replacing the work under that key still running;
 	// what it returns runs on the interface's goroutine.
 	Run(key string, do func(stop context.Context) func())

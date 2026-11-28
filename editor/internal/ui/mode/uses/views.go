@@ -21,6 +21,9 @@ const (
 // viewNames name the views, for the help and the tabs.
 var viewNames = []string{"a list", "a graph of the name", "a graph of the repositories"}
 
+// viewIDs are the IDs of the actions that show each view, in the order of viewNames.
+var viewIDs = []string{"view-1", "view-2", "view-3"}
+
 // BuildOverViewer shows the views' tabs over the viewer, and the graph chosen in its place; it
 // tells whether a graph took the viewer's place.
 func (uses *Mode) BuildOverViewer(context *ui.Context) bool {
@@ -53,14 +56,21 @@ func (uses *Mode) buildTabs(context *ui.Context) {
 		uses.buildNote(context)
 		chosen := int(uses.view)
 		if controls.IconSwitch(context, "uses view", &chosen, []controls.IconChoice{
-			{Icon: "list", Name: "The uses, file by file (⇧1)"},
-			{Icon: "share-2", Name: "Who uses the name (⇧2)"},
-			{Icon: "network", Name: "The repositories and what they depend on (⇧3)"},
+			{Icon: "list", Name: uses.viewTip(0, "The uses, file by file")},
+			{Icon: "share-2", Name: uses.viewTip(1, "Who uses the name")},
+			{Icon: "network", Name: uses.viewTip(2, "The repositories and what they depend on")},
 		}) {
 			uses.view = view(chosen)
 		}
 	})
 	context.Frame(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(1)}, ui.Look{Fill: look.Hover}, nil)
+}
+
+// viewTip is what the switch's icon of a view says: what it shows and the key that shows it.
+func (uses *Mode) viewTip(index int, description string) string {
+	showing := uses.window.OwnAction(viewIDs[index])
+	showing.Description = description
+	return showing.Tip()
 }
 
 // BuildInsteadOfAFile shows, while no file is open, how to search, or what the search found.

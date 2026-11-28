@@ -4,6 +4,7 @@ package window
 
 import (
 	"github.com/akrck02/coddy/editor/internal/builds"
+	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"sync/atomic"
 	"time"
 
@@ -176,8 +177,10 @@ type Window struct {
 	// chosen: see allCommands; builtInTable is the same with Coddy's own keys
 	commandTable []command
 	builtInTable []command
-	// actions are commandTable's actions, as shortcut.Pressed reads them
-	actions []shortcut.Action
+	// actions are commandTable's actions, kept to where each works, as action.Pressed reads them;
+	// offered are the same by ID, working anywhere, for the buttons and the menu
+	actions []action.Action
+	offered map[string]action.Action
 	// dialogOpen tells, while the keys are read, whether a dialog or a field has the keyboard
 	dialogOpen bool
 	// keyProfiles are the person's profiles of keys, keyProfile the one chosen ("" for Coddy's)

@@ -69,17 +69,17 @@ The sidebar, the code and the finder's results are not boxes of Go UI but lists 
 paints itself (`Context.Paint`), drawing only the rows in sight. That is how a long file scrolls as
 fast as a short one.
 
-## ⌨️ Every key is an action
+## ⌨️ Everything a person does is an action
 
 A key could be read anywhere: the finder could check for `↓`, the editor for `Backspace`. Coddy
 did that once, and it went wrong in quiet ways. The help did not list those keys, a profile could
 not change them, and nobody noticed when two places wanted the same key.
 
-So no pane reads a key. Each one says what it does with the keyboard, as a list of
-`shortcut.Action` (`editor/internal/ui/shortcut/action.go`):
+So no pane reads a key. Each one says what it does, as a list of `action.Action`
+(`editor/internal/ui/action/action.go`):
 
 ```go
-shortcut.Action{ID: "next-change", Icon: "diff", Description: "Next change in the file",
+action.Action{ID: "next-change", Icon: "diff", Description: "Next change in the file",
     Keys: []shortcut.Press{shortcut.Chord("F7")}, Do: func(*ui.Context) { viewer.StepHunk(1) }}
 ```
 
@@ -90,7 +90,7 @@ so what it shows cannot drift from what runs.
 
 The window gathers every action into one table, once, and again when a profile changes. The order
 is the order of precedence, from the inside out: the mode's own keys, then the finder's, the
-settings' and the editor's, then the window's. `shortcut.Pressed` runs the first action that
+settings' and the editor's, then the window's. `action.Pressed` runs the first action that
 applies whose key was pressed: `Tab` indents while editing, and moves between the panes
 elsewhere. One rule covers typing. While a file is edited, a key that types a character
 (`Press.Types`) types it, even if a profile gave it to an action.
@@ -99,6 +99,15 @@ The panes, modes and dialogs that have keys each answer one method: `Actions()` 
 the settings and a mode (`mode.WithActions`), `CaretActions` and `EditingActions` for the editor.
 Two tests keep the table honest. `TestNoTwoCommandsShareAKeyInOnePlace` fails when two actions
 want one key in one place, and `TestEveryKeyDeclaredNamesAKey` fails when a chord is mistyped.
+
+An action is not only a key. A button and a menu item that do what a key does are the same action:
+the pane asks the window for it by its ID, `window.Action("next-change")` (a mode asks for its
+own with `OwnAction`), and draws it with `controls.ActionButton` or `controls.ActionItem`. The
+button's tip is the action's description and its key, "Next change in the file (F7)", written
+from the keys of the profile chosen; a click does what the key does. Before, each button wrote
+its key by hand, and four of them had it wrong (`b` for `⌘⇧B`, `r` for `⌘R`, `v` for `⌘⇧V`, `⇧1`
+for `⌥1`). A button may change how it looks for the state it shows, its icon or its words, since
+an action is a value: what it does and its key stay the action's.
 
 ## 🧵 The threads
 

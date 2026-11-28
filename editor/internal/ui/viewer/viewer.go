@@ -4,6 +4,7 @@ package viewer
 
 import (
 	"context"
+	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
@@ -30,6 +31,9 @@ const foldContext = 3
 
 // Window is what the view needs from the window it sits in.
 type Window interface {
+	// Action is the window's action of an id, with the keys of the profile chosen, for a button
+	// to say its key and do what the key does.
+	Action(id string) action.Action
 	Look() theme.Look
 	Keys() pane.Keys
 	// ModalOpen tells whether a dialog or the finder is over the window, taking the input.

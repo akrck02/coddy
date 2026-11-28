@@ -131,7 +131,7 @@ func (application *Window) answerUnsaved(save bool) {
 		application.viewer.Discard()
 		application.doWhatWasAsked()
 	case application.settings.ReadOnly:
-		application.toast = "Read-only: turn editing on (⌘⇧L) to save"
+		application.toast = "Read-only: turn editing on (" + application.Action("read-only").Hint() + ") to save"
 		application.questions.then = nil
 	case application.save():
 		application.doWhatWasAsked()
