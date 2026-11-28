@@ -102,5 +102,6 @@ and a capture of a plain folder shows its lines found). `language/jvm` holds wha
 Java's half of `builds` and the jar lookup held; `TestOnlyMainKnowsJava` and
 `TestJavaKnowsNothingOfTheLanguageServers` keep it apart. Every test passes; captures of the same
 file before and after are the same to the byte, in dark and light, for this repository's README
-and for a small Java project (IntelliJ's tree, the badges, git's status). Not checked here: the
-real jdtls and kotlin-lsp tests, skipped when those servers are not installed.
+and for a small Java project (IntelliJ's tree, the badges, git's status). The tests with the real
+servers pass too, jdtls 1.63 (on Java 25) and kotlin-lsp 271.2085: the second start of kotlin-lsp
+reads its project from the model kept, with no Gradle daemon, through `jvm.Gradle`.
