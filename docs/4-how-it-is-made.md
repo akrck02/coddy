@@ -69,18 +69,45 @@ The sidebar, the code and the finder's results are not boxes of Go UI but lists 
 paints itself (`Context.Paint`), drawing only the rows in sight. That is how a long file scrolls as
 fast as a short one.
 
-## ⌨️ Everything a person does is an action
+## 🧩 A program made of actions
+
+Saving a file, opening a folder, going to the next change: these are things Coddy can do, whether
+or not a key, a button or a menu asks for them. So they are written once, as an `action.Action`
+(`editor/internal/action`), which knows nothing of the interface:
+
+```go
+action.Action{ID: "next-change", Icon: "diff", Description: "Next change in the file",
+    Do: func() { viewer.StepHunk(1) }}
+```
+
+An action has a name that stays (its `ID`), what a person reads of it, when it can act
+(`Applies`) and what it does (`Do`). The window puts every action in one `action.Catalog`, by
+name. Everything that asks for an action is a way in to that catalog and nothing more: the keys,
+the buttons and the menu today, and a command line, a tool for a language model (MCP) or a remote
+window tomorrow. Each asks by the name, so all of them do the same thing, and a test proves it
+(`TestAnActionAskedForByItsNameDoesWhatItsKeyDoes`). A name nobody has gives `action.unknown`; an
+action asked for while it cannot act gives `action.cannot-act-now`.
+
+Where an action is offered is the interface's business. A mode has its own (`mode.WithBindings`),
+the finder, the settings and the editor theirs, the window the rest, and the menu and the screens
+show some of them as buttons. That is a list of places, not a part of the action.
+
+Not yet: the actions are still declared by the window and the panes, whose state their `Do` reads.
+When the first way in without a window comes (a command line, MCP), the actions of the domain
+(saving, opening a folder, reading the projects again) move to the packages they are about, and
+an action takes its arguments by name, so a command line or a tool can give them.
+
+### ⌨️ Keys are a way in
 
 A key could be read anywhere: the finder could check for `↓`, the editor for `Backspace`. Coddy
 did that once, and it went wrong in quiet ways. The help did not list those keys, a profile could
 not change them, and nobody noticed when two places wanted the same key.
 
-So no pane reads a key. Each one says what it does, as a list of `action.Action`
-(`editor/internal/ui/action/action.go`):
+So no pane reads a key. A key is bound to an action, as a `shortcut.Binding`
+(`editor/internal/ui/shortcut/binding.go`): the action, and the keys that ask for it.
 
 ```go
-action.Action{ID: "next-change", Icon: "diff", Description: "Next change in the file",
-    Keys: []shortcut.Press{shortcut.Chord("F7")}, Do: func(*ui.Context) { viewer.StepHunk(1) }}
+shortcut.Binding{Keys: []shortcut.Press{shortcut.Chord("F7")}, Action: nextChange}
 ```
 
 The keys are written as a profile writes them (`"Command+Shift+F"`), so Coddy's own keys read
@@ -88,26 +115,29 @@ like a person's. A press is a key with **exactly** its modifiers: `F7` is not `�
 of order decides between them. The help writes each key from the press itself (`shortcut.Label`),
 so what it shows cannot drift from what runs.
 
-The window gathers every action into one table, once, and again when a profile changes. The order
+The window gathers every binding into one table, once, and again when a profile changes. The order
 is the order of precedence, from the inside out: the mode's own keys, then the finder's, the
-settings' and the editor's, then the window's. `action.Pressed` runs the first action that
+settings' and the editor's, then the window's. `shortcut.Pressed` runs the first action that
 applies whose key was pressed: `Tab` indents while editing, and moves between the panes
 elsewhere. One rule covers typing. While a file is edited, a key that types a character
 (`Press.Types`) types it, even if a profile gave it to an action.
 
-The panes, modes and dialogs that have keys each answer one method: `Actions()` for the finder,
-the settings and a mode (`mode.WithActions`), `CaretActions` and `EditingActions` for the editor.
-Two tests keep the table honest. `TestNoTwoCommandsShareAKeyInOnePlace` fails when two actions
-want one key in one place, and `TestEveryKeyDeclaredNamesAKey` fails when a chord is mistyped.
+The panes, modes and dialogs that have keys each answer one method: `Bindings()` for the finder,
+the settings and a mode (`mode.WithBindings`), `CaretBindings` and `EditingBindings` for the
+editor. Two tests keep the table honest. `TestNoTwoCommandsShareAKeyInOnePlace` fails when two
+actions want one key in one place, and `TestEveryKeyDeclaredNamesAKey` fails when a chord is
+mistyped.
 
-An action is not only a key. A button and a menu item that do what a key does are the same action:
-the pane asks the window for it by its ID, `window.Action("next-change")` (a mode asks for its
-own with `OwnAction`), and draws it with `controls.ActionButton` or `controls.ActionItem`. The
-button's tip is the action's description and its key, "Next change in the file (F7)", written
-from the keys of the profile chosen; a click does what the key does. Before, each button wrote
-its key by hand, and four of them had it wrong (`b` for `⌘⇧B`, `r` for `⌘R`, `v` for `⌘⇧V`, `⇧1`
-for `⌥1`). A button may change how it looks for the state it shows, its icon or its words, since
-an action is a value: what it does and its key stay the action's.
+### 🖱️ Buttons and menus are ways in too
+
+A button and a menu item that do what a key does are the same action with the same keys: the
+pane asks the window for its binding by the action's name, `window.Binding("next-change")` (a mode
+asks for its own with `OwnBinding`), and draws it with `controls.ActionButton` or
+`controls.ActionItem`. The button's tip is the action's description and its key, "Next change in
+the file (F7)", written from the keys of the profile chosen; a click does what the key does.
+Before, each button wrote its key by hand, and four of them had it wrong (`b` for `⌘⇧B`, `r` for
+`⌘R`, `v` for `⌘⇧V`, `⇧1` for `⌥1`). A button may change how it looks for the state it shows,
+its icon or its words, since a binding is a value: what it does and its key stay the action's.
 
 ## 🧵 The threads
 

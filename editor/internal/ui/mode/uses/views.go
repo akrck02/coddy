@@ -68,7 +68,7 @@ func (uses *Mode) buildTabs(context *ui.Context) {
 
 // viewTip is what the switch's icon of a view says: what it shows and the key that shows it.
 func (uses *Mode) viewTip(index int, description string) string {
-	showing := uses.window.OwnAction(viewIDs[index])
+	showing := uses.window.OwnBinding(viewIDs[index])
 	showing.Description = description
 	return showing.Tip()
 }

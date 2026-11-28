@@ -19,6 +19,7 @@ func (application *Window) Build(context *ui.Context) {
 		application.themeSet = true
 	}
 	application.keys = application.tap.Keys()
+	application.frame = context
 	windowOpen.Store(true)
 	application.work.Take()
 	application.readClassKinds()
@@ -215,10 +216,10 @@ const menuName = "More"
 // git's status, closing.
 func (application *Window) buildMenu(context *ui.Context) {
 	context.MenuButton("ellipsis", "##"+menuName, func() {
-		open := application.Action("open-folder")
+		open := application.Binding("open-folder")
 		open.Description = "Open folder…"
 		controls.ActionItem(context, open)
-		reload := application.Action("reload")
+		reload := application.Binding("reload")
 		reload.Description = "Read the projects again"
 		controls.ActionItem(context, reload)
 		status, statusIcon := "Hide git status", "eye-off"

@@ -1,8 +1,8 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/text"
-	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
@@ -23,10 +23,10 @@ const (
 	inSettings
 )
 
-// command is an action of the keys as the window keeps it: the action, and what the keys screen
-// says of it (its topic, where it works, the mode it is kept to).
+// command is an action and its keys as the window keeps them, and what the keys screen says of
+// it (its topic, where it works, the mode it is kept to).
 type command struct {
-	action.Action
+	shortcut.Binding
 	// topic is the section of the keys screen it is listed in, beside its icon
 	topic topic
 	place place
@@ -43,9 +43,9 @@ func (application *Window) handleKeys(context *ui.Context) bool {
 		return false // the keys pressed become a command's, in the settings
 	}
 	application.dialogOpen = application.ModalOpen() || context.WantsKeyboard()
-	action, pressed := action.Pressed(application.keys, application.actions, application.editing())
+	binding, pressed := shortcut.Pressed(application.keys, application.bindings, application.editing())
 	if pressed {
-		action.Do(context)
+		binding.Do()
 	}
 	return pressed
 }
@@ -108,168 +108,165 @@ func repeating(chords ...string) []shortcut.Press {
 // settings', and the editor's, in the place each works.
 func (application *Window) paneCommands() []command {
 	var result []command
-	for _, action := range application.finder.Actions() {
-		action.ID = "finder-" + action.ID
-		result = append(result, command{Action: action, topic: topicFinding, place: inFinder, inDialogs: true})
+	for _, binding := range application.finder.Bindings() {
+		binding.ID = "finder-" + binding.ID
+		result = append(result, command{Binding: binding, topic: topicFinding, place: inFinder, inDialogs: true})
 	}
-	for _, action := range application.settingsScreen.Actions() {
-		result = append(result, command{Action: action, topic: topicWindow, place: inSettings, inDialogs: true})
+	for _, binding := range application.settingsScreen.Bindings() {
+		result = append(result, command{Binding: binding, topic: topicWindow, place: inSettings, inDialogs: true})
 	}
-	for _, action := range application.viewer.CaretActions(application) {
-		result = append(result, command{Action: action, topic: topicCaret, place: editing})
+	for _, binding := range application.viewer.CaretBindings(application) {
+		result = append(result, command{Binding: binding, topic: topicCaret, place: editing})
 	}
-	for _, action := range application.viewer.EditingActions(application) {
-		result = append(result, command{Action: action, topic: topicEditing, place: editing})
+	for _, binding := range application.viewer.EditingBindings(application) {
+		result = append(result, command{Binding: binding, topic: topicEditing, place: editing})
 	}
 	return result
 }
 
 // windowCommands are the window's own keys, in the order they are tried. The help lists them.
 func (application *Window) windowCommands() []command {
-	do := func(work func()) func(*ui.Context) { return func(*ui.Context) { work() } }
 	viewerOpen := func() bool { return application.viewer.IsOpen() }
 	hasRows := func() bool { return len(application.sidebar.Rows) > 0 }
 	return []command{
-		{topic: topicWindow, inDialogs: true, Action: action.Action{ID: "quit", Icon: "log-out", Description: "Quit",
-			Keys: keys("Command+Q"), Do: do(application.quit)}},
-		{topic: topicWindow, inDialogs: true, Action: action.Action{ID: "full-screen", Icon: "maximize", Description: "The whole screen, or a window again",
-			Keys: keys("F11"), Do: func(context *ui.Context) { context.SetFullscreen(!context.Fullscreen()) }}},
-		{topic: topicFinding, Action: action.Action{ID: "find-text-in-project", Icon: "file-text", Description: "Find a text in the files of the project you are in",
-			Keys: keys("Command+F"), Do: do(application.findInProject)}},
-		{topic: topicFinding, Action: action.Action{ID: "find-text", Icon: "text-search", Description: "Find a text in the files of every project",
-			Keys: keys("Command+Shift+F"), Do: do(func() { application.finder.Show(finder.ContentScope) })}},
-		{topic: topicFinding, Action: action.Action{ID: "filter-sidebar", Icon: "list-filter", Description: "Filter the projects and files the sidebar lists (Enter goes to them)",
-			Keys: keys("Alt+F"), Do: do(func() {
+		{topic: topicWindow, inDialogs: true, Binding: shortcut.Binding{Action: action.Action{ID: "quit", Icon: "log-out", Description: "Quit",
+			Do: application.quit}, Keys: keys("Command+Q")}},
+		{topic: topicWindow, inDialogs: true, Binding: shortcut.Binding{Action: action.Action{ID: "full-screen", Icon: "maximize", Description: "The whole screen, or a window again",
+			Do: func() { application.frame.SetFullscreen(!application.frame.Fullscreen()) }}, Keys: keys("F11")}},
+		{topic: topicFinding, Binding: shortcut.Binding{Action: action.Action{ID: "find-text-in-project", Icon: "file-text", Description: "Find a text in the files of the project you are in",
+			Do: application.findInProject}, Keys: keys("Command+F")}},
+		{topic: topicFinding, Binding: shortcut.Binding{Action: action.Action{ID: "find-text", Icon: "text-search", Description: "Find a text in the files of every project",
+			Do: func() { application.finder.Show(finder.ContentScope) }}, Keys: keys("Command+Shift+F")}},
+		{topic: topicFinding, Binding: shortcut.Binding{Action: action.Action{ID: "filter-sidebar", Icon: "list-filter", Description: "Filter the projects and files the sidebar lists (Enter goes to them)",
+			Do: func() {
 				application.sidebar.FilterAsked = true
 				application.focus = sidebarPane
-			})}},
-		{topic: topicFinding, Action: action.Action{ID: "find-file", Icon: "search", Description: "Find a file by its name, in any project",
-			Keys: keys("Shift twice"), Do: do(func() { application.finder.Show(finder.NamesScope) })}},
-		{topic: topicProjects, Action: action.Action{ID: "open-folder", Icon: "folder-open", Description: "Open a repository or a folder of repositories",
-			Keys: keys("Command+O"), Do: do(application.OpenFolder)}},
-		{topic: topicProjects, Action: action.Action{ID: "reload", Icon: "refresh-cw", Description: "Read every project again",
-			Keys: keys("Command+R"), Do: do(func() {
+			}}, Keys: keys("Alt+F")}},
+		{topic: topicFinding, Binding: shortcut.Binding{Action: action.Action{ID: "find-file", Icon: "search", Description: "Find a file by its name, in any project",
+			Do: func() { application.finder.Show(finder.NamesScope) }}, Keys: keys("Shift twice")}},
+		{topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "open-folder", Icon: "folder-open", Description: "Open a repository or a folder of repositories",
+			Do: application.OpenFolder}, Keys: keys("Command+O")}},
+		{topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "reload", Icon: "refresh-cw", Description: "Read every project again",
+			Do: func() {
 				application.reloadAll()
 				application.toast = "Reading the projects again"
-			})}},
-		{topic: topicChanges, Action: action.Action{ID: "choose-base", Icon: "git-branch", Description: "Compare against another branch, tag or commit",
-			Keys: keys("Command+Shift+B"), Do: do(application.openBaseDialog)}},
-		{topic: topicEditing, place: editing, Action: action.Action{ID: "stop-editing", Icon: "pencil-off", Description: "Stop editing: the sidebar takes the keyboard",
-			Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()}, Do: do(func() { application.focus = sidebarPane })}},
-		{topic: topicEditing, place: editing, Action: action.Action{ID: "save", Icon: "save", Description: "Save",
-			Keys: keys("Command+S"), Do: do(func() { application.save() })}},
-		{topic: topicEditing, place: editing, Action: action.Action{ID: "undo", Icon: "undo-2", Description: "Undo",
-			Keys: keys("Command+Z"), Do: do(func() { application.viewer.Apply(application, func(buffer *text.Buffer) { buffer.Undo() }) })}},
-		{topic: topicEditing, place: editing, Action: action.Action{ID: "redo", Icon: "redo-2", Description: "Redo",
-			Keys: keys("Command+Shift+Z"), Do: do(func() { application.viewer.Apply(application, func(buffer *text.Buffer) { buffer.Redo() }) })}},
-		{topic: topicEditing, place: editing, Action: action.Action{ID: "cut", Icon: "scissors", Description: "Cut",
-			Keys: keys("Command+X"), Do: func(context *ui.Context) { application.clipboardEdit(context, cutting) }}},
-		{topic: topicEditing, place: editing, Action: action.Action{ID: "copy", Icon: "copy", Description: "Copy",
-			Keys: keys("Command+C"), Do: func(context *ui.Context) { application.clipboardEdit(context, copying) }}},
-		{topic: topicEditing, place: editing, Action: action.Action{ID: "paste", Icon: "clipboard", Description: "Paste",
-			Keys: keys("Command+V"), Do: func(context *ui.Context) { application.clipboardEdit(context, pasting) }}},
-		{topic: topicEditing, place: editing, Action: action.Action{ID: "select-all", Icon: "text-select", Description: "Select all",
-			Keys: keys("Command+A"), Do: do(func() { application.viewer.Apply(application, func(buffer *text.Buffer) { buffer.SelectAll() }) })}},
-		{topic: topicProjects, Action: action.Action{ID: "leave-project", Icon: "arrow-left", Description: "Back to every project",
-			Keys:    []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers(), shortcut.Chord("Backspace").WithAnyModifiers()},
-			Applies: func() bool { return application.sidebar.Entered != "" },
-			Do: do(func() {
+			}}, Keys: keys("Command+R")}},
+		{topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "choose-base", Icon: "git-branch", Description: "Compare against another branch, tag or commit",
+			Do: application.openBaseDialog}, Keys: keys("Command+Shift+B")}},
+		{topic: topicEditing, place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "stop-editing", Icon: "pencil-off", Description: "Stop editing: the sidebar takes the keyboard",
+			Do: func() { application.focus = sidebarPane }}, Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()}}},
+		{topic: topicEditing, place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "save", Icon: "save", Description: "Save",
+			Do: func() { application.save() }}, Keys: keys("Command+S")}},
+		{topic: topicEditing, place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "undo", Icon: "undo-2", Description: "Undo",
+			Do: func() { application.viewer.Apply(application, func(buffer *text.Buffer) { buffer.Undo() }) }}, Keys: keys("Command+Z")}},
+		{topic: topicEditing, place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "redo", Icon: "redo-2", Description: "Redo",
+			Do: func() { application.viewer.Apply(application, func(buffer *text.Buffer) { buffer.Redo() }) }}, Keys: keys("Command+Shift+Z")}},
+		{topic: topicEditing, place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "cut", Icon: "scissors", Description: "Cut",
+			Do: func() { application.clipboardEdit(application.frame, cutting) }}, Keys: keys("Command+X")}},
+		{topic: topicEditing, place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "copy", Icon: "copy", Description: "Copy",
+			Do: func() { application.clipboardEdit(application.frame, copying) }}, Keys: keys("Command+C")}},
+		{topic: topicEditing, place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "paste", Icon: "clipboard", Description: "Paste",
+			Do: func() { application.clipboardEdit(application.frame, pasting) }}, Keys: keys("Command+V")}},
+		{topic: topicEditing, place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "select-all", Icon: "text-select", Description: "Select all",
+			Do: func() { application.viewer.Apply(application, func(buffer *text.Buffer) { buffer.SelectAll() }) }}, Keys: keys("Command+A")}},
+		{topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "leave-project", Icon: "arrow-left", Description: "Back to every project",
+			Applies: func() bool { return application.sidebar.Entered != "" }, Do: func() {
 				application.sidebar.Leave(application)
 				application.focus = sidebarPane
-			})}},
-		{topic: topicProjects, Action: action.Action{ID: "enter-project", Icon: "log-in", Description: "Enter the project: the sidebar lists only its tree",
-			Keys: keys("Command+E"), Do: do(application.enterCurrentProject)}},
-		{topic: topicWindow, Action: action.Action{ID: "toggle-sidebar", Icon: "panel-left", Description: "Hide the sidebar, the file taking its room, or show it again",
-			Keys: keys("Command+Shift+E"), Do: do(application.toggleSidebar)}},
-		{topic: topicWindow, Action: action.Action{ID: "switch-pane", Icon: "arrow-left-right", Description: "Move between the sidebar and the file",
-			Keys: []shortcut.Press{shortcut.Chord("Tab").WithAnyModifiers(), shortcut.Chord("Command+Tab")}, Do: do(application.toggleFocus)}},
+			}}, Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers(), shortcut.Chord("Backspace").WithAnyModifiers()}}},
+		{topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "enter-project", Icon: "log-in", Description: "Enter the project: the sidebar lists only its tree",
+			Do: application.enterCurrentProject}, Keys: keys("Command+E")}},
+		{topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "toggle-sidebar", Icon: "panel-left", Description: "Hide the sidebar, the file taking its room, or show it again",
+			Do: application.toggleSidebar}, Keys: keys("Command+Shift+E")}},
+		{topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "switch-pane", Icon: "arrow-left-right", Description: "Move between the sidebar and the file",
+			Do: application.toggleFocus}, Keys: []shortcut.Press{shortcut.Chord("Tab").WithAnyModifiers(), shortcut.Chord("Command+Tab")}}},
 		// with Shift: macOS's window menu takes ⌘M to minimize
-		{topic: topicChanges, Action: action.Action{ID: "next-changed-file", Icon: "file-diff", Description: "Next changed file, across every project",
-			Keys: keys("Command+Shift+N"), Do: do(func() { application.stepChangedFile(1) })}},
-		{topic: topicChanges, Action: action.Action{ID: "previous-changed-file", Icon: "file-diff", Description: "Previous changed file, across every project",
-			Keys: keys("Command+Shift+M"), Do: do(func() { application.stepChangedFile(-1) })}},
-		{topic: topicChanges, Action: action.Action{ID: "next-change", Icon: "diff", Description: "Next change in the file",
-			Keys: keys("F7"), Do: do(func() { application.viewer.StepHunk(1) })}},
-		{topic: topicChanges, Action: action.Action{ID: "previous-change", Icon: "diff", Description: "Previous change in the file",
-			Keys: keys("Shift+F7"), Do: do(func() { application.viewer.StepHunk(-1) })}},
-		{topic: topicChanges, Action: action.Action{ID: "toggle-diff", Icon: "git-compare-arrows", Description: "Diff or the whole file",
-			Keys: keys("Command+D"), Do: do(application.toggleView)}},
-		{topic: topicView, Action: action.Action{ID: "toggle-fold", Icon: "fold-vertical", Description: "Fold the unchanged lines, or show them all",
-			Keys: keys("Command+U"), Do: do(func() {
+		{topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "next-changed-file", Icon: "file-diff", Description: "Next changed file, across every project",
+			Do: func() { application.stepChangedFile(1) }}, Keys: keys("Command+Shift+N")}},
+		{topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "previous-changed-file", Icon: "file-diff", Description: "Previous changed file, across every project",
+			Do: func() { application.stepChangedFile(-1) }}, Keys: keys("Command+Shift+M")}},
+		{topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "next-change", Icon: "diff", Description: "Next change in the file",
+			Do: func() { application.viewer.StepHunk(1) }}, Keys: keys("F7")}},
+		{topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "previous-change", Icon: "diff", Description: "Previous change in the file",
+			Do: func() { application.viewer.StepHunk(-1) }}, Keys: keys("Shift+F7")}},
+		{topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "toggle-diff", Icon: "git-compare-arrows", Description: "Diff or the whole file",
+			Do: application.toggleView}, Keys: keys("Command+D")}},
+		{topic: topicView, Binding: shortcut.Binding{Action: action.Action{ID: "toggle-fold", Icon: "fold-vertical", Description: "Fold the unchanged lines, or show them all",
+			Do: func() {
 				if application.viewer.Mode != viewer.FileView {
 					application.viewer.ToggleContext()
 				}
-			})}},
-		{topic: topicView, Action: action.Action{ID: "fold-all", Icon: "chevrons-down-up", Description: "Fold every unchanged line",
-			Keys: keys("Command+Shift+Minus"), Do: do(func() { application.foldUnchanged(true) })}},
-		{topic: topicView, Action: action.Action{ID: "unfold-all", Icon: "chevrons-up-down", Description: "Show every unchanged line",
-			Keys: keys("Command+Shift+Plus"), Do: do(func() { application.foldUnchanged(false) })}},
-		{topic: topicChanges, Action: action.Action{ID: "only-changes", Icon: "filter", Description: "Only the changes, projects and files, or everything (sidebar and finder)",
-			Keys: keys("Command+Shift+G"), Do: do(func() { application.setOnlyChanged(!application.onlyChanged) })}},
-		{topic: topicChanges, Action: action.Action{ID: "working-tree", Icon: "file-pen-line", Description: "Count the changes not committed yet, or only commits",
-			Keys: keys("Command+Shift+W"), Do: do(func() { application.keepingEdits(application.toggleWorkingTree) })}},
-		{topic: topicCode, Action: action.Action{ID: "find-uses", Icon: "list-tree", Description: "Every use of the name at the caret, or clicked",
-			Keys: keys("Alt+F7", "Shift+F12"), Applies: viewerOpen, Do: do(application.usesAsked)}},
-		{topic: topicCode, Action: action.Action{ID: "go-to-declaration", Icon: "locate", Description: "Go to the declaration of the name at the caret, or clicked, or ⌘-click it; on the declaration, its uses",
-			Keys: keys("Command+B", "F12"), Applies: viewerOpen, Do: do(application.definitionAsked)}},
-		{topic: topicCode, Action: action.Action{ID: "back", Icon: "history", Description: "Back, after following a name",
-			Keys: keys("Command+[", "Command+Alt+Left"), Do: do(func() { application.stepTrail(-1) })}},
-		{topic: topicCode, Action: action.Action{ID: "forward", Icon: "history", Description: "Forward, after going back",
-			Keys: keys("Command+]", "Command+Alt+Right"), Do: do(func() { application.stepTrail(1) })}},
-		{topic: topicEditing, Action: action.Action{ID: "read-only", Icon: "lock", Description: "Read-only: files are only read, or can be edited",
-			Keys: keys("Command+Shift+L"), Do: do(func() { application.setReadOnly(!application.settings.ReadOnly) })}},
-		{topic: topicView, Action: action.Action{ID: "zoom-in", Icon: "zoom-in", Description: "Larger code (or ⌘ and the wheel over the code)",
-			Keys: keys("Command+Plus"), Do: do(func() { application.viewer.Zoom(1) })}},
-		{topic: topicView, Action: action.Action{ID: "zoom-out", Icon: "zoom-out", Description: "Smaller code",
-			Keys: keys("Command+Minus"), Do: do(func() { application.viewer.Zoom(-1) })}},
-		{topic: topicView, Action: action.Action{ID: "zoom-reset", Icon: "search", Description: "The code at its first size",
-			Keys: keys("Command+0"), Do: do(func() { application.viewer.Zoom(0) })}},
-		{topic: topicProjects, Action: action.Action{ID: "copy-path", Icon: "clipboard-copy", Description: "Copy the open file's path",
-			Keys: keys("Command+Shift+C"), Do: application.copyPath}},
-		{topic: topicWindow, Action: action.Action{ID: "show-keys", Icon: "keyboard", Description: "These keys",
-			Keys: keys("F1"), Do: do(func() { application.settingsScreen.Toggle(settings.Keys) })}},
-		{topic: topicWindow, Action: action.Action{ID: "show-settings", Icon: "settings", Description: "Settings",
-			Keys: keys("Command+,"), Do: do(func() { application.settingsScreen.Toggle(settings.Appearance) })}},
+			}}, Keys: keys("Command+U")}},
+		{topic: topicView, Binding: shortcut.Binding{Action: action.Action{ID: "fold-all", Icon: "chevrons-down-up", Description: "Fold every unchanged line",
+			Do: func() { application.foldUnchanged(true) }}, Keys: keys("Command+Shift+Minus")}},
+		{topic: topicView, Binding: shortcut.Binding{Action: action.Action{ID: "unfold-all", Icon: "chevrons-up-down", Description: "Show every unchanged line",
+			Do: func() { application.foldUnchanged(false) }}, Keys: keys("Command+Shift+Plus")}},
+		{topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "only-changes", Icon: "filter", Description: "Only the changes, projects and files, or everything (sidebar and finder)",
+			Do: func() { application.setOnlyChanged(!application.onlyChanged) }}, Keys: keys("Command+Shift+G")}},
+		{topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "working-tree", Icon: "file-pen-line", Description: "Count the changes not committed yet, or only commits",
+			Do: func() { application.keepingEdits(application.toggleWorkingTree) }}, Keys: keys("Command+Shift+W")}},
+		{topic: topicCode, Binding: shortcut.Binding{Action: action.Action{ID: "find-uses", Icon: "list-tree", Description: "Every use of the name at the caret, or clicked",
+			Applies: viewerOpen, Do: application.usesAsked}, Keys: keys("Alt+F7", "Shift+F12")}},
+		{topic: topicCode, Binding: shortcut.Binding{Action: action.Action{ID: "go-to-declaration", Icon: "locate", Description: "Go to the declaration of the name at the caret, or clicked, or ⌘-click it; on the declaration, its uses",
+			Applies: viewerOpen, Do: application.definitionAsked}, Keys: keys("Command+B", "F12")}},
+		{topic: topicCode, Binding: shortcut.Binding{Action: action.Action{ID: "back", Icon: "history", Description: "Back, after following a name",
+			Do: func() { application.stepTrail(-1) }}, Keys: keys("Command+[", "Command+Alt+Left")}},
+		{topic: topicCode, Binding: shortcut.Binding{Action: action.Action{ID: "forward", Icon: "history", Description: "Forward, after going back",
+			Do: func() { application.stepTrail(1) }}, Keys: keys("Command+]", "Command+Alt+Right")}},
+		{topic: topicEditing, Binding: shortcut.Binding{Action: action.Action{ID: "read-only", Icon: "lock", Description: "Read-only: files are only read, or can be edited",
+			Do: func() { application.setReadOnly(!application.settings.ReadOnly) }}, Keys: keys("Command+Shift+L")}},
+		{topic: topicView, Binding: shortcut.Binding{Action: action.Action{ID: "zoom-in", Icon: "zoom-in", Description: "Larger code (or ⌘ and the wheel over the code)",
+			Do: func() { application.viewer.Zoom(1) }}, Keys: keys("Command+Plus")}},
+		{topic: topicView, Binding: shortcut.Binding{Action: action.Action{ID: "zoom-out", Icon: "zoom-out", Description: "Smaller code",
+			Do: func() { application.viewer.Zoom(-1) }}, Keys: keys("Command+Minus")}},
+		{topic: topicView, Binding: shortcut.Binding{Action: action.Action{ID: "zoom-reset", Icon: "search", Description: "The code at its first size",
+			Do: func() { application.viewer.Zoom(0) }}, Keys: keys("Command+0")}},
+		{topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "copy-path", Icon: "clipboard-copy", Description: "Copy the open file's path",
+			Do: func() { application.copyPath(application.frame) }}, Keys: keys("Command+Shift+C")}},
+		{topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "show-keys", Icon: "keyboard", Description: "These keys",
+			Do: func() { application.settingsScreen.Toggle(settings.Keys) }}, Keys: keys("F1")}},
+		{topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "show-settings", Icon: "settings", Description: "Settings",
+			Do: func() { application.settingsScreen.Toggle(settings.Appearance) }}, Keys: keys("Command+,")}},
 
-		{topic: topicProjects, place: inSidebar, Action: action.Action{ID: "sidebar-next", Icon: "arrow-down", Description: "Select the next row",
-			Keys: repeating("Down"), Applies: hasRows, Do: do(func() { application.sidebar.MoveSelection(application, 1) })}},
-		{topic: topicProjects, place: inSidebar, Action: action.Action{ID: "sidebar-previous", Icon: "arrow-up", Description: "Select the row before",
-			Keys: repeating("Up"), Applies: hasRows, Do: do(func() { application.sidebar.MoveSelection(application, -1) })}},
-		{topic: topicProjects, place: inSidebar, Action: action.Action{ID: "sidebar-page-down", Icon: "chevrons-down", Description: "Select a page of rows down",
-			Keys: repeating("PageDown"), Applies: hasRows, Do: do(func() { application.sidebar.MoveSelection(application, application.sidebar.PageRows()) })}},
-		{topic: topicProjects, place: inSidebar, Action: action.Action{ID: "sidebar-page-up", Icon: "chevrons-up", Description: "Select a page of rows up",
-			Keys: repeating("PageUp"), Applies: hasRows, Do: do(func() { application.sidebar.MoveSelection(application, -application.sidebar.PageRows()) })}},
-		{topic: topicProjects, place: inSidebar, Action: action.Action{ID: "sidebar-first", Icon: "arrow-up-to-line", Description: "Select the first row",
-			Keys: keys("Home"), Applies: hasRows, Do: do(func() { application.sidebar.SelectRow(application, 0) })}},
-		{topic: topicProjects, place: inSidebar, Action: action.Action{ID: "sidebar-last", Icon: "arrow-down-to-line", Description: "Select the last row",
-			Keys: keys("End"), Applies: hasRows, Do: do(func() { application.sidebar.SelectRow(application, len(application.sidebar.Rows)-1) })}},
-		{topic: topicProjects, place: inSidebar, Action: action.Action{ID: "sidebar-expand", Icon: "folder-open", Description: "Open a folder, or go into it",
-			Keys: repeating("Right"), Applies: hasRows, Do: do(func() { application.sidebar.ExpandSelected(application) })}},
-		{topic: topicProjects, place: inSidebar, Action: action.Action{ID: "sidebar-collapse", Icon: "folder", Description: "Close a folder, or go to its parent",
-			Keys: repeating("Left"), Applies: hasRows, Do: do(func() { application.sidebar.CollapseSelected(application) })}},
-		{topic: topicProjects, place: inSidebar, Action: action.Action{ID: "sidebar-open", Icon: "corner-down-left", Description: "Open the row and move to it: a file, a folder, or enter a project",
-			Keys: keys("Enter"), Applies: hasRows, Do: do(func() { application.sidebar.OpenSelected(application, true) })}},
-		{topic: topicProjects, place: inSidebar, Action: action.Action{ID: "sidebar-show", Icon: "eye", Description: "Show the row, the keyboard staying in the sidebar",
-			Keys: keys("Space"), Applies: hasRows, Do: do(func() { application.sidebar.OpenSelected(application, false) })}},
+		{topic: topicProjects, place: inSidebar, Binding: shortcut.Binding{Action: action.Action{ID: "sidebar-next", Icon: "arrow-down", Description: "Select the next row",
+			Applies: hasRows, Do: func() { application.sidebar.MoveSelection(application, 1) }}, Keys: repeating("Down")}},
+		{topic: topicProjects, place: inSidebar, Binding: shortcut.Binding{Action: action.Action{ID: "sidebar-previous", Icon: "arrow-up", Description: "Select the row before",
+			Applies: hasRows, Do: func() { application.sidebar.MoveSelection(application, -1) }}, Keys: repeating("Up")}},
+		{topic: topicProjects, place: inSidebar, Binding: shortcut.Binding{Action: action.Action{ID: "sidebar-page-down", Icon: "chevrons-down", Description: "Select a page of rows down",
+			Applies: hasRows, Do: func() { application.sidebar.MoveSelection(application, application.sidebar.PageRows()) }}, Keys: repeating("PageDown")}},
+		{topic: topicProjects, place: inSidebar, Binding: shortcut.Binding{Action: action.Action{ID: "sidebar-page-up", Icon: "chevrons-up", Description: "Select a page of rows up",
+			Applies: hasRows, Do: func() { application.sidebar.MoveSelection(application, -application.sidebar.PageRows()) }}, Keys: repeating("PageUp")}},
+		{topic: topicProjects, place: inSidebar, Binding: shortcut.Binding{Action: action.Action{ID: "sidebar-first", Icon: "arrow-up-to-line", Description: "Select the first row",
+			Applies: hasRows, Do: func() { application.sidebar.SelectRow(application, 0) }}, Keys: keys("Home")}},
+		{topic: topicProjects, place: inSidebar, Binding: shortcut.Binding{Action: action.Action{ID: "sidebar-last", Icon: "arrow-down-to-line", Description: "Select the last row",
+			Applies: hasRows, Do: func() { application.sidebar.SelectRow(application, len(application.sidebar.Rows)-1) }}, Keys: keys("End")}},
+		{topic: topicProjects, place: inSidebar, Binding: shortcut.Binding{Action: action.Action{ID: "sidebar-expand", Icon: "folder-open", Description: "Open a folder, or go into it",
+			Applies: hasRows, Do: func() { application.sidebar.ExpandSelected(application) }}, Keys: repeating("Right")}},
+		{topic: topicProjects, place: inSidebar, Binding: shortcut.Binding{Action: action.Action{ID: "sidebar-collapse", Icon: "folder", Description: "Close a folder, or go to its parent",
+			Applies: hasRows, Do: func() { application.sidebar.CollapseSelected(application) }}, Keys: repeating("Left")}},
+		{topic: topicProjects, place: inSidebar, Binding: shortcut.Binding{Action: action.Action{ID: "sidebar-open", Icon: "corner-down-left", Description: "Open the row and move to it: a file, a folder, or enter a project",
+			Applies: hasRows, Do: func() { application.sidebar.OpenSelected(application, true) }}, Keys: keys("Enter")}},
+		{topic: topicProjects, place: inSidebar, Binding: shortcut.Binding{Action: action.Action{ID: "sidebar-show", Icon: "eye", Description: "Show the row, the keyboard staying in the sidebar",
+			Applies: hasRows, Do: func() { application.sidebar.OpenSelected(application, false) }}, Keys: keys("Space")}},
 
-		{topic: topicView, place: inViewer, Action: action.Action{ID: "scroll-down", Icon: "arrow-down", Description: "Scroll a line down",
-			Keys: repeating("Down"), Do: do(func() { application.viewer.ScrollLines(1) })}},
-		{topic: topicView, place: inViewer, Action: action.Action{ID: "scroll-up", Icon: "arrow-up", Description: "Scroll a line up",
-			Keys: repeating("Up"), Do: do(func() { application.viewer.ScrollLines(-1) })}},
-		{topic: topicView, place: inViewer, Action: action.Action{ID: "scroll-page-up", Icon: "chevrons-up", Description: "Scroll a page up",
-			Keys: repeating("Shift+Space", "PageUp"), Do: do(func() { application.viewer.ScrollPages(-1) })}},
-		{topic: topicView, place: inViewer, Action: action.Action{ID: "scroll-page-down", Icon: "chevrons-down", Description: "Scroll a page down",
-			Keys: repeating("Space", "PageDown"), Do: do(func() { application.viewer.ScrollPages(1) })}},
-		{topic: topicView, place: inViewer, Action: action.Action{ID: "scroll-to-top", Icon: "arrow-up-to-line", Description: "Go to the top",
-			Keys: keys("Home"), Do: do(application.viewer.ScrollToStart)}},
-		{topic: topicView, place: inViewer, Action: action.Action{ID: "scroll-to-bottom", Icon: "arrow-down-to-line", Description: "Go to the bottom",
-			Keys: keys("End"), Do: do(application.viewer.ScrollToEnd)}},
-		{topic: topicView, place: inViewer, Action: action.Action{ID: "scroll-right", Icon: "arrow-right", Description: "Scroll right",
-			Keys: repeating("Right"), Do: do(func() { application.viewer.ScrollSideways(1) })}},
-		{topic: topicView, place: inViewer, Action: action.Action{ID: "scroll-left", Icon: "arrow-left", Description: "Scroll left",
-			Keys: repeating("Left"), Do: do(func() { application.viewer.ScrollSideways(-1) })}},
-		{topic: topicView, place: inViewer, Action: action.Action{ID: "open-fold", Icon: "unfold-vertical", Description: "Open a fold in sight",
-			Keys: keys("Enter"), Do: do(application.viewer.OpenFoldInSight)}},
+		{topic: topicView, place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-down", Icon: "arrow-down", Description: "Scroll a line down",
+			Do: func() { application.viewer.ScrollLines(1) }}, Keys: repeating("Down")}},
+		{topic: topicView, place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-up", Icon: "arrow-up", Description: "Scroll a line up",
+			Do: func() { application.viewer.ScrollLines(-1) }}, Keys: repeating("Up")}},
+		{topic: topicView, place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-page-up", Icon: "chevrons-up", Description: "Scroll a page up",
+			Do: func() { application.viewer.ScrollPages(-1) }}, Keys: repeating("Shift+Space", "PageUp")}},
+		{topic: topicView, place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-page-down", Icon: "chevrons-down", Description: "Scroll a page down",
+			Do: func() { application.viewer.ScrollPages(1) }}, Keys: repeating("Space", "PageDown")}},
+		{topic: topicView, place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-to-top", Icon: "arrow-up-to-line", Description: "Go to the top",
+			Do: application.viewer.ScrollToStart}, Keys: keys("Home")}},
+		{topic: topicView, place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-to-bottom", Icon: "arrow-down-to-line", Description: "Go to the bottom",
+			Do: application.viewer.ScrollToEnd}, Keys: keys("End")}},
+		{topic: topicView, place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-right", Icon: "arrow-right", Description: "Scroll right",
+			Do: func() { application.viewer.ScrollSideways(1) }}, Keys: repeating("Right")}},
+		{topic: topicView, place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-left", Icon: "arrow-left", Description: "Scroll left",
+			Do: func() { application.viewer.ScrollSideways(-1) }}, Keys: repeating("Left")}},
+		{topic: topicView, place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "open-fold", Icon: "unfold-vertical", Description: "Open a fold in sight",
+			Do: application.viewer.OpenFoldInSight}, Keys: keys("Enter")}},
 	}
 }
 

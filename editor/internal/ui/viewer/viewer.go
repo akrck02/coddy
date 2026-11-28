@@ -4,7 +4,7 @@ package viewer
 
 import (
 	"context"
-	"github.com/akrck02/coddy/editor/internal/ui/action"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
@@ -33,7 +33,7 @@ const foldContext = 3
 type Window interface {
 	// Action is the window's action of an id, with the keys of the profile chosen, for a button
 	// to say its key and do what the key does.
-	Action(id string) action.Action
+	Binding(id string) shortcut.Binding
 	Look() theme.Look
 	Keys() pane.Keys
 	// ModalOpen tells whether a dialog or the finder is over the window, taking the input.

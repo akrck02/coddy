@@ -2,7 +2,7 @@ package review
 
 import (
 	"fmt"
-	"github.com/akrck02/coddy/editor/internal/ui/action"
+	"github.com/akrck02/coddy/editor/internal/action"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
@@ -126,7 +126,7 @@ func (review *Mode) FileButton(file codebase.FileReference) (viewer.Button, bool
 	if viewed {
 		icon = "circle-check"
 	}
-	mark := review.window.OwnAction("mark-viewed")
+	mark := review.window.OwnBinding("mark-viewed")
 	mark.Description = "Viewed"
 	return viewer.Button{Icon: icon, Tip: mark.Tip(), On: viewed}, true
 }
@@ -175,18 +175,13 @@ func (review *Mode) openNextUnviewed(after codebase.FileReference) bool {
 }
 
 // Commands are the review mode's keys.
-func (review *Mode) Actions() []action.Action {
-	return []action.Action{{
-		ID:          "mark-viewed",
-		Icon:        "circle-check-big",
-		Description: "Mark the file as viewed and open the next one not viewed",
-		Keys:        []shortcut.Press{shortcut.Chord("Command+Shift+V")},
-		Do: func(*ui.Context) {
+func (review *Mode) Bindings() []shortcut.Binding {
+	return []shortcut.Binding{{Action: action.Action{ID: "mark-viewed", Icon: "circle-check-big", Description: "Mark the file as viewed and open the next one not viewed",
+		Do: func() {
 			if file, inViewer, found := review.window.Target(); found {
 				review.Press(file, inViewer)
 			}
-		},
-	}}
+		}}, Keys: []shortcut.Press{shortcut.Chord("Command+Shift+V")}}}
 }
 
 // BuildInsteadOfAFile shows the overview while no file is open, when anything changed.

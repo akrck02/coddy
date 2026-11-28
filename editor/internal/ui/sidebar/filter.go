@@ -27,7 +27,7 @@ func (sidebar *Sidebar) SetChangedFilter(on bool) {
 // buildChangedFilter is the button that shows only the changes: the projects with some, and in a
 // mode that lists every file, the changed files.
 func (sidebar *Sidebar) buildChangedFilter(context *ui.Context, window Window) {
-	only := window.Action("only-changes")
+	only := window.Binding("only-changes")
 	only.Description, only.Icon = "Only the changes: projects and files", "file-diff"
 	controls.ActionButton(context, only, sidebar.onlyChanged)
 }

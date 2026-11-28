@@ -2,7 +2,8 @@ package sidebar
 
 import (
 	"fmt"
-	"github.com/akrck02/coddy/editor/internal/ui/action"
+	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
@@ -20,8 +21,8 @@ type testWindow struct {
 
 func (window *testWindow) Look() theme.Look { return theme.Look{} }
 func (window *testWindow) Keys() pane.Keys  { return pane.Keys{} }
-func (window *testWindow) Action(id string) action.Action {
-	return action.Action{ID: id, Description: id}
+func (window *testWindow) Binding(id string) shortcut.Binding {
+	return shortcut.Binding{Action: action.Action{ID: id, Description: id}}
 }
 func (window *testWindow) ModalOpen() bool                      { return false }
 func (window *testWindow) Projects() []*codebase.Project        { return window.projects }

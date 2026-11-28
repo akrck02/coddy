@@ -47,7 +47,7 @@ func (sidebar *Sidebar) buildEnteredHeader(context *ui.Context, window Window) {
 		return
 	}
 	project := window.Projects()[index]
-	back := window.Action("leave-project")
+	back := window.Binding("leave-project")
 	back.Description = "Every project"
 	if controls.ActionButton(context, back, false) {
 		return

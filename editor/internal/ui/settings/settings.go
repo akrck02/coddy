@@ -4,8 +4,8 @@
 package settings
 
 import (
+	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/plugins"
-	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
@@ -40,7 +40,7 @@ var sections = []struct {
 type Window interface {
 	// Action is the window's action of an id, with the keys of the profile chosen, for a button
 	// to say its key and do what the key does.
-	Action(id string) action.Action
+	Binding(id string) shortcut.Binding
 	Look() theme.Look
 	Keys() pane.Keys
 	// Themes are the colour themes to choose from, ThemeName the one painting the window, and
@@ -209,21 +209,17 @@ func (screen *Screen) buildSectionHead(context *ui.Context, window Window) {
 	context.Box(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(controls.BarHeight), Padding: ui.PadXY(controls.BarPadding, 0), AlignY: ui.Center}, func() {
 		context.Text(name, ui.TextStyle{Weight: draw2d.Medium})
 		context.Spacer()
-		controls.ActionButton(context, window.Action("close-settings"), false)
+		controls.ActionButton(context, window.Binding("close-settings"), false)
 	})
 	context.Frame(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(1)}, ui.Look{Fill: context.Theme.Line}, nil)
 }
 
 // Actions are the settings' keys: Esc closes them, as a dialog closes, unless a sheet is over
 // them or a key is being recorded, which Esc closes or cancels first.
-func (screen *Screen) Actions() []action.Action {
-	return []action.Action{{
-		ID: "close-settings", Icon: "x", Description: "Close the settings",
-		Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()},
+func (screen *Screen) Bindings() []shortcut.Binding {
+	return []shortcut.Binding{{Action: action.Action{ID: "close-settings", Icon: "x", Description: "Close the settings",
 		Applies: func() bool {
 			return screen.Open && screen.pluginSettings == nil && screen.prerequisites == nil &&
 				screen.keys.recording == "" && screen.keys.naming == notNaming
-		},
-		Do: func(*ui.Context) { screen.Open = false },
-	}}
+		}, Do: func() { screen.Open = false }}, Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()}}}
 }

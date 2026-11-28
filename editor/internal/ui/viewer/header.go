@@ -64,7 +64,7 @@ func (view *Viewer) buildViewButtons(context *ui.Context, window Window, compact
 		view.buildHunkArrows(context, window)
 	}
 	if view.Mode != FileView {
-		fold, label := window.Action("toggle-fold"), "Expand"
+		fold, label := window.Binding("toggle-fold"), "Expand"
 		fold.Description, fold.Icon = "Show every unchanged line", "unfold-vertical"
 		if view.Unfolded() {
 			fold.Description, fold.Icon, label = "Fold the unchanged lines", "fold-vertical", "Fold"
@@ -89,7 +89,7 @@ func (view *Viewer) buildViewButtons(context *ui.Context, window Window, compact
 
 // buildHunkArrows goes to the previous or the next run of changes, as [ and ] do.
 func (view *Viewer) buildHunkArrows(context *ui.Context, window Window) {
-	previous, next := window.Action("previous-change"), window.Action("next-change")
+	previous, next := window.Binding("previous-change"), window.Binding("next-change")
 	previous.Icon, next.Icon = "chevron-up", "chevron-down"
 	controls.ActionButton(context, previous, false)
 	controls.ActionButton(context, next, false)
@@ -97,7 +97,7 @@ func (view *Viewer) buildHunkArrows(context *ui.Context, window Window) {
 
 // buildViewSwitch switches between the changes, or the uses, and the whole file.
 func (view *Viewer) buildViewSwitch(context *ui.Context, window Window) {
-	switching := window.Action("toggle-diff")
+	switching := window.Binding("toggle-diff")
 	tipped := func(description string) string {
 		switching.Description = description
 		return switching.Tip()

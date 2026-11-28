@@ -2,13 +2,13 @@ package window
 
 import (
 	"fmt"
-	"github.com/akrck02/coddy/editor/internal/ui/action"
+	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
-	ui "github.com/akrck02/go-ui"
 )
 
 // startModes gives each mode its window and turns on the one named, or the first.
@@ -93,21 +93,11 @@ func (application *Window) modeCommands() []command {
 			break // the number keys run out; the rail and ⌘⇧0 still reach the rest
 		}
 		chosen := each
-		result = append(result, command{topic: topicModes, Action: action.Action{
-			ID:          "mode-" + modeID(chosen),
-			Icon:        chosen.Icon(),
-			Description: chosen.Name() + " mode",
-			Keys:        keys(fmt.Sprint("Command+", index+1)),
-			Do:          func(*ui.Context) { application.setMode(chosen) },
-		}})
+		result = append(result, command{topic: topicModes, Binding: shortcut.Binding{Action: action.Action{ID: "mode-" + modeID(chosen), Icon: chosen.Icon(), Description: chosen.Name() + " mode",
+			Do: func() { application.setMode(chosen) }}, Keys: keys(fmt.Sprint("Command+", index+1))}})
 	}
-	return append(result, command{topic: topicModes, Action: action.Action{
-		ID:          "next-mode",
-		Icon:        "repeat",
-		Description: "The next mode",
-		Keys:        keys("Command+Shift+0"),
-		Do:          func(*ui.Context) { application.nextMode() },
-	}})
+	return append(result, command{topic: topicModes, Binding: shortcut.Binding{Action: action.Action{ID: "next-mode", Icon: "repeat", Description: "The next mode",
+		Do: func() { application.nextMode() }}, Keys: keys("Command+Shift+0")}})
 }
 
 // modesOwnCommands are the keys the modes declare, each kept to while its mode is on, its ID
@@ -116,18 +106,18 @@ func (application *Window) modesOwnCommands() []command {
 	var result []command
 	for _, each := range application.modes {
 		owner := each
-		keyed, hasKeys := each.(mode.WithActions)
+		keyed, hasKeys := each.(mode.WithBindings)
 		if !hasKeys {
 			continue // checked once: the actions are listed when the modes start
 		}
-		for _, action := range keyed.Actions() {
-			own := action.Applies
-			action.ID = modeID(owner) + "-" + action.ID
-			if action.Icon == "" {
-				action.Icon = owner.Icon()
+		for _, binding := range keyed.Bindings() {
+			own := binding.Applies
+			binding.ID = modeID(owner) + "-" + binding.ID
+			if binding.Icon == "" {
+				binding.Icon = owner.Icon()
 			}
-			action.Applies = func() bool { return application.mode == owner && (own == nil || own()) }
-			result = append(result, command{Action: action, topic: topicModes, owner: owner.Name()})
+			binding.Applies = func() bool { return application.mode == owner && (own == nil || own()) }
+			result = append(result, command{Binding: binding, topic: topicModes, owner: owner.Name()})
 		}
 	}
 	return result
@@ -138,9 +128,9 @@ func modeID(each mode.Mode) string {
 	return strings.ToLower(strings.Join(strings.Fields(each.Name()), "-"))
 }
 
-// OwnAction is an action the mode on declared, with the keys of the profile chosen.
-func (application *Window) OwnAction(id string) action.Action {
-	return application.Action(modeID(application.mode) + "-" + id)
+// OwnBinding is an action the mode on declared, with the keys of the profile chosen.
+func (application *Window) OwnBinding(id string) shortcut.Binding {
+	return application.Binding(modeID(application.mode) + "-" + id)
 }
 
 // ownCommands are the keys of the mode on that are kept to it.

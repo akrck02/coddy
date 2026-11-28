@@ -45,7 +45,7 @@ func (application *Window) buildTitleBar(context *ui.Context) {
 				application.viewer.BuildButtons(context, application, compact, application.mode.ShowsChanges())
 				context.Frame(ui.Layout{Width: ui.Fixed(1), Height: ui.Fixed(20)}, ui.Look{Fill: context.Theme.Line}, nil)
 			}
-			controls.ActionButton(context, application.Action("find-file"), false)
+			controls.ActionButton(context, application.Binding("find-file"), false)
 			application.buildModeButtons(context)
 			application.buildMenu(context)
 		})
@@ -80,17 +80,17 @@ func (application *Window) buildWorkspaceTitle(context *ui.Context) {
 // the base; in the others, whether files are edited. The settings themselves are in every mode.
 func (application *Window) buildModeButtons(context *ui.Context) {
 	if application.mode.ShowsChanges() {
-		controls.ActionButton(context, application.Action("working-tree"), application.workspace.WorkingTree)
-		controls.ActionButton(context, application.Action("choose-base"), false)
+		controls.ActionButton(context, application.Binding("working-tree"), application.workspace.WorkingTree)
+		controls.ActionButton(context, application.Binding("choose-base"), false)
 	} else {
-		readOnly := application.Action("read-only")
+		readOnly := application.Binding("read-only")
 		readOnly.Icon = "lock-open"
 		if application.settings.ReadOnly {
 			readOnly.Icon = "lock"
 		}
 		controls.ActionButton(context, readOnly, application.settings.ReadOnly)
 	}
-	controls.ActionButton(context, application.Action("show-settings"), application.settingsScreen.Open)
+	controls.ActionButton(context, application.Binding("show-settings"), application.settingsScreen.Open)
 }
 
 // modeButtonsWidth is how wide buildModeButtons is.

@@ -6,7 +6,7 @@ package mode
 
 import (
 	"context"
-	"github.com/akrck02/coddy/editor/internal/ui/action"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
@@ -19,7 +19,7 @@ import (
 // Mode is one way of looking at the workspace. Every mode lists the same tree and opens the same
 // files; a mode answers which files are listed, how a changed file opens, and what each row
 // shows beside its name. What only some modes do is an interface of its own below (WithFileButton,
-// WithProgress, WithPage, WithActions, Cover, UsesHolder): the window checks for each once, when
+// WithProgress, WithPage, WithBindings, Cover, UsesHolder): the window checks for each once, when
 // the mode is turned on, and does without it when it is missing.
 type Mode interface {
 	sidebar.Listing
@@ -52,11 +52,11 @@ type WithPage interface {
 	BuildInsteadOfAFile(context *ui.Context) bool
 }
 
-// WithActions is a mode with keys of its own, such as ⌘⇧V to mark a file viewed. Its actions run
+// WithBindings is a mode with actions and keys of its own, such as ⌘⇧V to mark a file viewed. They run
 // only while it is on, before the window's own, so a mode may give a key of the window a meaning
 // of its own; their IDs need be unique only among the mode's.
-type WithActions interface {
-	Actions() []action.Action
+type WithBindings interface {
+	Bindings() []shortcut.Binding
 }
 
 // Use is a place a name is used: a line of a file, from 1, and the characters of the name in it.
@@ -115,9 +115,9 @@ type Window interface {
 	Relist()
 	// Keys are the frame's keys and pointer, for a mode that draws something of its own.
 	Keys() pane.Keys
-	// OwnAction is one of the actions the mode declared (see WithActions), by its ID, with the
+	// OwnBinding is one of the actions the mode declared (see WithBindings), by its ID, with the
 	// keys of the profile chosen, for a button to say its key and do what the key does.
-	OwnAction(id string) action.Action
+	OwnBinding(id string) shortcut.Binding
 	// Run starts background work under a key, replacing the work under that key still running;
 	// what it returns runs on the interface's goroutine.
 	Run(key string, do func(stop context.Context) func())

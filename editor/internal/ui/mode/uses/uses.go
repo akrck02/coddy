@@ -6,8 +6,8 @@ package uses
 
 import (
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/builds"
-	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"sort"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
@@ -17,7 +17,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
-	ui "github.com/akrck02/go-ui"
 )
 
 // Host is what the uses mode needs from its window beyond any mode's: searching again.
@@ -297,25 +296,25 @@ func (uses *Mode) seenCount() int {
 // Actions are the uses mode's keys, while it is on: F3 and ⇧F3 through the uses, ⌥V to tick one,
 // ⌥R to search again, ⌥0 to fit the graph, and ⌥1 to ⌥3 for its views. Every one has Alt or is a
 // function key, so that none is a letter typed by mistake.
-func (uses *Mode) Actions() []action.Action {
-	actions := []action.Action{
-		{ID: "next-use", Icon: "arrow-down", Description: "Next use, across files",
-			Keys: []shortcut.Press{shortcut.Chord("F3")}, Do: func(*ui.Context) { uses.step(1) }},
-		{ID: "previous-use", Icon: "arrow-up", Description: "Previous use, across files",
-			Keys: []shortcut.Press{shortcut.Chord("Shift+F3")}, Do: func(*ui.Context) { uses.step(-1) }},
-		{ID: "tick-use", Icon: "check", Description: "Tick the use as seen and go to the next not seen",
-			Keys: []shortcut.Press{shortcut.Chord("Alt+V")}, Do: func(*ui.Context) { uses.tick() }},
-		{ID: "search-again", Icon: "refresh-cw", Description: "Search the uses again",
-			Keys: []shortcut.Press{shortcut.Chord("Alt+R")}, Do: func(*ui.Context) { uses.searchAgain() }},
-		{ID: "fit-graph", Icon: "scan", Description: "Fit the graph in the window",
-			Keys: []shortcut.Press{shortcut.Chord("Alt+0")}, Do: func(*ui.Context) {
+func (uses *Mode) Bindings() []shortcut.Binding {
+	actions := []shortcut.Binding{
+		{Action: action.Action{ID: "next-use", Icon: "arrow-down", Description: "Next use, across files",
+			Do: func() { uses.step(1) }}, Keys: []shortcut.Press{shortcut.Chord("F3")}},
+		{Action: action.Action{ID: "previous-use", Icon: "arrow-up", Description: "Previous use, across files",
+			Do: func() { uses.step(-1) }}, Keys: []shortcut.Press{shortcut.Chord("Shift+F3")}},
+		{Action: action.Action{ID: "tick-use", Icon: "check", Description: "Tick the use as seen and go to the next not seen",
+			Do: func() { uses.tick() }}, Keys: []shortcut.Press{shortcut.Chord("Alt+V")}},
+		{Action: action.Action{ID: "search-again", Icon: "refresh-cw", Description: "Search the uses again",
+			Do: func() { uses.searchAgain() }}, Keys: []shortcut.Press{shortcut.Chord("Alt+R")}},
+		{Action: action.Action{ID: "fit-graph", Icon: "scan", Description: "Fit the graph in the window",
+			Do: func() {
 				uses.graphs.name.fitted, uses.graphs.projects.fitted = false, false
-			}},
+			}}, Keys: []shortcut.Press{shortcut.Chord("Alt+0")}},
 	}
 	for index, name := range viewNames {
 		chosen := view(index)
-		actions = append(actions, action.Action{ID: viewIDs[index], Icon: "eye", Description: "Show the uses as " + name,
-			Keys: []shortcut.Press{shortcut.Chord(fmt.Sprint("Alt+", index+1))}, Do: func(*ui.Context) { uses.view = chosen }})
+		actions = append(actions, shortcut.Binding{Action: action.Action{ID: viewIDs[index], Icon: "eye", Description: "Show the uses as " + name,
+			Do: func() { uses.view = chosen }}, Keys: []shortcut.Press{shortcut.Chord(fmt.Sprint("Alt+", index+1))}})
 	}
 	return actions
 }

@@ -1,10 +1,9 @@
 package viewer
 
 import (
+	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/text"
-	"github.com/akrck02/coddy/editor/internal/ui/action"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
-	ui "github.com/akrck02/go-ui"
 )
 
 // caretMove is a way the keys move the caret while a file is edited: by a motion of the text,
@@ -33,39 +32,39 @@ var caretMoves = []caretMove{
 	{id: "page-down", description: "a page down", icon: "chevrons-down", keys: []string{"PageDown"}, pages: 1},
 }
 
-// CaretActions are the keys that move the caret while a file is edited, and with Shift select
+// CaretBindings are the keys that move the caret while a file is edited, and with Shift select
 // as they move.
-func (view *Viewer) CaretActions(window Window) []action.Action {
-	var actions []action.Action
+func (view *Viewer) CaretBindings(window Window) []shortcut.Binding {
+	var actions []shortcut.Binding
 	for _, move := range caretMoves {
 		actions = append(actions, view.caretAction(window, move, false), view.caretAction(window, move, true))
 	}
 	return actions
 }
 
-// EditingActions are the keys that change a file being edited: those that delete, break a line
+// EditingBindings are the keys that change a file being edited: those that delete, break a line
 // and indent. Typing the characters is not an action: TypeText does it with what no action took.
-func (view *Viewer) EditingActions(window Window) []action.Action {
-	edit := func(change func(buffer *text.Buffer)) func(*ui.Context) {
-		return func(*ui.Context) { view.Apply(window, change) }
+func (view *Viewer) EditingBindings(window Window) []shortcut.Binding {
+	edit := func(change func(buffer *text.Buffer)) func() {
+		return func() { view.Apply(window, change) }
 	}
-	return []action.Action{
-		{ID: "delete-before", Icon: "delete", Description: "Delete the character before the caret",
-			Keys: repeating("Backspace", "Shift+Backspace"), Do: edit(func(buffer *text.Buffer) { buffer.Backspace() })},
-		{ID: "delete-word-before", Icon: "delete", Description: "Delete the word before the caret",
-			Keys: repeating("Alt+Backspace"), Do: edit(func(buffer *text.Buffer) { buffer.BackspaceWord() })},
-		{ID: "delete-after", Icon: "eraser", Description: "Delete the character after the caret",
-			Keys: repeating("Delete"), Do: edit(func(buffer *text.Buffer) { buffer.Delete() })},
-		{ID: "new-line", Icon: "corner-down-left", Description: "Break the line, keeping its indentation",
-			Keys: repeating("Enter", "Shift+Enter"), Do: edit(func(buffer *text.Buffer) { buffer.Insert("\n" + indentBefore(buffer)) })},
-		{ID: "indent", Icon: "indent-increase", Description: "Indent, as the file is indented",
-			Keys: repeating("Tab"), Do: edit(func(buffer *text.Buffer) { buffer.Insert(view.indent) })},
+	return []shortcut.Binding{
+		{Action: action.Action{ID: "delete-before", Icon: "delete", Description: "Delete the character before the caret",
+			Do: edit(func(buffer *text.Buffer) { buffer.Backspace() })}, Keys: repeating("Backspace", "Shift+Backspace")},
+		{Action: action.Action{ID: "delete-word-before", Icon: "delete", Description: "Delete the word before the caret",
+			Do: edit(func(buffer *text.Buffer) { buffer.BackspaceWord() })}, Keys: repeating("Alt+Backspace")},
+		{Action: action.Action{ID: "delete-after", Icon: "eraser", Description: "Delete the character after the caret",
+			Do: edit(func(buffer *text.Buffer) { buffer.Delete() })}, Keys: repeating("Delete")},
+		{Action: action.Action{ID: "new-line", Icon: "corner-down-left", Description: "Break the line, keeping its indentation",
+			Do: edit(func(buffer *text.Buffer) { buffer.Insert("\n" + indentBefore(buffer)) })}, Keys: repeating("Enter", "Shift+Enter")},
+		{Action: action.Action{ID: "indent", Icon: "indent-increase", Description: "Indent, as the file is indented",
+			Do: edit(func(buffer *text.Buffer) { buffer.Insert(view.indent) })}, Keys: repeating("Tab")},
 	}
 }
 
 // caretAction is the action of a move of the caret, or of selecting as it moves.
-func (view *Viewer) caretAction(window Window, move caretMove, selecting bool) action.Action {
-	action := action.Action{ID: "move-" + move.id, Icon: move.icon, Description: "Move the caret " + move.description}
+func (view *Viewer) caretAction(window Window, move caretMove, selecting bool) shortcut.Binding {
+	action := shortcut.Binding{Action: action.Action{ID: "move-" + move.id, Icon: move.icon, Description: "Move the caret " + move.description}}
 	keys := move.keys
 	if selecting {
 		action.ID, action.Description = "select-"+move.id, "Select "+move.description
@@ -75,7 +74,7 @@ func (view *Viewer) caretAction(window Window, move caretMove, selecting bool) a
 		}
 	}
 	action.Keys = repeating(keys...)
-	action.Do = func(*ui.Context) {
+	action.Do = func() {
 		view.Apply(window, func(buffer *text.Buffer) {
 			if move.pages != 0 {
 				buffer.MoveLines(move.pages*view.List.PageRows(), selecting)

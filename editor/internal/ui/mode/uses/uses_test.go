@@ -2,7 +2,8 @@ package uses
 
 import (
 	"context"
-	"github.com/akrck02/coddy/editor/internal/ui/action"
+	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"strconv"
 	"testing"
 
@@ -33,11 +34,13 @@ func (fake *window) FocusViewer()                           {}
 func (fake *window) Target() (codebase.FileReference, bool, bool) {
 	return codebase.FileReference{}, false, false
 }
-func (fake *window) Loading() bool                                      { return false }
-func (fake *window) Toast(words string)                                 { fake.toast = words }
-func (fake *window) Relist()                                            {}
-func (fake *window) Keys() pane.Keys                                    { return pane.Keys{} }
-func (fake *window) OwnAction(id string) action.Action                  { return action.Action{ID: id, Description: id} }
+func (fake *window) Loading() bool      { return false }
+func (fake *window) Toast(words string) { fake.toast = words }
+func (fake *window) Relist()            {}
+func (fake *window) Keys() pane.Keys    { return pane.Keys{} }
+func (fake *window) OwnBinding(id string) shortcut.Binding {
+	return shortcut.Binding{Action: action.Action{ID: id, Description: id}}
+}
 func (fake *window) Run(_ string, do func(stop context.Context) func()) { do(context.Background())() }
 func (fake *window) RevealLine(file codebase.FileReference, line int) {
 	fake.revealed = append(fake.revealed, mode.Use{File: file, Line: line})

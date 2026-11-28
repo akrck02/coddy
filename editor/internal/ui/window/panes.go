@@ -272,7 +272,7 @@ func (application *Window) unfoldForTheKeyboard() {
 
 // buildFoldButton is the rail's button that folds the sidebar away, or brings it back.
 func (application *Window) buildFoldButton(context *ui.Context) {
-	fold := application.Action("toggle-sidebar")
+	fold := application.Binding("toggle-sidebar")
 	fold.Description, fold.Icon = "Hide the sidebar", "panel-left-close"
 	if application.sidebarFolded {
 		fold.Description, fold.Icon = "Show the sidebar", "panel-left-open"
