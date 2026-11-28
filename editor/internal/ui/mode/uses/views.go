@@ -3,7 +3,6 @@ package uses
 import (
 	"fmt"
 
-	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -55,7 +54,7 @@ func (uses *Mode) buildTabs(context *ui.Context) {
 		context.Text(uses.tabWords.Of(uses.tally(), tabTitle), ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
 		uses.buildNote(context)
 		chosen := int(uses.view)
-		if controls.IconSwitch(context, "uses view", &chosen, []controls.IconChoice{
+		if context.IconTabs("uses view", &chosen, []ui.IconTab{
 			{Icon: "list", Name: uses.viewTip(0, "The uses, file by file")},
 			{Icon: "share-2", Name: uses.viewTip(1, "Who uses the name")},
 			{Icon: "network", Name: uses.viewTip(2, "The repositories and what they depend on")},
@@ -104,7 +103,7 @@ func (uses *Mode) buildNote(context *ui.Context) {
 	height := palette.SmallTextSize * 1.6
 	context.Clickable("uses note", ui.Layout{Width: ui.Grow(), Height: ui.Fixed(height)}, ui.Looks{}, func() {
 		context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(height)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
-			if fitted := uses.fittedNote.Fit(context, uses.note, style, area.Width); fitted != "" {
+			if fitted := context.Elide(uses.note, style, area.Width); fitted != "" {
 				drawing.Text(fitted, area.X, area.Y+(area.Height+style.Size*0.7)/2, style.Size, draw2d.Regular, style.Color)
 			}
 		})

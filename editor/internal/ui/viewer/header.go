@@ -81,7 +81,7 @@ func (view *Viewer) buildViewButtons(context *ui.Context, window Window, compact
 		return
 	}
 	if button, shown := marker.FileButton(view.Reference); shown {
-		if controls.ToolButton(context, button.Tip, button.Icon, button.On) {
+		if context.ToolButton(button.Icon, "", button.Tip, button.On) {
 			marker.PressFileButton(view.Reference)
 		}
 	}
@@ -102,15 +102,15 @@ func (view *Viewer) buildViewSwitch(context *ui.Context, window Window) {
 		switching.Description = description
 		return switching.Tip()
 	}
-	other, choice := DiffView, controls.IconChoice{Icon: "file-diff", Name: tipped("The changes")}
+	other, choice := DiffView, ui.IconTab{Icon: "file-diff", Name: tipped("The changes")}
 	if len(view.Uses) > 0 {
-		other, choice = UsesView, controls.IconChoice{Icon: "file-search", Name: tipped("The uses")}
+		other, choice = UsesView, ui.IconTab{Icon: "file-search", Name: tipped("The uses")}
 	}
 	chosen := 0
 	if view.Mode == FileView {
 		chosen = 1
 	}
-	if controls.IconSwitch(context, "view mode", &chosen, []controls.IconChoice{choice, {Icon: "file-code", Name: tipped("The whole file")}}) {
+	if context.IconTabs("view mode", &chosen, []ui.IconTab{choice, {Icon: "file-code", Name: tipped("The whole file")}}) {
 		if chosen == 1 {
 			view.SetMode(FileView)
 		} else {

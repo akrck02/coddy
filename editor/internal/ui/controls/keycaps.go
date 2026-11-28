@@ -8,16 +8,21 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// KeyCapHeight is a key cap's height, and keyIconSize a symbol's on it, in pixels.
+// KeyCapHeight is a key cap's height, keyIconSize a symbol's on it, keyCapPadding the room each
+// side of what a cap shows, keyCapRadius its corners and keyCapGap the room between two caps,
+// in pixels.
 const (
-	KeyCapHeight = 24
-	keyIconSize  = 13
+	KeyCapHeight  = 24
+	keyIconSize   = 13
+	keyCapPadding = 8
+	keyCapRadius  = 6
+	keyCapGap     = 4
 )
 
 // KeyCaps draws a key as caps, one for each key pressed together: "⌘⇧F" is ⌘, ⇧ and F, the
 // modifiers and arrows drawn as symbols. What is not a key ("Double click") is written as it is.
 func KeyCaps(context *ui.Context, key string) {
-	context.Box(ui.Layout{Gap: 4, AlignY: ui.Center}, func() {
+	context.Box(ui.Layout{Gap: keyCapGap, AlignY: ui.Center}, func() {
 		for _, part := range keyParts(key) {
 			if strings.Contains(part, " ") {
 				context.Text(part, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
@@ -63,8 +68,8 @@ func capName(part, system string) string {
 // keyCap is one key drawn as a cap: its symbol, or its name, on a raised, rounded key.
 func keyCap(context *ui.Context, label, icon string) {
 	palette := context.Theme
-	look := ui.Look{Fill: palette.Background, Radius: 6, Border: palette.ControlLine, BorderWidth: 1}
-	layout := ui.Layout{Height: ui.Fixed(KeyCapHeight), Padding: ui.PadXY(8, 0), AlignX: ui.Center, AlignY: ui.Center}
+	look := ui.Look{Fill: palette.Background, Radius: keyCapRadius, Border: palette.ControlLine, BorderWidth: 1}
+	layout := ui.Layout{Height: ui.Fixed(KeyCapHeight), Padding: ui.PadXY(keyCapPadding, 0), AlignX: ui.Center, AlignY: ui.Center}
 	context.Frame(layout, look, func() {
 		if icon != "" {
 			context.IconSized(icon, keyIconSize, palette.Ink)

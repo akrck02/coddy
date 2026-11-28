@@ -171,13 +171,13 @@ func (editor *keysEditor) buildProfiles(context *ui.Context, window Window, edit
 					}
 				}
 			})
-			if controls.LabelledButton(context, "Make a profile, a copy of this one", "plus", "New profile") {
+			if context.ToolButton("plus", "New profile", "Make a profile, a copy of this one", false) {
 				editor.openNaming(namingNew, "")
 			}
-			if editable && controls.ToolButton(context, "Rename this profile", "pencil", false) {
+			if editable && context.ToolButton("pencil", "", "Rename this profile", false) {
 				editor.openNaming(renaming, window.KeyProfile())
 			}
-			if editable && controls.ToolButton(context, "Delete this profile", "trash-2", false) {
+			if editable && context.ToolButton("trash-2", "", "Delete this profile", false) {
 				editor.stopRecording()
 				editor.problem = problemWords(window.RemoveKeyProfile())
 			}
@@ -250,7 +250,7 @@ func (editor *keysEditor) buildCaps(context *ui.Context, window Window, row KeyR
 			}
 			editor.buildCapButton(context, row.ID, index, key)
 		}
-		if editable && row.Changed && controls.ToolButton(context, "Give it Coddy's keys again", "rotate-ccw", false) {
+		if editable && row.Changed && context.ToolButton("rotate-ccw", "", "Give it Coddy's keys again", false) {
 			editor.stopRecording()
 			editor.problem = problemWords(window.ResetKeys(row.ID))
 		}

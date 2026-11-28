@@ -11,7 +11,6 @@ import (
 	"sort"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
@@ -40,9 +39,7 @@ type Mode struct {
 	note    string
 	// tabWords and pageWords are the titles' counts, written when what they count changes
 	tabWords, pageWords pane.Words[usesTally]
-	// fittedNote is the note as wide as the tab shows it, made when the note or the width change
-	fittedNote controls.FittedText
-	seen       map[mode.Use]bool
+	seen                map[mode.Use]bool
 	// byFile are the uses of each file, as indexes in uses
 	byFile map[codebase.FileReference][]int
 	// current is the use n went to last, as an index in uses; -1 before the first

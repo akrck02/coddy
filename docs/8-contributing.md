@@ -53,7 +53,7 @@ editor/                        a module of its own: Coddy, built on the sdk
         pluginmode/            a mode a plugin gives, its screen drawn by the plugin
       shortcut/                the keys' contract: bindings of actions to presses, chords, profiles
       pane/                    what every pane shares: the keys pressed, a scrolling list, Words
-      controls/                the reader's own controls: key caps, buttons, rows, file icons
+      controls/                Coddy's own controls: action buttons, key caps, crumbs, rows, file icons
       theme/                   colour themes and icon themes in Zed's format, and Lucide's icons
     action/                    what Coddy can do, by name: an action, when it can, what it does; the catalog
     codebase/                  a project's code: its files, changes, a file's two sides and its diff, the tree

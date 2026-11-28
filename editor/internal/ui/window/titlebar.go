@@ -9,8 +9,8 @@ import (
 const (
 	// compactBar is the bar's width under which it drops words to keep its buttons
 	compactBar = 760
-	// toolWidth is a tool button's width and the gap after it
-	toolWidth = 34
+	// toolWidth is a tool button's width, square as tall as a control in Go UI, and the gap after it
+	toolWidth = 32
 	// barGap is the room between the bar's title and its buttons
 	barGap = 8
 )

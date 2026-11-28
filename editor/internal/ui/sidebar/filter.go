@@ -94,7 +94,7 @@ func (sidebar *Sidebar) buildFilter(context *ui.Context, window Window) {
 			if filter != sidebar.Filter {
 				sidebar.SetFilter(filter)
 			}
-			if sidebar.Filter != "" && controls.ToolButton(context, "Clear the filter", "x", false) {
+			if sidebar.Filter != "" && context.ToolButton("x", "", "Clear the filter", false) {
 				sidebar.SetFilter("")
 			}
 			if submitted {

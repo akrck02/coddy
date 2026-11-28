@@ -50,7 +50,7 @@ func (view *Viewer) ButtonsWidth(context *ui.Context, compact, reviewing bool) f
 	}
 	width := float32(0)
 	if !compact {
-		width += controls.TextWidth(context, document.Language, ui.TextStyle{Size: context.Theme.SmallTextSize}) + 12
+		width += context.TextWidth(document.Language, ui.TextStyle{Size: context.Theme.SmallTextSize}) + 12
 	}
 	if view.IsMarkdown() && !document.Binary {
 		width += 40
@@ -63,9 +63,9 @@ func (view *Viewer) ButtonsWidth(context *ui.Context, compact, reviewing bool) f
 
 // titleRoom is the width left for the file's folder once the rest of the title has its room.
 func (view *Viewer) titleRoom(context *ui.Context, room float32, name string, compact bool) float32 {
-	room -= controls.TextWidth(context, name, ui.TextStyle{Weight: draw2d.Medium}) + 40
+	room -= context.TextWidth(name, ui.TextStyle{Weight: draw2d.Medium}) + 40
 	if !compact {
-		room -= controls.TextWidth(context, view.Project.Name, ui.TextStyle{Color: context.Theme.InkQuiet}) + 20
+		room -= context.TextWidth(view.Project.Name, ui.TextStyle{Color: context.Theme.InkQuiet}) + 20
 	}
 	if view.Document != nil && view.Document.Changed {
 		room -= 70 // the counts
@@ -125,7 +125,7 @@ func (view *Viewer) crumbsOf(context *ui.Context, folder string, room float32) [
 		return kept.shown
 	}
 	quiet := ui.TextStyle{Color: context.Theme.InkQuiet}
-	width := func(text string) float32 { return controls.TextWidth(context, text, quiet) }
+	width := func(text string) float32 { return context.TextWidth(text, quiet) }
 	*kept = keptCrumbs{laidOut: true, folder: folder, room: room, size: size, shown: crumbs(folder, width, room)}
 	return kept.shown
 }

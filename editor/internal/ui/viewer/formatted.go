@@ -9,7 +9,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/format/markdown"
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/text"
-	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -42,7 +41,7 @@ func (view *Viewer) buildFormatSwitch(context *ui.Context) {
 	if view.Formatted() {
 		tip = "Show its text, to edit it"
 	}
-	if controls.ToolButton(context, tip, "eye", view.Formatted()) {
+	if context.ToolButton("eye", "", tip, view.Formatted()) {
 		view.ToggleFormatted()
 	}
 }

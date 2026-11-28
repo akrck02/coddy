@@ -228,7 +228,7 @@ func (finder *Finder) buildQuery(context *ui.Context, window Window) bool {
 		}
 		submitted = context.EntryField("query", &finder.Query, ui.TextFieldOptions{Placeholder: placeholder, Plain: true, Width: ui.Grow()})
 		scope := int(finder.Scope)
-		if controls.IconSwitch(context, "finder scope", &scope, []controls.IconChoice{
+		if context.IconTabs("finder scope", &scope, []ui.IconTab{
 			{Icon: "file-search", Name: "File names (Tab)"}, {Icon: "text-search", Name: "File content (Tab)"},
 		}) {
 			finder.setScope(Scope(scope))

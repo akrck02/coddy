@@ -13,10 +13,10 @@ func (sidebar *Sidebar) buildHeader(context *ui.Context, window Window) {
 	title := sidebar.listing.Name()
 	titleStyle := ui.TextStyle{Weight: draw2d.Medium, Color: palette.InkSoft}
 	context.Text(title, titleStyle)
-	room := sidebar.headerRoom() - controls.TextWidth(context, title, titleStyle) - toolButtonWidth*2 - headerGap*3
+	room := sidebar.headerRoom() - context.TextWidth(title, titleStyle) - toolButtonWidth*2 - headerGap*3
 	if header := sidebar.header; header != "" {
 		progressStyle := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet}
-		if progress := controls.FitText(context, header, progressStyle, room); progress != "" {
+		if progress := context.Elide(header, progressStyle, room); progress != "" {
 			context.Text(progress, progressStyle)
 		}
 	}
@@ -29,12 +29,12 @@ func (sidebar *Sidebar) buildHeader(context *ui.Context, window Window) {
 // is: the projects, or inside a project its folders.
 func (sidebar *Sidebar) buildFoldButton(context *ui.Context, window Window) {
 	if sidebar.anyOpen {
-		if controls.ToolButton(context, "Collapse all", "chevrons-down-up", false) {
+		if context.ToolButton("chevrons-down-up", "", "Collapse all", false) {
 			sidebar.setAllOpen(window, false)
 		}
 		return
 	}
-	if controls.ToolButton(context, "Expand all", "chevrons-up-down", false) {
+	if context.ToolButton("chevrons-up-down", "", "Expand all", false) {
 		sidebar.setAllOpen(window, true)
 	}
 }
@@ -56,17 +56,17 @@ func (sidebar *Sidebar) buildEnteredHeader(context *ui.Context, window Window) {
 	// what is left for the name and the branch once the buttons and the count have their room
 	room := sidebar.headerRoom() - 2*(toolButtonWidth+headerGap) // going back, and folding
 	if count != "" {
-		room -= controls.TextWidth(context, count, countStyle) + headerGap
+		room -= context.TextWidth(count, countStyle) + headerGap
 	}
 	if !sidebar.listing.ChangesOnly() {
 		room -= toolButtonWidth + headerGap
 	}
 	nameStyle := ui.TextStyle{Weight: draw2d.Medium}
-	name := controls.FitText(context, project.Name, nameStyle, room)
+	name := context.Elide(project.Name, nameStyle, room)
 	context.Text(name, nameStyle)
-	room -= controls.TextWidth(context, name, nameStyle) + headerGap
+	room -= context.TextWidth(name, nameStyle) + headerGap
 	branchStyle := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet}
-	if branch := controls.FitText(context, project.Branch, branchStyle, room); len([]rune(branch)) > 3 {
+	if branch := context.Elide(project.Branch, branchStyle, room); len([]rune(branch)) > 3 {
 		context.Text(branch, branchStyle)
 	}
 	context.Spacer()
@@ -98,7 +98,7 @@ func (sidebar *Sidebar) enteredCount(context *ui.Context, index int, project *co
 const (
 	headerPadding   float32 = 14
 	headerGap       float32 = 8
-	toolButtonWidth float32 = 30
+	toolButtonWidth float32 = 28 // Go UI's ToolButton: square, as tall as a control
 )
 
 // headerRoom is the width inside the sidebar's header, less a little for the pane's resize edge.
