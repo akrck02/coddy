@@ -1,6 +1,6 @@
 # 15. Version controls and languages behind contracts
 
-> Status: building · Author's approval: proposal ☑ plan ☑
+> Status: done · Author's approval: proposal ☑ plan ☑
 
 ## Why
 
@@ -68,12 +68,39 @@ into its plugins: the sdk would need the whole contract before anything else wor
 - [x] T2 — git under `versioncontrol/git`, registered in `main` with its marker, its powers as
   interfaces · R2, R3 · the arrow test
 - [x] T3 — the content search without git · R4 · `TestTheContentSearchFindsTextInAPlainFolder`
-- [ ] T4 — `language.Support` and its registry; `language/jvm` with the tree, the kinds of class
+- [x] T4 — `language.Support` and its registry; `language/jvm` with the tree, the kinds of class
   and the builds · R5, R6
-- [ ] T5 — the servers' Gradle (home, models, daemons, imports that fail) behind `Support` · R6
-- [ ] T6 — the sources in `.jar` files behind `Support` · R6 · the arrow test
-- [ ] T7 — docs, the capture before and after · R7, R8
+- [x] T5 — the servers' Gradle (home, models, daemons, imports that fail) behind `Support` · R6
+- [x] T6 — the sources in `.jar` files behind `Support` · R6 · the arrow test
+- [x] T7 — docs, the capture before and after · R7, R8
+
+## Changed while building
+
+The author ended the proposals while this one was being built ("prototype phase"), so these
+changes were made without stopping:
+
+- **Git is registered by `plugins`, not `main`.** Git is the built-in plugin, so `plugins` gives
+  `plugins.Git` and its marker, and the window puts it first among the version controls unless it
+  is turned off. The arrow test is `TestOnlyThePluginsKnowGit`, on direct imports.
+- **No one `language.Support`.** `language` imports nothing of Coddy (its table is data), so it
+  cannot name `codebase.Layout` or `builds.Build`. Each part declares the contract it needs instead,
+  as the panes do: `codebase.Layout`, `builds.Reader`, `lsp.Gradle`, `navigation.PackedSources`
+  and a function reading a `language.ClassKind` (the kinds of class, data, moved into `language`).
+  `main` fills them with `jvm`'s, through `window.Settings` and `uses.New`.
+- **`jvm` imports no `lsp`**, so lsp's tests can use the real Gradle help: the protocol's half of
+  the jar lookup (`lsp.ClassInJar`, the location) stays in `navigation.FromJar`, and kotlin-lsp's
+  model words (`ModelFile`, `ModelTool`, `ExportCommand`) are lsp's.
+- **`builds.Read` takes its readers**; `builds.Readers` and `IsBuildFile` are gone.
+- A project with no version control is not read: `codebase.no-version-control`.
 
 ## Result
 
-To be written.
+Built: R1 to R8. `versioncontrol` and `versioncontrol/git`; one `LoadProject` that asks for
+`History`, `Counter` and `Fingerprinter`; the review of a pull request asks for `Fetcher`; the
+content search uses `Searcher` or reads the files (`TestTheContentSearchFindsTextInAPlainFolder`,
+and a capture of a plain folder shows its lines found). `language/jvm` holds what `java`, `gradle`,
+Java's half of `builds` and the jar lookup held; `TestOnlyMainKnowsJava` and
+`TestJavaKnowsNothingOfTheLanguageServers` keep it apart. Every test passes; captures of the same
+file before and after are the same to the byte, in dark and light, for this repository's README
+and for a small Java project (IntelliJ's tree, the badges, git's status). Not checked here: the
+real jdtls and kotlin-lsp tests, skipped when those servers are not installed.

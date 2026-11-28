@@ -62,7 +62,7 @@ func lamps() (*Mode, *window) {
 		{Name: "lighthouse", Path: "/lighthouse"},
 		{Name: "harbour", Path: "/harbour", Changes: []versioncontrol.Change{{Path: "Keeper.java"}}},
 	}}
-	uses := New()
+	uses := New(nil)
 	uses.Start(fake)
 	uses.SetUses("Lamp", 1, []mode.Use{
 		{File: codebase.FileReference{Project: 0, Path: "Quay.java"}, Line: 4, Start: 4, End: 8},

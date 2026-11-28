@@ -4,7 +4,7 @@ package sidebar
 
 import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/java"
+	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -49,7 +49,7 @@ type Window interface {
 type ClassReader interface {
 	// ClassKind is what a file declares, once read; asking for one not read yet has it read in
 	// the background. ReadingKinds tells whether some are being read.
-	ClassKind(file codebase.FileReference) java.ClassKind
+	ClassKind(file codebase.FileReference) language.ClassKind
 	ReadingKinds() bool
 }
 
@@ -61,6 +61,9 @@ type ServerFiles interface {
 
 // Sidebar is the tree pane: the rows listed, the one selected, and what was opened by hand.
 type Sidebar struct {
+	// Layouts are the kinds of project laid out otherwise than as their folders are on disk, such
+	// as language/jvm's, tried in order; a project none fits is laid out plain.
+	Layouts []codebase.Layout
 	// listing is the mode that is on, which says what the sidebar lists and how: the window sets
 	// it with SetListing, which finds once what else it can do (powers)
 	listing Listing

@@ -6,6 +6,7 @@ package uses
 
 import (
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/builds"
 	"sort"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
@@ -30,11 +31,13 @@ type Host interface {
 
 // Mode is the uses mode.
 type Mode struct {
-	window mode.Window
-	name   string
-	home   int
-	uses   []mode.Use // in the order n goes through them
-	note   string
+	// readers read the projects' builds, for the graph of what depends on what: language/jvm's
+	readers []builds.Reader
+	window  mode.Window
+	name    string
+	home    int
+	uses    []mode.Use // in the order n goes through them
+	note    string
 	// tabWords and pageWords are the titles' counts, written when what they count changes
 	tabWords, pageWords pane.Words[usesTally]
 	// fittedNote is the note as wide as the tab shows it, made when the note or the width change
@@ -48,9 +51,9 @@ type Mode struct {
 	graphs  graphs
 }
 
-// New makes the uses mode, with no search made yet.
-func New() *Mode {
-	return &Mode{seen: map[mode.Use]bool{}, byFile: map[codebase.FileReference][]int{}, current: -1}
+// New makes the uses mode, with no search made yet, reading projects' builds with the readers given.
+func New(readers []builds.Reader) *Mode {
+	return &Mode{readers: readers, seen: map[mode.Use]bool{}, byFile: map[codebase.FileReference][]int{}, current: -1}
 }
 
 // Name is the sidebar's title in this mode.

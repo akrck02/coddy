@@ -34,11 +34,12 @@ func (uses *Mode) readBuilds() {
 		asked = append(asked, reading{project.Path, project.Files})
 	}
 	readFor := append([]*codebase.Project(nil), projects...)
+	readers := uses.readers
 	uses.graphs.reading = true
 	uses.window.Run("read builds", func(stop context.Context) func() {
 		read := make([]builds.Build, len(asked))
 		for index, each := range asked {
-			read[index] = builds.Read(each.path, each.files)
+			read[index] = builds.Read(each.path, each.files, readers)
 		}
 		return func() {
 			uses.graphs.builds, uses.graphs.links = read, builds.Links(read)

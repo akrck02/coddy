@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/gradle"
+	"github.com/akrck02/coddy/editor/internal/language/jvm"
 )
 
 // realServer is a server of the table found on the PATH; the test skips when it is not installed.
@@ -24,9 +24,14 @@ func realServer(test *testing.T, name string) Server {
 	return server
 }
 
+// serverNamed is a server of the table, given Gradle's help when it asks for it, as the fleet
+// gives it.
 func serverNamed(name string) (Server, bool) {
 	for _, server := range officialServers {
 		if server.Name == name {
+			if server.Import.OwnGradle || server.Import.Models {
+				server.Import.Gradle = jvm.Gradle
+			}
 			return server, true
 		}
 	}
@@ -199,7 +204,7 @@ func theDaemonsStopped(test *testing.T, client *Client, data string) {
 	if len(logs) == 0 {
 		test.Error("no Gradle daemon ran in the server's own Gradle home")
 	}
-	if stopped := gradle.Daemons(data); stopped > 0 {
+	if stopped := jvm.Daemons(data); stopped > 0 {
 		test.Errorf("%d Gradle daemons outlived the server", stopped)
 	}
 }

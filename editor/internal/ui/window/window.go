@@ -3,12 +3,13 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/builds"
 	"sync/atomic"
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/execution/work"
-	"github.com/akrck02/coddy/editor/internal/java"
+	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/lsp"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/servers"
@@ -92,6 +93,23 @@ type Settings struct {
 	Plugins []*plugins.Plugin
 	// PluginsFolder is the folder plugins are installed in, which the settings open.
 	PluginsFolder string
+
+	// What Coddy knows of some languages beyond their table, given by main: language/jvm's, for
+	// Java and Kotlin. Without it a project is a tree of its folders, a class file has no badge, no
+	// build is read, a server that imports Gradle builds gets no help, and a place in a jar stays
+	// in the jar.
+
+	// Layouts are the kinds of project laid out as an IDE of their language shows them.
+	Layouts []codebase.Layout
+	// ReadClassKind reads what a class file of a folder declares, for its badge.
+	ReadClassKind func(folder, path string) language.ClassKind
+	// BuildReaders read what a project's builds publish and depend on, for the uses mode.
+	BuildReaders []builds.Reader
+	// Gradle helps the servers that import Gradle builds: their own Gradle home, its daemons,
+	// the models kept.
+	Gradle lsp.Gradle
+	// PackedSources finds the source of a class a server points into a jar.
+	PackedSources navigation.PackedSources
 }
 
 // focusedPane is the part of the window the keyboard moves in.
@@ -177,7 +195,7 @@ type Window struct {
 	look     theme.Look
 	// classKinds are what the Java and Kotlin files declare, read as they come into sight;
 	// kindsWanted are those asked for since the last frame
-	classKinds  map[codebase.FileReference]java.ClassKind
+	classKinds  map[codebase.FileReference]language.ClassKind
 	kindsWanted []codebase.FileReference
 	tap         *inputTap
 	keys        pane.Keys
@@ -216,13 +234,14 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		onlyChanged:   settings.OnlyChanged,
 		focus:         sidebarPane,
 		sidebarFolded: settings.SidebarFolded,
-		classKinds:    map[codebase.FileReference]java.ClassKind{},
+		classKinds:    map[codebase.FileReference]language.ClassKind{},
 	}
 	application.workspace.SetDocumentMegabytes(settings.DocumentMegabytes)
-	application.servers = servers.New(servers.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData},
+	application.servers = servers.New(servers.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Gradle: settings.Gradle},
 		application, application.work, wake)
 	application.overlays = overlaysOf(application)
 	application.uses = navigation.NewUses(application, application.work)
+	application.uses.Sources = settings.PackedSources
 	application.sidebar = newSidebar(settings)
 	application.startThemes(settings)
 	application.startModes(append(modes, pluginModes(settings.Plugins)...), settings.Mode)
@@ -287,6 +306,7 @@ func newSidebar(settings Settings) sidebar.Sidebar {
 	made := sidebar.New()
 	made.SetChangedFilter(settings.OnlyChanged)
 	made.HidesStatus = settings.HidesStatus
+	made.Layouts = settings.Layouts
 	return made
 }
 

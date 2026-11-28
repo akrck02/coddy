@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/gradle"
 	"github.com/akrck02/coddy/editor/internal/lsp"
 )
 
@@ -46,7 +45,7 @@ func (fleet *Fleet) Measure(now time.Time) {
 func measure(client *lsp.Client, before usage) usage {
 	taken := before
 	taken.memory = lsp.MemoryOf(client.Process())
-	if client.Server.Import.OwnGradle && client.DataFolder() != "" {
+	if gradle := client.Server.Import.Gradle; client.Server.Import.OwnGradle && gradle != nil && client.DataFolder() != "" {
 		taken.daemons = gradle.Daemons(client.DataFolder())
 	}
 	if !taken.indexKnown {

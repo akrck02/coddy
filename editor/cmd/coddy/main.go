@@ -18,7 +18,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/akrck02/coddy/editor/internal/builds"
 	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/language/jvm"
 	"github.com/akrck02/coddy/editor/internal/lsp"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/files"
@@ -46,6 +48,9 @@ const (
 	themePreference       = "theme"
 )
 
+// jvmBuilds are the build systems of Java and Kotlin, whose builds the uses mode reads.
+var jvmBuilds = []builds.Reader{jvm.GradleBuilds, jvm.MavenBuilds}
+
 func main() {
 	if config, err := os.UserConfigDir(); err == nil {
 		moveOldDataFolder(filepath.Join(config, "code-review"), filepath.Join(config, "coddy"))
@@ -60,7 +65,7 @@ func main() {
 		// the files marked as viewed are kept in the reader's own folder, never in the repositories
 		review.New(review.DefaultReviewedPath()),
 		// every use of a name, across the projects, and their graphs (⇧F12)
-		uses.New(),
+		uses.New(jvmBuilds),
 	)
 	if err != nil {
 		log.Fatal(err)
@@ -143,6 +148,13 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		DocumentMegabytes: rememberedNumber(documentsPreference),
 		Plugins:           installed,
 		PluginsFolder:     plugins.DefaultFolder(),
+		// Java and Kotlin: their tree as IntelliJ lays it, their classes' badges, their builds,
+		// the help their servers need with Gradle, and the sources of the classes in jars
+		Layouts:       []codebase.Layout{jvm.Layout},
+		ReadClassKind: jvm.ReadKind,
+		BuildReaders:  jvmBuilds,
+		Gradle:        jvm.Gradle,
+		PackedSources: jvm.Jars,
 	}
 }
 

@@ -3,24 +3,24 @@ package sidebar
 import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
-	"github.com/akrck02/coddy/editor/internal/java"
+	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
 // classRoles are the code roles whose colour each kind of class is drawn in, as IntelliJ tints
 // its letters.
-var classRoles = map[java.ClassKind]highlight.Role{
-	java.ClassDeclaration:      highlight.Function,
-	java.InterfaceDeclaration:  highlight.String,
-	java.EnumDeclaration:       highlight.Number,
-	java.AnnotationDeclaration: highlight.String,
-	java.RecordDeclaration:     highlight.Keyword,
-	java.ObjectDeclaration:     highlight.TypeName,
+var classRoles = map[language.ClassKind]highlight.Role{
+	language.ClassDeclaration:      highlight.Function,
+	language.InterfaceDeclaration:  highlight.String,
+	language.EnumDeclaration:       highlight.Number,
+	language.AnnotationDeclaration: highlight.String,
+	language.RecordDeclaration:     highlight.Keyword,
+	language.ObjectDeclaration:     highlight.TypeName,
 }
 
 // paintClassBadge draws a class's kind as IntelliJ does: its letter in a round badge.
-func paintClassBadge(drawing *draw2d.List, look theme.Look, kind java.ClassKind, x, y, size float32, quiet bool) {
+func paintClassBadge(drawing *draw2d.List, look theme.Look, kind language.ClassKind, x, y, size float32, quiet bool) {
 	colour := look.Syntax.RoleColour(classRoles[kind])
 	if quiet {
 		colour = colour.WithAlpha(0.5)

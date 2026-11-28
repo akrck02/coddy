@@ -1,4 +1,4 @@
-package gradle
+package jvm
 
 import (
 	"os/exec"

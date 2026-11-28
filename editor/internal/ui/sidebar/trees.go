@@ -4,17 +4,12 @@ import (
 	"slices"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/java"
 )
 
 // keptFilters is how many filters typed last keep their trees. Each letter typed is a new
 // filter, so keeping all of them would keep a tree per letter for as long as the window is open;
 // keeping the last few still makes going back with Backspace instant.
 const keptFilters = 4
-
-// projectLayouts are the kinds of project laid out otherwise than as their folders are on disk,
-// tried in order; a project none fits is laid out plain.
-var projectLayouts = []codebase.Layout{java.Layout}
 
 // treeKey is what a project's tree depends on: the mode, whether only changes are listed, and
 // the filter when it chooses the files.
@@ -47,7 +42,7 @@ func (sidebar *Sidebar) tree(window Window, project int) *codebase.Folder {
 	if key.nested {
 		tree = codebase.BuildTreeAround(paths, sidebar.placesIn(window, model), isChanged)
 	} else {
-		tree = codebase.LayoutOf(projectLayouts, model.Files).Tree(paths, isChanged)
+		tree = codebase.LayoutOf(sidebar.Layouts, model.Files).Tree(paths, isChanged)
 	}
 	sidebar.trees[key] = tree
 	return tree

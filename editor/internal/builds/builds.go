@@ -1,7 +1,8 @@
 // Package builds reads what a project's builds say it publishes and depends on, as text: fast,
 // writing nothing and running nothing, and enough for the plain declarations a build mostly has.
 // What it cannot read, a coordinate made in code, it says it did not understand. Each build
-// system is a Reader; adding one is a file of its own and a line in Readers.
+// system is a Reader, in the package of its language (language/jvm's Gradle and Maven), given
+// to Read by main.
 package builds
 
 import (
@@ -36,17 +37,14 @@ type File struct {
 	Content []byte
 }
 
-// Readers are the build systems read, each by its own Reader.
-var Readers = []Reader{Gradle, Maven}
-
 // notBuildFolders are folders whose files a build or a tool wrote: never a build to read.
 var notBuildFolders = []string{"build", "target", "node_modules"}
 
 // Read reads a project's build files among its files (paths from its folder, with slashes), at
 // any depth but in a build's output, each by the reader of its build system.
-func Read(folder string, files []string) Build {
+func Read(folder string, files []string, readers []Reader) Build {
 	var build Build
-	for _, reader := range Readers {
+	for _, reader := range readers {
 		reader.Read(&build, folder, readFiles(folder, files, reader.Files()))
 	}
 	build.tidy()
@@ -74,16 +72,6 @@ func readFiles(folder string, files, names []string) []File {
 func inBuildOutput(path string) bool {
 	for _, part := range strings.Split(path, "/") {
 		if slices.Contains(notBuildFolders, part) || strings.HasPrefix(part, ".") {
-			return true
-		}
-	}
-	return false
-}
-
-// IsBuildFile tells whether a file name is a build file of a build system read: "pom.xml".
-func IsBuildFile(name string) bool {
-	for _, reader := range Readers {
-		if slices.Contains(reader.Files(), name) {
 			return true
 		}
 	}

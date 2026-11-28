@@ -88,7 +88,7 @@ func (uses *Uses) keepChecked(search *Search, places []candidate, answers [][]ls
 		search.checked++
 		delete(search.probable, placeKey(placeLocation(place, search.Name)))
 		for _, answer := range answers[index] {
-			mapped, fromJar := FromJar(projects, answer, search.Name)
+			mapped, fromJar := FromJar(uses.Sources, projects, answer, search.Name)
 			sameLine := mapped.Range.Start.Line == search.declaration.Range.Start.Line
 			if lsp.PathOf(mapped.URI) == declaration && (sameLine || fromJar) {
 				use := placeLocation(place, search.Name)

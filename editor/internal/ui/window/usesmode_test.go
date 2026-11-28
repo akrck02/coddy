@@ -1,6 +1,8 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/builds"
+	"github.com/akrck02/coddy/editor/internal/language/jvm"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -37,8 +39,8 @@ func readerOfUses(test *testing.T) (*Window, *uitest.Window) {
 	})
 	servers := []lsp.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"java"}, Environment: []string{"FAKE_LSP_JARS=1"}},
 		{Name: "kotlinls", Command: "kotlinls-not-installed", Languages: []string{"kotlin"}}}
-	application, err := New(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true,
-		Open: "lighthouse/src/main/java/org/lighthouse/Lamp.java", Servers: servers}, files.New(), review.New(""), uses.New())
+	application, err := New(withJava(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true,
+		Open: "lighthouse/src/main/java/org/lighthouse/Lamp.java", Servers: servers}), files.New(), review.New(""), uses.New([]builds.Reader{jvm.GradleBuilds, jvm.MavenBuilds}))
 	if err != nil {
 		test.Fatal(err)
 	}

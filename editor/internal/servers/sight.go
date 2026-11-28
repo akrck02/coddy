@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/gradle"
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/lsp"
 )
@@ -119,14 +118,14 @@ func (fleet *Fleet) foldersFor(server lsp.Server) []string {
 }
 
 // importable tells whether a server can read a project: one that imports Gradle builds leaves out
-// those it would fail to import each time it starts (gradle.CannotImport), noting why.
+// those it would fail to import each time it starts (Gradle.CannotImport), noting why.
 func (fleet *Fleet) importable(server lsp.Server, project string) bool {
-	if !server.Import.OwnGradle {
+	if !server.Import.OwnGradle || server.Import.Gradle == nil {
 		return true
 	}
 	why, known := fleet.cannotImport[project]
 	if !known {
-		why = gradle.CannotImport(project)
+		why = server.Import.Gradle.CannotImport(project)
 		fleet.cannotImport[project] = why
 		fleet.touched()
 	}

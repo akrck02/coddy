@@ -1,4 +1,4 @@
-package java
+package jvm
 
 import "github.com/akrck02/coddy/editor/internal/codebase"
 

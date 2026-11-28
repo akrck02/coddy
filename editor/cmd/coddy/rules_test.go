@@ -74,8 +74,8 @@ func TestOnlyTheSaveWritesInARepository(test *testing.T) {
 		filepath.Join(moduleRoot, "internal/lsp/indexes.go"): true,
 		// the Gradle home of a server that imports Gradle builds, in its data folder, and the models
 		// of the projects it imported, there too
-		filepath.Join(moduleRoot, "internal/gradle/home.go"):   true,
-		filepath.Join(moduleRoot, "internal/gradle/models.go"): true,
+		filepath.Join(moduleRoot, "internal/language/jvm/gradlehome.go"): true,
+		filepath.Join(moduleRoot, "internal/language/jvm/models.go"):     true,
 		// how long a server took to read the projects, in its data folder
 		filepath.Join(moduleRoot, "internal/lsp/reading.go"): true,
 		// the models of the projects a server imported, in its data folder
@@ -222,11 +222,26 @@ func TestTheLanguageTableImportsNothingOfTheReader(test *testing.T) {
 	}
 }
 
-// The language servers' client calls the gradle package for a server that imports Gradle builds;
-// gradle knows builds and their daemons, and nothing of the protocol, so the arrow points one way.
-func TestGradleKnowsNothingOfTheLanguageServers(test *testing.T) {
-	if found := importsAny(test, "gradle", "github.com/akrck02/coddy/editor/internal/lsp"); found != "" {
-		test.Errorf("gradle imports %s", found)
+// Java and Kotlin are one package that main gives the rest of Coddy, through the contracts each
+// part asks for (a Layout, a build Reader, lsp.Gradle…): no other package imports it, so another
+// language is a package beside it and a few lines in main.
+func TestOnlyMainKnowsJava(test *testing.T) {
+	const module = "github.com/akrck02/coddy/editor/"
+	const jvm = module + "internal/language/jvm"
+	for _, path := range internalPackages(test) {
+		for _, imported := range directImports(test, path) {
+			if imported == jvm {
+				test.Errorf("%s imports %s", strings.TrimPrefix(path, module), imported)
+			}
+		}
+	}
+}
+
+// The language servers' client asks jvm for its help with Gradle through lsp.Gradle, and jvm knows
+// nothing of the protocol, so the arrow points one way and lsp's tests can use the real help.
+func TestJavaKnowsNothingOfTheLanguageServers(test *testing.T) {
+	if found := importsAny(test, "language/jvm", "github.com/akrck02/coddy/editor/internal/lsp"); found != "" {
+		test.Errorf("jvm imports %s", found)
 	}
 }
 

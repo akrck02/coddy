@@ -86,7 +86,7 @@ type Index struct {
 	NeedsFree uint64
 }
 
-// Import is how a server that imports Gradle builds is helped with them (the gradle package).
+// Import is how a server that imports Gradle builds is helped with them (by Gradle).
 type Import struct {
 	// Models keeps, for each project the server imports with Gradle, the model it imported, and
 	// starts it with that model instead while the project's build files do not change: kotlin-lsp's
@@ -98,6 +98,13 @@ type Import struct {
 	// After are the servers whose import of the projects it waits for before it starts: two
 	// imports at once, each with its Gradle daemons, take more memory than a laptop has.
 	After []string
+	// Gradle gives the help Models and OwnGradle ask for; without it the server gets none.
+	Gradle Gradle
+}
+
+// ownsGradle tells whether the server is given a Gradle home of its own, in a data folder.
+func (server Server) ownsGradle(dataFolder string) bool {
+	return server.Import.OwnGradle && server.Import.Gradle != nil && dataFolder != ""
 }
 
 // setting is the value of a section of settings, "java" or "java.import", if there is one.

@@ -1,14 +1,15 @@
-package builds
+package jvm
 
 import (
+	"github.com/akrck02/coddy/editor/internal/builds"
 	"path/filepath"
 	"regexp"
 	"strings"
 )
 
-// Gradle reads Gradle builds: the settings, for the project's name, and each build, for its
+// GradleBuilds reads Gradle builds: the settings, for the project's name, and each build, for its
 // group, what it publishes and its dependencies.
-var Gradle Reader = gradle{}
+var GradleBuilds builds.Reader = gradle{}
 
 type gradle struct{}
 
@@ -31,7 +32,7 @@ func (gradle) Files() []string { return gradleFiles }
 
 // Read reads the project's name from its settings (its folder's name when they say none) and its
 // group from its builds; with a group, the project publishes group:name.
-func (gradle) Read(build *Build, folder string, files []File) {
+func (gradle) Read(build *builds.Build, folder string, files []builds.File) {
 	group, name := "", filepath.Base(folder)
 	for _, file := range files {
 		text := string(file.Content)
@@ -41,7 +42,7 @@ func (gradle) Read(build *Build, folder string, files []File) {
 			}
 			continue
 		}
-		group = build.readGradle(text, group)
+		group = readGradle(build, text, group)
 		if found := gradleArtifact.FindStringSubmatch(text); found != nil {
 			build.Publishes = append(build.Publishes, group+":"+found[1])
 		}
@@ -52,7 +53,7 @@ func (gradle) Read(build *Build, folder string, files []File) {
 }
 
 // readGradle reads a Gradle build: its group, if it says one, and its dependencies.
-func (build *Build) readGradle(text, group string) string {
+func readGradle(build *builds.Build, text, group string) string {
 	if found := gradleGroup.FindStringSubmatch(text); found != nil {
 		group = found[1]
 	}

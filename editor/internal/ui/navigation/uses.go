@@ -26,9 +26,11 @@ const (
 // Uses searches the uses of names across the projects open, one search at a time: a newer
 // search leaves the answers of the one before unheard.
 type Uses struct {
-	host   Host
-	work   *work.Queue
-	search *Search
+	// Sources finds the source of a class in a jar, language/jvm's; nil leaves places in jars.
+	Sources PackedSources
+	host    Host
+	work    *work.Queue
+	search  *Search
 }
 
 // NewUses is a searcher of uses that asks a window and runs its jobs on its queue.
@@ -72,7 +74,7 @@ func (uses *Uses) Begin(question Question, answer Answer) {
 	}
 	if len(answer.Declared) > 0 {
 		projects := uses.host.Projects()
-		search.declaration, _ = FromJar(projects, answer.Declared[0], search.Name)
+		search.declaration, _ = FromJar(uses.Sources, projects, answer.Declared[0], search.Name)
 		_, search.known = ReferenceOf(projects, lsp.PathOf(search.declaration.URI))
 	}
 	if search.known {

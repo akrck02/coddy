@@ -21,9 +21,11 @@ ui/shortcut · controls · pane                           what every pane shares
 ui/theme                                                the colours and the icons
 ────────────────────────────────────────────────────────the interface above, the domain below
 servers · workspace · plugins                           what the window runs and keeps open
-codebase · java · lsp · gradle · builds · text          the domain
+language/jvm                                            Java and Kotlin, which only main imports
+codebase · lsp · builds · text                          the domain
 format/highlight · format/markdown                      formatting text
-git · language · format · execution · plugins/keyring   the base
+versioncontrol/git                                      git, which only plugins imports
+versioncontrol · language · format · execution · plugins/keyring   the base
 ```
 
 All of them live in `editor/internal/`, but for the program in `editor/cmd/coddy`. The
@@ -89,25 +91,41 @@ its result.
 
 ## 🌿 Git, and other version controls
 
-Everything Coddy knows of a development comes from its version control, read off the frame. Git
-is built in (`editor/internal/git`, which runs the `git` command). `codebase.VersionControl` is the
-little contract a project can also be read through, six questions (the branch, the default base, the files, the changes, a file at a
-revision, a file's diff). `codebase.Git` answers them with git; a plugin can answer them for
-another version control, over the sdk's `versionControl/…` messages. `workspace` decides which
-one reads each folder opened: git where there is a `.git`, else the plugin whose marker is there.
-A folder none of them reads is a plain folder, read by `codebase.FolderControl`: every file on
-disk, no change. When such a folder holds repositories and loose files too, it is a project of its
-own that leaves the repositories' folders out (`LeftOut`); each repository keeps the folder's path
-in `Project.Root`, and the sidebar draws the repository's rows where its folder would be. A list of
-changes only has no use for places, so there the repositories are listed flat, as always.
-Git is still listed as a plugin, a built-in one (`plugins.BuiltIn`), so a person can turn it off
-like any other; turned off, `workspace` reads no `.git`. It stays compiled in: no program between,
-the same speed.
+Everything Coddy knows of a development comes from its version control, read off the frame.
+`editor/internal/versioncontrol` holds the words every version control speaks (a `Change`, its
+`Status`, a `Comparison`, a `FileDiff`, a `Hit` of a search) and the little contract a project is
+read through: six questions (the branch, the default base, the files, the changes, a file at a
+revision, a file's diff). Git answers them in `versioncontrol/git`, which runs the `git` command;
+a plugin can answer them for another version control, over the sdk's `versionControl/…` messages.
+`workspace` is given the version controls and their markers (`.git`, `.hg`) and reads each folder
+opened through the first whose marker it holds. A folder none of them reads is a plain folder,
+read by `codebase.FolderControl`: every file on disk, no change. When such a folder holds
+repositories and loose files too, it is a project of its own that leaves the repositories' folders
+out (`LeftOut`); each repository keeps the folder's path in `Project.Root`, and the sidebar draws
+the repository's rows where its folder would be. A list of changes only has no use for places, so
+there the repositories are listed flat, as always.
 
-Why so few questions? A contract asks only what every version control can give. Git gives more
-(the lines each file adds and removes, a content id that marks a reviewed file, the commits
-ahead), and `LoadProject` still asks git for those directly; a project read by a plugin goes
-without them for now.
+Git is a plugin too, a built-in one (`plugins.BuiltIn`), so a person can turn it off like any
+other; turned off, it is left out of the version controls `workspace` is given. It stays compiled
+in: no program between, the same speed. Only `plugins` imports it, and a test keeps it so.
+
+Why so few questions? A contract asks only what every version control can give. Git gives more:
+the commits ahead (`History`), the lines each file adds and removes (`Counter`), a content id that
+marks a reviewed file (`Fingerprinter`), a fast search (`Searcher`), a pull request fetched without
+checking it out (`Fetcher`). Each is an interface of its own, and the code that wants one checks
+for it and does without: a plugin's project has no counts, and a plain folder's search reads its
+files one by one (`versioncontrol.Search`), skipping binary files and those over a megabyte.
+
+## ☕ Languages beyond their table
+
+What Coddy knows of most languages is a line of `language`'s table. Java and Kotlin need more,
+and all of it lives in `editor/internal/language/jvm`: the tree as IntelliJ lays it out, what each
+class file declares (its badge), Gradle's and Maven's builds, the help their servers need with
+Gradle (a Gradle home of their own, its daemons stopped, the models kept), and the source of a
+class a server points into a jar. No package imports `jvm` but `main`: each part of Coddy declares
+the little it needs (`codebase.Layout`, `builds.Reader`, `lsp.Gradle`, `navigation.PackedSources`,
+a function that reads a `language.ClassKind`), and `main` gives it `jvm`'s. Another language with
+such needs is a package beside `jvm` and a few lines in `main`.
 
 ## 🗄️ What is kept between frames, and why
 

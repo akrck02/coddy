@@ -46,7 +46,9 @@ asks for a while rests (it is stopped) and starts again when needed. When its co
 
 A server on the Java virtual machine, or one that imports Gradle builds, needs more fields: the
 [plugin guide](5-writing-a-plugin.md) lists each, and `plugins/java` and `plugins/kotlin` use most
-of them.
+of them. What a server that imports Gradle builds is given (a Gradle home of its own, its daemons
+stopped, the models kept) is `lsp.Gradle`, which `language/jvm` answers and `main` hands to the
+servers.
 
 ## Checking it
 

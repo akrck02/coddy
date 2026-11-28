@@ -1,8 +1,4 @@
-// Package gradle knows what Coddy does around Gradle builds for the language servers that import
-// them (jdtls, kotlin-lsp): a Gradle home of their own whose daemons it stops, the builds that
-// cannot be imported, and the models of the projects kept between starts. It speaks no protocol:
-// lsp calls it for a server that asks for it.
-package gradle
+package jvm
 
 import (
 	"os"

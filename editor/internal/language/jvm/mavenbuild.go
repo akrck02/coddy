@@ -1,12 +1,14 @@
-package builds
+package jvm
 
 import (
 	"encoding/xml"
+	"github.com/akrck02/coddy/editor/internal/builds"
+	"slices"
 	"strings"
 )
 
-// Maven reads Maven builds: each pom.xml, for what it publishes and its dependencies.
-var Maven Reader = maven{}
+// MavenBuilds reads Maven builds: each pom.xml, for what it publishes and its dependencies.
+var MavenBuilds builds.Reader = maven{}
 
 type maven struct{}
 
@@ -30,15 +32,15 @@ var mavenFiles = []string{"pom.xml"}
 func (maven) Files() []string { return mavenFiles }
 
 // Read reads each pom of the project; the folder is not needed, as a pom names its artifact.
-func (maven) Read(build *Build, folder string, files []File) {
+func (maven) Read(build *builds.Build, folder string, files []builds.File) {
 	for _, file := range files {
-		build.readPom(file.Content)
+		readPom(build, file.Content)
 	}
 }
 
 // readPom reads a Maven build: what it publishes, its group from its parent's when it has none.
 // A pom that is not XML says nothing.
-func (build *Build) readPom(content []byte) {
+func readPom(build *builds.Build, content []byte) {
 	var read pom
 	if xml.Unmarshal(content, &read) != nil {
 		return
@@ -58,4 +60,9 @@ func (build *Build) readPom(content []byte) {
 		}
 		build.Depends = append(build.Depends, coordinate)
 	}
+}
+
+// isBuildFile tells whether a file name is a build file of Gradle or Maven: "pom.xml".
+func isBuildFile(name string) bool {
+	return slices.Contains(gradleFiles, name) || slices.Contains(mavenFiles, name)
 }

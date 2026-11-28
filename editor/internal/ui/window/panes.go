@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/java"
+	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
@@ -157,7 +157,7 @@ func (application *Window) FocusSidebar() { application.focus = sidebarPane }
 func (application *Window) SidebarFocused() bool { return application.focus == sidebarPane }
 
 // ClassKind is what a Java or Kotlin file declares, once read.
-func (application *Window) ClassKind(file codebase.FileReference) java.ClassKind {
+func (application *Window) ClassKind(file codebase.FileReference) language.ClassKind {
 	return application.classKind(file)
 }
 

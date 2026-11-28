@@ -75,7 +75,7 @@ func (application *Window) GoToDefinition(place viewer.Place) {
 			case navigation.Declares(locations[0], asked.Path, at):
 				application.searchUses(question)
 			default:
-				location, _ := navigation.FromJar(application.workspace.Projects, locations[0], question.Name)
+				location, _ := navigation.FromJar(application.settings.PackedSources, application.workspace.Projects, locations[0], question.Name)
 				application.goToLocation(from, location)
 			}
 		}

@@ -1,6 +1,7 @@
-package java
+package jvm
 
 import (
+	"github.com/akrck02/coddy/editor/internal/language"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
@@ -35,14 +36,14 @@ func TestAJavaTreeMarksRootsAndJoinsPackages(test *testing.T) {
 }
 
 func TestTheKindOfAClassIsReadFromItsDeclaration(test *testing.T) {
-	cases := map[string]ClassKind{
-		"public interface Lamp extends Light {":               InterfaceDeclaration,
-		"@SuppressWarnings(\"x\")\npublic final class Lamp {": ClassDeclaration,
-		"enum class Lamp { ON, OFF }":                         EnumDeclaration,
-		"public @interface Lamp {}":                           AnnotationDeclaration,
-		"public record Lamp(int watts) {}":                    RecordDeclaration,
-		"object Lamp {":                                       ObjectDeclaration,
-		"data class Beam(val x: Int)\nfun lamp() = 1":         NoClass,
+	cases := map[string]language.ClassKind{
+		"public interface Lamp extends Light {":               language.InterfaceDeclaration,
+		"@SuppressWarnings(\"x\")\npublic final class Lamp {": language.ClassDeclaration,
+		"enum class Lamp { ON, OFF }":                         language.EnumDeclaration,
+		"public @interface Lamp {}":                           language.AnnotationDeclaration,
+		"public record Lamp(int watts) {}":                    language.RecordDeclaration,
+		"object Lamp {":                                       language.ObjectDeclaration,
+		"data class Beam(val x: Int)\nfun lamp() = 1":         language.NoClass,
 	}
 	for source, want := range cases {
 		if got := KindOf("src/Lamp.kt", []byte(source)); got != want {

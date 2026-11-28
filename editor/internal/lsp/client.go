@@ -12,7 +12,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/gradle"
 	"github.com/akrck02/coddy/sdk/jsonrpc"
 	"github.com/akrck02/go-renderer/failure"
 )
@@ -82,7 +81,7 @@ func Start(requestContext context.Context, server Server, root string, folders [
 	client := &Client{Server: server, Root: root, command: command, exited: make(chan struct{}), data: dataFolder, versions: map[string]int{}, folders: map[string]bool{},
 		ready: make(chan struct{}), working: map[string]*work{}, started: time.Now(), statusSince: time.Now(),
 		imported: map[string]time.Time{}, changes: make(chan struct{}, 1)}
-	if server.Import.Models && dataFolder != "" && root == "" {
+	if server.Import.Models && server.Import.Gradle != nil && dataFolder != "" && root == "" {
 		client.chooseModels(folders)
 	}
 	if server.Ready.Status == "" && !server.Ready.AfterWork {
@@ -105,7 +104,7 @@ func Start(requestContext context.Context, server Server, root string, folders [
 // Gradle daemons, the models of the projects it imports, how long it takes to read them.
 func (client *Client) watch() {
 	server := client.Server
-	if server.Import.OwnGradle && client.data != "" {
+	if server.ownsGradle(client.data) {
 		go client.releaseGradle()
 	}
 	if server.Ready.AfterWork {
@@ -128,8 +127,8 @@ func commandOf(path string, server Server, dataFolder string) *exec.Cmd {
 		arguments = append(arguments, server.DataFlag, dataFolder)
 	}
 	environment := append(os.Environ(), server.Environment...)
-	if server.Import.OwnGradle && dataFolder != "" {
-		environment = append(environment, gradle.PrepareHome(dataFolder)...)
+	if server.ownsGradle(dataFolder) {
+		environment = append(environment, server.Import.Gradle.PrepareHome(dataFolder)...)
 	}
 	switch {
 	case server.Memory.Most != "" && server.Memory.Flag != "":
@@ -321,8 +320,8 @@ func (client *Client) Stop() {
 	case <-requestContext.Done():
 	}
 	client.kill()
-	if client.Server.Import.OwnGradle && client.data != "" {
-		gradle.StopDaemons(client.data)
+	if client.Server.ownsGradle(client.data) {
+		client.Server.Import.Gradle.StopDaemons(client.data)
 	}
 }
 

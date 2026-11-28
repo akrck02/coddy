@@ -4,6 +4,7 @@
 package servers
 
 import (
+	"slices"
 	"sync"
 	"time"
 
@@ -34,6 +35,8 @@ type Settings struct {
 	Wrote string
 	// Data is the folder the servers keep their indexes in, one folder each; "" is the reader's own.
 	Data string
+	// Gradle helps the servers that import Gradle builds (language/jvm's); nil gives them no help.
+	Gradle lsp.Gradle
 }
 
 // Fleet is the language servers a window runs, by key: the server's name, and its root when it has
@@ -100,7 +103,7 @@ type Fleet struct {
 // New is a fleet with no server running yet. Its jobs run on a queue; wake redraws the window
 // when a server's progress changes.
 func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
-	return &Fleet{Rest: DefaultRest, FreeSpace: lsp.FreeSpace, host: host, work: queue, wake: wake, table: settings.Table,
+	return &Fleet{Rest: DefaultRest, FreeSpace: lsp.FreeSpace, host: host, work: queue, wake: wake, table: helped(settings.Table, settings.Gradle),
 		data: settings.Data, running: map[string]*lsp.Client{}, starting: map[string]bool{}, told: map[string]told{},
 		missing: map[string]bool{}, installable: map[string]bool{}, installing: map[string]bool{},
 		installFailed: map[string]string{}, failed: map[string]string{}, crashes: map[string]int{},
@@ -108,6 +111,17 @@ func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
 		adding: map[string]bool{}, roots: map[string]string{}, inSight: map[string][]string{},
 		restarting: map[string]string{}, resting: map[string]string{}, usage: map[string]usage{},
 		queued: map[string]string{}, stopping: map[string]bool{}, cannotImport: map[string]string{}}
+}
+
+// helped is the table with the Gradle help given to each server that imports Gradle builds.
+func helped(table []lsp.Server, gradle lsp.Gradle) []lsp.Server {
+	given := slices.Clone(table)
+	for index := range given {
+		if given[index].Import.OwnGradle || given[index].Import.Models {
+			given[index].Import.Gradle = gradle
+		}
+	}
+	return given
 }
 
 // Key names a server running in a root ("" for one per window).

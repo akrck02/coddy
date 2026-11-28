@@ -7,13 +7,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/gradle"
 	"github.com/akrck02/go-renderer/failure"
 )
 
 // A server that imports Gradle builds (kotlin-lsp) imports every project on every start, minutes
 // for many projects, even with its index built. It can be given, instead, the model of a project
-// it imported before, kept by the gradle package: the server starts with a stand-in folder holding
+// it imported before, kept by its Gradle helper: the server starts with a stand-in folder holding
 // the model for each project whose build files did not change, and the models of those it imports
 // are kept once it is done. On the big workspace: ready in 13 s instead of 452 s, with no Gradle
 // daemon.
@@ -26,10 +25,10 @@ const modelWait = 2 * time.Minute
 func (client *Client) chooseModels(projects []string) {
 	client.standIns, client.toImport = map[string]string{}, map[string]string{}
 	for _, project := range projects {
-		fingerprint := gradle.Fingerprint(project)
+		fingerprint := client.Server.Import.Gradle.Fingerprint(project)
 		switch {
-		case gradle.HasModel(client.data, project, fingerprint):
-			client.standIns[project] = gradle.ModelFolder(client.data, project)
+		case client.Server.Import.Gradle.HasModel(client.data, project, fingerprint):
+			client.standIns[project] = client.Server.Import.Gradle.ModelFolder(client.data, project)
 		case fingerprint != "":
 			client.toImport[project] = fingerprint
 		}
@@ -61,7 +60,7 @@ func (client *Client) projectOf(folder string) string {
 func (client *Client) buildTools() map[string]string {
 	tools := map[string]string{}
 	for _, standIn := range client.standIns {
-		tools[FileURI(standIn)] = gradle.ModelTool
+		tools[FileURI(standIn)] = ModelTool
 	}
 	return tools
 }
@@ -92,7 +91,7 @@ func (client *Client) keepModels() {
 // each imported project's part of it. A project of no module there was not imported: it is
 // imported with Gradle again next time.
 func (client *Client) exportModels() error {
-	folder := gradle.ExportFolder(client.data)
+	folder := client.Server.Import.Gradle.ExportFolder(client.data)
 	_ = os.RemoveAll(folder) // what is left is written over; MkdirAll says if the folder cannot be made
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		return failure.Wrap(BadModel, folder, err)
@@ -100,21 +99,21 @@ func (client *Client) exportModels() error {
 	defer os.RemoveAll(folder)
 	requestContext, cancel := context.WithTimeout(context.Background(), modelWait)
 	defer cancel()
-	arguments := map[string]any{"command": gradle.ExportCommand, "arguments": []string{folder}}
+	arguments := map[string]any{"command": ExportCommand, "arguments": []string{folder}}
 	if err := client.conn.Call(requestContext, "workspace/executeCommand", arguments, nil); err != nil {
 		return err
 	}
-	content, err := os.ReadFile(filepath.Join(folder, gradle.ModelFile))
+	content, err := os.ReadFile(filepath.Join(folder, ModelFile))
 	var whole map[string]any
 	if err == nil {
 		err = json.Unmarshal(content, &whole)
 	}
 	if err != nil {
-		return failure.Wrap(BadModel, gradle.ModelFile, err)
+		return failure.Wrap(BadModel, ModelFile, err)
 	}
 	for project, fingerprint := range client.toImport {
-		if part, modules := gradle.ModelOf(whole, project); modules > 0 {
-			if err := gradle.KeepModel(client.data, project, fingerprint, part); err != nil {
+		if part, modules := client.Server.Import.Gradle.ModelOf(whole, project); modules > 0 {
+			if err := client.Server.Import.Gradle.KeepModel(client.data, project, fingerprint, part); err != nil {
 				return failure.Wrap(BadModel, project, err)
 			}
 		}
@@ -129,11 +128,11 @@ func (client *Client) exportModels() error {
 // modules in a model it exported, or the model has none: modules of no project are paths written
 // in a way the reader does not know. Projects whose import failed are just not there.
 func (client *Client) anyProjectIn(whole map[string]any) bool {
-	if gradle.Modules(whole) == 0 {
+	if client.Server.Import.Gradle.Modules(whole) == 0 {
 		return true
 	}
 	for _, project := range client.Folders() { // a copy: the window changes the folders meanwhile
-		if _, modules := gradle.ModelOf(whole, project); modules > 0 {
+		if _, modules := client.Server.Import.Gradle.ModelOf(whole, project); modules > 0 {
 			return true
 		}
 	}

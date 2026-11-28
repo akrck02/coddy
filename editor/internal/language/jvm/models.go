@@ -1,4 +1,4 @@
-package gradle
+package jvm
 
 import (
 	"crypto/md5"
@@ -9,8 +9,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-
-	"github.com/akrck02/coddy/editor/internal/builds"
 )
 
 // A server that imports Gradle builds (kotlin-lsp) imports every project on every start, minutes
@@ -27,18 +25,13 @@ const (
 	exportFolder    = "export"      // in modelsFolder, where the server writes the whole model
 )
 
-const (
-	// ModelFile is the model, where the server's json importer reads it in a stand-in folder.
-	ModelFile = "workspace.json"
-	// ModelTool is kotlin-lsp's importer of a workspace.json, named in its buildTools option.
-	ModelTool = "json"
-	// ExportCommand is kotlin-lsp's command that writes the model it imported into a folder.
-	ExportCommand = "exportWorkspace"
-)
+// modelFile is the model, where kotlin-lsp's json importer reads it in a stand-in folder: the
+// name lsp.modelFile gives it, written here again as this package knows nothing of the protocol.
+const modelFile = "workspace.json"
 
 // modelFiles are the names of the files of a Gradle build whose change makes a model old: its
 // settings and builds, and what they read.
-var modelFiles = append(slices.Clone(builds.Gradle.Files()), "gradle.properties", "libs.versions.toml", "gradle-wrapper.properties")
+var modelFiles = append(slices.Clone(GradleBuilds.Files()), "gradle.properties", "libs.versions.toml", "gradle-wrapper.properties")
 
 // ExportFolder is the folder of a server's data folder it is asked to export its model into.
 func ExportFolder(dataFolder string) string {
@@ -95,7 +88,7 @@ func HasModel(dataFolder, project, fingerprint string) bool {
 	if err != nil || strings.TrimSpace(string(kept)) != fingerprint {
 		return false
 	}
-	_, err = os.Stat(filepath.Join(folder, ModelFile))
+	_, err = os.Stat(filepath.Join(folder, modelFile))
 	return err == nil
 }
 
@@ -109,7 +102,7 @@ func KeepModel(dataFolder, project, fingerprint string, model map[string]any) er
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(folder, ModelFile), content, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(folder, modelFile), content, 0o644); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(folder, fingerprintFile), []byte(fingerprint+"\n"), 0o644)

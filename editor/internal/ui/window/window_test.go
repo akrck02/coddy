@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/language/jvm"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -401,11 +402,28 @@ func TestTheFinderFindsATextAndOpensItsLine(test *testing.T) {
 // newReader makes a reader with the program's two modes, keeping the viewed marks only in memory,
 // and no language server unless a test gives one.
 func newReader(settings Settings) *Window {
-	reader, err := New(settings, files.New(), review.New(""))
+	reader, err := New(withJava(settings), files.New(), review.New(""))
 	if err != nil {
 		panic(err) // the two modes are given: this cannot happen
 	}
 	return reader
+}
+
+// withJava gives settings what main gives them of Java and Kotlin, unless a test gave its own.
+func withJava(settings Settings) Settings {
+	if settings.Layouts == nil {
+		settings.Layouts = []codebase.Layout{jvm.Layout}
+	}
+	if settings.ReadClassKind == nil {
+		settings.ReadClassKind = jvm.ReadKind
+	}
+	if settings.Gradle == nil {
+		settings.Gradle = jvm.Gradle
+	}
+	if settings.PackedSources == nil {
+		settings.PackedSources = jvm.Jars
+	}
+	return settings
 }
 
 // startIn names the mode a test starts in: the review mode, or the first.

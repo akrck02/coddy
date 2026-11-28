@@ -16,7 +16,7 @@ Coddy writes a file of a repository only when someone saves it, and git only rea
   write is never the person's change: `codebase.Written.SortOut` takes it out of the review, and
   the sidebar lists it. A server never edits a file the person reads: the client answers every
   `workspace/applyEdit` with "not applied".
-- Every git command goes through `editor/internal/git`, which runs only the commands on its read-only
+- Every git command goes through `editor/internal/versioncontrol/git`, which runs only the commands on its read-only
   list and refuses the rest (`git.command-not-read-only`): no commit, no push, no checkout.
 - While a file is edited, plain keys type: every command keeps a key with Command, an F-key or
   Esc (`TestNoPlainKeyCommandWhileEditing`).
@@ -65,11 +65,11 @@ editor/                        a module of its own: Coddy, built on the sdk
     execution/
       programs/                finding the programs Coddy runs, and installing a missing one
       work/                    background jobs, and what they give back to the frame
+    versioncontrol/            what Coddy asks of a version control, its powers, and a search without one
+      git/                     the built-in one: the read-only git commands
     language/                  what Coddy knows of each language: names, extensions, server, icon, fences
-    java/                      the IntelliJ-style tree and the kinds of class
-    gradle/                    what servers that import Gradle builds need: their own Gradle home, its daemons, kept models
-    builds/                    what a project's builds publish and depend on, one reader per build system
-    git/                       the read-only git commands
+      jvm/                     Java and Kotlin: IntelliJ's tree, classes, Gradle and Maven, servers' Gradle, jars
+    builds/                    what a project's builds publish and depend on, and what a build Reader is
 ```
 
 How these lean on each other, floor by floor, is in [how it is made](4-how-it-is-made.md).
@@ -80,9 +80,11 @@ How these lean on each other, floor by floor, is in [how it is made](4-how-it-is
 | `TestNothingOutsideTheInterfaceImportsIt` | no package outside `ui/` imports one inside it, nor Go UI |
 | `TestNoPaneImportsTheWindow` | no pane, nor `navigation`, imports `window` |
 | `TestTheWindowImportsNoMode` | `window` imports none of `files`, `review` and `uses` |
-| `TestTheThemeKnowsNeitherTheControlsNorGit` | `theme` imports neither `controls` nor `git` |
+| `TestOnlyThePluginsKnowGit` | no package but `plugins` imports `versioncontrol/git` |
+| `TestOnlyMainKnowsJava` | no package imports `language/jvm`: `main` hands it out |
+| `TestTheThemeKnowsNeitherTheControlsNorVersionControl` | `theme` imports neither `controls` nor `versioncontrol` |
 | `TestTheLanguageTableImportsNothingOfTheReader` | `language` is data, and imports nothing of Coddy |
-| `TestGradleKnowsNothingOfTheLanguageServers` | `gradle` does not import `lsp` |
+| `TestJavaKnowsNothingOfTheLanguageServers` | `jvm` does not import `lsp` |
 
 Tests check what the program does, and the arrows that keep it apart. How the code is written
 (the length of a function or a file, how imports are grouped, a reason beside each `_ =`, the

@@ -2,7 +2,6 @@ package sidebar
 
 import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/java"
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
@@ -195,9 +194,9 @@ func paintFileIcons(painter painting, row Row, decoration Decoration, text rowTe
 }
 
 // classKind is what a file declares, UnknownKind when the window reads no classes.
-func (painter painting) classKind(file codebase.FileReference) java.ClassKind {
+func (painter painting) classKind(file codebase.FileReference) language.ClassKind {
 	if painter.classes == nil {
-		return java.UnknownKind
+		return language.UnknownKind
 	}
 	return painter.classes.ClassKind(file)
 }
@@ -208,7 +207,7 @@ func (painter painting) classKind(file codebase.FileReference) java.ClassKind {
 func paintFileIcon(painter painting, row Row, text rowText, iconTop float32) string {
 	quiet := text.ink == painter.context.Theme.InkQuiet
 	reference := codebase.FileReference{Project: row.Project, Path: row.Path}
-	if kind := painter.classKind(reference); kind != java.UnknownKind && kind != java.NoClass {
+	if kind := painter.classKind(reference); kind != language.UnknownKind && kind != language.NoClass {
 		paintClassBadge(painter.drawing, painter.look, kind, text.x, iconTop, treeIconSize, quiet)
 		return language.ClassName(row.Label)
 	}

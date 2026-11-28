@@ -171,7 +171,7 @@ It has two modes, chosen on the rail at the far left (or with `⌘1`, `⌘2`, `�
 - **Writes a file only when you save it; git only reads.** Language servers may write their own
   files, shown apart as above. It only runs `git cat-file`, `diff`,
   `ls-files`, `merge-base`, `rev-list`, `rev-parse` and `symbolic-ref` (any other command is
-  refused by `editor/internal/git/run.go`), without the optional locks, the file system monitor or
+  refused by `editor/internal/versioncontrol/git/run.go`), without the optional locks, the file system monitor or
   external diff programs: no commit, no push, no checkout. It never fetches, so a remote branch is
   as fresh as the last `git fetch` you ran.
 

@@ -4,31 +4,31 @@ import (
 	"context"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/java"
+	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// classKind is what a Java or Kotlin file declares under its own name, once read. A file not read
+// classKind is what a class file declares under its own name, once read. A file not read
 // yet is asked for, to be read in the background with the others asked for in the same frame.
-func (application *Window) classKind(reference codebase.FileReference) java.ClassKind {
+func (application *Window) classKind(reference codebase.FileReference) language.ClassKind {
 	project := application.workspace.Projects[reference.Project]
-	if !java.IsClassFile(reference.Path) {
-		return java.UnknownKind
+	if application.settings.ReadClassKind == nil || !language.IsClassFile(reference.Path) {
+		return language.UnknownKind
 	}
 	if change, changed := project.ChangeOf(reference.Path); changed && change.Status == versioncontrol.Deleted {
-		return java.UnknownKind // not on disk to read
+		return language.UnknownKind // not on disk to read
 	}
 	if kind, known := application.classKinds[reference]; known {
 		return kind
 	}
 	if application.settings.Synchronous { // one frame only: read it now
-		kind := java.ReadKind(project.Path, reference.Path)
+		kind := application.settings.ReadClassKind(project.Path, reference.Path)
 		application.classKinds[reference] = kind
 		return kind
 	}
-	application.classKinds[reference] = java.UnknownKind
+	application.classKinds[reference] = language.UnknownKind
 	application.kindsWanted = append(application.kindsWanted, reference)
-	return java.UnknownKind
+	return language.UnknownKind
 }
 
 // readClassKinds reads, on another goroutine, the files whose kind the last frame asked for.
@@ -38,14 +38,15 @@ func (application *Window) readClassKinds() {
 	}
 	wanted := application.kindsWanted
 	application.kindsWanted = nil
+	read := application.settings.ReadClassKind
 	paths := make([]string, len(wanted))
 	for index, reference := range wanted {
 		paths[index] = application.workspace.Projects[reference.Project].Path
 	}
 	application.work.Run("", func(context.Context) func() {
-		kinds := make([]java.ClassKind, len(wanted))
+		kinds := make([]language.ClassKind, len(wanted))
 		for index, reference := range wanted {
-			kinds[index] = java.ReadKind(paths[index], reference.Path)
+			kinds[index] = read(paths[index], reference.Path)
 		}
 		return func() {
 			for index, reference := range wanted {
