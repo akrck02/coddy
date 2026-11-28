@@ -7,11 +7,11 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/builds"
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
@@ -60,7 +60,7 @@ func lamps() (*Mode, *window) {
 	fake := &window{projects: []*codebase.Project{
 		{Name: "quay", Path: "/quay"},
 		{Name: "lighthouse", Path: "/lighthouse"},
-		{Name: "harbour", Path: "/harbour", Changes: []git.Change{{Path: "Keeper.java"}}},
+		{Name: "harbour", Path: "/harbour", Changes: []versioncontrol.Change{{Path: "Keeper.java"}}},
 	}}
 	uses := New()
 	uses.Start(fake)

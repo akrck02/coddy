@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // RowKind is what a row of the sidebar stands for.
@@ -26,7 +26,7 @@ type Row struct {
 	Label    string
 	Depth    int
 	Expanded bool
-	Status   git.Status
+	Status   versioncontrol.Status
 	Changed  int // changed files inside a project or a folder
 	Quiet    bool
 	Role     codebase.FolderRole
@@ -194,14 +194,14 @@ func (sidebar *Sidebar) LeavesOut(project *codebase.Project, path string) bool {
 		return false
 	}
 	change, changed := project.ChangeOf(path)
-	return changed && change.Status == git.Deleted
+	return changed && change.Status == versioncontrol.Deleted
 }
 
 // withoutDeleted are the paths of the files the development did not delete, in a new slice.
 func withoutDeleted(project *codebase.Project, paths []string) []string {
 	kept := make([]string, 0, len(paths))
 	for _, path := range paths {
-		if change, changed := project.ChangeOf(path); changed && change.Status == git.Deleted {
+		if change, changed := project.ChangeOf(path); changed && change.Status == versioncontrol.Deleted {
 			continue
 		}
 		kept = append(kept, path)

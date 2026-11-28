@@ -2,12 +2,12 @@ package sidebar
 
 import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/java"
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -188,7 +188,7 @@ func paintFileIcons(painter painting, row Row, decoration Decoration, text rowTe
 	text.x += treeIconSize + 7
 	// the name may say how the file changed, as Zed's project panel does; where every file
 	// listed changed, the colour is kept for its counts
-	if row.Status != git.Unchanged && decoration.Tinted {
+	if row.Status != versioncontrol.Unchanged && decoration.Tinted {
 		text.ink = controls.StatusColour(palette, row.Status)
 	}
 	return text
@@ -271,7 +271,7 @@ func (sidebar *Sidebar) paintRight(painter painting, row Row, index int, right, 
 		if painter.window.Unsaved(codebase.FileReference{Project: row.Project, Path: row.Path}) {
 			side.text("●", palette.InkSoft)
 		}
-		if row.Status == git.Unchanged || !sidebar.ShowsStatus() {
+		if row.Status == versioncontrol.Unchanged || !sidebar.ShowsStatus() {
 			return side.right
 		}
 		side.text(row.Status.Letter(), controls.StatusColour(palette, row.Status))

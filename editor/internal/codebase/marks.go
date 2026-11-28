@@ -1,6 +1,6 @@
 package codebase
 
-import "github.com/akrck02/coddy/editor/internal/git"
+import "github.com/akrck02/coddy/editor/internal/versioncontrol"
 
 // Span is a range of columns in a line, from Start up to End.
 type Span struct{ Start, End int }
@@ -13,7 +13,7 @@ const largestShareChanged = 0.7
 // part that changed: what is left between what both lines start and end with. Removed and added
 // lines are paired in order within each run of changes, as diff tools do. text gives a line's text
 // as shown (tabs turned into spaces). The result is by row.
-func InlineChanges(rows []Row, text func(line git.DiffLine) []rune) map[int]Span {
+func InlineChanges(rows []Row, text func(line versioncontrol.DiffLine) []rune) map[int]Span {
 	spans := map[int]Span{}
 	for start := 0; start < len(rows); {
 		removals, insertions := changeRun(rows, start)
@@ -36,10 +36,10 @@ func InlineChanges(rows []Row, text func(line git.DiffLine) []rune) map[int]Span
 // changeRun is the run of changed rows from start: its removed rows, then its added rows.
 func changeRun(rows []Row, start int) (removals, insertions []int) {
 	index := start
-	for ; index < len(rows) && !rows[index].IsFold() && rows[index].Line.Kind == git.Removal; index++ {
+	for ; index < len(rows) && !rows[index].IsFold() && rows[index].Line.Kind == versioncontrol.Removal; index++ {
 		removals = append(removals, index)
 	}
-	for ; index < len(rows) && !rows[index].IsFold() && rows[index].Line.Kind == git.Insertion; index++ {
+	for ; index < len(rows) && !rows[index].IsFold() && rows[index].Line.Kind == versioncontrol.Insertion; index++ {
 		insertions = append(insertions, index)
 	}
 	return removals, insertions
@@ -78,21 +78,21 @@ const (
 
 // LineMarks marks the lines of the file as it is now (by number, from 1) from its diff: added
 // lines, lines that replaced removed ones, and where lines were removed.
-func LineMarks(diff []git.DiffLine) map[int]Mark {
+func LineMarks(diff []versioncontrol.DiffLine) map[int]Mark {
 	marks := map[int]Mark{}
 	lastNew := 0
 	for index := 0; index < len(diff); {
-		if diff[index].Kind == git.Context {
+		if diff[index].Kind == versioncontrol.Context {
 			lastNew = diff[index].NewNumber
 			index++
 			continue
 		}
 		removed := 0
-		for ; index < len(diff) && diff[index].Kind == git.Removal; index++ {
+		for ; index < len(diff) && diff[index].Kind == versioncontrol.Removal; index++ {
 			removed++
 		}
 		var added []int
-		for ; index < len(diff) && diff[index].Kind == git.Insertion; index++ {
+		for ; index < len(diff) && diff[index].Kind == versioncontrol.Insertion; index++ {
 			added = append(added, diff[index].NewNumber)
 		}
 		for _, number := range added {

@@ -143,7 +143,7 @@ func TestAProjectAPluginMarksListsItsChangesAndShowsAFilesTwoSides(test *testing
 		test.Errorf("lamp.txt shows %d old lines, %d new, %d of diff (%v)", len(document.OldLines), len(document.NewLines), len(document.Diff), document.Error)
 	}
 	lighthouse := projectNamed(test, application, "lighthouse")
-	if lighthouse.Control != nil || lighthouse.Error != nil || len(lighthouse.Changes) == 0 {
+	if lighthouse.Control != plugins.Git || lighthouse.Error != nil || len(lighthouse.Changes) == 0 {
 		test.Errorf("the git project beside it reads %d changes (%v)", len(lighthouse.Changes), lighthouse.Error)
 	}
 }

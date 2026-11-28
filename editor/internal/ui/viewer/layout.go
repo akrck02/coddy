@@ -3,7 +3,7 @@ package viewer
 import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // layOut chooses the presentation of the mode and works out the rows it shows, and the marks
@@ -35,7 +35,7 @@ func (view *Viewer) showsRows() bool { return view.shown.showsRows() }
 // lines are the lines shown in the file view: as it is now, or as it was for a deleted file.
 func (view *Viewer) lines() []highlight.Line {
 	document := view.Document
-	if document.Changed && document.Change.Status == git.Deleted {
+	if document.Changed && document.Change.Status == versioncontrol.Deleted {
 		return document.OldLines
 	}
 	return document.NewLines

@@ -2,19 +2,10 @@ package git
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 )
-
-// IsRepository tells whether a folder is the top of a git working tree (it holds a .git folder,
-// or a .git file as worktrees and submodules do).
-func IsRepository(folder string) bool {
-	_, err := os.Stat(filepath.Join(folder, ".git"))
-	return err == nil
-}
 
 // CurrentBranch is the name of the branch checked out, or a short commit when the head is detached.
 func CurrentBranch(repository string) string {
@@ -104,11 +95,6 @@ func TrackedAndNewFiles(stop context.Context, repository string) ([]string, erro
 // ReadAtRevision reads a file as it was in a commit.
 func ReadAtRevision(repository, revision, path string) ([]byte, error) {
 	return run(repository, "cat-file", "blob", revision+":"+path)
-}
-
-// ReadWorkingFile reads a file as it is on disk now.
-func ReadWorkingFile(repository, path string) ([]byte, error) {
-	return os.ReadFile(filepath.Join(repository, filepath.FromSlash(path)))
 }
 
 // splitNull splits git's -z output into its entries.

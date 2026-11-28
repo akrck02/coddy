@@ -2,10 +2,11 @@ package codebase
 
 import (
 	"context"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
 	"os"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // TestReadingARealRepository reads a repository named by REVIEW_REPOSITORY, to try the reading
@@ -15,7 +16,7 @@ func TestARealRepositoryIsReadWithItsChanges(test *testing.T) {
 	if path == "" {
 		test.Skip("set REVIEW_REPOSITORY to a repository to read")
 	}
-	project := LoadProject(context.Background(), path, LoadOptions{WorkingTree: true})
+	project := LoadProject(context.Background(), path, LoadOptions{WorkingTree: true, Control: git.Control})
 	test.Logf("%s on %s against %s (%s), %d commits ahead, %d changed of %d files, error %q",
 		project.Name, project.Branch, project.Base, project.MergeBase, project.Ahead,
 		len(project.Changes), len(project.Files), project.Error)
@@ -30,17 +31,17 @@ func TestARealRepositoryIsReadWithItsChanges(test *testing.T) {
 	}
 }
 
-func unchangedLines(count int) []git.DiffLine {
-	lines := make([]git.DiffLine, count)
+func unchangedLines(count int) []versioncontrol.DiffLine {
+	lines := make([]versioncontrol.DiffLine, count)
 	for index := range lines {
-		lines[index] = git.DiffLine{Kind: git.Context, OldNumber: index + 1, NewNumber: index + 1}
+		lines[index] = versioncontrol.DiffLine{Kind: versioncontrol.Context, OldNumber: index + 1, NewNumber: index + 1}
 	}
 	return lines
 }
 
 func TestUnchangedLinesFarFromAChangeAreFolded(test *testing.T) {
 	diff := unchangedLines(20)
-	diff[10].Kind = git.Insertion
+	diff[10].Kind = versioncontrol.Insertion
 	rows := DiffRows(diff, 3, nil)
 	// 7 folded, 3 before, the change, 3 after, 6 folded
 	if len(rows) != 9 || !rows[0].IsFold() || rows[0].Folded != 7 || !rows[8].IsFold() || rows[8].Folded != 6 {
@@ -78,16 +79,16 @@ func TestLatinOneTextIsRead(test *testing.T) {
 
 func TestTheChangedWordsOfAReplacedLineAreFound(test *testing.T) {
 	rows := []Row{
-		{Line: git.DiffLine{Kind: git.Removal, OldNumber: 1}},
-		{Line: git.DiffLine{Kind: git.Insertion, NewNumber: 1}},
-		{Line: git.DiffLine{Kind: git.Removal, OldNumber: 2}},
-		{Line: git.DiffLine{Kind: git.Insertion, NewNumber: 2}},
+		{Line: versioncontrol.DiffLine{Kind: versioncontrol.Removal, OldNumber: 1}},
+		{Line: versioncontrol.DiffLine{Kind: versioncontrol.Insertion, NewNumber: 1}},
+		{Line: versioncontrol.DiffLine{Kind: versioncontrol.Removal, OldNumber: 2}},
+		{Line: versioncontrol.DiffLine{Kind: versioncontrol.Insertion, NewNumber: 2}},
 	}
-	texts := map[git.DiffLine]string{
+	texts := map[versioncontrol.DiffLine]string{
 		rows[0].Line: `version = "1.5.26"`, rows[1].Line: `version = "1.5.27"`,
 		rows[2].Line: `alpha`, rows[3].Line: `something else entirely`,
 	}
-	spans := InlineChanges(rows, func(line git.DiffLine) []rune { return []rune(texts[line]) })
+	spans := InlineChanges(rows, func(line versioncontrol.DiffLine) []rune { return []rune(texts[line]) })
 	if spans[0] != (Span{16, 17}) || spans[1] != (Span{16, 17}) {
 		test.Errorf("the version's changed digit is at %+v and %+v, want 16–17", spans[0], spans[1])
 	}
@@ -97,16 +98,16 @@ func TestTheChangedWordsOfAReplacedLineAreFound(test *testing.T) {
 }
 
 func TestTheGutterMarksAddedChangedAndRemovedLines(test *testing.T) {
-	diff := []git.DiffLine{
-		{Kind: git.Context, OldNumber: 1, NewNumber: 1},
-		{Kind: git.Removal, OldNumber: 2},
-		{Kind: git.Insertion, NewNumber: 2},
-		{Kind: git.Insertion, NewNumber: 3},
-		{Kind: git.Context, OldNumber: 3, NewNumber: 4},
-		{Kind: git.Removal, OldNumber: 4},
-		{Kind: git.Context, OldNumber: 5, NewNumber: 5},
-		{Kind: git.Insertion, NewNumber: 6},
-		{Kind: git.Removal, OldNumber: 6},
+	diff := []versioncontrol.DiffLine{
+		{Kind: versioncontrol.Context, OldNumber: 1, NewNumber: 1},
+		{Kind: versioncontrol.Removal, OldNumber: 2},
+		{Kind: versioncontrol.Insertion, NewNumber: 2},
+		{Kind: versioncontrol.Insertion, NewNumber: 3},
+		{Kind: versioncontrol.Context, OldNumber: 3, NewNumber: 4},
+		{Kind: versioncontrol.Removal, OldNumber: 4},
+		{Kind: versioncontrol.Context, OldNumber: 5, NewNumber: 5},
+		{Kind: versioncontrol.Insertion, NewNumber: 6},
+		{Kind: versioncontrol.Removal, OldNumber: 6},
 	}
 	marks := LineMarks(diff)
 	want := map[int]Mark{2: ModifiedMark, 3: ModifiedMark, 5: RemovedAbove, 6: AddedMark}

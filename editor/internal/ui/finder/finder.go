@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 	"github.com/akrck02/go-renderer/input"
 	ui "github.com/akrck02/go-ui"
@@ -88,8 +88,8 @@ type Finder struct {
 type ContentHit struct {
 	project int
 	changed bool
-	status  git.Status
-	git.Hit
+	status  versioncontrol.Status
+	versioncontrol.Hit
 	length int // how many characters were found, for a use of a name; 0 is the query's length
 	// where names the file and the line, and text is the line with its tabs as spaces: made with
 	// the hit, as its row is painted every frame
@@ -97,7 +97,7 @@ type ContentHit struct {
 }
 
 // newContentHit is a hit of a project of the window, with the words its row shows.
-func newContentHit(window Window, project int, change git.Change, changed bool, hit git.Hit, length int) ContentHit {
+func newContentHit(window Window, project int, change versioncontrol.Change, changed bool, hit versioncontrol.Hit, length int) ContentHit {
 	return ContentHit{project: project, changed: changed, status: change.Status, Hit: hit, length: length,
 		where: fmt.Sprintf("%s/%s:%d", window.Projects()[project].Name, hit.Path, hit.Line),
 		text:  strings.ReplaceAll(hit.Text, "\t", "    ")}

@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // FolderControl reads a folder no version control knows: every file on disk, and no change. It
@@ -61,7 +61,7 @@ func (control *FolderControl) Files(stop context.Context, folder string) ([]stri
 	return files, err
 }
 
-func (*FolderControl) Changes(context.Context, string, git.Comparison) ([]git.Change, error) {
+func (*FolderControl) Changes(context.Context, string, versioncontrol.Comparison) ([]versioncontrol.Change, error) {
 	return nil, nil
 }
 
@@ -70,8 +70,8 @@ func (*FolderControl) ReadAt(folder, _, path string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(folder, filepath.FromSlash(path)))
 }
 
-func (*FolderControl) Diff(string, git.Comparison, git.Change) (git.FileDiff, error) {
-	return git.FileDiff{}, nil
+func (*FolderControl) Diff(string, versioncontrol.Comparison, versioncontrol.Change) (versioncontrol.FileDiff, error) {
+	return versioncontrol.FileDiff{}, nil
 }
 
 // IsPlainFolder tells whether the project is a plain folder, read with no version control.

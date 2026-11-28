@@ -5,6 +5,7 @@
 package workspace
 
 import (
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"slices"
 	"sort"
 	"strings"
@@ -21,11 +22,9 @@ type Workspace struct {
 	// default branch); WorkingTree tells whether the changes not committed yet count
 	Base        string
 	WorkingTree bool
-	// Marked are the version controls plugins give, each known by the marker a repository of its
-	// holds (".hg"); a folder with a .git is read by git all the same, unless GitOff
-	Marked []Marked
-	// GitOff reads no folder as a git repository: the person turned the git plugin off
-	GitOff    bool
+	// Marked are the version controls a repository can be read through, each known by the marker
+	// a repository of its holds (".git", ".hg"); a folder is read by the first whose marker it holds
+	Marked    []Marked
 	bases     map[string]string // a base chosen for one project, by its path
 	heads     map[string]string // a pull request's head commit read in one project, by its path
 	documents documentCache
@@ -34,7 +33,7 @@ type Workspace struct {
 // Marked is a version control and the file or folder that marks its repositories.
 type Marked struct {
 	Marker  string
-	Control codebase.VersionControl
+	Control versioncontrol.VersionControl
 }
 
 // New is a workspace with nothing open, comparing against base.

@@ -5,8 +5,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -119,17 +119,17 @@ func splitPath(slashed string) (folder, name string) {
 	return strings.TrimSuffix(folder, "/"), name
 }
 
-func statusName(status git.Status) string {
+func statusName(status versioncontrol.Status) string {
 	switch status {
-	case git.Added:
+	case versioncontrol.Added:
 		return "Added"
-	case git.Deleted:
+	case versioncontrol.Deleted:
 		return "Deleted"
-	case git.Renamed:
+	case versioncontrol.Renamed:
 		return "Renamed"
-	case git.Copied:
+	case versioncontrol.Copied:
 		return "Copied"
-	case git.TypeChanged:
+	case versioncontrol.TypeChanged:
 		return "Type changed"
 	}
 	return "Modified"

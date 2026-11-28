@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/failure"
 )
 
@@ -97,11 +97,11 @@ func (written *Written) SortOut(project *Project, snapshot *Snapshot, workingTre
 	if !workingTree || (snapshot == nil && len(known) == 0) {
 		return nil
 	}
-	onDisk := notCommitted(project.Path)
+	onDisk := notCommitted(project)
 	found := map[string]ServerFile{}
 	for _, change := range project.Changes {
 		fingerprint, hashed := project.Fingerprints[change.Path]
-		if !hashed || change.Status == git.Deleted || !onDisk[change.Path] {
+		if !hashed || change.Status == versioncontrol.Deleted || !onDisk[change.Path] {
 			continue // a server adds and rewrites files; a file gone, or committed, is the person's
 		}
 		if file, isServers := whoWrote(project, change.Path, textOf(fingerprint), known, snapshot); isServers {
@@ -120,11 +120,15 @@ func (written *Written) SortOut(project *Project, snapshot *Snapshot, workingTre
 	return written.keep()
 }
 
-// notCommitted are the files of a repository that differ from its last commit on disk, or that git
-// does not know yet; none when git cannot tell, so nothing is taken for a server's.
-func notCommitted(repository string) map[string]bool {
-	changes, err := git.Changes(context.Background(), repository, git.Comparison{MergeBase: "HEAD", WorkingTree: true})
+// notCommitted are the files of a project that differ from its last commit on disk, or that its
+// version control does not know yet; none when it cannot tell, so nothing is taken for a server's.
+func notCommitted(project *Project) map[string]bool {
 	paths := map[string]bool{}
+	if project.Control == nil {
+		return paths
+	}
+	comparison := versioncontrol.Comparison{MergeBase: versioncontrol.LastCommit, WorkingTree: true}
+	changes, err := project.Control.Changes(context.Background(), project.Path, comparison)
 	if err != nil {
 		return paths
 	}
@@ -187,7 +191,7 @@ func (project *Project) leave(found map[string]ServerFile) {
 	if len(found) == 0 {
 		return
 	}
-	kept := make([]git.Change, 0, len(project.Changes))
+	kept := make([]versioncontrol.Change, 0, len(project.Changes))
 	for _, change := range project.Changes {
 		if file, isServers := found[change.Path]; isServers {
 			project.ServerFiles = append(project.ServerFiles, file)

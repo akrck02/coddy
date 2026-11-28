@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/failure"
 )
 
@@ -29,10 +29,10 @@ type Project struct {
 	// a pull request's, which is not checked out
 	Head string
 
-	Changes []git.Change // sorted by path
-	Files   []string     // every file, sorted
+	Changes []versioncontrol.Change // sorted by path
+	Files   []string                // every file, sorted
 	// Counts are the lines each changed file adds and removes, by its path now.
-	Counts map[string]git.LineCounts
+	Counts map[string]versioncontrol.LineCounts
 	// Fingerprints name each changed file's text as the development has it, so a file marked as
 	// reviewed is seen again when it changes.
 	Fingerprints map[string]string
@@ -41,8 +41,8 @@ type Project struct {
 
 	changeIndex map[string]int
 
-	// Control is the version control the project is read through; nil is git.
-	Control VersionControl
+	// Control is the version control the project is read through.
+	Control versioncontrol.VersionControl
 	// Root is the path of the plain folder this project was found in, when that folder is a
 	// project of its own and shows it in its tree; "" otherwise.
 	Root string
@@ -53,15 +53,15 @@ type Project struct {
 }
 
 // Comparison is what this project's changes are measured between.
-func (project *Project) Comparison(workingTree bool) git.Comparison {
-	return git.Comparison{MergeBase: project.MergeBase, WorkingTree: workingTree, Head: project.Head}
+func (project *Project) Comparison(workingTree bool) versioncontrol.Comparison {
+	return versioncontrol.Comparison{MergeBase: project.MergeBase, WorkingTree: workingTree, Head: project.Head}
 }
 
 // ChangeOf is the change made to a file, if it changed.
-func (project *Project) ChangeOf(path string) (git.Change, bool) {
+func (project *Project) ChangeOf(path string) (versioncontrol.Change, bool) {
 	index, changed := project.changeIndex[path]
 	if !changed {
-		return git.Change{}, false
+		return versioncontrol.Change{}, false
 	}
 	return project.Changes[index], true
 }
@@ -72,31 +72,35 @@ type LoadOptions struct {
 	Base string
 	// WorkingTree counts the changes not committed yet.
 	WorkingTree bool
-	// Control, when not nil, reads the project instead of git.
-	Control VersionControl
+	// Control reads the project: git, a plugin's, or a plain folder's. Without one the project
+	// is not read (NoVersionControl).
+	Control versioncontrol.VersionControl
 	// Head, when not empty, is the commit compared with the base (a pull request's), instead of
-	// the files on disk or the last commit. Only git reads it.
-	// TODO(akrck02): a head for the projects of other version controls.
+	// the files on disk or the last commit. Only a version control that fetches pull requests
+	// gives one.
 	Head string
 }
 
-// LoadProject reads a repository: its branch, its base, what changed and every file. It only reads.
-// Its longest git commands stop once stop is cancelled, and what they gave is then incomplete.
+// LoadProject reads a project through its version control: its branch, its base, what changed
+// and every file. It only reads. Its longest commands stop once stop is cancelled, and what they
+// gave is then incomplete. What the version control cannot do (versioncontrol.History, Counter,
+// Fingerprinter) is done without: no commits ahead, no counts of lines.
 func LoadProject(stop context.Context, path string, options LoadOptions) *Project {
-	project := &Project{Name: filepath.Base(path), Path: path, Control: options.Control, Loaded: true}
-	if options.Control != nil {
-		return loadThrough(stop, project, options)
+	project := &Project{Name: filepath.Base(path), Path: path, Control: options.Control, Head: options.Head, Loaded: true}
+	control := options.Control
+	if control == nil {
+		project.Error = NoVersionControl
+		return project
 	}
-	project.Branch = git.CurrentBranch(path)
-	project.Head = options.Head
-	project.Base = options.Base
-	if project.Base == "" || !git.RefExists(path, project.Base) {
-		if options.Base != "" {
-			project.Error = failure.Wrap(BaseNotFound, options.Base, nil)
-		}
-		project.Base = git.DefaultBase(path)
+	var err error
+	if project.Branch, err = control.Branch(path); err != nil {
+		project.Error = err
+		return project
 	}
-	files, err := git.TrackedAndNewFiles(stop, path)
+	if project.Base, err = chooseBase(control, path, options.Base); err != nil {
+		project.Error = err
+	}
+	files, err := control.Files(stop, path)
 	if err != nil {
 		project.Error = err
 	}
@@ -105,8 +109,7 @@ func LoadProject(stop context.Context, path string, options LoadOptions) *Projec
 		project.Files = sortedUnique(files)
 		return project
 	}
-	project.MergeBase, err = git.MergeBase(path, project.Comparison(false).Last(), project.Base)
-	if err != nil {
+	if project.MergeBase, err = mergeBase(control, path, project.Comparison(false).Last(), project.Base); err != nil {
 		project.Error = err
 		project.Files = sortedUnique(files)
 		return project
@@ -121,24 +124,55 @@ func LoadProject(stop context.Context, path string, options LoadOptions) *Projec
 	return project
 }
 
+// chooseBase is the base asked for when the version control knows it, else its default base;
+// asking for one it does not know is told by BaseNotFound. A version control with no history
+// takes the base asked for as it is.
+func chooseBase(control versioncontrol.VersionControl, path, asked string) (string, error) {
+	history, hasHistory := control.(versioncontrol.History)
+	if asked != "" && (!hasHistory || history.HasRevision(path, asked)) {
+		return asked, nil
+	}
+	base, err := control.DefaultBase(path)
+	if err != nil {
+		return "", err
+	}
+	if asked != "" {
+		return base, failure.Wrap(BaseNotFound, asked, nil)
+	}
+	return base, nil
+}
+
+// mergeBase is where the development left its base: the base itself, for a version control with
+// no history.
+func mergeBase(control versioncontrol.VersionControl, path, head, base string) (string, error) {
+	if history, found := control.(versioncontrol.History); found {
+		return history.MergeBase(path, head, base)
+	}
+	return base, nil
+}
+
 // loadChanges reads what the development changed against its merge base and keeps it in the
 // project: the commits ahead, the files changed, their counts of lines and their fingerprints. It
 // returns the changes.
-func (project *Project) loadChanges(stop context.Context, workingTree bool) []git.Change {
-	path := project.Path
+func (project *Project) loadChanges(stop context.Context, workingTree bool) []versioncontrol.Change {
+	path, control := project.Path, project.Control
 	comparison := project.Comparison(workingTree)
-	project.Ahead = git.CommitsAhead(path, project.MergeBase, comparison.Last())
-	changes, err := git.Changes(stop, path, comparison)
+	if history, found := control.(versioncontrol.History); found {
+		project.Ahead = history.CommitsAhead(path, project.MergeBase, comparison.Last())
+	}
+	changes, err := control.Changes(stop, path, comparison)
 	if err != nil {
 		project.Error = err
 	}
 	project.setChanges(changes)
-	// counts that cannot be read leave the files without their +/− numbers; the changes still show
-	project.Counts, _ = git.CountLines(stop, path, comparison)
-	if project.Counts == nil {
-		project.Counts = map[string]git.LineCounts{}
+	if counter, found := control.(versioncontrol.Counter); found {
+		// counts that cannot be read leave the files without their +/− numbers; the changes still show
+		project.Counts, _ = counter.CountLines(stop, path, comparison)
 	}
-	project.Fingerprints = fingerprints(stop, path, comparison, changes, project.Counts)
+	if project.Counts == nil {
+		project.Counts = map[string]versioncontrol.LineCounts{}
+	}
+	project.Fingerprints = fingerprints(stop, project, comparison, changes)
 	return changes
 }
 
@@ -160,28 +194,31 @@ func (project *Project) TotalCounts() (added, removed int) {
 	return added, removed
 }
 
-// fingerprints names the text of each changed file: the content id git gives it in the last
-// commit, or a hash of the file on disk when changes not committed yet count. Each starts with
-// the base, so choosing another base starts the review again. New files git does not know are
-// counted here too, as wholly added.
-func fingerprints(stop context.Context, repository string, comparison git.Comparison, changes []git.Change, counts map[string]git.LineCounts) map[string]string {
+// fingerprints names the text of each changed file: the content id the version control gives it
+// in the last commit, or a hash of the file on disk when changes not committed yet count. Each
+// starts with the base, so choosing another base starts the review again. New files the version
+// control does not know are counted here too, as wholly added.
+func fingerprints(stop context.Context, project *Project, comparison versioncontrol.Comparison, changes []versioncontrol.Change) map[string]string {
+	repository, counts := project.Path, project.Counts
 	result := make(map[string]string, len(changes))
 	mergeBase, workingTree := comparison.MergeBase, comparison.OnDisk()
 	var blobs map[string]string
 	if !workingTree {
-		// a git that cannot list the content ids leaves the marks following only the base, not each
-		// file's text: still usable, and nothing better can be had from it
-		blobs, _ = git.BlobsAt(stop, repository, comparison.Last())
+		// a version control that cannot name the contents leaves the marks following only the base,
+		// not each file's text: still usable, and nothing better can be had from it
+		if fingerprinter, found := project.Control.(versioncontrol.Fingerprinter); found {
+			blobs, _ = fingerprinter.ContentIDs(stop, repository, comparison.Last())
+		}
 	}
 	for _, change := range changes {
 		key := mergeBase + ":"
 		switch {
-		case change.Status == git.Deleted:
+		case change.Status == versioncontrol.Deleted:
 			key += "deleted"
 		case !workingTree:
 			key += blobs[change.Path]
 		default:
-			content, err := git.ReadWorkingFile(repository, change.Path)
+			content, err := versioncontrol.ReadOnDisk(repository, change.Path)
 			if err != nil {
 				key += "unreadable"
 				break
@@ -189,7 +226,7 @@ func fingerprints(stop context.Context, repository string, comparison git.Compar
 			sum := sha256.Sum256(content)
 			key += hex.EncodeToString(sum[:12])
 			if change.Untracked {
-				counts[change.Path] = git.LineCounts{Added: countLines(content), Binary: isBinary(content)}
+				counts[change.Path] = versioncontrol.LineCounts{Added: countLines(content), Binary: isBinary(content)}
 			}
 		}
 		result[change.Path] = key
@@ -208,7 +245,7 @@ func countLines(content []byte) int {
 	return lines
 }
 
-func (project *Project) setChanges(changes []git.Change) {
+func (project *Project) setChanges(changes []versioncontrol.Change) {
 	sort.Slice(changes, func(first, second int) bool { return changes[first].Path < changes[second].Path })
 	project.Changes = changes
 	project.changeIndex = make(map[string]int, len(changes))

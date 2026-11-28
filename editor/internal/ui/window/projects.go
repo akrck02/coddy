@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 )
 
@@ -15,7 +14,6 @@ func (application *Window) openFolders(folders []string) {
 		return
 	}
 	application.workspace.Marked = application.markedVersionControls()
-	application.workspace.GitOff = plugins.GitOff(application.settings.Plugins)
 	application.workspace.AddFolders(folders)
 	application.viewer.Close()
 	application.reloadAll()

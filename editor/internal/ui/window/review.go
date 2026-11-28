@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/sdk"
 	ui "github.com/akrck02/go-ui"
 )
@@ -114,15 +114,19 @@ func (application *Window) buildReviewDialog(context *ui.Context) {
 
 // chooseReview fetches a pull request's commits and its comments, off the frame, then compares its
 // head against its base in its project and shows it in a mode that shows the changes.
-// TODO(akrck02): pull requests of projects read through a version control plugin.
+// Only a project whose version control fetches pull requests (versioncontrol.Fetcher) can.
 func (application *Window) chooseReview(plugin *plugins.Plugin, path string, chosen sdk.Review) {
-	index := application.projectIndex(path)
-	if index < 0 || application.workspace.Projects[index].Control != nil {
-		application.toast = "Only git projects can review a pull request yet"
+	var fetcher versioncontrol.Fetcher
+	canFetch := false
+	if index := application.projectIndex(path); index >= 0 {
+		fetcher, canFetch = application.workspace.Projects[index].Control.(versioncontrol.Fetcher)
+	}
+	if !canFetch {
+		application.toast = "This project's version control cannot fetch a pull request"
 		return
 	}
 	application.work.Run(reviewWork, func(stop context.Context) func() {
-		head, base, err := git.Fetch(stop, path, chosen.HeadRef, chosen.BaseRef)
+		head, base, err := fetcher.Fetch(stop, path, chosen.HeadRef, chosen.BaseRef)
 		if err != nil {
 			return func() { application.toast = err.Error() }
 		}

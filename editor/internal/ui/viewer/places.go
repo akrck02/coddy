@@ -2,8 +2,8 @@ package viewer
 
 import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/text"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // Place is a place in the file open, as it is now: a line and a character of it, from 0.
@@ -31,7 +31,7 @@ func (view *Viewer) fileLineOfRow(index int) int {
 	if !view.showsRows() {
 		return index
 	}
-	if index >= len(view.rows) || view.rows[index].IsFold() || view.rows[index].Line.Kind == git.Removal {
+	if index >= len(view.rows) || view.rows[index].IsFold() || view.rows[index].Line.Kind == versioncontrol.Removal {
 		return -1
 	}
 	return view.rows[index].Line.NewNumber - 1

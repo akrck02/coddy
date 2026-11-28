@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/format"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/lsp"
 	"github.com/akrck02/coddy/editor/internal/servers"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // Question is a search of uses as asked: the name, the place of the file open it was asked at,
@@ -24,7 +24,7 @@ type Question struct {
 // name is declared, and the places of each project, by folder, that hold the name.
 type Answer struct {
 	Locations, Declared []lsp.Location
-	Hits                map[string][]git.Hit
+	Hits                map[string][]versioncontrol.Hit
 	// Busy tells that the server was still reading the projects: it is asked again once done
 	Busy bool
 }

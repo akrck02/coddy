@@ -119,6 +119,18 @@ func dependenciesOf(test *testing.T, path string) []string {
 	return strings.Fields(string(output))
 }
 
+// directImports lists the packages a package imports itself, by their import paths.
+func directImports(test *testing.T, path string) []string {
+	test.Helper()
+	command := exec.Command("go", "list", "-f", "{{join .Imports \" \"}}", path)
+	command.Dir = moduleRoot
+	output, err := command.Output()
+	if err != nil {
+		test.Fatalf("go list %s: %v", path, err)
+	}
+	return strings.Fields(string(output))
+}
+
 // importsAny gives the first of the packages that a package imports, directly or not.
 func importsAny(test *testing.T, name string, forbidden ...string) string {
 	test.Helper()
@@ -174,10 +186,27 @@ func TestNoPaneImportsTheWindow(test *testing.T) {
 	}
 }
 
+// Git is a version control like any other, built into the plugins: the rest of Coddy imports none
+// of it and asks for versioncontrol's contract and its powers, so another can take git's place.
+func TestOnlyThePluginsKnowGit(test *testing.T) {
+	const module = "github.com/akrck02/coddy/editor/"
+	const git = module + "internal/versioncontrol/git"
+	for _, path := range internalPackages(test) {
+		if path == git || path == module+"internal/plugins" {
+			continue
+		}
+		for _, imported := range directImports(test, path) {
+			if imported == git {
+				test.Errorf("%s imports %s", strings.TrimPrefix(path, module), imported)
+			}
+		}
+	}
+}
+
 // A theme is colours, read from a file: the controls drawn with them build on it, and it knows
-// nothing of them, nor of git, whose states only the controls colour.
-func TestTheThemeKnowsNeitherTheControlsNorGit(test *testing.T) {
-	forbidden := []string{"github.com/akrck02/coddy/editor/internal/ui/controls", "github.com/akrck02/coddy/editor/internal/git"}
+// nothing of them, nor of version control, whose states only the controls colour.
+func TestTheThemeKnowsNeitherTheControlsNorVersionControl(test *testing.T) {
+	forbidden := []string{"github.com/akrck02/coddy/editor/internal/ui/controls", "github.com/akrck02/coddy/editor/internal/versioncontrol"}
 	if found := importsAny(test, "ui/theme", forbidden...); found != "" {
 		test.Errorf("theme imports %s", found)
 	}

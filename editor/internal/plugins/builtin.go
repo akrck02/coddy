@@ -2,6 +2,8 @@ package plugins
 
 import (
 	_ "embed" // the logos of the built-in plugins
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
 	"slices"
 )
 
@@ -14,24 +16,30 @@ var gitLogo []byte
 // GitName is the name of the built-in plugin that reads git repositories.
 const GitName = "git"
 
+// Git is the built-in plugin's version control.
+var Git versioncontrol.VersionControl = git.Control
+
+// GitMarker is what a git repository holds at its root.
+const GitMarker = git.Marker
+
 // BuiltIn are the plugins compiled into Coddy, listed and turned on or off as the plugins
 // installed are, but run inside it: git reads repositories with no program of a plugin between.
 // Each is on unless named in off.
 func BuiltIn(off []string) []*Plugin {
-	git := &Plugin{BuiltIn: true, Manifest: Manifest{Name: GitName, Author: coddyAuthor, Icon: "git-branch",
+	builtIn := &Plugin{BuiltIn: true, Manifest: Manifest{Name: GitName, Author: coddyAuthor, Icon: "git-branch",
 		Description: "Reads git repositories: their branches, their changes and their history.",
 		Requires: []Requirement{{Program: "git", Install: map[string][]string{
 			"linux":   {"sudo dnf install git", "sudo apt install git", "sudo pacman -S git"},
 			"darwin":  {"xcode-select --install", "brew install git"},
 			"windows": {"winget install --id Git.Git --exact"},
 		}}},
-		Contributes: Contributions{VersionControl: &VersionControlContribution{Name: "Git", Marker: ".git"}}}}
-	git.Badge = badgeOf(git.Name, git.Icon, "")
-	git.Badge.Source = gitLogo
-	git.Turn(!slices.Contains(off, GitName))
-	git.CheckRequirements()
-	git.Verified = isVerified(git)
-	return []*Plugin{git}
+		Contributes: Contributions{VersionControl: &VersionControlContribution{Name: "Git", Marker: GitMarker}}}}
+	builtIn.Badge = badgeOf(builtIn.Name, builtIn.Icon, "")
+	builtIn.Badge.Source = gitLogo
+	builtIn.Turn(!slices.Contains(off, GitName))
+	builtIn.CheckRequirements()
+	builtIn.Verified = isVerified(builtIn)
+	return []*Plugin{builtIn}
 }
 
 // GitOff tells whether the built-in git plugin is among those given and not working, turned off or

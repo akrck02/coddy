@@ -8,10 +8,10 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -106,8 +106,8 @@ type Viewer struct {
 	unfolded    map[Mode]bool
 	openedFolds map[int]bool // folds opened by hand, by where they start in the diff
 
-	rows []codebase.Row // the diff's rows as shown
-	diff []git.DiffLine // the diff the rows show: the file's, or the file unchanged for its uses
+	rows []codebase.Row            // the diff's rows as shown
+	diff []versioncontrol.DiffLine // the diff the rows show: the file's, or the file unchanged for its uses
 	// Uses are where the file uses a name searched, by line from 1, as spans of characters: shown
 	// in the uses view; nil when the mode that is on searches none
 	Uses  map[int][]codebase.Span

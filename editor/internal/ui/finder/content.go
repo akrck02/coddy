@@ -6,13 +6,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // searchedProject is a project the content search reads: its place in the window and its folder.
 type searchedProject struct {
 	project int
 	path    string
+	control versioncontrol.VersionControl
 }
 
 // searchContent looks for a text in every project shown, a few at a time, after a short pause
@@ -24,7 +25,7 @@ func (finder *Finder) searchContent(window Window, text string) {
 		return
 	}
 	projects := searchableProjects(window, finder.Project)
-	options := git.GrepOptions{WorkingTree: window.WorkingTree(), PerFile: contentPerFile}
+	options := versioncontrol.SearchOptions{WorkingTree: window.WorkingTree(), PerFile: contentPerFile}
 	synchronous := window.Synchronous()
 	finder.searching = true
 	window.Run(contentSearch, func(stop context.Context) func() {
@@ -46,7 +47,7 @@ func searchableProjects(window Window, only int) []searchedProject {
 	var projects []searchedProject
 	for index, project := range window.Projects() {
 		if window.Searchable(index) && (only < 0 || index == only) {
-			projects = append(projects, searchedProject{index, project.Path})
+			projects = append(projects, searchedProject{index, project.Path, project.Control})
 		}
 	}
 	return projects
@@ -54,15 +55,18 @@ func searchableProjects(window Window, only int) []searchedProject {
 
 // grepProjects searches every project at once, as many as the window lets read together, and
 // returns each one's hits in the same order.
-func grepProjects(stop context.Context, window Window, projects []searchedProject, text string, options git.GrepOptions) [][]git.Hit {
-	found := make([][]git.Hit, len(projects))
+func grepProjects(stop context.Context, window Window, projects []searchedProject, text string, options versioncontrol.SearchOptions) [][]versioncontrol.Hit {
+	found := make([][]versioncontrol.Hit, len(projects))
 	var group sync.WaitGroup
 	for position, project := range projects {
 		group.Add(1)
 		go func() {
 			defer group.Done()
 			window.Read(stop, func() {
-				found[position], _ = git.Grep(stop, project.path, text, options) // a project git cannot search shows no lines
+				if project.control != nil {
+					// a project that cannot be searched shows no lines
+					found[position], _ = versioncontrol.Search(stop, project.control, project.path, text, options)
+				}
 			})
 		}()
 	}
@@ -71,7 +75,7 @@ func grepProjects(stop context.Context, window Window, projects []searchedProjec
 }
 
 // takeHits lists the hits found, the development's own files first, up to the limit.
-func (finder *Finder) takeHits(window Window, projects []searchedProject, found [][]git.Hit) {
+func (finder *Finder) takeHits(window Window, projects []searchedProject, found [][]versioncontrol.Hit) {
 	finder.Hits, finder.truncated = nil, false
 	for position, hits := range found {
 		index := projects[position].project

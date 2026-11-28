@@ -2,13 +2,14 @@ package window
 
 import (
 	"context"
+	"github.com/akrck02/coddy/editor/internal/codebase"
 	"sort"
 
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -33,7 +34,7 @@ func (application *Window) usesAsked() {
 // searchUses searches the uses of a name at a place of a file its server reads.
 func (application *Window) searchUses(question navigation.Question) {
 	asked, at := question.Asked, question.At
-	projects, options := application.inSightPaths(), application.wordSearch()
+	projects, options := application.inSightProjects(), application.wordSearch()
 	application.waitFor(asked.Client)
 	application.work.Run("references", func(stop context.Context) func() {
 		requestContext, cancel := context.WithTimeout(stop, navigation.RequestWait)
@@ -55,20 +56,20 @@ func (application *Window) searchUses(question navigation.Question) {
 	})
 }
 
-// inSightPaths are the folders of the projects in sight that are read.
-func (application *Window) inSightPaths() []string {
-	var paths []string
+// inSightProjects are the projects in sight that are read.
+func (application *Window) inSightProjects() []*codebase.Project {
+	var projects []*codebase.Project
 	for index, project := range application.workspace.Projects {
 		if application.Searchable(index) {
-			paths = append(paths, project.Path)
+			projects = append(projects, project)
 		}
 	}
-	return paths
+	return projects
 }
 
 // wordSearch searches for a name as a whole word in the files a server of the table reads.
-func (application *Window) wordSearch() git.GrepOptions {
-	options := git.GrepOptions{WorkingTree: application.workspace.WorkingTree, Word: true}
+func (application *Window) wordSearch() versioncontrol.SearchOptions {
+	options := versioncontrol.SearchOptions{WorkingTree: application.workspace.WorkingTree, Word: true}
 	for _, known := range language.Languages {
 		if known.ServerLanguage == "" || !application.servers.Reads(known.ServerLanguage) {
 			continue

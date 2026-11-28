@@ -8,8 +8,8 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/builds"
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/language"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // sourceRoot matches the folders Gradle and Maven take sources and resources from:
@@ -136,7 +136,7 @@ const headSize = 24 * 1024
 // ReadKind reads what a file of a repository's working tree declares; NoClass when it cannot be
 // read.
 func ReadKind(repository, path string) ClassKind {
-	content, err := git.ReadWorkingFile(repository, path)
+	content, err := versioncontrol.ReadOnDisk(repository, path)
 	if err != nil {
 		return NoClass // a file gone or unreadable shows as a plain file
 	}

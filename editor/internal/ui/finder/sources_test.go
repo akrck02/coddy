@@ -2,6 +2,7 @@ package finder
 
 import (
 	"context"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -60,7 +61,7 @@ func newFakeWindow(test *testing.T) *fakeWindow {
 		}
 	}
 	return &fakeWindow{
-		projects: []*codebase.Project{{Name: "lighthouse", Path: folder}},
+		projects: []*codebase.Project{{Name: "lighthouse", Path: folder, Control: git.Control}},
 		candidates: []Candidate{
 			{Project: 0, Path: "lamp.go", Label: "lighthouse/lamp.go"},
 			{Project: 0, Path: "tower.md", Label: "lighthouse/tower.md"},

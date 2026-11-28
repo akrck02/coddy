@@ -13,6 +13,8 @@ var (
 	// BaseNotFound is a base asked for that the repository does not have: the default branch is
 	// used instead.
 	BaseNotFound = failure.Define("codebase.base-not-found", "the base asked for is not in the repository; the default branch is used")
+	// NoVersionControl is a project opened with no version control to read it through.
+	NoVersionControl = failure.Define("codebase.no-version-control", "the project has no version control to read it through")
 	// NoBase is a repository with none of the usual base branches (main, master, develop).
 	NoBase = failure.Define("codebase.no-base", "no base branch found (main, master, develop)")
 	// DanglingLink is a file that is a link to nothing: saving would write over the link.

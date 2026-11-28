@@ -3,8 +3,8 @@ package viewer
 import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
@@ -19,8 +19,8 @@ func (changesPresentation) layOut(view *Viewer) {
 	document := view.Document
 	view.rows, view.diff = codebase.DiffRows(document.Diff, view.foldContext(), view.openedFolds), document.Diff
 	view.Hunks = codebase.HunkStarts(view.rows)
-	view.Inline = codebase.InlineChanges(view.rows, func(line git.DiffLine) []rune {
-		if line.Kind == git.Removal {
+	view.Inline = codebase.InlineChanges(view.rows, func(line versioncontrol.DiffLine) []rune {
+		if line.Kind == versioncontrol.Removal {
 			return []rune(lineAt(document.OldLines, line.OldNumber).Text())
 		}
 		return []rune(lineAt(document.NewLines, line.NewNumber).Text())
@@ -46,8 +46,8 @@ func (changesPresentation) barMarks(view *Viewer) barMarks {
 	marks := barMarks{rows: len(view.rows)}
 	for index, row := range view.rows {
 		switch {
-		case row.IsFold() || row.Line.Kind == git.Context:
-		case row.Line.Kind == git.Removal:
+		case row.IsFold() || row.Line.Kind == versioncontrol.Context:
+		case row.Line.Kind == versioncontrol.Removal:
 			marks.add(index, deletedBarMark)
 		default:
 			marks.add(index, createdBarMark)
@@ -71,13 +71,13 @@ type lineStyle struct {
 }
 
 // styleOf picks a diff line's code from the side it is on, and its colours from how it changed.
-func (view *Viewer) styleOf(line git.DiffLine, look theme.Look) lineStyle {
+func (view *Viewer) styleOf(line versioncontrol.DiffLine, look theme.Look) lineStyle {
 	document := view.Document
 	switch line.Kind {
-	case git.Insertion:
+	case versioncontrol.Insertion:
 		return lineStyle{code: lineAt(document.NewLines, line.NewNumber), sign: "+", signColour: look.Created,
 			lineWash: look.CreatedLine, wordWash: look.CreatedWord, edge: look.Created}
-	case git.Removal:
+	case versioncontrol.Removal:
 		return lineStyle{code: lineAt(document.OldLines, line.OldNumber), sign: "−", signColour: look.Deleted,
 			lineWash: look.DeletedLine, wordWash: look.DeletedWord, edge: look.Deleted}
 	}
@@ -94,11 +94,11 @@ func (view *Viewer) paintDiffLine(painter painting, index int, top, baseline flo
 		view.paintWash(painter, index, style, rowArea)
 	}
 	numberInk := look.LineNumber
-	if line.Kind != git.Removal && line.NewNumber == view.MarkedLine && view.MarkedLine > 0 {
+	if line.Kind != versioncontrol.Removal && line.NewNumber == view.MarkedLine && view.MarkedLine > 0 {
 		drawing.Rectangle(rowArea, 0, look.Hover.WithAlpha(0.8), draw2d.Color{}, 0)
 		numberInk = look.ActiveLineNumber
 	}
-	if line.Kind != git.Context {
+	if line.Kind != versioncontrol.Context {
 		numberInk = style.signColour.WithAlpha(0.75)
 	}
 	view.paintNumber(drawing, line.OldNumber, area.X, painter.numberWidth, baseline, numberInk)
@@ -107,7 +107,7 @@ func (view *Viewer) paintDiffLine(painter painting, index int, top, baseline flo
 		drawing.Text(style.sign, area.X+painter.numberWidth*2+view.charWidth/2, baseline, view.codeSize, draw2d.Mono, style.signColour)
 	}
 	view.paintCode(drawing, painter.look, style.code, painter.codeArea, baseline)
-	if line.Kind != git.Removal {
+	if line.Kind != versioncontrol.Removal {
 		view.paintComment(painter, line.NewNumber, style.code.Columns, area.X+painter.gutter-20, baseline)
 	}
 }

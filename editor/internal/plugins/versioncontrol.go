@@ -3,8 +3,7 @@ package plugins
 import (
 	"context"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/sdk"
 )
 
@@ -21,7 +20,7 @@ type VersionControlContribution struct {
 
 // VersionControl reads repositories through the plugin, which must contribute a version control.
 // Its methods wait for the plugin, so they run off the frame, as git's commands do.
-func (plugin *Plugin) VersionControl() codebase.VersionControl { return pluginControl{plugin} }
+func (plugin *Plugin) VersionControl() versioncontrol.VersionControl { return pluginControl{plugin} }
 
 type pluginControl struct{ plugin *Plugin }
 
@@ -43,10 +42,10 @@ func (control pluginControl) Files(stop context.Context, folder string) ([]strin
 	return files, err
 }
 
-func (control pluginControl) Changes(stop context.Context, folder string, comparison git.Comparison) ([]git.Change, error) {
+func (control pluginControl) Changes(stop context.Context, folder string, comparison versioncontrol.Comparison) ([]versioncontrol.Change, error) {
 	var answered []sdk.Change
 	err := control.ask(stop, sdk.ChangesMethod, compareParams(folder, comparison), &answered)
-	changes := make([]git.Change, 0, len(answered))
+	changes := make([]versioncontrol.Change, 0, len(answered))
 	for _, change := range answered {
 		changes = append(changes, changeOf(change))
 	}
@@ -60,13 +59,13 @@ func (control pluginControl) ReadAt(folder, revision, path string) ([]byte, erro
 	return []byte(text), err
 }
 
-func (control pluginControl) Diff(folder string, comparison git.Comparison, change git.Change) (git.FileDiff, error) {
+func (control pluginControl) Diff(folder string, comparison versioncontrol.Comparison, change versioncontrol.Change) (versioncontrol.FileDiff, error) {
 	var unified string
 	asked := sdk.DiffParams{CompareParams: compareParams(folder, comparison), Path: change.Path, OldPath: change.OldPath}
 	if err := control.ask(context.Background(), sdk.DiffMethod, asked, &unified); err != nil {
-		return git.FileDiff{}, err
+		return versioncontrol.FileDiff{}, err
 	}
-	return git.ParseUnifiedDiff([]byte(unified))
+	return versioncontrol.ParseUnifiedDiff([]byte(unified))
 }
 
 // ask calls a method of the plugin as a version control.
@@ -76,16 +75,16 @@ func (control pluginControl) ask(stop context.Context, method string, params, re
 	return control.plugin.ask(stop, method, params, result)
 }
 
-func compareParams(folder string, comparison git.Comparison) sdk.CompareParams {
+func compareParams(folder string, comparison versioncontrol.Comparison) sdk.CompareParams {
 	return sdk.CompareParams{Folder: folder, Base: comparison.MergeBase, WorkingTree: comparison.WorkingTree}
 }
 
 // changeOf is a change as the plugin tells it, as git's are kept: a file not renamed has its own
 // path as its old one.
-func changeOf(change sdk.Change) git.Change {
-	converted := git.Change{Status: git.Modified, Path: change.Path, OldPath: change.OldPath, Untracked: change.Untracked}
+func changeOf(change sdk.Change) versioncontrol.Change {
+	converted := versioncontrol.Change{Status: versioncontrol.Modified, Path: change.Path, OldPath: change.OldPath, Untracked: change.Untracked}
 	if change.Status != "" {
-		converted.Status = git.StatusOf(change.Status[0])
+		converted.Status = versioncontrol.StatusOf(change.Status[0])
 	}
 	if converted.OldPath == "" {
 		converted.OldPath = change.Path

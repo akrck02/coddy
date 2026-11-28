@@ -1,9 +1,9 @@
 package viewer
 
 import (
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // RevealLine scrolls to a line of the file as it is now and marks it, opening the fold it is in
@@ -21,7 +21,7 @@ func (view *Viewer) RevealLine(number int) {
 	}
 	for attempt := 0; attempt < 2; attempt++ {
 		for index, row := range view.rows {
-			if !row.IsFold() && row.Line.Kind != git.Removal && row.Line.NewNumber == number {
+			if !row.IsFold() && row.Line.Kind != versioncontrol.Removal && row.Line.NewNumber == number {
 				view.List.RevealNearTop(index)
 				return
 			}

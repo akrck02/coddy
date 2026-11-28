@@ -8,14 +8,14 @@ import (
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // repository is a folder found to be a project, the version control it is read through (nil for
 // git), and the plain folder it was found in, when that folder is a project too.
 type repository struct {
 	path    string
-	control codebase.VersionControl
+	control versioncontrol.VersionControl
 	root    string
 }
 
@@ -143,12 +143,9 @@ func (workspace *Workspace) repositoriesUnder(folder string, depth int, searched
 	return found
 }
 
-// repositoryAt tells whether a folder is a repository, and which version control reads it: git
-// when it holds a .git and git is not off, else the first whose marker it holds.
-func (workspace *Workspace) repositoryAt(folder string) (codebase.VersionControl, bool) {
-	if !workspace.GitOff && git.IsRepository(folder) {
-		return nil, true
-	}
+// repositoryAt tells whether a folder is a repository, and which version control reads it: the
+// first whose marker it holds.
+func (workspace *Workspace) repositoryAt(folder string) (versioncontrol.VersionControl, bool) {
 	for _, marked := range workspace.Marked {
 		if _, err := os.Stat(filepath.Join(folder, marked.Marker)); err == nil {
 			return marked.Control, true

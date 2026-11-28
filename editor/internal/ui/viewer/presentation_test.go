@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
@@ -16,15 +16,15 @@ const (
 
 // changedFile is a file of 20 lines whose tenth was replaced.
 func changedFile() *codebase.Document {
-	var diff []git.DiffLine
+	var diff []versioncontrol.DiffLine
 	for number := 1; number <= presentedLines; number++ {
 		if number == changedLine {
-			diff = append(diff, git.DiffLine{Kind: git.Removal, OldNumber: number}, git.DiffLine{Kind: git.Insertion, NewNumber: number})
+			diff = append(diff, versioncontrol.DiffLine{Kind: versioncontrol.Removal, OldNumber: number}, versioncontrol.DiffLine{Kind: versioncontrol.Insertion, NewNumber: number})
 			continue
 		}
-		diff = append(diff, git.DiffLine{Kind: git.Context, OldNumber: number, NewNumber: number})
+		diff = append(diff, versioncontrol.DiffLine{Kind: versioncontrol.Context, OldNumber: number, NewNumber: number})
 	}
-	return &codebase.Document{Path: "lighthouse/lamp.txt", Changed: true, Change: git.Change{Path: "lighthouse/lamp.txt", Status: git.Modified},
+	return &codebase.Document{Path: "lighthouse/lamp.txt", Changed: true, Change: versioncontrol.Change{Path: "lighthouse/lamp.txt", Status: versioncontrol.Modified},
 		OldLines: lines(presentedLines), NewLines: lines(presentedLines), Diff: diff}
 }
 
@@ -69,7 +69,7 @@ func TestInTheChangesARemovedLineIsNoPlaceOfTheFile(test *testing.T) {
 	view := presenting(true, nil)
 	view.ToggleContext()
 	removed := view.Hunks[0]
-	if view.rows[removed].Line.Kind != git.Removal || view.fileLineOfRow(removed) != -1 {
+	if view.rows[removed].Line.Kind != versioncontrol.Removal || view.fileLineOfRow(removed) != -1 {
 		test.Errorf("the removed line's row points at line %d of the file, want none", view.fileLineOfRow(removed))
 	}
 	if line := view.fileLineOfRow(removed + 1); line != changedLine-1 {

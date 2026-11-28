@@ -116,11 +116,14 @@ func installEach(stop context.Context, missing []plugins.Missing) error {
 	return nil
 }
 
-// markedVersionControls are the version controls of the plugins on, each with its marker; git,
-// built in, reads its repositories itself. A plugin turned on later reads the folders opened
+// markedVersionControls are the version controls of the plugins on, each with its marker: git,
+// built in, first, unless it is turned off. A plugin turned on later reads the folders opened
 // after it.
 func (application *Window) markedVersionControls() []workspace.Marked {
 	var marked []workspace.Marked
+	if !plugins.GitOff(application.settings.Plugins) {
+		marked = append(marked, workspace.Marked{Marker: plugins.GitMarker, Control: plugins.Git})
+	}
 	for _, plugin := range application.settings.Plugins {
 		if control := plugin.Contributes.VersionControl; plugin.Ready() && !plugin.BuiltIn && control != nil {
 			marked = append(marked, workspace.Marked{Marker: control.Marker, Control: plugin.VersionControl()})

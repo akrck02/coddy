@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/java"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // classKind is what a Java or Kotlin file declares under its own name, once read. A file not read
@@ -15,7 +15,7 @@ func (application *Window) classKind(reference codebase.FileReference) java.Clas
 	if !java.IsClassFile(reference.Path) {
 		return java.UnknownKind
 	}
-	if change, changed := project.ChangeOf(reference.Path); changed && change.Status == git.Deleted {
+	if change, changed := project.ChangeOf(reference.Path); changed && change.Status == versioncontrol.Deleted {
 		return java.UnknownKind // not on disk to read
 	}
 	if kind, known := application.classKinds[reference]; known {

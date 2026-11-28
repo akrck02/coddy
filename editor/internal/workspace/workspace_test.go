@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,7 +17,7 @@ func workspaceWithFile(test *testing.T, content string) (Workspace, codebase.Fil
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		test.Fatal(err)
 	}
-	opened := New("", true)
+	opened := newWithGit("", true)
 	opened.Projects = []*codebase.Project{{Name: "harbour", Path: folder}}
 	return opened, codebase.FileReference{Project: 0, Path: "harbour.txt"}, path
 }
@@ -58,7 +59,7 @@ func TestACacheOverItsBudgetForgetsTheLeastRecentlyUsedDocument(test *testing.T)
 }
 
 func TestASmallerBudgetForgetsTheLeastRecentlyUsedDocumentsAtOnce(test *testing.T) {
-	opened := New("", true)
+	opened := newWithGit("", true)
 	opened.SetDocumentMegabytes(64)
 	text := strings.Repeat("a line of text that fills the cache\n", 30000) // about a megabyte
 	references := []codebase.FileReference{{Path: "first"}, {Path: "second"}, {Path: "third"}}
@@ -77,7 +78,7 @@ func TestASmallerBudgetForgetsTheLeastRecentlyUsedDocumentsAtOnce(test *testing.
 func TestABudgetIsKeptWithinItsEndsInWholeSteps(test *testing.T) {
 	cases := map[int]int{0: DefaultDocumentMegabytes, 100: 96, 8: DocumentMegabytesLeast, 4000: DocumentMegabytesMost, 128: 128}
 	for asked, want := range cases {
-		opened := New("", true)
+		opened := newWithGit("", true)
 		opened.SetDocumentMegabytes(asked)
 		if opened.DocumentMegabytes() != want {
 			test.Errorf("asking %d MB keeps %d MB, want %d", asked, opened.DocumentMegabytes(), want)
@@ -98,7 +99,7 @@ func TestAProjectReadAgainForgetsItsDocuments(test *testing.T) {
 }
 
 func TestABaseOfOneProjectLeavesTheOthersOnTheBaseForAll(test *testing.T) {
-	opened := New("origin/main", true)
+	opened := newWithGit("origin/main", true)
 	opened.SetBase("/harbour", "v1.0")
 	if base := opened.BaseFor("/harbour"); base != "v1.0" {
 		test.Errorf("the project with its own base is compared against %q", base)
@@ -110,4 +111,11 @@ func TestABaseOfOneProjectLeavesTheOthersOnTheBaseForAll(test *testing.T) {
 	if base := opened.BaseFor("/harbour"); base != "develop" {
 		test.Errorf("after a base for all, the project keeps its own %q", base)
 	}
+}
+
+// newWithGit is a workspace with nothing open that reads git repositories, as the window's does.
+func newWithGit(base string, workingTree bool) Workspace {
+	opened := New(base, workingTree)
+	opened.Marked = []Marked{{Marker: git.Marker, Control: git.Control}}
+	return opened
 }

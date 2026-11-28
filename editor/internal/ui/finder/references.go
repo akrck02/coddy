@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // Use is a place a name is used, as a language server found it: a file of a project, the line from
@@ -51,7 +51,7 @@ func (finder *Finder) setUses(window Window, uses []Use) {
 			continue
 		}
 		change, changed := window.Projects()[use.Project].ChangeOf(use.Path)
-		hit := git.Hit{Path: use.Path, Line: use.Line, Column: use.Column, Text: use.Text}
+		hit := versioncontrol.Hit{Path: use.Path, Line: use.Line, Column: use.Column, Text: use.Text}
 		finder.references = append(finder.references, newContentHit(window, use.Project, change, changed, hit, use.Length))
 	}
 	sort.SliceStable(finder.references, func(first, second int) bool {

@@ -9,8 +9,8 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/execution/work"
-	"github.com/akrck02/coddy/editor/internal/git"
 	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 const (
@@ -39,23 +39,25 @@ func (uses *Uses) Last() *Search { return uses.search }
 
 // Grep searches every project for a name as a whole word at once, as many as are read together,
 // by folder.
-func Grep(stop context.Context, queue *work.Queue, projects []string, name string, options git.GrepOptions) map[string][]git.Hit {
-	found := make([][]git.Hit, len(projects))
+func Grep(stop context.Context, queue *work.Queue, projects []*codebase.Project, name string, options versioncontrol.SearchOptions) map[string][]versioncontrol.Hit {
+	found := make([][]versioncontrol.Hit, len(projects))
 	var group sync.WaitGroup
 	for position, project := range projects {
 		group.Add(1)
 		go func() {
 			defer group.Done()
 			queue.Read(stop, func() {
-				// a project git cannot search adds no places to check
-				found[position], _ = git.Grep(stop, project, name, options)
+				if project.Control != nil {
+					// a project that cannot be searched adds no places to check
+					found[position], _ = versioncontrol.Search(stop, project.Control, project.Path, name, options)
+				}
 			})
 		}()
 	}
 	group.Wait()
-	byProject := map[string][]git.Hit{}
+	byProject := map[string][]versioncontrol.Hit{}
 	for position, project := range projects {
-		byProject[project] = found[position]
+		byProject[project.Path] = found[position]
 	}
 	return byProject
 }
@@ -83,7 +85,7 @@ func (uses *Uses) Begin(question Question, answer Answer) {
 
 // addCandidates keeps the places that hold the name and the server did not give, the nearest
 // first: the name's own project, then the projects with changes, then the others.
-func (uses *Uses) addCandidates(search *Search, hits map[string][]git.Hit) {
+func (uses *Uses) addCandidates(search *Search, hits map[string][]versioncontrol.Hit) {
 	places := candidatesOf(search, hits)
 	rank := projectRanks(uses.host.Projects(), search.Home)
 	sort.SliceStable(places, func(first, second int) bool {
@@ -104,7 +106,7 @@ func (uses *Uses) addCandidates(search *Search, hits map[string][]git.Hit) {
 }
 
 // candidatesOf are the places git found that hold the name as a word and the server did not give.
-func candidatesOf(search *Search, hits map[string][]git.Hit) []candidate {
+func candidatesOf(search *Search, hits map[string][]versioncontrol.Hit) []candidate {
 	var places []candidate
 	for project, found := range hits {
 		for _, hit := range found {

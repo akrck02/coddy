@@ -1,19 +1,19 @@
 package controls
 
 import (
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
 
 // StatusColour is a status's colour: green for new, amber for changed, red for deleted.
-func StatusColour(palette ui.Theme, status git.Status) draw2d.Color {
+func StatusColour(palette ui.Theme, status versioncontrol.Status) draw2d.Color {
 	switch status {
-	case git.Added:
+	case versioncontrol.Added:
 		return palette.Positive
-	case git.Deleted:
+	case versioncontrol.Deleted:
 		return palette.Danger
-	case git.Unchanged:
+	case versioncontrol.Unchanged:
 		return palette.Ink
 	}
 	return palette.Warning

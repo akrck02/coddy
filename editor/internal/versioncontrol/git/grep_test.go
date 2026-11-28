@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -33,14 +34,14 @@ func gitRepository(test *testing.T) string {
 // Finding nothing is not a failure, but a folder git cannot search is: the two must not be confused.
 func TestASearchThatFindsNothingIsEmptyAndOneThatFailsSaysSo(test *testing.T) {
 	repository := gitRepository(test)
-	hits, err := Grep(context.Background(), repository, "beacon", GrepOptions{})
+	hits, err := Grep(context.Background(), repository, "beacon", versioncontrol.SearchOptions{})
 	if err != nil || len(hits) != 0 {
 		test.Errorf("searching for what is not there gave %v, %v", hits, err)
 	}
-	if _, err := Grep(context.Background(), test.TempDir(), "lamp", GrepOptions{}); !errors.Is(err, CommandFailed) {
+	if _, err := Grep(context.Background(), test.TempDir(), "lamp", versioncontrol.SearchOptions{}); !errors.Is(err, CommandFailed) {
 		test.Errorf("searching a folder that is no repository gave %v", err)
 	}
-	if hits, err := Grep(context.Background(), repository, "lamp", GrepOptions{}); err != nil || len(hits) != 1 {
+	if hits, err := Grep(context.Background(), repository, "lamp", versioncontrol.SearchOptions{}); err != nil || len(hits) != 1 {
 		test.Errorf("searching for the lamp gave %v, %v", hits, err)
 	}
 }
@@ -49,7 +50,7 @@ func TestASearchThatFindsNothingIsEmptyAndOneThatFailsSaysSo(test *testing.T) {
 func TestACancelledSearchStops(test *testing.T) {
 	stop, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := Grep(stop, gitRepository(test), "lamp", GrepOptions{}); !errors.Is(err, context.Canceled) {
+	if _, err := Grep(stop, gitRepository(test), "lamp", versioncontrol.SearchOptions{}); !errors.Is(err, context.Canceled) {
 		test.Errorf("a cancelled search gave %v", err)
 	}
 }
@@ -59,7 +60,7 @@ func TestTheLongestCommandsStopWhenTheirWorkIsCancelled(test *testing.T) {
 	repository := gitRepository(test)
 	stop, cancel := context.WithCancel(context.Background())
 	cancel()
-	comparison := Comparison{MergeBase: "HEAD", WorkingTree: true}
+	comparison := versioncontrol.Comparison{MergeBase: "HEAD", WorkingTree: true}
 	_, listing := TrackedAndNewFiles(stop, repository)
 	_, changes := Changes(stop, repository, comparison)
 	_, counting := CountLines(stop, repository, comparison)
@@ -97,7 +98,7 @@ func TestASearchCancelledWhileItRunsStopsItsGit(test *testing.T) {
 	stop, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(cancelAfter, cancel)
 	started := time.Now()
-	_, err := Grep(stop, test.TempDir(), "lamp", GrepOptions{})
+	_, err := Grep(stop, test.TempDir(), "lamp", versioncontrol.SearchOptions{})
 	if !errors.Is(err, context.Canceled) {
 		test.Errorf("a search cancelled while it ran gave %v", err)
 	}

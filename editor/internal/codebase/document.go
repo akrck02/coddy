@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
-	"github.com/akrck02/coddy/editor/internal/git"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
 // largestShown is the largest file read into the viewer.
@@ -19,13 +19,13 @@ const largestShown = 16 << 20
 type Document struct {
 	Project string // the project's path
 	Path    string
-	Change  git.Change
+	Change  versioncontrol.Change
 	Changed bool
 
 	Language string
-	OldLines []highlight.Line // as it was at the base (empty for a new file)
-	NewLines []highlight.Line // as it is now (empty for a deleted file)
-	Diff     []git.DiffLine   // every line of both sides, in order, when it changed
+	OldLines []highlight.Line          // as it was at the base (empty for a new file)
+	NewLines []highlight.Line          // as it is now (empty for a deleted file)
+	Diff     []versioncontrol.DiffLine // every line of both sides, in order, when it changed
 
 	Binary bool
 	// Error is why the file cannot be shown, with its code; nil when it can
@@ -47,7 +47,7 @@ func OpenDocument(project *Project, path string, workingTree bool) *Document {
 	document.Change, document.Changed = change, changed && project.MergeBase != ""
 
 	newContent, newError := readCurrent(project, path, workingTree, change)
-	if document.Changed && change.Status == git.Deleted {
+	if document.Changed && change.Status == versioncontrol.Deleted {
 		newContent, newError = nil, nil
 	}
 	if newError != nil {
@@ -78,10 +78,10 @@ func OpenDocument(project *Project, path string, workingTree bool) *Document {
 
 // readBase reads the file as it was at the base, when the development changed it and it was there.
 func (document *Document) readBase(project *Project) []byte {
-	if !document.Changed || document.Change.Status == git.Added {
+	if !document.Changed || document.Change.Status == versioncontrol.Added {
 		return nil
 	}
-	content, err := project.control().ReadAt(project.Path, project.MergeBase, document.Change.OldPath)
+	content, err := project.Control.ReadAt(project.Path, project.MergeBase, document.Change.OldPath)
 	if err != nil && document.Error == nil {
 		document.Error = err
 	}
@@ -90,7 +90,7 @@ func (document *Document) readBase(project *Project) []byte {
 
 // keepForEditing keeps the text read to edit it, when it was read from disk and is UTF-8.
 func (document *Document) keepForEditing(content []byte, fromDisk bool) {
-	deleted := document.Changed && document.Change.Status == git.Deleted
+	deleted := document.Changed && document.Change.Status == versioncontrol.Deleted
 	if !fromDisk || deleted || !utf8.Valid(content) {
 		return
 	}
@@ -100,22 +100,22 @@ func (document *Document) keepForEditing(content []byte, fromDisk bool) {
 
 // readCurrent reads a file as the development has it: on disk, or in the last commit (or the
 // project's Head) when changes not committed yet are left out.
-func readCurrent(project *Project, path string, workingTree bool, change git.Change) ([]byte, error) {
+func readCurrent(project *Project, path string, workingTree bool, change versioncontrol.Change) ([]byte, error) {
 	if workingTree || change.Untracked {
-		return git.ReadWorkingFile(project.Path, path)
+		return versioncontrol.ReadOnDisk(project.Path, path)
 	}
-	return project.control().ReadAt(project.Path, project.Comparison(false).Last(), path)
+	return project.Control.ReadAt(project.Path, project.Comparison(false).Last(), path)
 }
 
 // diffLines is the file's diff: from the version control for a file on both sides, made here for a file only on one.
-func (document *Document) diffLines(project *Project, workingTree bool) []git.DiffLine {
+func (document *Document) diffLines(project *Project, workingTree bool) []versioncontrol.DiffLine {
 	switch {
-	case document.Change.Status == git.Added || document.Change.Untracked:
-		return onlyOneSide(len(document.NewLines), git.Insertion)
-	case document.Change.Status == git.Deleted:
-		return onlyOneSide(len(document.OldLines), git.Removal)
+	case document.Change.Status == versioncontrol.Added || document.Change.Untracked:
+		return onlyOneSide(len(document.NewLines), versioncontrol.Insertion)
+	case document.Change.Status == versioncontrol.Deleted:
+		return onlyOneSide(len(document.OldLines), versioncontrol.Removal)
 	}
-	diff, err := project.control().Diff(project.Path, project.Comparison(workingTree), document.Change)
+	diff, err := project.Control.Diff(project.Path, project.Comparison(workingTree), document.Change)
 	if err != nil {
 		document.Error = err
 		return nil
@@ -126,11 +126,11 @@ func (document *Document) diffLines(project *Project, workingTree bool) []git.Di
 	return diff.Lines
 }
 
-func onlyOneSide(count int, kind git.LineKind) []git.DiffLine {
-	lines := make([]git.DiffLine, count)
+func onlyOneSide(count int, kind versioncontrol.LineKind) []versioncontrol.DiffLine {
+	lines := make([]versioncontrol.DiffLine, count)
 	for index := range lines {
 		lines[index].Kind = kind
-		if kind == git.Insertion {
+		if kind == versioncontrol.Insertion {
 			lines[index].NewNumber = index + 1
 		} else {
 			lines[index].OldNumber = index + 1
