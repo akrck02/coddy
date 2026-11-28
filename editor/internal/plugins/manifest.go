@@ -48,8 +48,9 @@ type Requirement struct {
 	// Program is the program's name on the PATH: "pandoc".
 	Program string `json:"program"`
 	// Install are the commands that install it, by system as Go names them ("linux", "darwin",
-	// "windows"). Coddy offers the first whose installer is on the computer, so one list serves
-	// several Linux distributions: ["sudo dnf install pandoc", "sudo apt install pandoc"].
+	// "windows"), and on Linux also by family of distribution ("fedora", "debian", "arch"), whose
+	// commands come before the system's. Coddy offers the first whose installer is on the
+	// computer: ["sudo dnf install pandoc"] for Fedora, then ["brew install pandoc"] for any Linux.
 	Install map[string][]string `json:"install"`
 	// Environment is added to Coddy's own while the install runs: ["GOTOOLCHAIN=auto"].
 	Environment []string `json:"environment"`
@@ -58,7 +59,17 @@ type Requirement struct {
 // InstallCommand is the command that installs the program on this computer, "" when the plugin
 // gives none for its system.
 func (requirement Requirement) InstallCommand() string {
-	return programs.Choose(requirement.Install[runtime.GOOS])
+	return programs.Choose(installCommands(requirement.Install, runtime.GOOS, programs.Distribution()))
+}
+
+// installCommands are the commands that may install a program on a system: those of its family of
+// distribution first, when it has one, then the system's.
+func installCommands(install map[string][]string, system, distribution string) []string {
+	commands := slices.Clone(install[distribution])
+	if distribution == "" {
+		commands = nil
+	}
+	return append(commands, install[system]...)
 }
 
 // The protocols a plugin's program may speak. Both go over the same connection; they differ in

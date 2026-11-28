@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/akrck02/go-renderer/failure"
@@ -50,9 +51,16 @@ func installFolders() []string {
 	return append(folders, "/opt/homebrew/bin", "/usr/local/bin", "/home/linuxbrew/.linuxbrew/bin")
 }
 
+// aurHelpers build and install Arch's user packages (the AUR), and run pacman as the administrator
+// themselves: they ask for a password as sudo does, and a confirmation besides.
+var aurHelpers = []string{"yay", "paru"}
+
 // AsksForPassword tells whether an install command runs as the administrator, and so asks for a
-// password: "sudo dnf install pandoc".
-func AsksForPassword(command string) bool { return strings.HasPrefix(command, administrator+" ") }
+// password: "sudo dnf install pandoc", or "yay -S jdtls", whose helper asks for it.
+func AsksForPassword(command string) bool {
+	words := strings.Fields(command)
+	return len(words) > 0 && (words[0] == administrator || slices.Contains(aurHelpers, words[0]))
+}
 
 // Installer is the program an install command runs to install: its first word, or the one after
 // sudo ("dnf" in "sudo dnf install pandoc").

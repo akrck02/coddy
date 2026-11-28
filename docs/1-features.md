@@ -94,6 +94,8 @@ It has two modes, chosen on the rail at the far left (or with `⌘1`, `⌘2`, `�
   `brew`) is on the computer: it installs in the background, and the server starts once it is done.
   Every plugin says so of the programs it requires (`pandoc`, `gh`, `git`): Settings › Plugins
   lists those missing, with *Install*, or the command to run in a terminal when it needs `sudo`.
+  On Fedora, Debian and Arch (and the distributions built on them) the command is that
+  distribution's own: `dnf`, `apt`, `pacman`, or an AUR helper for what only the AUR has.
   One `jdtls` reads every Java project of the window, and one `kotlin-lsp` every Kotlin one, so
   names cross repositories; a name another repository gives as a jar opens in that repository's
   source when it is open. While a server reads the projects (`kotlin-lsp` imports each Gradle

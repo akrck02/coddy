@@ -29,7 +29,10 @@ func BuiltIn(off []string) []*Plugin {
 	builtIn := &Plugin{BuiltIn: true, Manifest: Manifest{Name: GitName, Author: coddyAuthor, Icon: "git-branch",
 		Description: "Reads git repositories: their branches, their changes and their history.",
 		Requires: []Requirement{{Program: "git", Install: map[string][]string{
-			"linux":   {"sudo dnf install git", "sudo apt install git", "sudo pacman -S git"},
+			"fedora":  {"sudo dnf install git"},
+			"debian":  {"sudo apt install git"},
+			"arch":    {"sudo pacman -S git"},
+			"linux":   {"brew install git"},
 			"darwin":  {"xcode-select --install", "brew install git"},
 			"windows": {"winget install --id Git.Git --exact"},
 		}}},

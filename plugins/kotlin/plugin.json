@@ -10,6 +10,7 @@
     {
       "program": "kotlin-lsp",
       "install": {
+        "arch": ["yay -S kotlin-lsp-bin", "paru -S kotlin-lsp-bin"],
         "linux": ["brew install JetBrains/utils/kotlin-lsp"],
         "darwin": ["brew install JetBrains/utils/kotlin-lsp"]
       }

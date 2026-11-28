@@ -10,7 +10,10 @@
     {
       "program": "git",
       "install": {
-        "linux": ["sudo dnf install git", "sudo apt install git", "brew install git"],
+        "fedora": ["sudo dnf install git"],
+        "debian": ["sudo apt install git"],
+        "arch": ["sudo pacman -S git"],
+        "linux": ["brew install git"],
         "darwin": ["xcode-select --install"],
         "windows": ["winget install --id Git.Git --exact"]
       }

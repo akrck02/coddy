@@ -40,6 +40,8 @@ func TestCoddyRunsOnlyInstallsWhoseInstallerIsHereAndAskNoPassword(test *testing
 	cases := map[string]bool{
 		"sh -c true":                        true,
 		"sudo sh -c true":                   false,
+		"yay -S jdtls":                      false,
+		"paru -S kotlin-lsp-bin":            false,
 		"no-such-installer-here install it": false,
 		"":                                  false,
 	}

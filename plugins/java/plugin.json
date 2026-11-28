@@ -10,8 +10,19 @@
     {
       "program": "jdtls",
       "install": {
+        "arch": ["yay -S jdtls", "paru -S jdtls"],
         "linux": ["brew install jdtls"],
         "darwin": ["brew install jdtls"]
+      }
+    },
+    {
+      "program": "java",
+      "install": {
+        "fedora": ["sudo dnf install java-25-openjdk-devel"],
+        "debian": ["sudo apt install openjdk-25-jdk"],
+        "arch": ["sudo pacman -S jdk25-openjdk"],
+        "linux": ["brew install openjdk@25"],
+        "darwin": ["brew install openjdk@25"]
       }
     }
   ],

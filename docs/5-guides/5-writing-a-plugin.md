@@ -65,13 +65,17 @@ are plugins like this one. When two plugins read one language, the first folder 
 
 Most plugins lean on a program someone else made: a language server, `pandoc` to print, `gh` to
 read GitHub. `requires` lists them, each with how to install it on each system, named as Go
-names them (`linux`, `darwin`, `windows`):
+names them (`linux`, `darwin`, `windows`), and on Linux by family of distribution too
+(`fedora`, `debian`, `arch`):
 
 ```json
 "requires": [{
   "program": "pandoc",
   "install": {
-    "linux": ["sudo dnf install pandoc", "sudo apt install pandoc", "brew install pandoc"],
+    "fedora": ["sudo dnf install pandoc"],
+    "debian": ["sudo apt install pandoc"],
+    "arch": ["sudo pacman -S pandoc-cli"],
+    "linux": ["brew install pandoc"],
     "darwin": ["brew install pandoc"]
   },
   "environment": []
@@ -79,12 +83,17 @@ names them (`linux`, `darwin`, `windows`):
 ```
 
 Coddy looks for each program when it reads the plugins, not in every frame. Settings › Plugins
-shows the missing ones on their plugin's card. Why a list per system? Linux has many package
-managers, so Coddy offers the first command whose installer (`dnf`, `apt`, `brew`) is on the
-computer. It runs that command itself, with *Install*, unless the command starts with `sudo`.
-A window has no terminal to type a password in, so that one is shown for the person to run.
-`environment` is added while the install runs (gopls wants `GOTOOLCHAIN=auto`). A language
-server's own program goes here too: the servers' panel offers the same install.
+shows the missing ones on their plugin's card. Why by distribution? The same program has another
+package manager, and often another name, on each: `gh` is `github-cli` on Arch. Coddy reads
+`/etc/os-release` once to know the family, also of a distribution built on one (Ubuntu takes
+Debian's commands, Manjaro Arch's, Rocky Fedora's), and offers that family's commands before the
+system's, so `linux` is the fallback for every other one. Of those, it offers the first whose
+installer (`dnf`, `yay`, `brew`) is on the computer. It runs that command itself, with *Install*,
+unless the command asks for a password: one that starts with `sudo`, or an AUR helper (`yay`,
+`paru`), which asks for it itself. A window has no terminal to type a password in, so that one is
+shown for the person to run. `environment` is added while the install runs (gopls wants
+`GOTOOLCHAIN=auto`). A language server's own program goes here too: the servers' panel offers the
+same install.
 
 ### Tuning a heavier server
 

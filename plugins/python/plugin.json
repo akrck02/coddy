@@ -10,6 +10,7 @@
     {
       "program": "pyright-langserver",
       "install": {
+        "arch": ["sudo pacman -S pyright"],
         "linux": ["npm install -g pyright"],
         "darwin": ["npm install -g pyright"],
         "windows": ["npm install -g pyright"]

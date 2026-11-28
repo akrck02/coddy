@@ -10,7 +10,10 @@
     {
       "program": "gh",
       "install": {
-        "linux": ["sudo dnf install gh", "sudo apt install gh", "brew install gh"],
+        "fedora": ["sudo dnf install gh"],
+        "debian": ["sudo apt install gh"],
+        "arch": ["sudo pacman -S github-cli"],
+        "linux": ["brew install gh"],
         "darwin": ["brew install gh"],
         "windows": ["winget install --id GitHub.cli --exact"]
       }
