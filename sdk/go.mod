@@ -3,7 +3,7 @@ module github.com/akrck02/coddy/sdk
 go 1.25.6
 
 require (
-	github.com/akrck02/go-renderer v0.4.1-0.20261128195225-112aaef046e1
+	github.com/akrck02/go-renderer v0.4.1-0.20261128205828-d4fc69dbf635
 	github.com/akrck02/go-ui v0.2.1-0.20261128195233-baac5b5a9f76
 )
 
