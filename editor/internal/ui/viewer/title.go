@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"strings"
+	"time"
 
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -98,7 +99,42 @@ func (view *Viewer) buildPath(context *ui.Context, window Window, room float32, 
 	context.Text(name, ui.TextStyle{Weight: draw2d.Medium, Color: nameInk})
 	if view.Unsaved() {
 		context.Text("●", ui.TextStyle{Color: palette.InkSoft}) // changes not saved
+		return
 	}
+	view.buildSavedMark(context)
+}
+
+// The mark a save leaves beside the file's name: how long it shows, how long of that it fades,
+// its size in pixels and how often it is drawn again while it fades.
+const (
+	savedMarkTime  = 1200 * time.Millisecond
+	savedMarkFade  = 600 * time.Millisecond
+	savedMarkSize  = 14
+	savedMarkFrame = 30 * time.Millisecond
+)
+
+// buildSavedMark is the check that takes the place of the dot of changes not saved, just after a
+// save, and fades: a save says it is done where the eye already is, without a note to read.
+func (view *Viewer) buildSavedMark(context *ui.Context) {
+	shown := savedMarkAt(time.Since(view.savedAt))
+	if shown <= 0 {
+		return
+	}
+	context.IconSized("check", savedMarkSize, context.Theme.Positive.WithAlpha(shown))
+	context.RequestFrame(savedMarkFrame)
+}
+
+// savedMarkAt is how much of the saved mark shows a while after the save: all of it, then less
+// over its last part, and none once its time is up.
+func savedMarkAt(elapsed time.Duration) float32 {
+	if elapsed < 0 || elapsed >= savedMarkTime {
+		return 0
+	}
+	fading := elapsed - (savedMarkTime - savedMarkFade)
+	if fading <= 0 {
+		return 1
+	}
+	return 1 - float32(fading)/float32(savedMarkFade)
 }
 
 // crumbWidth is what a crumb takes besides its text: its padding, the chevron after it and the gaps

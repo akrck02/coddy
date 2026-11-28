@@ -42,6 +42,10 @@ func TestASavedFileShowsAsChanged(test *testing.T) {
 	if application.viewer.Edit == nil || application.viewer.Edit.Caret().Column != 3 {
 		test.Error("saving lost the caret")
 	}
+	window.Frames(1)
+	if application.shownToast != "" {
+		test.Errorf("saving showed a note, %q, where the title's mark says it", application.shownToast)
+	}
 }
 
 func TestSavingAFileChangedOnDiskAsks(test *testing.T) {

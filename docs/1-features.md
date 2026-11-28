@@ -1,5 +1,64 @@
 # What Coddy does
 
+## 🎯 Goals
+
+* **Review a development as a whole:** one branch across twenty repositories reads as one change.
+* **Stay on the keyboard:** every command has a key, and the keys are the ones IntelliJ taught.
+* **Leave nothing behind:** no files in the repositories, no daemons, no idle memory.
+
+## ✨ What it looks like
+
+<table>
+<tr>
+<th width="33%">The whole development</th>
+<th width="33%">Find anything</th>
+<th width="33%">Markdown, formatted</th>
+</tr>
+<tr>
+<td>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/overview-dark.png">
+  <img alt="The review's overview: each project with its branch against its base, its commits, files, lines and how much was viewed" src="images/overview-light.png">
+</picture>
+</td>
+<td>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/finder-dark.png">
+  <img alt="The finder searching the content of every project for a word, each line found under its file" src="images/finder-light.png">
+</picture>
+</td>
+<td>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/markdown-dark.png">
+  <img alt="A README shown formatted: headings, a coloured block of Kotlin, a table, tasks and links" src="images/markdown-light.png">
+</picture>
+</td>
+</tr>
+<tr>
+<td>Each project's branch against its base, measured from where it left it; files marked viewed as you go.</td>
+<td>A file by its name or a line by its text, in every project at once, changed files first.</td>
+<td>Headings, lists, tables and coloured code; the eye in the header shows the text, to edit it.</td>
+</tr>
+<tr>
+<td colspan="3" align="center">Zed's One colours, light and dark (Zed's and IntelliJ's themes in the settings, or your own), and keys that follow IntelliJ's macOS keymap. All of it is a made-up workspace, captured with <code>-capture</code>.</td>
+</tr>
+</table>
+
+## 🔍 How it works
+
+<p align="center">
+  <img alt="Your repositories → Coddy reads with git what each development changed since its branch left its base, the modes choose what the sidebar lists and the viewer shows, and go-ui and go-renderer draw the window; language servers answer declarations, uses and hovers across every repository" src="images/how-it-works.svg" width="880">
+</p>
+
+Git is only read: a handful of plumbing commands, no fetch, no commit, no checkout. Files are
+written only when you save them, and what a language server writes in a repository is shown
+apart from your changes. The window is [Go UI](https://github.com/akrck02/go-ui) over
+[Go Renderer](https://github.com/akrck02/go-renderer), dressed in
+[Bubble](https://github.com/akrck02/bubble)'s shapes; code is coloured with
+[chroma](https://github.com/alecthomas/chroma). [More on how it is made →](4-how-it-is-made.md)
+
+## 🧭 The modes, and what it does
+
 It has two modes, chosen on the rail at the far left (or with `⌘1`, `⌘2`, `⌘⇧0`):
 
 - **Files** (the default) is for reading code: every file of every project in a tree, the changed
@@ -79,7 +138,7 @@ It has two modes, chosen on the rail at the far left (or with `⌘1`, `⌘2`, `�
   word, cut, copy and paste. The file is coloured again a moment after you stop typing. `⌘S`
   writes the whole file at once, and refuses to overwrite one changed on disk since it was read: it
   asks whether to keep yours or take theirs. A dot after the name marks edits not saved, and
-  opening another file or quitting asks first. A saved file shows as changed at once. The diff
+  turns into a check that fades once they are; opening another file or quitting asks first. A saved file shows as changed at once. The diff
   stays for reading.
 - **Follows names with language servers**: `gopls` for Go, `jdtls` for Java and `kotlin-lsp` for
   Kotlin (JetBrains' preview, `brew install JetBrains/utils/kotlin-lsp`), each brought by an

@@ -1,7 +1,11 @@
 # Get started
 
-You need Go 1.25 or later and the Xcode command line tools (`xcode-select --install`): the window
-is opened through cgo and drawn with Metal.
+You need Go 1.25 or later and a C compiler, as the window is opened through cgo. On macOS that is
+the Xcode command line tools (`xcode-select --install`), and the window is drawn with Metal. On
+Linux it is drawn with OpenGL, whose headers Go Renderer lists in its
+[getting started](https://github.com/akrck02/go-renderer/blob/main/docs/2-get-started.md)
+(Fedora: `sudo dnf install mesa-libGL-devel libXcursor-devel libXrandr-devel libXinerama-devel
+libXi-devel libXxf86vm-devel wayland-devel libxkbcommon-devel`).
 
 ```bash
 go build -C editor -o ../out/coddy ./cmd/coddy

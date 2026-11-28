@@ -2,10 +2,10 @@ github.com/akrck02/bubble v0.0.0-20261026072519-58a38f47f25f h1:slB5Bc4o+eqklICC
 github.com/akrck02/bubble v0.0.0-20261026072519-58a38f47f25f/go.mod h1:XTXwCb/QeHziyNrsBeqnWlYyq+uMsmrnCDFY0BfHQbM=
 github.com/akrck02/bubble/goui v0.0.0-20261026072519-58a38f47f25f h1:qZDX3bljL98+q/WVK/2p+DgQCFUmFH9DsN5/9PdzBaE=
 github.com/akrck02/bubble/goui v0.0.0-20261026072519-58a38f47f25f/go.mod h1:F3KJhEtpIV0053XiqTRv0+2m8eD9+GJuQgpjX/q79OU=
-github.com/akrck02/go-renderer v0.4.1-0.20261124160721-64873f987a26 h1:UlkYk4FHi5pKqfK1ejO0U2p+byGrQevfJbhOUYbjqf8=
-github.com/akrck02/go-renderer v0.4.1-0.20261124160721-64873f987a26/go.mod h1:Z835tJYTrI/B+rxk5BbIMsDFokk+P36R8kZ0CVbEZzA=
-github.com/akrck02/go-ui v0.2.1-0.20261128193000-0ede6d722e74 h1:JBn0D8OeNrzf/uFOtJ8/JO+fx6lsQx998L9Cy+mT+4I=
-github.com/akrck02/go-ui v0.2.1-0.20261128193000-0ede6d722e74/go.mod h1:2ZZMP1HPCB5dWI6NCD2oCXRKG0P+9+rZ0USHKnxSHtk=
+github.com/akrck02/go-renderer v0.4.1-0.20261128195225-112aaef046e1 h1:xn2L5byTDDymB2dcYddvjVMFUX+/xdxK00FAv1XAArY=
+github.com/akrck02/go-renderer v0.4.1-0.20261128195225-112aaef046e1/go.mod h1:Z835tJYTrI/B+rxk5BbIMsDFokk+P36R8kZ0CVbEZzA=
+github.com/akrck02/go-ui v0.2.1-0.20261128195233-baac5b5a9f76 h1:z1eWimqUbmVJtBIfk2Dro+/g+5lN1odZVhCZ/Fg6UVk=
+github.com/akrck02/go-ui v0.2.1-0.20261128195233-baac5b5a9f76/go.mod h1:2ZZMP1HPCB5dWI6NCD2oCXRKG0P+9+rZ0USHKnxSHtk=
 github.com/alecthomas/assert/v2 v2.11.0 h1:2Q9r3ki8+JYXvGsDyBXwH3LcJ+WK5D0gc5E8vS6K3D0=
 github.com/alecthomas/assert/v2 v2.11.0/go.mod h1:Bze95FyfUr7x34QZrjL+XP+0qgp/zg8yS+TtBj1WA3k=
 github.com/alecthomas/chroma/v2 v2.27.0 h1:FodwmyOBgJULFYmDqibcp9pvfDLWdtPRh9v/r5BXYZs=

@@ -161,6 +161,9 @@ func (sidebar *Sidebar) followPointer(context *ui.Context, window Window) {
 	onBar := sidebar.list.Follow(context, window.Keys(), context.Theme.ScrollStep)
 	x, y := context.Pointer()
 	index := sidebar.list.RowAt(x, y)
+	if index >= 0 && !onBar && !window.ModalOpen() {
+		context.SetPointer(ui.PointerHand) // a click opens the row
+	}
 	if index < 0 || onBar || !window.Keys().Clicked() {
 		return
 	}

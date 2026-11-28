@@ -79,6 +79,13 @@ func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawin
 	}
 }
 
+// RowArea is where a row is painted, as wide as the list less its scroll bar: where a click on
+// it lands.
+func (sidebar *Sidebar) RowArea(index int) draw2d.Rectangle {
+	area := sidebar.list.Area
+	return draw2d.Rectangle{X: area.X, Y: sidebar.list.RowTop(index), Width: area.Width - pane.ScrollBarWidth, Height: RowHeight}
+}
+
 // paintRow draws one row: its background, its icons, what it shows on the right and its name.
 func (sidebar *Sidebar) paintRow(painter painting, index int) {
 	palette := painter.context.Theme

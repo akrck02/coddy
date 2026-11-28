@@ -2,6 +2,7 @@ package servers
 
 import (
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -110,7 +111,10 @@ func (fleet *Fleet) makeViews() []View {
 		}
 		views = append(views, view)
 	}
-	for key, client := range fleet.running {
+	// in the order of their keys: of the clients of one server (one per project), the same one
+	// is shown each time, not whichever a map gives first
+	for _, key := range slices.Sorted(maps.Keys(fleet.running)) {
+		client := fleet.running[key]
 		view := RunningView(client)
 		view.Key, view.LeftOut = key, fleet.leftOutOf(client.Server)
 		add(view)

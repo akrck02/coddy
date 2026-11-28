@@ -3,6 +3,7 @@ package viewer
 import (
 	"slices"
 	"testing"
+	"time"
 )
 
 // width is a text's width at 7 pixels a letter.
@@ -25,5 +26,24 @@ func TestThePathIsABreadcrumbOfItsFoldersNearestTheFileFirst(test *testing.T) {
 	}
 	if top := crumbs("", width, 500); len(top) != 0 {
 		test.Errorf("a file at the top of its project has crumbs: %v", top)
+	}
+}
+
+// A save leaves its mark beside the name for a moment, whole and then fading, and then nothing.
+func TestTheSavedMarkShowsAMomentAndFades(test *testing.T) {
+	cases := []struct {
+		elapsed time.Duration
+		want    float32
+	}{
+		{0, 1},
+		{savedMarkTime - savedMarkFade, 1},
+		{savedMarkTime - savedMarkFade/2, 0.5},
+		{savedMarkTime, 0},
+		{time.Hour, 0},
+	}
+	for _, each := range cases {
+		if shown := savedMarkAt(each.elapsed); shown != each.want {
+			test.Errorf("%v after a save the mark shows %v, want %v", each.elapsed, shown, each.want)
+		}
 	}
 }

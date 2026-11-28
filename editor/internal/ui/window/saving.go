@@ -67,8 +67,7 @@ func (application *Window) write(read codebase.Stamp) bool {
 		application.toast = "Not saved: " + err.Error()
 		return false
 	}
-	view.Saved(content, stamp)
-	application.toast = "Saved " + view.Reference.Path
+	view.Saved(content, stamp) // the title's mark says so: no note
 	if index := application.projectIndex(view.Project.Path); index >= 0 {
 		application.reload(index)
 	}
