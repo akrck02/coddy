@@ -55,14 +55,14 @@ func keyNames() []namedKey {
 
 // movingKeys move or choose in a pane, and type nothing: they may run an action alone.
 var movingKeys = []input.Key{input.KeyUp, input.KeyDown, input.KeyLeft, input.KeyRight, input.KeyHome, input.KeyEnd,
-	input.KeyPageUp, input.KeyPageDown, input.KeyEnter, input.KeySpace, input.KeyTab, input.KeyBackspace, input.KeyEscape}
+	input.KeyPageUp, input.KeyPageDown, input.KeyEnter, input.KeySpace, input.KeyTab, input.KeyBackspace, input.KeyDelete, input.KeyEscape}
 
 // Safe tells whether a chord can run an action without being typed by mistake: it holds Command
 // or Alt, is a function key, Shift pressed twice, or a key that moves. A letter, a number or a
 // sign alone, or with Shift only, is typed into a field, and is another letter on other keyboards.
 func Safe(press Press) bool {
 	functionKey := press.Key >= input.KeyF1 && press.Key <= input.KeyF12
-	return press.Text == "" && (press.Command || press.Alt || press.Twice || functionKey || slices.Contains(movingKeys, press.Key))
+	return (press.Command || press.Alt || press.Twice || functionKey || slices.Contains(movingKeys, press.Key))
 }
 
 // Text writes a chord as a profile's file keeps it: "Command+Shift+F", "Alt+F7", "Shift twice".
@@ -113,7 +113,7 @@ func Parse(text string) (Press, error) {
 		if name != "Shift" {
 			return Press{}, failure.Wrap(NotAChord, text, nil)
 		}
-		return Press{Key: input.KeyShift, Twice: true, Label: "⇧⇧"}, nil
+		return Press{Key: input.KeyShift, Twice: true}, nil
 	}
 	parts := strings.Split(text, "+")
 	var press Press
@@ -134,7 +134,6 @@ func Parse(text string) (Press, error) {
 		return Press{}, failure.Wrap(NotAChord, text, nil)
 	}
 	press.Key = key
-	press.Label = Label(press)
 	return press, nil
 }
 
@@ -168,9 +167,7 @@ func Recorded(keys pane.Keys) (Press, bool) {
 		if !keys.Pressed(each.key) {
 			continue
 		}
-		press := Press{Key: each.key, Command: keys.Command(), Alt: keys.Alt(), Shift: keys.Shift()}
-		press.Label = Label(press)
-		return press, true
+		return Press{Key: each.key, Command: keys.Command(), Alt: keys.Alt(), Shift: keys.Shift()}, true
 	}
 	return Press{}, false
 }

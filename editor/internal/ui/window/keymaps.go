@@ -6,7 +6,6 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
-	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 )
 
 // topic is the section of the keys screen a command is listed in.
@@ -18,6 +17,7 @@ const (
 	topicChanges
 	topicCode
 	topicEditing
+	topicCaret
 	topicView
 	topicWindow
 	topicModes
@@ -30,13 +30,14 @@ var topicLooks = [...]struct{ title, icon string }{
 	topicChanges:  {"Changes and review", "git-compare"},
 	topicCode:     {"Code", "code"},
 	topicEditing:  {"Editing", "pencil"},
+	topicCaret:    {"Moving the caret", "text-cursor-input"},
 	topicView:     {"View", "eye"},
 	topicWindow:   {"Window", "app-window"},
 	topicModes:    {"Modes", "layers"},
 }
 
 // placeNames say where a command works, when not anywhere, beside it on the keys screen.
-var placeNames = map[place]string{inSidebar: "In the sidebar", inViewer: "In the file", editing: "While editing"}
+var placeNames = map[place]string{inSidebar: "In the sidebar", inViewer: "In the file", editing: "While editing", inFinder: "In the finder", inSettings: "In the settings"}
 
 // loadKeyProfiles reads the person's profiles of keys and chooses the one the settings name, if it
 // is there. A profile that cannot be read is told, and left out.
@@ -60,20 +61,33 @@ func (application *Window) keymapsFolder() string {
 	return shortcut.Folder()
 }
 
-// buildCommandTable makes the commands of every mode and of the window, with Coddy's own keys and
-// with the keys of the profile chosen: once at the start, and when the profile or a key changes.
+// buildCommandTable makes the actions of the keys, with Coddy's own keys and with the keys of
+// the profile chosen: once at the start, and when the profile or a key changes. The order is the
+// order keys are tried: the mode's own first, then the panes' and dialogs', then the window's, so
+// an inner place's key comes before the window's same key.
 func (application *Window) buildCommandTable() {
-	application.builtInTable = append(append(application.declaredCommands(true), commands...), application.modeCommands()...)
-	table := slices.Clone(application.builtInTable)
+	var builtIn []command
+	for _, group := range [][]command{application.modesOwnCommands(), application.paneCommands(),
+		application.windowCommands(), application.modeCommands()} {
+		for _, each := range group {
+			builtIn = append(builtIn, application.applying(each))
+		}
+	}
+	application.builtInTable = builtIn
+	table := slices.Clone(builtIn)
 	if index := application.profileIndex(application.keyProfile); index >= 0 {
 		profile := application.keyProfiles[index]
 		for each := range table {
-			if texts, changed := profile.Keys[table[each].id]; changed {
-				table[each].keys = shortcut.Applied(table[each].keys, texts)
+			if texts, changed := profile.Keys[table[each].ID]; changed {
+				table[each].Keys = shortcut.Applied(table[each].Keys, texts)
 			}
 		}
 	}
 	application.commandTable = table
+	application.actions = make([]shortcut.Action, len(table))
+	for index, each := range table {
+		application.actions[index] = each.Action
+	}
 }
 
 // profileIndex is where a profile of a name is among the person's, -1 when it is not there.
@@ -82,26 +96,25 @@ func (application *Window) profileIndex(name string) int {
 }
 
 // KeySections are every command, by topic, with the keys of the profile chosen, for the keys
-// screen; the editing keys the file answers itself close the editing section, and cannot change.
+// screen; a double click, which selects a word, closes the caret's section.
 func (application *Window) KeySections() []settings.KeySection {
 	sections := make([]settings.KeySection, len(topicLooks))
 	for index, look := range topicLooks {
 		sections[index] = settings.KeySection{Title: look.title, Icon: look.icon}
 	}
 	for index, each := range application.commandTable {
-		row := settings.KeyRow{ID: each.id, Icon: each.icon, Description: each.description, Where: placeNames[each.place],
-			Keys: labels(each.keys), Changed: !sameChords(each.keys, application.builtInTable[index].keys)}
+		row := settings.KeyRow{ID: each.ID, Icon: each.Icon, Description: each.Description, Where: placeNames[each.place],
+			Keys: labels(each.Keys), Changed: !sameChords(each.Keys, application.builtInTable[index].Keys)}
 		if each.owner != "" {
 			row.Where = "In the " + each.owner + " mode"
 		}
-		if each.topic == topicEditing {
+		if each.topic == topicEditing || each.topic == topicCaret {
 			row.Where = ""
 		}
 		sections[each.topic].Rows = append(sections[each.topic].Rows, row)
 	}
-	for _, key := range viewer.EditingKeys {
-		sections[topicEditing].Rows = append(sections[topicEditing].Rows, settings.KeyRow{Icon: "type", Description: key.Description, Keys: key.Keys})
-	}
+	// the mouse is no action: listed so the editing section tells the whole story, it cannot change
+	sections[topicCaret].Rows = append(sections[topicCaret].Rows, settings.KeyRow{Icon: "text-select", Description: "Select a word", Keys: []string{"Double click"}})
 	return sections
 }
 
@@ -109,7 +122,7 @@ func (application *Window) KeySections() []settings.KeySection {
 func labels(presses []shortcut.Press) []string {
 	written := make([]string, len(presses))
 	for index, press := range presses {
-		written[index] = press.Label
+		written[index] = shortcut.Label(press)
 	}
 	return written
 }
@@ -207,12 +220,12 @@ func (application *Window) KeyConflict(id string, press shortcut.Press) string {
 		return ""
 	}
 	for _, each := range application.commandTable {
-		if each.id == id || !shareKeyboard(changed, each) {
+		if each.ID == id || !shareKeyboard(changed, each) {
 			continue
 		}
-		for _, other := range each.keys {
+		for _, other := range each.Keys {
 			if shortcut.Text(other) == shortcut.Text(press) {
-				return each.description
+				return each.Description
 			}
 		}
 	}
@@ -238,22 +251,22 @@ func (application *Window) SetKey(id string, slot int, press shortcut.Press) err
 		return shortcut.NotAChord
 	}
 	changed, found := application.commandOf(id)
-	if !found || slot < 0 || slot >= len(changed.keys) {
+	if !found || slot < 0 || slot >= len(changed.Keys) {
 		return shortcut.NotAChord
 	}
 	profile := application.keyProfiles[index]
 	for _, each := range application.commandTable {
-		if each.id == id || !shareKeyboard(changed, each) {
+		if each.ID == id || !shareKeyboard(changed, each) {
 			continue
 		}
-		for other, chord := range each.keys {
+		for other, chord := range each.Keys {
 			if shortcut.Text(chord) == shortcut.Text(press) {
-				profile.Keys[each.id] = writtenKeys(profile.Keys[each.id], each.keys)
-				profile.Keys[each.id][other] = ""
+				profile.Keys[each.ID] = writtenKeys(profile.Keys[each.ID], each.Keys)
+				profile.Keys[each.ID][other] = ""
 			}
 		}
 	}
-	profile.Keys[id] = writtenKeys(profile.Keys[id], changed.keys)
+	profile.Keys[id] = writtenKeys(profile.Keys[id], changed.Keys)
 	profile.Keys[id][slot] = shortcut.Text(press)
 	return application.saveKeyProfile(profile)
 }
@@ -294,7 +307,7 @@ func writtenKeys(written []string, keys []shortcut.Press) []string {
 // commandOf is the command of an id, with the keys it has now.
 func (application *Window) commandOf(id string) (command, bool) {
 	for _, each := range application.commandTable {
-		if each.id == id {
+		if each.ID == id {
 			return each, true
 		}
 	}

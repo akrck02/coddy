@@ -1,88 +1,83 @@
 package shortcut
 
 import (
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	"strings"
+	"slices"
 
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/input"
 )
 
-// Press is a key, or a character typed, that runs a command; step tells the command which way
-// to go when several keys share it (n is +1, m is −1).
+// Press is a combination of keys that runs an action: a key and the modifiers held with it.
 type Press struct {
-	Key input.Key
-	// Text is a character typed instead of a key: for / and ?, which sit on different keys in
-	// different keyboard layouts
-	Text    string
+	Key     input.Key
 	Command bool // with Command, or Control off a Mac
 	Shift   bool
 	Alt     bool // with Option (Alt off a Mac), as IntelliJ's ⌥F7
-	// Repeats runs the command again while the key is held down, as moving through rows does
+	// Repeats runs the action again while the key is held down, as moving through rows does
 	Repeats bool
-	Step    int
-	Label   string // how the help writes it
-	// AnyModifiers runs the command whatever modifiers are held: for Esc, Tab, [ and ], which
-	// have always answered with Command or Alt down too
+	// AnyModifiers runs the action whatever modifiers are held: for Esc, which has always
+	// answered with Command or Alt down too
 	AnyModifiers bool
-	// Twice runs the command when the key is pressed twice in a row, quickly: IntelliJ's double
-	// Shift. It works while editing, as two Shifts type nothing.
+	// Twice runs the action when the key is pressed twice in a row, quickly: IntelliJ's double
+	// Shift.
 	Twice bool
 }
 
-// Matches tells which of a command's keys the frame's input pressed.
-func (press Press) Matches(keys pane.Keys) bool {
-	switch {
-	case press.Twice:
-		return keys.PressedTwice(press.Key)
-	case press.AnyModifiers:
-		return keys.Pressed(press.Key)
-	case press.Text != "":
-		return strings.Contains(keys.TypedText(), press.Text)
-	case press.Command || press.Alt:
-		return keys.Command() == press.Command && keys.Down(input.KeyAlt) == press.Alt && keys.Pressed(press.Key) &&
-			press.Shift == keys.Shift()
-	case press.Shift && !keys.Shift():
-		return false
-	case press.Repeats:
-		return keys.Typed(press.Key) && !keys.Command() && !keys.Down(input.KeyAlt)
-	default:
-		// Shift held is another key: F7 must not take ⇧F7
-		return keys.Plain(press.Key) && press.Shift == keys.Shift()
+// Chord is the press a text names, written as a profile writes it ("Command+Shift+F", "Shift
+// twice"), so Coddy's own keys read as a person's. A text that names no keys is a press that runs
+// nothing; the window's tests read every key it declares.
+func Chord(text string) Press {
+	press, err := Parse(text)
+	if err != nil {
+		return Press{} // KeyUnknown, which no frame presses
 	}
+	return press
 }
 
-// WorksWhileEditing tells whether the key can run a command while a file is being edited, where
-// plain keys type: a key with Command, an F-key, or Esc.
-func (press Press) WorksWhileEditing() bool {
-	functionKey := press.Key >= input.KeyF1 && press.Key <= input.KeyF12
-	return press.Text == "" && (press.Command || press.Alt || press.Twice || functionKey || press.Key == input.KeyEscape)
+// Repeating is the press, run again while its key is held down.
+func (press Press) Repeating() Press {
+	press.Repeats = true
+	return press
 }
 
-// Key is a plain key with its label.
-func Key(code input.Key, label string) Press { return Press{Key: code, Label: label} }
-
-// StepKey is a plain key that moves, by step, and repeats while it is held.
-func StepKey(code input.Key, label string, step int) Press {
-	return Press{Key: code, Label: label, Step: step, Repeats: true}
+// WithAnyModifiers is the press, run whatever modifiers are held.
+func (press Press) WithAnyModifiers() Press {
+	press.AnyModifiers = true
+	return press
 }
 
-// CommandKey is a key pressed with Command.
-func CommandKey(code input.Key, label string) Press {
-	return Press{Key: code, Label: label, Command: true}
+// Matches tells whether the frame's input pressed this combination: its key, with exactly its
+// modifiers held, so F7 is not ⇧F7.
+func (press Press) Matches(keys pane.Keys) bool {
+	if press.Key == input.KeyUnknown {
+		return false
+	}
+	if press.Twice {
+		return keys.PressedTwice(press.Key)
+	}
+	pressed := keys.Pressed(press.Key)
+	if press.Repeats {
+		pressed = keys.Typed(press.Key)
+	}
+	return pressed && (press.AnyModifiers || press.modifiersHeld(keys))
 }
 
-// CommandShiftKey is a key pressed with Command and Shift.
-func CommandShiftKey(code input.Key, label string) Press {
-	return Press{Key: code, Label: label, Command: true, Shift: true}
+// modifiersHeld tells whether the modifiers held are this press's, and no others.
+func (press Press) modifiersHeld(keys pane.Keys) bool {
+	return keys.Command() == press.Command && keys.Alt() == press.Alt && keys.Shift() == press.Shift
 }
 
-// AnyKey is a key that runs its command whatever modifiers are held.
-func AnyKey(code input.Key, label string) Press {
-	return Press{Key: code, Label: label, AnyModifiers: true}
-}
+// typingKeys are the keys besides the letters and the digits that put a character in a text.
+var typingKeys = []input.Key{input.KeySpace, input.KeyPlus, input.KeyMinus, input.KeyLeftBracket,
+	input.KeyRightBracket, input.KeyComma, input.KeyPeriod}
 
-// PageStep and EndStep stand for a page and for the far end, when a key moves a pane by them.
-const (
-	PageStep = 1 << 16
-	EndStep  = 1 << 20
-)
+// Types tells whether the press puts a character in a text being edited: a letter, a digit, a
+// sign or Space, alone or with Shift. While a text has the keyboard, such a press types.
+func (press Press) Types() bool {
+	if press.Command || press.Alt || press.Twice {
+		return false
+	}
+	letter := press.Key >= input.KeyA && press.Key <= input.KeyZ
+	digit := press.Key >= input.Key0 && press.Key <= input.Key9
+	return letter || digit || slices.Contains(typingKeys, press.Key)
+}

@@ -24,13 +24,13 @@ func TestAProfileSavedIsLoadedBackWithItsKeys(test *testing.T) {
 	}
 }
 
-func TestAChangedKeyTakesThePlaceOfCoddysAndKeepsWhichWayItGoes(test *testing.T) {
-	builtIn := []Press{{Key: input.KeyF7, Label: "F7", Step: 1}, {Key: input.KeyF7, Shift: true, Label: "⇧F7", Step: -1}}
+func TestAChangedKeyTakesThePlaceOfCoddysAndKeepsWhetherItRepeats(test *testing.T) {
+	builtIn := []Press{{Key: input.KeyF7, Repeats: true}, {Key: input.KeyF7, Shift: true}}
 	applied := Applied(builtIn, []string{"Alt+Down", ""})
-	if len(applied) != 1 || Text(applied[0]) != "Alt+Down" || applied[0].Step != 1 {
-		test.Errorf("applied %+v, want only Alt+Down going forward", applied)
+	if len(applied) != 1 || Text(applied[0]) != "Alt+Down" || !applied[0].Repeats {
+		test.Errorf("applied %+v, want only Alt+Down, repeating", applied)
 	}
-	if kept := Applied(builtIn, nil); len(kept) != 2 || kept[1].Label != "⇧F7" {
+	if kept := Applied(builtIn, nil); len(kept) != 2 || Label(kept[1]) != "⇧F7" {
 		test.Errorf("with nothing written, applied %+v, want Coddy's two keys", kept)
 	}
 }

@@ -8,7 +8,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
-	"github.com/akrck02/go-renderer/input"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -86,8 +85,7 @@ func (application *Window) nextMode() {
 	}
 }
 
-// modeCommands are the keys that turn each mode on, by its place on the rail, and then the keys
-// of every mode, which work whatever mode is on, as each acts on its own state.
+// modeCommands are the keys that turn the modes on: ⌘1 to ⌘9, the first nine, and ⌘⇧0 the next.
 func (application *Window) modeCommands() []command {
 	var result []command
 	for index, each := range application.modes {
@@ -95,53 +93,41 @@ func (application *Window) modeCommands() []command {
 			break // the number keys run out; the rail and ⌘⇧0 still reach the rest
 		}
 		chosen := each
-		result = append(result, command{
-			id:          "mode-" + modeID(chosen),
-			topic:       topicModes,
-			icon:        chosen.Icon(),
-			description: chosen.Name() + " mode",
-			keys:        []shortcut.Press{shortcut.CommandKey(input.Key1+input.Key(index), fmt.Sprint("⌘", index+1))},
-			do:          func(application *Window, _ *ui.Context, _ int) { application.setMode(chosen) },
-		})
+		result = append(result, command{topic: topicModes, Action: shortcut.Action{
+			ID:          "mode-" + modeID(chosen),
+			Icon:        chosen.Icon(),
+			Description: chosen.Name() + " mode",
+			Keys:        keys(fmt.Sprint("Command+", index+1)),
+			Do:          func(*ui.Context) { application.setMode(chosen) },
+		}})
 	}
-	result = append(result, command{
-		id:          "next-mode",
-		topic:       topicModes,
-		icon:        "repeat",
-		description: "The next mode",
-		keys:        []shortcut.Press{shortcut.CommandShiftKey(input.Key0, "⌘⇧0")},
-		do:          func(application *Window, _ *ui.Context, _ int) { application.nextMode() },
-	})
-	return append(result, application.declaredCommands(false)...)
+	return append(result, command{topic: topicModes, Action: shortcut.Action{
+		ID:          "next-mode",
+		Icon:        "repeat",
+		Description: "The next mode",
+		Keys:        keys("Command+Shift+0"),
+		Do:          func(*ui.Context) { application.nextMode() },
+	}})
 }
 
-// declaredCommands are the keys the modes declare: those kept to while their mode is on (own), or
-// the others, which work whatever mode is on, as each acts on its own state.
-func (application *Window) declaredCommands(own bool) []command {
+// modesOwnCommands are the keys the modes declare, each kept to while its mode is on, its ID
+// named after the mode's so two modes may use the same.
+func (application *Window) modesOwnCommands() []command {
 	var result []command
 	for _, each := range application.modes {
 		owner := each
-		keyed, hasKeys := each.(mode.WithCommands)
+		keyed, hasKeys := each.(mode.WithActions)
 		if !hasKeys {
-			continue // checked once: the commands are listed when the modes start
+			continue // checked once: the actions are listed when the modes start
 		}
-		for _, declared := range keyed.Commands() {
-			if declared.OnlyWhenOn != own {
-				continue
+		for _, action := range keyed.Actions() {
+			own := action.Applies
+			action.ID = modeID(owner) + "-" + action.ID
+			if action.Icon == "" {
+				action.Icon = owner.Icon()
 			}
-			do := declared.Do
-			icon := declared.Icon
-			if icon == "" {
-				icon = owner.Icon()
-			}
-			found := command{id: modeID(owner) + "-" + declared.ID, topic: topicModes, icon: icon,
-				description: declared.Description, keys: declared.Keys,
-				do: func(_ *Window, _ *ui.Context, step int) { do(step) }}
-			if own {
-				found.owner = owner.Name()
-				found.applies = func(application *Window) bool { return application.mode == owner }
-			}
-			result = append(result, found)
+			action.Applies = func() bool { return application.mode == owner && (own == nil || own()) }
+			result = append(result, command{Action: action, topic: topicModes, owner: owner.Name()})
 		}
 	}
 	return result
@@ -155,16 +141,16 @@ func modeID(each mode.Mode) string {
 // ownCommands are the keys of the mode on that are kept to it.
 func (application *Window) ownCommands() []command {
 	var own []command
-	for _, each := range application.declaredCommands(true) {
-		if each.applies(application) {
+	for _, each := range application.modesOwnCommands() {
+		if each.owner == application.mode.Name() {
 			own = append(own, each)
 		}
 	}
 	return own
 }
 
-// allCommands are the keys of the mode that is on kept to it, then the window's, then the modes':
-// made once the modes start, as they never change, so reading the keys each frame builds nothing.
+// allCommands are every action of the keys, in the order they are tried: made once the modes
+// start, and again when a profile or a key changes, so reading the keys each frame builds nothing.
 func (application *Window) allCommands() []command { return application.commandTable }
 
 // progress is how far the mode on has gone in its work, for the status bar, with the words the

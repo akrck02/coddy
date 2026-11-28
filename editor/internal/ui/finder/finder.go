@@ -14,7 +14,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
-	"github.com/akrck02/go-renderer/input"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -172,7 +171,6 @@ func (finder *Finder) Build(context *ui.Context, window Window) {
 	if !finder.Open {
 		return
 	}
-	finder.followKeys(window.Keys())
 	palette := context.Theme
 	look := window.Look()
 	options := ui.LayerOptions{AlignX: ui.Center, AlignY: ui.Start, Padding: ui.Padding{Top: 64}, Width: ui.Fixed(760)}
@@ -184,22 +182,6 @@ func (finder *Finder) Build(context *ui.Context, window Window) {
 	})
 	if dismissed {
 		finder.Open = false
-	}
-}
-
-// followKeys moves the selection with the arrows and the page keys, and Tab switches the scope.
-func (finder *Finder) followKeys(keys pane.Keys) {
-	switch {
-	case keys.Typed(input.KeyDown):
-		finder.selected++
-	case keys.Typed(input.KeyUp):
-		finder.selected--
-	case keys.Typed(input.KeyPageDown):
-		finder.selected += finderRows
-	case keys.Typed(input.KeyPageUp):
-		finder.selected -= finderRows
-	case keys.Pressed(input.KeyTab):
-		finder.setScope(finder.from.tabbed())
 	}
 }
 

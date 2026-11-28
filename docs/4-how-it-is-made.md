@@ -53,8 +53,8 @@ program's `Window.Build` (`editor/internal/ui/window/build.go`) is that descript
 
 1. **Take what came back.** `work.Take` applies the results of the background jobs that finished
    since the last frame (a repository read, a server's answer).
-2. **Handle the keys.** Commands run, the open file takes what was typed, the folds follow the
-   caret.
+2. **Handle the keys.** One action runs (see below), the open file takes what was typed, the
+   folds follow the caret.
 3. **Tell the servers.** `servers.Serve` gets the file open and tells its server only if the text
    changed since it was told; `navigation.Uses.Advance` moves a search of uses a step on.
 4. **Describe the panes.** The mode rail, the sidebar, the title bar and the viewer (or the
@@ -68,6 +68,37 @@ program's `Window.Build` (`editor/internal/ui/window/build.go`) is that descript
 The sidebar, the code and the finder's results are not boxes of Go UI but lists the program
 paints itself (`Context.Paint`), drawing only the rows in sight. That is how a long file scrolls as
 fast as a short one.
+
+## ⌨️ Every key is an action
+
+A key could be read anywhere: the finder could check for `↓`, the editor for `Backspace`. Coddy
+did that once, and it went wrong in quiet ways. The help did not list those keys, a profile could
+not change them, and nobody noticed when two places wanted the same key.
+
+So no pane reads a key. Each one says what it does with the keyboard, as a list of
+`shortcut.Action` (`editor/internal/ui/shortcut/action.go`):
+
+```go
+shortcut.Action{ID: "next-change", Icon: "diff", Description: "Next change in the file",
+    Keys: []shortcut.Press{shortcut.Chord("F7")}, Do: func(*ui.Context) { viewer.StepHunk(1) }}
+```
+
+The keys are written as a profile writes them (`"Command+Shift+F"`), so Coddy's own keys read
+like a person's. A press is a key with **exactly** its modifiers: `F7` is not `⇧F7`, and no rule
+of order decides between them. The help writes each key from the press itself (`shortcut.Label`),
+so what it shows cannot drift from what runs.
+
+The window gathers every action into one table, once, and again when a profile changes. The order
+is the order of precedence, from the inside out: the mode's own keys, then the finder's, the
+settings' and the editor's, then the window's. `shortcut.Pressed` runs the first action that
+applies whose key was pressed: `Tab` indents while editing, and moves between the panes
+elsewhere. One rule covers typing. While a file is edited, a key that types a character
+(`Press.Types`) types it, even if a profile gave it to an action.
+
+The panes, modes and dialogs that have keys each answer one method: `Actions()` for the finder,
+the settings and a mode (`mode.WithActions`), `CaretActions` and `EditingActions` for the editor.
+Two tests keep the table honest. `TestNoTwoCommandsShareAKeyInOnePlace` fails when two actions
+want one key in one place, and `TestEveryKeyDeclaredNamesAKey` fails when a chord is mistyped.
 
 ## 🧵 The threads
 

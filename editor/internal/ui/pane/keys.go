@@ -3,7 +3,9 @@
 package pane
 
 import (
+	"github.com/akrck02/go-renderer/draw2d"
 	"github.com/akrck02/go-renderer/input"
+	ui "github.com/akrck02/go-ui"
 )
 
 // Keys answers what the keyboard and mouse did in this frame; with no input yet it answers no.
@@ -70,3 +72,23 @@ func (keys Keys) TypedText() string {
 	}
 	return keys.state.TypedText()
 }
+
+// Tap keeps the frame's input for a program's own keys and painted views. Go UI's window hands
+// its driver the input state before the interface runs, and that is the only place a program
+// built with window.Run can see the keys itself.
+type Tap struct {
+	state *input.State
+}
+
+// Drive keeps the frame's input.
+func (tap *Tap) Drive(state *input.State, context *ui.Context) { tap.state = state }
+
+// Show draws nothing: the tap only listens.
+func (tap *Tap) Show(drawing *draw2d.List) {}
+
+// Keys answers for the input of the frame kept.
+func (tap *Tap) Keys() Keys { return KeysOf(tap.state) }
+
+// State is the frame's input kept, nil before the first frame: a program sets what it holds
+// through it, as a test gives it a clipboard of its own.
+func (tap *Tap) State() *input.State { return tap.state }

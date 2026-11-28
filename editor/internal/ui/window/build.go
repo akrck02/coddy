@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	ui "github.com/akrck02/go-ui"
@@ -18,7 +17,7 @@ func (application *Window) Build(context *ui.Context) {
 		application.applyTheme(context)
 		application.themeSet = true
 	}
-	application.keys = pane.KeysOf(application.tap.state)
+	application.keys = application.tap.Keys()
 	windowOpen.Store(true)
 	application.work.Take()
 	application.readClassKinds()

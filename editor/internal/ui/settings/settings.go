@@ -10,7 +10,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
-	"github.com/akrck02/go-renderer/input"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -142,12 +141,6 @@ func (screen *Screen) Toggle(section Section) {
 // Build is the settings' screen, in place of the sidebar and the viewer: the list of its sections
 // on the left, the one chosen on the right.
 func (screen *Screen) Build(context *ui.Context, window Window) {
-	// Esc closes them, as a dialog closes, unless it closes a sheet over them; the window's
-	// commands wait while they are open
-	if window.Keys().Pressed(input.KeyEscape) && screen.pluginSettings == nil && screen.prerequisites == nil &&
-		screen.keys.recording == "" && screen.keys.naming == notNaming {
-		screen.Open = false
-	}
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(settingsListWidth), Height: ui.Grow(), Padding: ui.Pad(12), Gap: 4}, func() {
 		context.Box(ui.Layout{Padding: ui.Padding{Left: 8, Top: 6, Bottom: 10}}, func() {
 			context.Text("Settings", ui.TextStyle{Size: context.Theme.TextSize + 4, Weight: draw2d.Bold})
@@ -217,4 +210,18 @@ func (screen *Screen) buildSectionHead(context *ui.Context) {
 		}
 	})
 	context.Frame(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(1)}, ui.Look{Fill: context.Theme.Line}, nil)
+}
+
+// Actions are the settings' keys: Esc closes them, as a dialog closes, unless a sheet is over
+// them or a key is being recorded, which Esc closes or cancels first.
+func (screen *Screen) Actions() []shortcut.Action {
+	return []shortcut.Action{{
+		ID: "close-settings", Icon: "x", Description: "Close the settings",
+		Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()},
+		Applies: func() bool {
+			return screen.Open && screen.pluginSettings == nil && screen.prerequisites == nil &&
+				screen.keys.recording == "" && screen.keys.naming == notNaming
+		},
+		Do: func(*ui.Context) { screen.Open = false },
+	}}
 }

@@ -21,7 +21,7 @@ window looks for each once, when the mode is turned on:
 
 | Power | What it gives |
 |---|---|
-| `WithCommands` | its keys, declared with `pane.Key` |
+| `WithActions` | its keys: `shortcut.Action`s, kept to while it is on |
 | `WithFileButton` | a button in the viewer's header, and what pressing a row does |
 | `WithProgress` | a count of its work in the status bar |
 | `WithPage` | a page shown while no file is open |
@@ -34,5 +34,8 @@ leave it out instead.
 
 ## Checking it
 
-`TestNoTwoCommandsShareAKeyInOneMode` fails if a new key clashes with one already taken, and
-`TestTheHelpListsEveryCommand` checks the help shows it.
+A mode's actions run only while it is on, before the window's, so a mode may give a window's key a
+meaning of its own. Write their keys as a profile does: `shortcut.Chord("Alt+R")`.
+`TestNoTwoCommandsShareAKeyInOnePlace` fails if a new key clashes with one already taken,
+`TestEveryKeyDeclaredNamesAKey` if a chord is mistyped, and `TestTheHelpListsEveryCommand`
+checks the help shows it.

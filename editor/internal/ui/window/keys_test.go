@@ -123,7 +123,7 @@ func (key binding) run(test *testing.T) {
 	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true, Open: key.open, Mode: startIn(key.review), ReadOnly: true})
 	window := newWindow(test, application)
 	clipboard := &memoryClipboard{}
-	application.tap.state.Clipboard = clipboard
+	application.tap.State().Clipboard = clipboard
 	if key.prepare != nil {
 		key.prepare(test, application, window)
 	}

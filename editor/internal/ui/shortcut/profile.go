@@ -23,8 +23,8 @@ type Profile struct {
 }
 
 // Applied are an action's keys as a profile changes them: the chords written in its place, one for
-// each of Coddy's keys, in their order, "" for a key taken away. A changed key keeps what Coddy's
-// does (its step, whether it repeats); a chord that cannot be read is taken away.
+// each of Coddy's keys, in their order, "" for a key taken away. A changed key keeps whether
+// Coddy's repeats; a chord that cannot be read is taken away.
 func Applied(builtIn []Press, texts []string) []Press {
 	presses := make([]Press, 0, len(builtIn))
 	for index, original := range builtIn {
@@ -36,7 +36,7 @@ func Applied(builtIn []Press, texts []string) []Press {
 		if err != nil {
 			continue // taken away, or mistyped by hand: the key runs nothing
 		}
-		press.Step, press.Repeats = original.Step, original.Repeats
+		press.Repeats = original.Repeats
 		// Esc and Tab answer whatever is held; a chord with modifiers asks for those
 		press.AnyModifiers = original.AnyModifiers && !press.Command && !press.Alt && !press.Shift
 		presses = append(presses, press)

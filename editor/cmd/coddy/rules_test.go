@@ -253,3 +253,21 @@ func TestTheWindowImportsNoMode(test *testing.T) {
 		test.Errorf("window imports %s", found)
 	}
 }
+
+// No pane reads a key itself: the keyboard comes in through pane's Keys, and runs the actions of
+// shortcut's table, so the help lists every key and a profile can change any of them.
+func TestOnlyTheKeysContractReadsTheKeyboard(test *testing.T) {
+	const module = "github.com/akrck02/coddy/editor/"
+	const keyboard = "github.com/akrck02/go-renderer/input"
+	allowed := map[string]bool{module + "internal/ui/pane": true, module + "internal/ui/shortcut": true}
+	for _, path := range internalPackages(test) {
+		if allowed[path] {
+			continue
+		}
+		for _, imported := range directImports(test, path) {
+			if imported == keyboard {
+				test.Errorf("%s reads the keyboard itself", strings.TrimPrefix(path, module))
+			}
+		}
+	}
+}

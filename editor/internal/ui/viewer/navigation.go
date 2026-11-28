@@ -2,7 +2,6 @@ package viewer
 
 import (
 	"github.com/akrck02/coddy/editor/internal/text"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
@@ -68,28 +67,35 @@ func (view *Viewer) StepHunk(step int) {
 	}
 }
 
-// ScrollLines scrolls by step lines; a shortcut.PageStep is a page, a shortcut.EndStep the top or the bottom.
-func (view *Viewer) ScrollLines(step int) {
+// ScrollLines scrolls by a number of lines, down for more than 0.
+func (view *Viewer) ScrollLines(lines int) {
+	view.List.Offset += float32(lines) * view.List.RowHeight
+	view.List.Clamp()
+}
+
+// ScrollPages scrolls by a number of pages, down for more than 0: a page is what the view shows,
+// less two lines that stay in sight to read on from.
+func (view *Viewer) ScrollPages(pages int) {
 	list := &view.List
-	page := list.Area.Height - list.RowHeight*2
-	switch {
-	case step >= shortcut.EndStep:
-		list.Offset = list.ContentHeight()
-	case step <= -shortcut.EndStep:
-		list.Offset = 0
-	case step >= shortcut.PageStep:
-		list.Offset += page
-	case step <= -shortcut.PageStep:
-		list.Offset -= page
-	default:
-		list.Offset += float32(step) * list.RowHeight
-	}
+	list.Offset += float32(pages) * (list.Area.Height - list.RowHeight*2)
 	list.Clamp()
 }
 
-// ScrollSideways scrolls by step times four characters.
-func (view *Viewer) ScrollSideways(step int) {
-	view.List.OffsetX += float32(step) * view.charWidth * sidewaysCharacters
+// ScrollToStart shows the top of the file.
+func (view *Viewer) ScrollToStart() {
+	view.List.Offset = 0
+	view.List.Clamp()
+}
+
+// ScrollToEnd shows the bottom of the file.
+func (view *Viewer) ScrollToEnd() {
+	view.List.Offset = view.List.ContentHeight()
+	view.List.Clamp()
+}
+
+// ScrollSideways scrolls by a number of steps of four characters, right for more than 0.
+func (view *Viewer) ScrollSideways(steps int) {
+	view.List.OffsetX += float32(steps) * view.charWidth * sidewaysCharacters
 	view.List.Clamp()
 }
 

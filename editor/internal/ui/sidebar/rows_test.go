@@ -172,11 +172,11 @@ func TestStepsBackCloseAFolderThenGoToItsParent(test *testing.T) {
 	sidebar.SetExpanded(sidebar.Rows[2], true) // src
 	sidebar.Rebuild(window)
 	sidebar.Selected = 3 // lamp.go
-	sidebar.OpenOrClose(window, -1)
+	sidebar.CollapseSelected(window)
 	if row, _ := sidebar.SelectedRow(); row.Label != "src" {
 		test.Fatalf("a step back from lamp.go selects %q, want src", row.Label)
 	}
-	sidebar.OpenOrClose(window, -1)
+	sidebar.CollapseSelected(window)
 	sidebar.Rebuild(window)
 	if sidebar.Rows[2].Expanded {
 		test.Error("a step back on an open folder leaves it open")

@@ -47,7 +47,7 @@ func TestTheArrowsMoveTheCaretAndShiftSelects(test *testing.T) {
 func TestCuttingAndPastingGoThroughTheClipboard(test *testing.T) {
 	application, window := editingAFile(test)
 	clipboard := &memoryClipboard{}
-	application.tap.state.Clipboard = clipboard
+	application.tap.State().Clipboard = clipboard
 	before := application.viewer.Edit.Text()
 	press(window, input.KeyA, input.KeySuper)
 	press(window, input.KeyX, input.KeySuper)

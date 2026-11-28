@@ -8,7 +8,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/go-renderer/draw2d"
-	"github.com/akrck02/go-renderer/input"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -303,7 +302,7 @@ func (editor *keysEditor) buildWaiting(context *ui.Context, window Window) {
 	}
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 8, AlignY: ui.Center, Padding: ui.Padding{Left: keyIconSize + 12}}, func() {
 		context.IconSized("triangle-alert", keyIconSize, warningInk)
-		context.Text(editor.pending.Label+" runs “"+editor.conflict+"”: it would lose it",
+		context.Text(shortcut.Label(editor.pending)+" runs “"+editor.conflict+"”: it would lose it",
 			ui.TextStyle{Size: palette.SmallTextSize, Color: warningInk})
 		context.Spacer()
 		if context.FlatButton("Cancel") {
@@ -325,12 +324,12 @@ func (editor *keysEditor) record(window Window) {
 	if !found {
 		return
 	}
-	if press.Key == input.KeyEscape && !press.Command && !press.Alt && !press.Shift {
+	if shortcut.Text(press) == "Esc" { // Esc alone stops; with a modifier it is a chord
 		editor.stopRecording()
 		return
 	}
 	if !shortcut.Safe(press) {
-		editor.problem = controls.KeyCapWords(press.Label) + " would type: hold " + modifiers() + " with it, or use a function key"
+		editor.problem = controls.KeyCapWords(shortcut.Label(press)) + " would type: hold " + modifiers() + " with it, or use a function key"
 		return
 	}
 	if conflict := window.KeyConflict(editor.recording, press); conflict != "" {

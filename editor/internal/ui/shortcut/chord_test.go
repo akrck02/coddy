@@ -24,8 +24,8 @@ func TestAChordIsShownWithTheSignsOfItsModifiers(test *testing.T) {
 	cases := map[string]string{"Command+Shift+F": "⌘⇧F", "Alt+F7": "⌥F7", "Shift twice": "⇧⇧", "Ctrl+O": "⌘O"}
 	for text, label := range cases {
 		press, _ := Parse(text)
-		if press.Label != label {
-			test.Errorf("%q is shown as %q, want %q", text, press.Label, label)
+		if Label(press) != label {
+			test.Errorf("%q is shown as %q, want %q", text, Label(press), label)
 		}
 	}
 }

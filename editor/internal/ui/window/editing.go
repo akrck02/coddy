@@ -51,5 +51,5 @@ func (application *Window) typeInTheFile(context *ui.Context, commandRan bool) {
 	if commandRan || !application.editing() || application.ModalOpen() || context.WantsKeyboard() {
 		return
 	}
-	application.viewer.Type(application, application.keys)
+	application.viewer.TypeText(application, application.keys)
 }

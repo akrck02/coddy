@@ -6,7 +6,8 @@ Coddy uses none. Where Coddy does what IntelliJ does, it takes IntelliJ's macOS 
 `⌘[` / `⌘]`, `F7`, `⌘⇧F`, `⇧⇧`).
 
 `F1` opens the keys screen: every action by topic, with its icon and its keys, and a field that
-searches them.
+searches them. Every key is there, the finder's and the editor's included, and every one can be
+changed. While a file is edited, a key that types a character always types it.
 
 ## Profiles: your own keys
 
@@ -28,12 +29,12 @@ Linux). It lists only the actions it changes, by their id, one chord for each of
   "name": "Harbour",
   "keys": {
     "open-folder": ["Alt+O"],
-    "step-change": ["Alt+Down", ""]
+    "next-change": ["Alt+Down"]
   }
 }
 ```
 
-An empty chord takes that key away. The modifiers are `Command` (or `Control`), `Alt` and `Shift`;
+An empty chord takes that key away (`"undo": [""]`). The modifiers are `Command` (or `Control`), `Alt` and `Shift`;
 Coddy starts again with the profile chosen last.
 
 ## Coddy's own keys
@@ -68,6 +69,7 @@ Coddy starts again with the profile chosen last.
 | `F11` | The whole screen, or a window again |
 | `⌘,`, `F1` | The settings; `F1` opens them on the keys. `Esc` closes them |
 | `↑ ↓ ← →`, `PgUp PgDn`, `Home End`, `Space`, `Enter` | Move in the sidebar, or scroll the file |
+| `↑ ↓`, `PgUp PgDn`, `Tab` | In the finder: move through what it found; switch between names and text |
 
 In the uses mode:
 
@@ -88,5 +90,6 @@ Editing a file, where letters type:
 | `⌘X` `⌘C` `⌘V`, `⌘A` | Cut, copy, paste, select all |
 | Arrows (`Shift` selects), `⌥←` `⌥→` | Move by a character, a word |
 | `⌘←` `⌘→` (or `Home` `End`), `⌘↑` `⌘↓` | The start or end of the line, of the file |
-| `⌥Backspace` | Delete the word before the caret |
+| `Backspace`, `⌥Backspace`, `Delete` | Delete the character before the caret, the word before it, the character after it |
+| `Enter`, `Tab` | Break the line, keeping its indentation; indent |
 | `Esc` | Stop editing: the sidebar takes the keyboard |

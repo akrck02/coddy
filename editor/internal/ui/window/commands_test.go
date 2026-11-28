@@ -1,7 +1,6 @@
 package window
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
@@ -17,35 +16,54 @@ func overlaps(first, second place) bool {
 	return first == second || first == anywhere || second == anywhere
 }
 
-// stopsEditingFirst tells whether a key shared is Esc in a file being edited, which comes first in
-// the commands and stops editing before Esc can leave a project.
-func stopsEditingFirst(first, second command, key shortcut.Press) bool {
-	return key.Key == input.KeyEscape && first.place == editing && second.place != editing
-}
-
 // sameKeys tells whether two key presses are the same keys, so one would hide the other.
 func sameKeys(first, second shortcut.Press) bool {
-	return first.Key == second.Key && first.Text == second.Text && first.Command == second.Command && first.Shift == second.Shift &&
-		first.Alt == second.Alt
+	return first.Key == second.Key && first.Command == second.Command && first.Shift == second.Shift &&
+		first.Alt == second.Alt && first.Twice == second.Twice
 }
 
-func TestNoTwoCommandsShareAKeyInOneMode(test *testing.T) {
+// shadows tells whether a command that comes first may take a key from one that comes after on
+// purpose: a pane's, a dialog's or the editor's key comes before the window's same key, which
+// still works everywhere else (Tab indents while editing, and moves between the panes otherwise).
+func shadows(first, second command) bool {
+	return first.place != anywhere && second.place == anywhere
+}
+
+// Every key runs one action where it is pressed: no action takes a key another one needs there,
+// except an inner place's key before the window's.
+func TestNoTwoCommandsShareAKeyInOnePlace(test *testing.T) {
 	commands := newReader(Settings{Synchronous: true}).allCommands()
 	for firstIndex, first := range commands {
 		for secondIndex := firstIndex; secondIndex < len(commands); secondIndex++ {
 			second := commands[secondIndex]
-			if !overlaps(first.place, second.place) {
+			if !overlaps(first.place, second.place) || shadows(first, second) {
 				continue
 			}
-			for keyIndex, firstKey := range first.keys {
-				for otherIndex, secondKey := range second.keys {
+			if first.owner != "" && second.owner != "" && first.owner != second.owner {
+				continue // two modes are never on at once
+			}
+			for keyIndex, firstKey := range first.Keys {
+				for otherIndex, secondKey := range second.Keys {
 					if firstIndex == secondIndex && otherIndex <= keyIndex {
 						continue
 					}
-					if sameKeys(firstKey, secondKey) && !stopsEditingFirst(first, second, firstKey) {
-						test.Errorf("%s is the key of both %q and %q", firstKey.Label, first.description, second.description)
+					if sameKeys(firstKey, secondKey) {
+						test.Errorf("%s is the key of both %q and %q", shortcut.Label(firstKey), first.Description, second.Description)
 					}
 				}
+			}
+		}
+	}
+}
+
+// Coddy's own keys are written as text, as a profile writes them: a text mistyped would name no
+// keys and run nothing, so each must read as a key.
+func TestEveryKeyDeclaredNamesAKey(test *testing.T) {
+	application, _ := readerOfUses(test)
+	for _, each := range application.allCommands() {
+		for _, press := range each.Keys {
+			if press.Key == input.KeyUnknown {
+				test.Errorf("%q has a key that names none", each.Description)
 			}
 		}
 	}
@@ -70,35 +88,35 @@ func TestTheHelpListsEveryCommand(test *testing.T) {
 	}
 	shown := strings.Join(strings.Fields(strings.Join(texts, " ")), " ")
 	for _, command := range application.allCommands() {
-		if command.applies != nil && !command.applies(application) {
+		if command.owner != "" && command.owner != application.mode.Name() {
 			continue // a key of another mode, listed while that mode is on
 		}
-		if !strings.Contains(shown, command.description) {
-			test.Errorf("the help does not say %q", command.description)
+		if !strings.Contains(shown, command.Description) {
+			test.Errorf("the help does not say %q", command.Description)
 		}
-		for _, press := range command.keys {
+		for _, press := range command.Keys {
 			// a key is drawn as a cap for each key pressed together
-			if press.Label == "" || !strings.Contains(shown, controls.KeyCapWords(press.Label)) {
-				test.Errorf("the help does not show the key %q of %q", press.Label, command.description)
+			if !strings.Contains(shown, controls.KeyCapWords(shortcut.Label(press))) {
+				test.Errorf("the help does not show the key %q of %q", shortcut.Label(press), command.Description)
 			}
 		}
 	}
 }
 
-// While editing, the plain keys type: every command there needs Command, an F-key or Esc, and
-// every command of the whole window keeps such a key.
-func TestNoPlainKeyCommandWhileEditing(test *testing.T) {
+// While editing, a key that types a character types it: no command of the file being edited
+// takes one, and every command of the whole window keeps a key that types nothing.
+func TestNoCommandTakesAKeyThatTypesWhileEditing(test *testing.T) {
 	for _, command := range newReader(Settings{Synchronous: true}).allCommands() {
 		working := 0
-		for _, press := range command.keys {
-			if press.WorksWhileEditing() {
+		for _, press := range command.Keys {
+			if !press.Types() {
 				working++
 			} else if command.place == editing {
-				test.Errorf("%q takes the plain key %s while editing", command.description, press.Label)
+				test.Errorf("%q takes %s, which types, while editing", command.Description, shortcut.Label(press))
 			}
 		}
-		if command.place != inSidebar && command.place != inViewer && working == 0 {
-			test.Errorf("%q has no key that works while editing", command.description)
+		if command.place == anywhere && working == 0 {
+			test.Errorf("%q has no key that works while editing", command.Description)
 		}
 	}
 }
@@ -152,21 +170,14 @@ func TestTheCodeScrolledAwayFromTheCaretStaysWhereItWasScrolled(test *testing.T)
 	}
 }
 
-// navigationKeys move or choose in a pane, and type nothing: they may run a command alone.
-var navigationKeys = []input.Key{input.KeyUp, input.KeyDown, input.KeyLeft, input.KeyRight, input.KeyHome, input.KeyEnd,
-	input.KeyPageUp, input.KeyPageDown, input.KeyEnter, input.KeySpace, input.KeyTab, input.KeyBackspace, input.KeyEscape}
-
 // No shortcut is a letter, a number or a sign alone, or with Shift only: such a key is typed into a
-// field or a file by mistake, and on other keyboards it is another letter. Each has Command or
-// Alt, is a function key, Shift pressed twice, or a key that moves.
+// field or a file by mistake, and on other keyboards it is another letter.
 func TestNoShortcutIsALetterNumberOrSignAlone(test *testing.T) {
 	application, _ := readerOfUses(test)
 	for _, each := range application.allCommands() {
-		for _, press := range each.keys {
-			functionKey := press.Key >= input.KeyF1 && press.Key <= input.KeyF12
-			safe := press.Text == "" && (press.Command || press.Alt || press.Twice || functionKey || slices.Contains(navigationKeys, press.Key))
-			if !safe {
-				test.Errorf("%q runs %q alone", press.Label, each.description)
+		for _, press := range each.Keys {
+			if !shortcut.Safe(press) {
+				test.Errorf("%q runs %q alone", shortcut.Label(press), each.Description)
 			}
 		}
 	}

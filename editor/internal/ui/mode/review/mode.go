@@ -9,7 +9,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/go-renderer/draw2d"
-	"github.com/akrck02/go-renderer/input"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -173,15 +172,13 @@ func (review *Mode) openNextUnviewed(after codebase.FileReference) bool {
 }
 
 // Commands are the review mode's keys.
-func (review *Mode) Commands() []mode.Command {
-	return []mode.Command{{
+func (review *Mode) Actions() []shortcut.Action {
+	return []shortcut.Action{{
 		ID:          "mark-viewed",
 		Icon:        "circle-check-big",
 		Description: "Mark the file as viewed and open the next one not viewed",
-		Keys:        []shortcut.Press{shortcut.CommandShiftKey(input.KeyV, "⌘⇧V")},
-		// marking is the review's: the other modes have no viewed files
-		OnlyWhenOn: true,
-		Do: func(int) {
+		Keys:        []shortcut.Press{shortcut.Chord("Command+Shift+V")},
+		Do: func(*ui.Context) {
 			if file, inViewer, found := review.window.Target(); found {
 				review.Press(file, inViewer)
 			}

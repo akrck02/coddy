@@ -176,6 +176,10 @@ type Window struct {
 	// chosen: see allCommands; builtInTable is the same with Coddy's own keys
 	commandTable []command
 	builtInTable []command
+	// actions are commandTable's actions, as shortcut.Pressed reads them
+	actions []shortcut.Action
+	// dialogOpen tells, while the keys are read, whether a dialog or a field has the keyboard
+	dialogOpen bool
 	// keyProfiles are the person's profiles of keys, keyProfile the one chosen ("" for Coddy's)
 	keyProfiles []shortcut.Profile
 	keyProfile  string
@@ -197,7 +201,7 @@ type Window struct {
 	// kindsWanted are those asked for since the last frame
 	classKinds  map[codebase.FileReference]language.ClassKind
 	kindsWanted []codebase.FileReference
-	tap         *inputTap
+	tap         *pane.Tap
 	keys        pane.Keys
 	toast       string // a note to show, taken by the next frame
 	// shownToast is the note shown, until toastUntil
@@ -230,7 +234,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		settings:      settings,
 		workspace:     workspace.New(settings.Base, settings.WorkingTree),
 		work:          work.New(settings.Synchronous, wake),
-		tap:           &inputTap{},
+		tap:           &pane.Tap{},
 		onlyChanged:   settings.OnlyChanged,
 		focus:         sidebarPane,
 		sidebarFolded: settings.SidebarFolded,

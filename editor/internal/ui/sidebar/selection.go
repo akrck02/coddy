@@ -3,7 +3,6 @@ package sidebar
 import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -86,31 +85,31 @@ func (sidebar *Sidebar) activate(window Window, index int) {
 	}
 }
 
-// MoveSelection moves the selected row by step rows; a shortcut.PageStep is a page, a shortcut.EndStep the far end.
-func (sidebar *Sidebar) MoveSelection(window Window, step int) {
-	switch {
-	case step >= shortcut.EndStep:
-		sidebar.Selected = len(sidebar.Rows) - 1
-	case step <= -shortcut.EndStep:
-		sidebar.Selected = 0
-	case step >= shortcut.PageStep:
-		sidebar.Selected += sidebar.list.PageRows()
-	case step <= -shortcut.PageStep:
-		sidebar.Selected -= sidebar.list.PageRows()
-	default:
-		sidebar.Selected += step
-	}
+// MoveSelection moves the selected row by a number of rows, down for more than 0, and stops at
+// the first and the last.
+func (sidebar *Sidebar) MoveSelection(window Window, rows int) {
+	sidebar.Selected += rows
 	sidebar.selectionMoved(window)
 }
 
-// OpenOrClose opens the selected folder, or goes into it, for a step forward; closes it, or goes
-// to its parent, for a step back.
-func (sidebar *Sidebar) OpenOrClose(window Window, step int) {
-	if step > 0 {
-		sidebar.expandOrEnter()
-	} else {
-		sidebar.collapseOrLeave()
-	}
+// SelectRow selects a row by its place in Rows, kept within them.
+func (sidebar *Sidebar) SelectRow(window Window, index int) {
+	sidebar.Selected = index
+	sidebar.selectionMoved(window)
+}
+
+// PageRows is how many rows the sidebar shows at once, which a page key moves by.
+func (sidebar *Sidebar) PageRows() int { return sidebar.list.PageRows() }
+
+// ExpandSelected opens the selected folder, or goes into it when it is open.
+func (sidebar *Sidebar) ExpandSelected(window Window) {
+	sidebar.expandOrEnter()
+	sidebar.selectionMoved(window)
+}
+
+// CollapseSelected closes the selected folder, or goes to its parent when it is closed.
+func (sidebar *Sidebar) CollapseSelected(window Window) {
+	sidebar.collapseOrLeave()
 	sidebar.selectionMoved(window)
 }
 

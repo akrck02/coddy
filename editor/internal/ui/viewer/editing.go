@@ -11,25 +11,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/draw2d"
-	"github.com/akrck02/go-renderer/input"
 )
-
-// KeyHelp is a key the view answers itself while a file is edited, as the help lists it.
-type KeyHelp struct {
-	Keys        []string
-	Description string
-}
-
-// EditingKeys are the keys the view answers while a file is edited; the window runs the rest.
-var EditingKeys = []KeyHelp{
-	{[]string{"←", "→", "↑", "↓"}, "Move the caret; with Shift, select"},
-	{[]string{"⌥←", "⌥→"}, "Move by a word"},
-	{[]string{"⌘←", "⌘→", "Home", "End"}, "Go to the start / end of the line"},
-	{[]string{"⌘↑", "⌘↓"}, "Go to the start / end of the file"},
-	{[]string{"PgUp", "PgDn"}, "Move the caret a page"},
-	{[]string{"⌥Backspace"}, "Delete the word before the caret"},
-	{[]string{"Double click"}, "Select a word"},
-}
 
 // colourPause is how long typing must stop before the file is coloured again.
 const colourPause = 300 * time.Millisecond
@@ -138,83 +120,19 @@ func (view *Viewer) Apply(window Window, change func(buffer *text.Buffer)) {
 	}
 }
 
-// Type answers the keys of a frame while the file is edited: what was typed, the keys that delete
-// and those that move the caret.
-func (view *Viewer) Type(window Window, keys pane.Keys) {
-	view.Apply(window, func(buffer *text.Buffer) {
-		if !view.moveByKeys(buffer, keys) {
-			view.changeByKeys(buffer, keys)
-		}
-	})
-}
-
-// moveByKeys moves the caret by the arrows, Home, End and the page keys, selecting with Shift.
-func (view *Viewer) moveByKeys(buffer *text.Buffer, keys pane.Keys) bool {
-	extending := keys.Shift()
-	switch {
-	case keys.Typed(input.KeyPageUp):
-		buffer.MoveLines(-view.List.PageRows(), extending)
-	case keys.Typed(input.KeyPageDown):
-		buffer.MoveLines(view.List.PageRows(), extending)
-	default:
-		for _, key := range []input.Key{input.KeyLeft, input.KeyRight, input.KeyUp, input.KeyDown, input.KeyHome, input.KeyEnd} {
-			if keys.Typed(key) {
-				buffer.Move(motionOf(key, keys.Command(), keys.Alt()), extending)
-				return true
-			}
-		}
-		return false
-	}
-	return true
-}
-
-// motionOf is where a key moves the caret: Alt goes by words, Command to the ends.
-func motionOf(key input.Key, command, alt bool) text.Motion {
-	switch key {
-	case input.KeyLeft:
-		return pick(alt, text.WordLeft, pick(command, text.LineStart, text.Left))
-	case input.KeyRight:
-		return pick(alt, text.WordRight, pick(command, text.LineEnd, text.Right))
-	case input.KeyUp:
-		return pick(command, text.TextStart, text.Up)
-	case input.KeyDown:
-		return pick(command, text.TextEnd, text.Down)
-	case input.KeyHome:
-		return text.LineStart
-	}
-	return text.LineEnd
-}
-
-func pick(condition bool, chosen, otherwise text.Motion) text.Motion {
-	if condition {
-		return chosen
-	}
-	return otherwise
-}
-
-// changeByKeys types what the keyboard typed, and answers Backspace, Delete, Enter and Tab. Enter
-// keeps the line's indentation.
-func (view *Viewer) changeByKeys(buffer *text.Buffer, keys pane.Keys) {
-	switch {
-	case keys.Typed(input.KeyBackspace) && keys.Alt():
-		buffer.BackspaceWord()
-	case keys.Typed(input.KeyBackspace):
-		buffer.Backspace()
-	case keys.Typed(input.KeyDelete):
-		buffer.Delete()
-	case keys.Typed(input.KeyEnter):
-		buffer.Insert("\n" + indentBefore(buffer))
-	case keys.Typed(input.KeyTab) && !keys.Command():
-		buffer.Insert(view.indent)
-	}
-	if keys.Command() {
+// TypeText types what the keyboard typed in this frame into the file being edited: the
+// characters, not the keys that move or delete, which are the editor's actions.
+func (view *Viewer) TypeText(window Window, keys pane.Keys) {
+	if keys.Command() || keys.TypedText() == "" {
 		return // a key with Command types nothing, even where the system gives its character
 	}
-	for _, character := range keys.TypedText() {
-		if unicode.IsPrint(character) {
-			buffer.Insert(string(character))
+	view.Apply(window, func(buffer *text.Buffer) {
+		for _, character := range keys.TypedText() {
+			if unicode.IsPrint(character) {
+				buffer.Insert(string(character))
+			}
 		}
-	}
+	})
 }
 
 // indentBefore is the indentation of the caret's line, as far as the caret: Enter at the start of

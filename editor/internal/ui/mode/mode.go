@@ -19,7 +19,7 @@ import (
 // Mode is one way of looking at the workspace. Every mode lists the same tree and opens the same
 // files; a mode answers which files are listed, how a changed file opens, and what each row
 // shows beside its name. What only some modes do is an interface of its own below (WithFileButton,
-// WithProgress, WithPage, WithCommands, Cover, UsesHolder): the window checks for each once, when
+// WithProgress, WithPage, WithActions, Cover, UsesHolder): the window checks for each once, when
 // the mode is turned on, and does without it when it is missing.
 type Mode interface {
 	sidebar.Listing
@@ -52,23 +52,11 @@ type WithPage interface {
 	BuildInsteadOfAFile(context *ui.Context) bool
 }
 
-// WithCommands is a mode with keys of its own, such as v.
-type WithCommands interface {
-	Commands() []Command
-}
-
-// Command is a key of a mode and what it does; step tells which way to go when several keys
-// share it.
-type Command struct {
-	// ID names the command, among its mode's, in a profile of keys; Icon is shown beside it
-	ID          string
-	Icon        string
-	Description string
-	Keys        []shortcut.Press
-	Do          func(step int)
-	// OnlyWhenOn keeps the command to while its mode is on, before the window's own keys: a mode
-	// may then give a key of the window (n) a meaning of its own.
-	OnlyWhenOn bool
+// WithActions is a mode with keys of its own, such as ⌘⇧V to mark a file viewed. Its actions run
+// only while it is on, before the window's own, so a mode may give a key of the window a meaning
+// of its own; their IDs need be unique only among the mode's.
+type WithActions interface {
+	Actions() []shortcut.Action
 }
 
 // Use is a place a name is used: a line of a file, from 1, and the characters of the name in it.

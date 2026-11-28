@@ -2,10 +2,12 @@ package window
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/go-renderer/input"
 )
 
@@ -14,13 +16,13 @@ func TestEveryCommandHasAnIdOfItsOwn(test *testing.T) {
 	application, _ := readerOfUses(test)
 	seen := map[string]string{}
 	for _, each := range application.allCommands() {
-		if each.id == "" {
-			test.Errorf("%q has no id", each.description)
+		if each.ID == "" {
+			test.Errorf("%q has no id", each.Description)
 		}
-		if other, taken := seen[each.id]; taken {
-			test.Errorf("%q and %q share the id %q", each.description, other, each.id)
+		if other, taken := seen[each.ID]; taken {
+			test.Errorf("%q and %q share the id %q", each.Description, other, each.ID)
 		}
-		seen[each.id] = each.description
+		seen[each.ID] = each.Description
 	}
 }
 
@@ -86,11 +88,11 @@ func TestAKeyGivenToACommandIsTakenFromTheOneThatHadIt(test *testing.T) {
 	if err := application.SetKey("find-text", 0, command); err != nil {
 		test.Fatal(err)
 	}
-	if inProject, _ := application.commandOf("find-text-in-project"); len(inProject.keys) != 0 {
-		test.Errorf("the search in a project keeps %v after ⌘F went to the search in every project", labels(inProject.keys))
+	if inProject, _ := application.commandOf("find-text-in-project"); len(inProject.Keys) != 0 {
+		test.Errorf("the search in a project keeps %v after ⌘F went to the search in every project", labels(inProject.Keys))
 	}
-	if found, _ := application.commandOf("find-text"); len(found.keys) != 1 || found.keys[0].Label != "⌘F" {
-		test.Errorf("the search in every project has %v, want ⌘F", labels(found.keys))
+	if found, _ := application.commandOf("find-text"); len(found.Keys) != 1 || shortcut.Label(found.Keys[0]) != "⌘F" {
+		test.Errorf("the search in every project has %v, want ⌘F", labels(found.Keys))
 	}
 }
 
@@ -121,8 +123,8 @@ func TestANewProfileIsACopyOfTheOneChosenAndIsKept(test *testing.T) {
 	if len(profiles) != 2 || application.KeyProfile() != "Lagoon" {
 		test.Fatalf("profiles %v, chosen %q", profiles, application.KeyProfile())
 	}
-	if open, _ := application.commandOf("open-folder"); len(open.keys) != 1 || open.keys[0].Label != "⌥O" {
-		test.Errorf("the copy opens a folder with %v, want ⌥O", labels(open.keys))
+	if open, _ := application.commandOf("open-folder"); len(open.Keys) != 1 || shortcut.Label(open.Keys[0]) != "⌥O" {
+		test.Errorf("the copy opens a folder with %v, want ⌥O", labels(open.Keys))
 	}
 	if err := application.RemoveKeyProfile(); err != nil {
 		test.Fatal(err)
@@ -143,8 +145,8 @@ func TestAKeyClickedOnTheKeysScreenTakesTheChordPressedNext(test *testing.T) {
 	}
 	window.Frames(2)
 	press(window, input.KeyK, input.KeyAlt)
-	if open, _ := application.commandOf("open-folder"); len(open.keys) != 1 || open.keys[0].Label != "⌥K" {
-		test.Errorf("opening a folder has %v, want ⌥K", labels(open.keys))
+	if open, _ := application.commandOf("open-folder"); len(open.Keys) != 1 || shortcut.Label(open.Keys[0]) != "⌥K" {
+		test.Errorf("opening a folder has %v, want ⌥K", labels(open.Keys))
 	}
 	if chooser.opened != 0 {
 		test.Error("the keys pressed while recording ran a command")
@@ -184,4 +186,40 @@ func pressOf(test *testing.T, text string) shortcut.Press {
 		test.Fatal(err)
 	}
 	return press
+}
+
+// The editor's keys are actions like the window's: a profile changes them, and the key they had
+// does what it did no more.
+func TestAProfileChangesAKeyOfTheEditorLikeAnyOther(test *testing.T) {
+	keymaps := test.TempDir()
+	if err := shortcut.Save(keymaps, shortcut.Profile{Name: "Harbour", Keys: map[string][]string{"delete-before": {"Alt+D"}}}); err != nil {
+		test.Fatal(err)
+	}
+	folder := makeRepository(test)
+	addLongRepository(test, folder)
+	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true, Open: "tides/coast.txt",
+		KeymapsFolder: keymaps, KeyProfile: "Harbour"})
+	window := newWindow(test, application)
+	application.focus = viewerPane
+	application.viewer.SetMode(viewer.FileView)
+	window.Type("ab")
+	window.Frames(2)
+	start := application.viewer.Edit.Text()
+	if !strings.HasPrefix(start, "ab") {
+		test.Fatalf("typing ab in the file gave %q", firstLine(start))
+	}
+	press(window, input.KeyD, input.KeyAlt)
+	if text := application.viewer.Edit.Text(); text != strings.Replace(start, "ab", "a", 1) {
+		test.Fatalf("⌥D, the profile's key to delete, left %q", firstLine(text))
+	}
+	press(window, input.KeyBackspace)
+	if text := application.viewer.Edit.Text(); !strings.HasPrefix(text, "a") {
+		test.Errorf("Backspace, a key the profile took away, still deleted: %q", firstLine(text))
+	}
+}
+
+// firstLine is a text's first line, to show in a test's message.
+func firstLine(text string) string {
+	line, _, _ := strings.Cut(text, "\n")
+	return line
 }
