@@ -1,4 +1,4 @@
-package languageserver
+package machine
 
 import (
 	"os/exec"

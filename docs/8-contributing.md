@@ -55,7 +55,8 @@ editor/                        a module of its own: Coddy, built on the sdk
         uses/                  the uses mode: every use of a name across the projects in sight
         pluginmode/            a mode a plugin gives, its screen drawn by the plugin
       shortcut/                the keys' contract: bindings of actions to presses, chords, profiles
-      pane/                    what every pane shares: the keys pressed, a scrolling list, Words
+      pane/                    what a pane reads and scrolls with: the keys pressed, a scrolling list
+      kept/                    a value made from data and kept until the data changes, such as Words
       controls/                Coddy's own controls: action buttons, key caps, crumbs, rows, file icons
       theme/                   colour themes and icon themes in Zed's format, and Lucide's icons
     action/                    what Coddy can do, by name: an action, when it can, what it does; the catalog
@@ -77,6 +78,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       manifest/                what a plugin.json declares: its program, contributions, settings, requirements
       keyring/                 the secrets plugins keep, in the system's keyring
     install/                   finding the programs Coddy runs, and installing a missing one
+    machine/                   what the computer has to give: room on a disk, a folder's size, a process's memory
     work/                      background jobs, and what they give back to the frame
     versioncontrol/            what Coddy asks of a version control, its powers, and a search without one
       git/                     the built-in one: the read-only git commands
@@ -99,6 +101,7 @@ How these lean on each other, floor by floor, is in [how it is made](4-how-it-is
 | `TestTheThemeKnowsNeitherTheControlsNorVersionControl` | `theme` imports neither `controls` nor `versioncontrol` |
 | `TestTheLanguageTableImportsNothingOfTheReader` | `language` is data, and imports nothing of Coddy |
 | `TestJavaKnowsNothingOfTheLanguageServers` | neither `jvm` nor its `gradle` and `maven` import `languageserver` |
+| `TestTheMachineImportsNothingOfTheReader` | `machine` is a base concept, and imports nothing of Coddy |
 
 Tests check what the program does, and the arrows that keep it apart. How the code is written
 (the length of a function or a file, how imports are grouped, a reason beside each `_ =`, the

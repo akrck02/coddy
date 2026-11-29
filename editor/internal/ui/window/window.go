@@ -14,6 +14,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
+	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation/trail"
@@ -164,7 +165,7 @@ type Window struct {
 	settingsScreen settings.Screen
 	// counted is the mode's progress as counted last, and status the status bar's words: kept, as
 	// they change far less often than frames are drawn
-	counted pane.Kept[progressKey, progressCount]
+	counted kept.Value[progressKey, progressCount]
 	status  statusWords
 	// commandTable is every command, in the order keys are matched, with the keys of the profile
 	// chosen: see allCommands

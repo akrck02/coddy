@@ -10,8 +10,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 
+	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
@@ -37,7 +37,7 @@ type Mode struct {
 	uses    []mode.Use // in the order n goes through them
 	note    string
 	// tabWords and pageWords are the titles' counts, written when what they count changes
-	tabWords, pageWords pane.Words[usesTally]
+	tabWords, pageWords kept.Words[usesTally]
 	seen                map[mode.Use]bool
 	// byFile are the uses of each file, as indexes in uses
 	byFile map[workspace.FileReference][]int

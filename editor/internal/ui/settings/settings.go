@@ -6,6 +6,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
@@ -93,9 +94,9 @@ type Screen struct {
 	Open    bool
 	Section Section
 	// useWords, budgetName and budgetFiles are the memory section's words, made when they change
-	useWords    pane.Words[documentUse]
-	budgetName  pane.Words[int]
-	budgetFiles pane.Words[int]
+	useWords    kept.Words[documentUse]
+	budgetName  kept.Words[int]
+	budgetFiles kept.Words[int]
 	// slidTo is the budget, in megabytes, the slider is being dragged to; 0 while it is not moved
 	slidTo int
 	// pluginTab is the plugins' category shown, an index of pluginCategories: All at first
@@ -103,7 +104,7 @@ type Screen struct {
 	// pluginsWidth is the width the cards of plugins had in the last frame, in pixels
 	pluginsWidth float32
 	// pluginCounts are each category's count, made when the number of plugins changes
-	pluginCounts pane.Kept[int, []string]
+	pluginCounts kept.Value[int, []string]
 	// descriptions are the plugins' descriptions broken into lines, kept from frame to frame
 	descriptions map[*plugins.Plugin]*description
 	// pluginSettings is the sheet of a plugin's settings, nil while none shows

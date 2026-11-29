@@ -29,7 +29,7 @@ ui/navigation/trail                                     the way back, and forwar
 ui/mode                                                 what a mode is, and what it may do
 ui/viewer · sidebar · finder · settings                 the panes
 ui/viewer/formatted                                     Markdown laid out, for the viewer
-ui/shortcut · controls · pane                           what every pane shares
+ui/shortcut · controls · pane · kept                    what every pane shares
 ui/theme                                                the colours and the icons
 ────────────────────────────────────────────────────────the interface above, the domain below
 languageserver/fleet · workspace · plugins              what the window runs and keeps open
@@ -37,7 +37,7 @@ language/jvm · jvm/gradle · jvm/maven                  Java and Kotlin and the
 project · project/diff · languageserver · text · plugins/manifest   the domain
 format/highlight · format/markdown                      code and Markdown, as shown
 versioncontrol/git                                      git, which only plugins imports
-versioncontrol · language · format/english · install · work · plugins/keyring   the base
+versioncontrol · language · format/english · install · work · machine · plugins/keyring   the base
 ```
 
 All of them live in `editor/internal/`, but for the program in `editor/cmd/coddy`. The
@@ -234,7 +234,7 @@ What is kept, and what makes it stale:
 
 | What | Where | Made again when |
 |---|---|---|
-| Labels, counts, the branch, line numbers, the file's crumbs, the mode's progress | `pane.Kept` (`pane.Words` for words) | the value they are made from changes |
+| Labels, counts, the branch, line numbers, the file's crumbs, the mode's progress | `kept.Value` (`kept.Words` for words) | the value they are made from changes |
 | Rows, their decorations and badges, the header | `sidebar.Rebuild` | the projects, the filter or the mode change (`Rebuilds` counts it) |
 | The trees per filter typed | `sidebar` | kept for the last 4 filters, so Backspace is instant |
 | The command table | `window.startModes` | never: it is made once, when the window starts |

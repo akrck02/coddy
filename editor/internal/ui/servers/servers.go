@@ -4,7 +4,7 @@ package servers
 
 import (
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 )
 
@@ -25,7 +25,7 @@ type Panel struct {
 	details map[string]bool
 	ring    markRing
 	// workWords are the words beside the mark, kept while what they say is the same
-	workWords pane.Kept[workKey, workWords]
+	workWords kept.Value[workKey, workWords]
 }
 
 // New is the servers' view of a window and its fleet, closed.

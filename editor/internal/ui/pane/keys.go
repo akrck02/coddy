@@ -1,4 +1,5 @@
-// Package pane holds what every pane of the reader shares: the frame's keys, and a scrolling list.
+// Package pane holds what every pane of the reader reads and scrolls with: the frame's keys, and a
+// scrolling list.
 package pane
 
 import (

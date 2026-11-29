@@ -15,6 +15,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/text"
+	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
@@ -125,14 +126,14 @@ type Viewer struct {
 	Comments map[int]string
 
 	List     pane.Scroller
-	crumbs   pane.Kept[crumbsKey, []string]
+	crumbs   kept.Value[crumbsKey, []string]
 	markdown bool
 	// numbers and foldWords are made once each, as painting needs them every frame
 	measuredSize float32
 	numbers      map[int]string
 	foldWords    map[foldLabel]string
-	added, gone  pane.Words[int]
-	problem      pane.Words[*document.Document]
+	added, gone  kept.Words[int]
+	problem      kept.Words[*document.Document]
 
 	// formatted shows a Markdown file as it reads; formatting is its text laid out last
 	formatted  bool

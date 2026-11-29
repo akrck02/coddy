@@ -159,7 +159,7 @@ func internalPackages(test *testing.T) []string {
 
 // A pane asks the window for what it needs through an interface of its own.
 func TestNoPaneImportsTheWindow(test *testing.T) {
-	for _, pane := range []string{"ui/theme", "ui/controls", "ui/pane", "ui/shortcut", "ui/viewer", "ui/sidebar", "ui/finder", "ui/settings", "ui/navigation"} {
+	for _, pane := range []string{"ui/theme", "ui/controls", "ui/pane", "ui/kept", "ui/shortcut", "ui/viewer", "ui/sidebar", "ui/finder", "ui/settings", "ui/navigation"} {
 		if found := importsAny(test, pane, "github.com/akrck02/coddy/editor/internal/ui/window"); found != "" {
 			test.Errorf("%s imports %s", pane, found)
 		}
@@ -194,6 +194,16 @@ func TestTheLanguageTableImportsNothingOfTheReader(test *testing.T) {
 	for _, dependency := range dependencies(test, "language") {
 		if dependency != self && strings.HasPrefix(dependency, "github.com/akrck02/coddy/") {
 			test.Errorf("language imports %s", dependency)
+		}
+	}
+}
+
+// The machine is a base concept: what the computer has to give, for whatever is built on it.
+func TestTheMachineImportsNothingOfTheReader(test *testing.T) {
+	self := "github.com/akrck02/coddy/editor/internal/machine"
+	for _, dependency := range dependencies(test, "machine") {
+		if dependency != self && strings.HasPrefix(dependency, "github.com/akrck02/coddy/") {
+			test.Errorf("machine imports %s", dependency)
 		}
 	}
 }

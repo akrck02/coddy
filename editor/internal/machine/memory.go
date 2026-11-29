@@ -1,18 +1,10 @@
-package languageserver
+package machine
 
 import (
 	"os/exec"
 	"strconv"
 	"strings"
 )
-
-// Process is the server's process number; 0 when it has none.
-func (client *Client) Process() int {
-	if client.command == nil || client.command.Process == nil {
-		return 0
-	}
-	return client.command.Process.Pid
-}
 
 // MemoryOf is how many bytes a process and its descendants hold in memory; 0 when unknown. jdtls's
 // JVM and Gradle daemons are descendants of the process started.

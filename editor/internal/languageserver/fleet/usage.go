@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/machine"
 )
 
 // usage is what a running server takes: memory, its own and its processes', and its index on disk.
@@ -42,7 +43,7 @@ func (fleet *Fleet) Measure(now time.Time) {
 // measure is what a server takes now, its index as measured before when it was.
 func measure(client *languageserver.Client, before usage) usage {
 	taken := before
-	taken.memory = languageserver.MemoryOf(client.Process())
+	taken.memory = machine.MemoryOf(client.Process())
 	taken.daemons = client.Daemons()
 	if !taken.indexKnown {
 		taken.index, taken.indexKnown = languageserver.IndexesSize(client.DataFolder(), client.Server), true

@@ -5,8 +5,8 @@ import (
 	"strconv"
 
 	"github.com/akrck02/coddy/editor/internal/format/english"
+	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -97,10 +97,10 @@ func (application *Window) buildBranch(context *ui.Context, small ui.TextStyle) 
 
 // statusWords are the status bar's words, each kept until what it says changes.
 type statusWords struct {
-	loading, files, filesWords pane.Words[int]
-	projects, projectsWords    pane.Words[[2]int]
-	progress                   pane.Words[[2]int]
-	branch, branchWords        pane.Words[branchState]
+	loading, files, filesWords kept.Words[int]
+	projects, projectsWords    kept.Words[[2]int]
+	progress                   kept.Words[[2]int]
+	branch, branchWords        kept.Words[branchState]
 }
 
 // branchState is where a project's branch stands: its name, its base and how far ahead it is.

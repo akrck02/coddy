@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/machine"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/work"
 )
@@ -88,7 +89,7 @@ type Fleet struct {
 
 // New is a fleet with no server running yet; wake redraws the window when a server's progress changes.
 func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
-	return &Fleet{Rest: DefaultRest, FreeSpace: languageserver.FreeSpace, host: host, work: queue, wake: wake, table: helped(settings.Table, settings.Import),
+	return &Fleet{Rest: DefaultRest, FreeSpace: machine.FreeSpace, host: host, work: queue, wake: wake, table: helped(settings.Table, settings.Import),
 		data: settings.Data, running: map[string]*languageserver.Client{}, starting: map[string]bool{}, told: map[string]told{},
 		missing: map[string]missingServer{}, failed: map[string]string{}, crashes: map[string]int{},
 		snapshots: map[string]*Snapshot{}, written: OpenWritten(settings.Wrote),

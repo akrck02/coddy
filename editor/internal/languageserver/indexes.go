@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/akrck02/coddy/editor/internal/machine"
 )
 
 // indexName matches an index folder, named by a 32-digit hexadecimal hash of its workspace folders.
@@ -113,5 +115,5 @@ func IndexesSize(dataFolder string, server Server) int64 {
 	if server.Index.Folder == "" || dataFolder == "" {
 		return 0
 	}
-	return FolderSize(filepath.Join(dataFolder, server.Index.Folder))
+	return machine.FolderSize(filepath.Join(dataFolder, server.Index.Folder))
 }

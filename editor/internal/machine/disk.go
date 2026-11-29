@@ -1,4 +1,6 @@
-package languageserver
+// Package machine says what this computer has to give: room on a disk, the size of a folder, the
+// memory a process holds. It knows nothing of Coddy.
+package machine
 
 import (
 	"io/fs"
