@@ -21,15 +21,15 @@ func (application *Window) Declaration(reference workspace.FileReference) (tree.
 	if change, changed := project.ChangeOf(reference.Path); changed && change.Status == versioncontrol.Deleted {
 		return tree.Declaration{}, false // not on disk to read
 	}
-	if declared, known := application.declarations[reference]; known {
+	if declared, known := application.workspace.Declared(project.Path, reference.Path); known {
 		return declared, declared.Letter != ""
 	}
 	if application.settings.Synchronous { // one frame only: read it now
 		declared := readDeclaration(reader, project.Path, reference.Path)
-		application.declarations[reference] = declared
+		application.workspace.KeepDeclaration(project.Path, reference.Path, declared)
 		return declared, declared.Letter != ""
 	}
-	application.declarations[reference] = tree.Declaration{}
+	application.workspace.KeepDeclaration(project.Path, reference.Path, tree.Declaration{})
 	application.declarationsWanted = append(application.declarationsWanted, reference)
 	return tree.Declaration{}, false
 }
@@ -63,19 +63,8 @@ func (application *Window) readDeclarations() {
 		}
 		return func() {
 			for index, reference := range wanted {
-				if reference.Project < len(application.workspace.Projects) && application.workspace.Projects[reference.Project].Path == paths[index] {
-					application.declarations[reference] = declared[index]
-				}
+				application.workspace.KeepDeclaration(paths[index], reference.Path, declared[index])
 			}
 		}
 	})
-}
-
-// forgetDeclarations forgets what a project's files declare, when it is read again.
-func (application *Window) forgetDeclarations(path string) {
-	for reference := range application.declarations {
-		if reference.Project >= len(application.workspace.Projects) || application.workspace.Projects[reference.Project].Path == path {
-			delete(application.declarations, reference)
-		}
-	}
 }

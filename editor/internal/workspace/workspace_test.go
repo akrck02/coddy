@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/project/document"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
 
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -136,6 +137,20 @@ func TestAPullRequestsCommentsLastUntilItsProjectIsComparedAgain(test *testing.T
 	opened.SetBaseForAll("develop")
 	if opened.ReviewComments("/lighthouse", "tide.go") != nil {
 		test.Error("a base for all kept a pull request's comments")
+	}
+}
+
+func TestWhatAFileDeclaresIsForgottenOnlyWhenItsProjectIsReadAgain(test *testing.T) {
+	opened := newWithGit("origin/main", true)
+	opened.Projects = []*project.Project{{Name: "harbour", Path: "/harbour"}, {Name: "lighthouse", Path: "/lighthouse"}}
+	opened.KeepDeclaration("/harbour", "Tide.java", tree.Declaration{Letter: "C"})
+	opened.KeepDeclaration("/lighthouse", "Lamp.java", tree.Declaration{Letter: "I"})
+	opened.Loaded(&project.Project{Name: "harbour", Path: "/harbour"})
+	if _, known := opened.Declared("/harbour", "Tide.java"); known {
+		test.Error("a project read again keeps what its files declared")
+	}
+	if declared, _ := opened.Declared("/lighthouse", "Lamp.java"); declared.Letter != "I" {
+		test.Errorf("another project's file declares %q after harbour was read again, want I", declared.Letter)
 	}
 }
 

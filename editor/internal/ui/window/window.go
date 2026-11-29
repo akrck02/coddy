@@ -190,9 +190,8 @@ type Window struct {
 	powers   modePowers
 	usesMode mode.UsesHolder
 	look     theme.Look
-	// declarations are what files declare under their own names, read as they come into sight;
-	// declarationsWanted are those asked for since the last frame
-	declarations       map[workspace.FileReference]tree.Declaration
+	// declarationsWanted are the files whose declaration was asked for since the last frame; what
+	// they declare is the workspace's
 	declarationsWanted []workspace.FileReference
 	tap                *pane.Tap
 	keys               pane.Keys
@@ -229,7 +228,6 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		tap:           &pane.Tap{},
 		focus:         sidebarPane,
 		sidebarFolded: settings.SidebarFolded,
-		declarations:  map[workspace.FileReference]tree.Declaration{},
 	}
 	application.workspace.SetDocumentMegabytes(settings.DocumentMegabytes)
 	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},

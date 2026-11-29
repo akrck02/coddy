@@ -240,6 +240,7 @@ What is kept, and what makes it stale:
 | The command table | `window.startModes` | never: it is made once, when the window starts |
 | Markdown laid out | `viewer`, with `viewer/formatted` | the document or its edit version changes |
 | The documents read | `workspace` | the file's time or size on disk changed, checked when it is opened |
+| What each file declares (the tree's letters) | `workspace`, by project path | the project is read again |
 | The open file's place on disk | `viewer.Viewer.Path` | another file is opened |
 | The start of the mode's own action IDs | `window` (`OwnBinding`) | another mode is turned on |
 | Each file's server root and key | `fleet` | the projects change |

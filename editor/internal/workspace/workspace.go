@@ -10,6 +10,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
 )
 
 // Workspace is what is open. Its fields and methods are only touched from one goroutine.
@@ -24,6 +25,8 @@ type Workspace struct {
 	bases     map[string]string      // by project path
 	reviews   map[string]pullRequest // the pull request reviewed, by project path
 	documents documentCache
+	// declared are what each project's files declare under their own names, by project path and file
+	declared map[string]map[string]tree.Declaration
 }
 
 // Marked is a version control and the file or folder that marks its repositories.
@@ -34,7 +37,7 @@ type Marked struct {
 
 // New is a workspace with nothing open, comparing against base.
 func New(base string, workingTree bool) Workspace {
-	return Workspace{Base: base, WorkingTree: workingTree, bases: map[string]string{}, reviews: map[string]pullRequest{}, documents: newDocumentCache(DefaultDocumentMegabytes * bytesPerMegabyte)}
+	return Workspace{Base: base, WorkingTree: workingTree, bases: map[string]string{}, reviews: map[string]pullRequest{}, declared: map[string]map[string]tree.Declaration{}, documents: newDocumentCache(DefaultDocumentMegabytes * bytesPerMegabyte)}
 }
 
 // AddFolders adds the repositories inside folders not open yet, unread, and forgets the documents.
@@ -64,6 +67,7 @@ func (workspace *Workspace) Clear() {
 	workspace.Projects = nil
 	workspace.Folders = nil
 	workspace.documents.forgetAll()
+	clear(workspace.declared)
 }
 
 // Unread empties the project at index, to be read again, and returns its path.
@@ -81,6 +85,7 @@ func (workspace *Workspace) Loaded(loaded *project.Project) {
 			workspace.Projects[position] = loaded
 		}
 	}
+	delete(workspace.declared, loaded.Path)
 	workspace.documents.forgetWhere(func(reference FileReference) bool {
 		return reference.Project < len(workspace.Projects) && workspace.Projects[reference.Project].Path == loaded.Path
 	})
