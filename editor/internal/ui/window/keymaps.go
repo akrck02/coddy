@@ -82,10 +82,6 @@ func (application *Window) buildCommandTable() {
 		application.toast = err.Error() // TestEveryCommandHasAnIdOfItsOwn keeps this from happening
 	}
 	application.byID = byID
-	application.bindings = make([]shortcut.Binding, len(table))
-	for index, each := range table {
-		application.bindings[index] = application.applying(each).Binding
-	}
 }
 
 // indexByID is where each command is in a table, by its ID; of two that share an ID the first

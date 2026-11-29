@@ -46,24 +46,24 @@ func (application *Window) handleKeys(context *ui.Context) bool {
 	if application.settingsScreen.Recording() {
 		return false // the keys pressed become a command's, in the settings
 	}
-	application.dialogOpen = application.ModalOpen() || context.WantsKeyboard()
-	binding, pressed := shortcut.Pressed(application.keys, application.bindings, application.editing())
-	if pressed {
-		binding.Do()
+	dialogOpen := application.ModalOpen() || context.WantsKeyboard()
+	typing := application.editing()
+	for _, each := range application.commandTable {
+		if each.PressedBy(application.keys, typing) && application.answers(each, dialogOpen) {
+			each.Do()
+			return true
+		}
 	}
-	return pressed
+	return false
 }
 
-// applying is a command's action kept to where it works, and to dialogs only when it works in them.
-func (application *Window) applying(each command) command {
-	own := each.Applies
-	each.Applies = func() bool {
-		if application.dialogOpen && !each.inDialogs {
-			return false
-		}
-		return application.isIn(each.place) && (own == nil || own())
+// answers tells whether a command whose key was pressed acts now: the keyboard is where it works,
+// a dialog is open only when it works in them, and its action applies.
+func (application *Window) answers(each command, dialogOpen bool) bool {
+	if dialogOpen && !each.inDialogs {
+		return false
 	}
-	return each
+	return application.isIn(each.place) && (each.Applies == nil || each.Applies())
 }
 
 // isIn tells whether the keyboard is in a place.

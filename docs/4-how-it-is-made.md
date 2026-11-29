@@ -131,9 +131,10 @@ so what it shows cannot drift from what runs.
 
 The window gathers every binding into one table, once, and again when a profile changes. The order
 is the order of precedence, from the inside out: the mode's own keys, then the finder's, the
-settings' and the editor's, then the window's. `shortcut.Pressed` runs the first action that
-applies whose key was pressed: `Tab` indents while editing, and moves between the panes
-elsewhere. One rule covers typing. While a file is edited, a key that types a character
+settings' and the editor's, then the window's. The window runs the first command whose key was
+pressed (`Binding.PressedBy`) and that can act now: `Tab` indents while editing, and moves between
+the panes elsewhere. It asks whether a command can act only once its key is pressed, so a frame
+with no key pressed asks no command anything. One rule covers typing. While a file is edited, a key that types a character
 (`Press.Types`) types it, even if a profile gave it to an action.
 
 The panes, modes and dialogs that have keys each answer one method: `Bindings()` for the finder,

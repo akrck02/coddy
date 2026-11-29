@@ -169,14 +169,11 @@ type Window struct {
 	// commandTable is every command, in the order keys are matched, with the keys of the profile
 	// chosen: see allCommands
 	commandTable []command
-	// bindings are commandTable's actions as shortcut.Pressed reads them; byID is where each is in
-	// commandTable, for Action and Binding: buttons, the menu and callers by name
-	bindings []shortcut.Binding
-	byID     map[string]int
+	// byID is where each command is in commandTable, for Action and Binding: buttons, the menu and
+	// callers by name
+	byID map[string]int
 	// frame is the frame being built, for actions that use the clipboard or the whole screen
 	frame *ui.Context
-	// dialogOpen tells, while the keys are read, whether a dialog or a field has the keyboard
-	dialogOpen bool
 	// keyProfiles are the person's profiles of keys and the one chosen
 	keyProfiles shortcut.Profiles
 	// overlays are the dialogs drawn over the window: see overlaysOf

@@ -58,21 +58,16 @@ func remembered(key tip, make func() string) string {
 	return text
 }
 
-// Pressed is the first binding whose key the frame pressed and whose action applies now. While
-// typing, a press that types a character is left to the text.
-func Pressed(keys pane.Keys, bindings []Binding, typing bool) (Binding, bool) {
-	for _, binding := range bindings {
-		if binding.Applies != nil && !binding.Applies() {
+// PressedBy tells whether the frame pressed one of the binding's keys, whether or not its action
+// applies now. While typing, a press that types a character is left to the text.
+func (binding Binding) PressedBy(keys pane.Keys, typing bool) bool {
+	for _, press := range binding.Keys {
+		if typing && press.Types() {
 			continue
 		}
-		for _, press := range binding.Keys {
-			if typing && press.Types() {
-				continue
-			}
-			if press.Matches(keys) {
-				return binding, true
-			}
+		if press.Matches(keys) {
+			return true
 		}
 	}
-	return Binding{}, false
+	return false
 }
