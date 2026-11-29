@@ -11,17 +11,13 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// RunAction runs one of the manifest's actions. Its error is shown to the person.
-type RunAction func(params ActionParams) (ActionResult, error)
-
-// Initialize is given the settings' values by id (a string, or a bool for a "boolean" setting)
-// before any other request; the program is started again when one changes.
-type Initialize func(settings map[string]any)
-
 // Handlers are what a plugin answers: each is left nil when its manifest does not contribute it.
 type Handlers struct {
-	Initialize     Initialize
-	RunAction      RunAction
+	// Initialize is given the settings' values by id (a string, or a bool for a "boolean" setting)
+	// before any other request; the program is started again when one changes.
+	Initialize func(settings map[string]any)
+	// RunAction runs one of the manifest's actions. Its error is shown to the person.
+	RunAction      func(params ActionParams) (ActionResult, error)
 	VersionControl VersionControl
 	ReviewSource   ReviewSource
 	// DrawMode answers mode/frame: give it screen.Screen.Answer, so only plugins with a screen
@@ -100,13 +96,14 @@ func answersOf(handlers Handlers) map[string]Answer {
 	return answers
 }
 
-// add answers a request with a handler of its types.
+// add answers a request with a handler of its types, under the request's own method, so the two
+// cannot differ.
 func add[Asked, Answered any](answers map[string]Answer, request Request[Asked, Answered], handle func(Asked) (Answered, error)) {
 	answers[string(request)] = On(request, handle)
 }
 
 // initialized answers initialize with the protocol's version, giving the settings to initialize.
-func initialized(initialize Initialize) Answer {
+func initialized(initialize func(settings map[string]any)) Answer {
 	return func(params json.RawMessage) (any, error) {
 		if initialize != nil {
 			var asked InitializeParams
