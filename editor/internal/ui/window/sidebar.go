@@ -16,9 +16,6 @@ func newSidebar(settings Settings, models pane.Models) sidebar.Sidebar {
 	return made
 }
 
-// HidesStatus tells whether git's status is left out of the sidebar, to remember it.
-func (application *Window) HidesStatus() bool { return application.sidebar.HidesStatus }
-
 // ShowsStatus tells whether git's status is shown now, in the sidebar and the file open: unless
 // it is hidden, and always in a mode that lists only the changes.
 func (application *Window) ShowsStatus() bool { return application.sidebar.ShowsStatus() }
@@ -68,9 +65,6 @@ func (application *Window) buildFoldButton(context *ui.Context) {
 	}
 	controls.ActionButton(context, fold, false)
 }
-
-// SidebarFolded tells whether the sidebar is folded away, to start so the next time.
-func (application *Window) SidebarFolded() bool { return application.sidebarFolded }
 
 // FocusSidebar gives the keyboard to the sidebar.
 func (application *Window) FocusSidebar() { application.focus = sidebarPane }

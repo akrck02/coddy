@@ -15,7 +15,7 @@ func TestAnActionAskedForByItsNameDoesWhatItsKeyDoes(test *testing.T) {
 	if err := action.Run(application, "toggle-sidebar"); err != nil {
 		test.Fatal(err)
 	}
-	if !application.SidebarFolded() || application.focus != viewerPane {
+	if !application.Preferences().SidebarFolded || application.focus != viewerPane {
 		test.Error("toggle-sidebar, asked for by its name, did not fold the sidebar as ⌘⇧E does")
 	}
 	if err := action.Run(application, "read-only"); err != nil || application.settings.ReadOnly {

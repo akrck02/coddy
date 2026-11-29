@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	ui "github.com/akrck02/go-ui"
@@ -19,17 +20,6 @@ func (application *Window) setReadOnly(on bool) {
 	if on {
 		application.toast.Say("Read-only: files are only read")
 	}
-}
-
-// DocumentMegabytes is how much memory the files read may keep, to start with it the next time.
-func (application *Window) DocumentMegabytes() int { return application.workspace.DocumentMegabytes() }
-
-// IconThemeName is the name of the icon theme chosen, "" for Lucide's, to start in it the next time.
-func (application *Window) IconThemeName() string {
-	if application.appearance.IconTheme() == nil {
-		return ""
-	}
-	return application.appearance.IconTheme().Name
 }
 
 // tellProblem tells of a picture that cannot be drawn, when the window was given how.
@@ -52,9 +42,6 @@ func (application *Window) startThemes(settings Settings) {
 	}
 }
 
-// ThemeName is the name of the theme chosen, to start in it the next time.
-func (application *Window) ThemeName() string { return application.appearance.Theme().Name }
-
 // applyTheme gives the window's theme to the interface.
 func (application *Window) applyTheme(context *ui.Context) {
 	context.Theme = application.appearance.Look().Theme
@@ -63,4 +50,30 @@ func (application *Window) applyTheme(context *ui.Context) {
 // startSettingsScreen makes the settings' screen, once the keymap and the plugins are made.
 func (application *Window) startSettingsScreen() {
 	application.settingsScreen = settings.New(application.models, &application.commands, application.keySections, &application.plugins)
+}
+
+// Preferences are what the reader chose while the window ran, kept to start the same the next time.
+type Preferences struct {
+	OnlyChanged, ReadOnly, SidebarFolded, HidesStatus bool
+	// Theme and IconTheme name those chosen, IconTheme "" for Lucide's icons
+	Theme, IconTheme  string
+	KeyProfile        string
+	DocumentMegabytes int
+	Folders           []string
+	Plugins           []*plugins.Plugin
+}
+
+// Preferences are what the reader chose, as the window is now.
+func (application *Window) Preferences() Preferences {
+	chosen := Preferences{
+		OnlyChanged: application.sidebar.OnlyChanged(), ReadOnly: application.settings.ReadOnly,
+		SidebarFolded: application.sidebarFolded, HidesStatus: application.sidebar.HidesStatus,
+		Theme: application.appearance.Theme().Name, KeyProfile: application.commands.Chosen(),
+		DocumentMegabytes: application.workspace.DocumentMegabytes(), Folders: application.workspace.Folders,
+		Plugins: application.settings.Plugins,
+	}
+	if icons := application.appearance.IconTheme(); icons != nil {
+		chosen.IconTheme = icons.Name
+	}
+	return chosen
 }

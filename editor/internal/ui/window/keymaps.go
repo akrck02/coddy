@@ -116,6 +116,3 @@ func labels(presses []shortcut.Press) []string {
 	}
 	return written
 }
-
-// KeyProfile is the name of the profile chosen, to start with it the next time.
-func (application *Window) KeyProfile() string { return application.commands.Chosen() }

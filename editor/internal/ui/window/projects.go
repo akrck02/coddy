@@ -130,9 +130,6 @@ func (application *Window) setOnlyChanged(only bool) {
 	}
 }
 
-// Folders are the folders opened, to remember them for the next time.
-func (application *Window) Folders() []string { return application.workspace.Folders }
-
 // enterCurrentProject takes the sidebar into the project of the selected row, or of the file open.
 func (application *Window) enterCurrentProject() {
 	if row, ok := application.sidebar.SelectedRow(); ok && row.Project >= 0 && application.focus == sidebarPane {

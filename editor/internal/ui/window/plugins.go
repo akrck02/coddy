@@ -20,9 +20,6 @@ type made struct {
 	label string // the menu item, made once: "Open lamp.pdf"
 }
 
-// Plugins are the plugins installed, on or off, to remember those on.
-func (application *Window) Plugins() []*plugins.Plugin { return application.settings.Plugins }
-
 // stopPlugins ends every plugin's program, as the window closes.
 func (application *Window) stopPlugins() {
 	for _, plugin := range application.settings.Plugins {

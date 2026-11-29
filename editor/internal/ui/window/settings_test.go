@@ -17,8 +17,8 @@ import (
 func TestTheSettingsChooseTheThemeAndPaintTheWindowInIt(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, Open: "lighthouse/src/lamp.go", ReadOnly: true})
 	window := newWindow(test, application)
-	if application.ThemeName() != theme.DefaultLight {
-		test.Fatalf("with no theme chosen and not dark, the reader starts in %q, want %q", application.ThemeName(), theme.DefaultLight)
+	if application.Preferences().Theme != theme.DefaultLight {
+		test.Fatalf("with no theme chosen and not dark, the reader starts in %q, want %q", application.Preferences().Theme, theme.DefaultLight)
 	}
 	if err := window.Click("Settings (⌘,)"); err != nil {
 		test.Fatal(err)
@@ -31,8 +31,8 @@ func TestTheSettingsChooseTheThemeAndPaintTheWindowInIt(test *testing.T) {
 		test.Fatal(err)
 	}
 	window.Frames(2)
-	if application.ThemeName() != "Dark Modern" {
-		test.Fatalf("after choosing Dark Modern the theme is %q", application.ThemeName())
+	if application.Preferences().Theme != "Dark Modern" {
+		test.Fatalf("after choosing Dark Modern the theme is %q", application.Preferences().Theme)
 	}
 	if application.Look().Editor != theme.Find(application.appearance.Themes(), "Dark Modern", true).Look.Editor {
 		test.Error("the window is not painted in Dark Modern")
@@ -52,19 +52,19 @@ func TestTheSettingsChooseTheThemeAndPaintTheWindowInIt(test *testing.T) {
 
 func TestTheThemeChosenLastTimeIsTheOneTheReaderStartsIn(test *testing.T) {
 	application := newReader(Settings{Synchronous: true, Theme: "IntelliJ Light"})
-	if application.ThemeName() != "IntelliJ Light" || application.Look().Editor != theme.Find(application.appearance.Themes(), "IntelliJ Light", false).Look.Editor {
-		test.Errorf("the reader starts in %q", application.ThemeName())
+	if application.Preferences().Theme != "IntelliJ Light" || application.appearance.Look().Editor != theme.Find(application.appearance.Themes(), "IntelliJ Light", false).Look.Editor {
+		test.Errorf("the reader starts in %q", application.Preferences().Theme)
 	}
 	gone := newReader(Settings{Synchronous: true, Theme: "A theme deleted since", Dark: false})
-	if gone.ThemeName() != theme.DefaultLight {
-		test.Errorf("with its theme gone, the reader starts in %q, want %q", gone.ThemeName(), theme.DefaultLight)
+	if gone.Preferences().Theme != theme.DefaultLight {
+		test.Errorf("with its theme gone, the reader starts in %q, want %q", gone.Preferences().Theme, theme.DefaultLight)
 	}
 }
 
 func TestInTheDarkTheReaderStartsInIntelliJDark(test *testing.T) {
 	application := newReader(Settings{Synchronous: true, Dark: true})
-	if application.ThemeName() != "IntelliJ Dark" {
-		test.Errorf("with no theme chosen and dark, the reader starts in %q, not IntelliJ Dark", application.ThemeName())
+	if application.Preferences().Theme != "IntelliJ Dark" {
+		test.Errorf("with no theme chosen and dark, the reader starts in %q, not IntelliJ Dark", application.Preferences().Theme)
 	}
 }
 
@@ -101,8 +101,8 @@ func TestChoosingAnIconThemePaintsTheSidebarWithIt(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true,
 		IconThemes: harbourIconThemes(test)})
 	window := newWindow(test, application)
-	if application.IconThemeName() != "" || drawnPictures(window) != 0 {
-		test.Fatalf("with none chosen the reader starts in the icon theme %q, with pictures", application.IconThemeName())
+	if application.Preferences().IconTheme != "" || drawnPictures(window) != 0 {
+		test.Fatalf("with none chosen the reader starts in the icon theme %q, with pictures", application.Preferences().IconTheme)
 	}
 	if err := window.Click("Settings (⌘,)"); err != nil {
 		test.Fatal(err)
@@ -114,12 +114,12 @@ func TestChoosingAnIconThemePaintsTheSidebarWithIt(test *testing.T) {
 	}
 	press(window, input.KeyEscape)
 	window.Frames(2)
-	if application.IconThemeName() != "Harbour" || drawnPictures(window) == 0 {
-		test.Errorf("after choosing Harbour the icon theme is %q and the sidebar draws %d pictures", application.IconThemeName(), drawnPictures(window))
+	if application.Preferences().IconTheme != "Harbour" || drawnPictures(window) == 0 {
+		test.Errorf("after choosing Harbour the icon theme is %q and the sidebar draws %d pictures", application.Preferences().IconTheme, drawnPictures(window))
 	}
-	reopened := newReader(Settings{Folders: application.Folders(), Synchronous: true, IconThemes: harbourIconThemes(test), IconTheme: "Harbour"})
-	if reopened.IconThemeName() != "Harbour" {
-		test.Errorf("the icon theme chosen is not taken back: %q", reopened.IconThemeName())
+	reopened := newReader(Settings{Folders: application.Preferences().Folders, Synchronous: true, IconThemes: harbourIconThemes(test), IconTheme: "Harbour"})
+	if reopened.Preferences().IconTheme != "Harbour" {
+		test.Errorf("the icon theme chosen is not taken back: %q", reopened.Preferences().IconTheme)
 	}
 }
 
@@ -182,8 +182,8 @@ func TestANameTooLongForItsCardEndsInAnEllipsis(test *testing.T) {
 func TestChoosingABudgetInTheSettingsChangesTheCacheAndIsRemembered(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, Open: "lighthouse/src/lamp.go"})
 	window := newWindow(test, application)
-	if application.DocumentMegabytes() != workspace.DefaultDocumentMegabytes {
-		test.Fatalf("with no budget chosen the files may keep %d MB, want %d", application.DocumentMegabytes(), workspace.DefaultDocumentMegabytes)
+	if application.Preferences().DocumentMegabytes != workspace.DefaultDocumentMegabytes {
+		test.Fatalf("with no budget chosen the files may keep %d MB, want %d", application.Preferences().DocumentMegabytes, workspace.DefaultDocumentMegabytes)
 	}
 	if err := window.Click("Settings (⌘,)"); err != nil {
 		test.Fatal(err)
@@ -199,15 +199,15 @@ func TestChoosingABudgetInTheSettingsChangesTheCacheAndIsRemembered(test *testin
 	}
 	window.ClickAt(slider.Rect.X+slider.Rect.Width-1, slider.Rect.Y+slider.Rect.Height/2) // the far end: the most
 	window.Frames(2)
-	if application.DocumentMegabytes() != workspace.DocumentMegabytesMost {
-		test.Fatalf("after sliding to the end the files may keep %d MB, want %d", application.DocumentMegabytes(), workspace.DocumentMegabytesMost)
+	if application.Preferences().DocumentMegabytes != workspace.DocumentMegabytesMost {
+		test.Fatalf("after sliding to the end the files may keep %d MB, want %d", application.Preferences().DocumentMegabytes, workspace.DocumentMegabytesMost)
 	}
 	if documents, _ := application.workspace.DocumentUse(); documents == 0 {
 		test.Error("the file open is not kept")
 	}
-	reopened := newReader(Settings{Synchronous: true, DocumentMegabytes: application.DocumentMegabytes()})
-	if reopened.DocumentMegabytes() != workspace.DocumentMegabytesMost {
-		test.Errorf("the reader started with the budget kept starts with %d MB, want %d", reopened.DocumentMegabytes(), workspace.DocumentMegabytesMost)
+	reopened := newReader(Settings{Synchronous: true, DocumentMegabytes: application.workspace.DocumentMegabytes()})
+	if reopened.Preferences().DocumentMegabytes != workspace.DocumentMegabytesMost {
+		test.Errorf("the reader started with the budget kept starts with %d MB, want %d", reopened.Preferences().DocumentMegabytes, workspace.DocumentMegabytesMost)
 	}
 }
 
@@ -225,13 +225,13 @@ func TestTheMemoryForFilesIsChosenWhenTheSliderIsLetGo(test *testing.T) {
 	window.MoveTo(slider.Rect.X+slider.Rect.Width-1, middle)
 	window.Press()
 	window.Frames(2)
-	if application.DocumentMegabytes() != workspace.DefaultDocumentMegabytes {
-		test.Fatalf("while the slider is held the files may keep %d MB, want the %d in use", application.DocumentMegabytes(), workspace.DefaultDocumentMegabytes)
+	if application.Preferences().DocumentMegabytes != workspace.DefaultDocumentMegabytes {
+		test.Fatalf("while the slider is held the files may keep %d MB, want the %d in use", application.Preferences().DocumentMegabytes, workspace.DefaultDocumentMegabytes)
 	}
 	window.Release()
 	window.Frames(2)
-	if application.DocumentMegabytes() != workspace.DocumentMegabytesMost {
-		test.Errorf("once the slider is let go the files may keep %d MB, want %d", application.DocumentMegabytes(), workspace.DocumentMegabytesMost)
+	if application.Preferences().DocumentMegabytes != workspace.DocumentMegabytesMost {
+		test.Errorf("once the slider is let go the files may keep %d MB, want %d", application.Preferences().DocumentMegabytes, workspace.DocumentMegabytesMost)
 	}
 }
 
