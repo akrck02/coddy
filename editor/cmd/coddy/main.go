@@ -18,6 +18,8 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/configuration"
 	"github.com/akrck02/coddy/editor/internal/language/jvm"
+	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
+	"github.com/akrck02/coddy/editor/internal/language/jvm/maven"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
@@ -51,7 +53,7 @@ const (
 )
 
 // jvmBuilds are the build systems of Java and Kotlin, whose builds the uses mode reads.
-var jvmBuilds = []builds.Reader{jvm.GradleBuilds, jvm.MavenBuilds}
+var jvmBuilds = []builds.Reader{gradle.Builds, maven.Builds}
 
 func main() {
 	if config, err := os.UserConfigDir(); err == nil {
@@ -143,7 +145,7 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		Layouts:           []tree.Layout{jvm.Layout},
 		Declarations:      jvm.Declarations,
 		BuildReaders:      jvmBuilds,
-		Import:            languageserver.ImportHelp{Tool: "Gradle", Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels},
+		Import:            languageserver.ImportHelp{Tool: "Gradle", Home: gradle.Help, Builds: gradle.Help, Parts: jvm.KotlinModels},
 		Libraries:         jvm.Jars,
 		Mentions:          jvm.Imports,
 	}

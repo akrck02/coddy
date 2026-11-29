@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/language/jvm"
+	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -422,7 +423,7 @@ func withJava(settings Settings) Settings {
 		settings.Declarations = jvm.Declarations
 	}
 	if settings.Import.Home == nil {
-		settings.Import = languageserver.ImportHelp{Tool: "Gradle", Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels}
+		settings.Import = languageserver.ImportHelp{Tool: "Gradle", Home: gradle.Help, Builds: gradle.Help, Parts: jvm.KotlinModels}
 	}
 	if settings.Libraries == nil {
 		settings.Libraries, settings.Mentions = jvm.Jars, jvm.Imports

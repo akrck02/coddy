@@ -49,8 +49,8 @@ fields: the [plugin guide](5-writing-a-plugin.md) lists each, and `plugins/java`
 `plugins/kotlin` use most of them. A server that imports builds is helped through three small
 contracts of `languageserver`: `Home` (a home of its own for the build tool, whose daemons are stopped),
 `Builds` (a fingerprint of a project's build files, and why it cannot be imported) and
-`ModelParts` (a project's part of the model the server exported). `language/jvm` answers them for
-Gradle and kotlin-lsp, and `main` hands them to the servers. The server's own words for its model
+`ModelParts` (a project's part of the model the server exported). `language/jvm/gradle` answers the first two for
+Gradle and `language/jvm` the last for kotlin-lsp, and `main` hands them to the servers. The server's own words for its model
 (the command that exports it, its file, the option and build tool that read it back) are data in
 its manifest, under `import.models`.
 

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/language/jvm"
+	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
 )
 
 // write puts files in a folder, making their parent folders.
@@ -29,7 +29,7 @@ func TestAProjectIsReadFromItsModelWhileItsBuildIsUnchanged(test *testing.T) {
 	write(test, keeper, map[string]string{"build.gradle.kts": "plugins {}\n"})
 	server, _ := serverNamed("kotlin-lsp")
 	keeping := &Client{Server: server, data: data}
-	if err := keeping.keepModel(lamp, jvm.Fingerprint(lamp), map[string]any{"modules": []any{}}); err != nil {
+	if err := keeping.keepModel(lamp, gradle.Fingerprint(lamp), map[string]any{"modules": []any{}}); err != nil {
 		test.Fatal(err)
 	}
 	client := &Client{Server: server, data: data}

@@ -5,7 +5,7 @@ import "time"
 // A server that imports builds may get a home of its own for their build tool, so the reader can
 // stop the tool's daemons without touching those of the person's builds or IDE.
 
-// Home is a home of its own for the build tool a server imports with (Gradle's, from language/jvm).
+// Home is a home of its own for the build tool a server imports with (Gradle's, from language/jvm/gradle).
 type Home interface {
 	// Prepare makes the home in a server's data folder and gives the environment pointing at it;
 	// nil on failure.

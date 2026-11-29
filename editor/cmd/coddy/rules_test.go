@@ -67,7 +67,7 @@ func TestOnlyTheSaveWritesInARepository(test *testing.T) {
 		filepath.Join(moduleRoot, "internal/ui/mode/review/reviewed.go"):      true,
 		filepath.Join(moduleRoot, "internal/languageserver/fleet/written.go"): true,
 		filepath.Join(moduleRoot, "internal/languageserver/indexes.go"):       true,
-		filepath.Join(moduleRoot, "internal/language/jvm/gradlehome.go"):      true,
+		filepath.Join(moduleRoot, "internal/language/jvm/gradle/home.go"):     true,
 		filepath.Join(moduleRoot, "internal/languageserver/reading.go"):       true,
 		filepath.Join(moduleRoot, "internal/languageserver/models.go"):        true,
 		filepath.Join(moduleRoot, "internal/plugins/folder.go"):               true,
@@ -198,13 +198,18 @@ func TestTheLanguageTableImportsNothingOfTheReader(test *testing.T) {
 	}
 }
 
-// Another language is then a package beside jvm and a few lines in main.
+// Another language is then a package beside jvm and a few lines in main. jvm's own gradle and
+// maven are part of it, so jvm may import them; nothing else may.
 func TestOnlyMainKnowsJava(test *testing.T) {
 	const module = "github.com/akrck02/coddy/editor/"
 	const jvm = module + "internal/language/jvm"
+	inJava := func(path string) bool { return path == jvm || strings.HasPrefix(path, jvm+"/") }
 	for _, path := range internalPackages(test) {
+		if inJava(path) {
+			continue
+		}
 		for _, imported := range directImports(test, path) {
-			if imported == jvm {
+			if inJava(imported) {
 				test.Errorf("%s imports %s", strings.TrimPrefix(path, module), imported)
 			}
 		}
@@ -213,8 +218,10 @@ func TestOnlyMainKnowsJava(test *testing.T) {
 
 // lsp asks for Gradle's help through its own contracts (languageserver.Home, languageserver.Builds, languageserver.ModelParts).
 func TestJavaKnowsNothingOfTheLanguageServers(test *testing.T) {
-	if found := importsAny(test, "language/jvm", "github.com/akrck02/coddy/editor/internal/languageserver"); found != "" {
-		test.Errorf("jvm imports %s", found)
+	for _, name := range []string{"language/jvm", "language/jvm/gradle", "language/jvm/maven"} {
+		if found := importsAny(test, name, "github.com/akrck02/coddy/editor/internal/languageserver"); found != "" {
+			test.Errorf("%s imports %s", name, found)
+		}
 	}
 }
 

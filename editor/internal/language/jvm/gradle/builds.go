@@ -1,4 +1,4 @@
-package jvm
+package gradle
 
 import (
 	"path/filepath"
@@ -8,10 +8,10 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 )
 
-// GradleBuilds reads Gradle builds: the project's name, group, what it publishes and its dependencies.
-var GradleBuilds builds.Reader = gradle{}
+// Builds reads Gradle builds: the project's name, group, what it publishes and its dependencies.
+var Builds builds.Reader = reader{}
 
-type gradle struct{}
+type reader struct{}
 
 var (
 	gradleGroup    = regexp.MustCompile(`(?m)^\s*group\s*=?\s*["']([^"'$]+)["']`)
@@ -30,13 +30,13 @@ var (
 )
 
 // Files are Gradle's settings and build files, in Groovy and in Kotlin.
-func (gradle) Files() []string { return gradleFiles }
+func (reader) Files() []string { return gradleFiles }
 
 // OutputFolders is where Gradle writes what it builds.
-func (gradle) OutputFolders() []string { return gradleOutputs }
+func (reader) OutputFolders() []string { return gradleOutputs }
 
 // Read reads the project's name (its folder's when the settings say none) and group; it publishes group:name.
-func (gradle) Read(folder string, files []builds.File) builds.Build {
+func (reader) Read(folder string, files []builds.File) builds.Build {
 	var build builds.Build
 	group, name := "", filepath.Base(folder)
 	for _, file := range files {

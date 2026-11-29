@@ -1,6 +1,10 @@
-package jvm
+package gradle
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestAFingerprintChangesWithTheBuildFilesAlone(test *testing.T) {
 	project := test.TempDir()
@@ -22,5 +26,18 @@ func TestAFingerprintChangesWithTheBuildFilesAlone(test *testing.T) {
 	write(test, project, map[string]string{"app/build.gradle.kts": "plugins {}\n", "gradle/libs.versions.toml": "[versions]\n"})
 	if Fingerprint(project) == first {
 		test.Error("the versions catalogue was added and the fingerprint did not change")
+	}
+}
+
+// write puts files in a folder, making the folders they are in.
+func write(test *testing.T, folder string, files map[string]string) {
+	for name, content := range files {
+		path := filepath.Join(folder, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			test.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			test.Fatal(err)
+		}
 	}
 }

@@ -41,7 +41,7 @@ extension is already another language's. Code elsewhere asks the table (`languag
 ## More than a line
 
 Some languages need code, not only a line: how an IDE lays their projects out, what their files
-declare, how their builds are read. Java and Kotlin's is `editor/internal/language/jvm`. Each part
+declare, how their builds are read. Java and Kotlin's is `editor/internal/language/jvm`, with their build tools in `jvm/gradle` and `jvm/maven`. Each part
 of Coddy declares what it needs (`tree.Layout` for the tree, `builds.Reader` for builds, `tree.Declarations` for a file
 listed by what it declares under its name, `navigation.Libraries` for declarations in
 a jar, `navigation.Mentions` for the uses its imports make probable), and `cmd/coddy/main.go` gives it `jvm`'s.

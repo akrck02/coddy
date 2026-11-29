@@ -1,4 +1,4 @@
-package jvm
+package gradle
 
 import (
 	"crypto/md5"
@@ -11,7 +11,7 @@ import (
 )
 
 // modelFiles are the Gradle build files whose change makes a model old.
-var modelFiles = append(slices.Clone(GradleBuilds.Files()), "gradle.properties", "libs.versions.toml", "gradle-wrapper.properties")
+var modelFiles = append(slices.Clone(Builds.Files()), "gradle.properties", "libs.versions.toml", "gradle-wrapper.properties")
 
 // notBuildFolders are folders no build file is looked for in: what builds and tools write.
 var notBuildFolders = []string{"build", "out", "target", "node_modules"}

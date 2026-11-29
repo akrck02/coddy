@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
+	"github.com/akrck02/coddy/editor/internal/language/jvm/maven"
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 )
 
@@ -34,7 +36,7 @@ func TestAGradleBuildSaysWhatItPublishesAndDependsOn(test *testing.T) {
 			"    implementation libs.rope\n}\n",
 		"build/tmp/build.gradle": "group 'written.by.a.build'\n",
 	})
-	build := builds.Read(folder, files, []builds.Reader{GradleBuilds, MavenBuilds})
+	build := builds.Read(folder, files, []builds.Reader{gradle.Builds, maven.Builds})
 	if !slices.Equal(build.Publishes, []string{"org.lighthouse:lamp"}) {
 		test.Errorf("it publishes %v", build.Publishes)
 	}
@@ -51,7 +53,7 @@ func TestAMavenBuildTakesItsGroupFromItsParent(test *testing.T) {
 		"pom.xml": "<project><parent><groupId>org.harbour</groupId></parent><artifactId>quay</artifactId>" +
 			"<dependencies><dependency><groupId>org.lighthouse</groupId><artifactId>lamp</artifactId></dependency></dependencies></project>",
 	})
-	build := builds.Read(folder, files, []builds.Reader{GradleBuilds, MavenBuilds})
+	build := builds.Read(folder, files, []builds.Reader{gradle.Builds, maven.Builds})
 	if !slices.Equal(build.Publishes, []string{"org.harbour:quay"}) || !slices.Equal(build.Depends, []string{"org.lighthouse:lamp"}) {
 		test.Errorf("it publishes %v and depends on %v", build.Publishes, build.Depends)
 	}
@@ -67,8 +69,8 @@ func TestEachReaderReadsOnlyItsOwnBuildFiles(test *testing.T) {
 		reader    builds.Reader
 		publishes []string
 	}{
-		{GradleBuilds, []string{"org.lighthouse:lamp"}},
-		{MavenBuilds, []string{"org.harbour:quay"}},
+		{gradle.Builds, []string{"org.lighthouse:lamp"}},
+		{maven.Builds, []string{"org.harbour:quay"}},
 	}
 	for _, each := range cases {
 		build := builds.Read(folder, files, []builds.Reader{each.reader})

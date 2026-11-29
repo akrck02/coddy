@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
+	"github.com/akrck02/coddy/editor/internal/language/jvm/maven"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 )
 
@@ -84,5 +86,5 @@ func compactPackages(folder *tree.Folder) {
 
 // isBuildFile tells whether a file name is a build file of Gradle or Maven: "pom.xml".
 func isBuildFile(name string) bool {
-	return slices.Contains(gradleFiles, name) || slices.Contains(mavenFiles, name)
+	return slices.Contains(gradle.Builds.Files(), name) || slices.Contains(maven.Builds.Files(), name)
 }

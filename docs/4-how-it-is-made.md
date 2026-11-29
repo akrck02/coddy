@@ -31,7 +31,7 @@ ui/shortcut · controls · pane                           what every pane shares
 ui/theme                                                the colours and the icons
 ────────────────────────────────────────────────────────the interface above, the domain below
 languageserver/fleet · workspace · plugins              what the window runs and keeps open
-language/jvm                                            Java and Kotlin, which only main imports
+language/jvm · jvm/gradle · jvm/maven                  Java and Kotlin and their build tools, which only main imports
 project · languageserver · text                         the domain
 format/highlight · format/markdown                      formatting text
 versioncontrol/git                                      git, which only plugins imports
@@ -208,11 +208,13 @@ files one by one (`versioncontrol.Search`), skipping binary files and those over
 
 What Coddy knows of most languages is a line of `language`'s table. Java and Kotlin need more,
 and all of it lives in `editor/internal/language/jvm`: the tree as IntelliJ lays it out, what each
-class file declares (its badge), Gradle's and Maven's builds, the help their servers need with
-Gradle (a Gradle home of their own, its daemons stopped, the models kept), and the source of a
-class a server points into a jar. No package imports `jvm` but `main`: each part of Coddy declares
+class file declares (its badge), kotlin-lsp's model, and the source of a class a server points into
+a jar. Each build tool is a package of its own beside it, so what a tool knows lives with the tool:
+`jvm/gradle` reads Gradle's builds and gives servers the help they need with Gradle (a Gradle home
+of their own, its daemons stopped, a fingerprint of the build files), and `jvm/maven` reads Maven's.
+No package imports `jvm`, `gradle` or `maven` but `main` (and `jvm` its two tools): each part of Coddy declares
 the little it needs (`tree.Layout`, `builds.Reader`, `languageserver.Home`, `languageserver.Builds`, `languageserver.ModelParts`, `navigation.Libraries`, `navigation.Mentions`,
-`tree.Declarations`), and `main` gives it `jvm`'s. Another language with
+`tree.Declarations`), and `main` gives it `jvm`'s, `gradle`'s and `maven`'s. Another language with
 such needs is a package beside `jvm` and a few lines in `main`.
 
 ## 🗄️ What is kept between frames, and why

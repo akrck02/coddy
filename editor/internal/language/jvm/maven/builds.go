@@ -1,4 +1,5 @@
-package jvm
+// Package maven reads Maven builds: what each pom.xml publishes and depends on.
+package maven
 
 import (
 	"encoding/xml"
@@ -7,10 +8,10 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 )
 
-// MavenBuilds reads Maven builds: each pom.xml, for what it publishes and its dependencies.
-var MavenBuilds builds.Reader = maven{}
+// Builds reads Maven builds: each pom.xml, for what it publishes and its dependencies.
+var Builds builds.Reader = reader{}
 
-type maven struct{}
+type reader struct{}
 
 // pom is what the reader takes of a Maven build.
 type pom struct {
@@ -31,13 +32,13 @@ var (
 )
 
 // Files is Maven's one build file.
-func (maven) Files() []string { return mavenFiles }
+func (reader) Files() []string { return mavenFiles }
 
 // OutputFolders is where Maven writes what it builds.
-func (maven) OutputFolders() []string { return mavenOutputs }
+func (reader) OutputFolders() []string { return mavenOutputs }
 
 // Read reads each pom of the project; the folder is not needed, as a pom names its artifact.
-func (maven) Read(folder string, files []builds.File) builds.Build {
+func (reader) Read(folder string, files []builds.File) builds.Build {
 	var build builds.Build
 	for _, file := range files {
 		readPom(&build, file.Content)

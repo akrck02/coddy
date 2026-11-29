@@ -76,7 +76,9 @@ editor/                        a module of its own: Coddy, built on the sdk
     versioncontrol/            what Coddy asks of a version control, its powers, and a search without one
       git/                     the built-in one: the read-only git commands
     language/                  what Coddy knows of each language: names, extensions, server, icon, fences
-      jvm/                     Java and Kotlin: IntelliJ's tree, classes, Gradle and Maven, servers' Gradle, jars
+      jvm/                     Java and Kotlin: IntelliJ's tree, classes, imports, kotlin-lsp's model, jars
+        gradle/                Gradle: its builds, a project's fingerprint, what cannot import, a server's own home
+        maven/                 Maven: what a pom.xml publishes and depends on
 ```
 
 How these lean on each other, floor by floor, is in [how it is made](4-how-it-is-made.md).
@@ -88,10 +90,10 @@ How these lean on each other, floor by floor, is in [how it is made](4-how-it-is
 | `TestNoPaneImportsTheWindow` | no pane, nor `navigation`, imports `window` |
 | `TestTheWindowImportsNoMode` | `window` imports none of `files`, `review`, `uses` and `pluginmode` |
 | `TestOnlyThePluginsKnowGit` | no package but `plugins` imports `versioncontrol/git` |
-| `TestOnlyMainKnowsJava` | no package imports `language/jvm`: `main` hands it out |
+| `TestOnlyMainKnowsJava` | no package imports `language/jvm`, `jvm/gradle` or `jvm/maven` but `jvm` itself: `main` hands them out |
 | `TestTheThemeKnowsNeitherTheControlsNorVersionControl` | `theme` imports neither `controls` nor `versioncontrol` |
 | `TestTheLanguageTableImportsNothingOfTheReader` | `language` is data, and imports nothing of Coddy |
-| `TestJavaKnowsNothingOfTheLanguageServers` | `jvm` does not import `languageserver` |
+| `TestJavaKnowsNothingOfTheLanguageServers` | neither `jvm` nor its `gradle` and `maven` import `languageserver` |
 
 Tests check what the program does, and the arrows that keep it apart. How the code is written
 (the length of a function or a file, how imports are grouped, a reason beside each `_ =`, the
