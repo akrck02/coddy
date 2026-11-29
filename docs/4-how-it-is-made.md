@@ -90,13 +90,14 @@ action.Action{ID: "next-change", Icon: "diff", Description: "Next change in the 
     Do: func() { viewer.StepHunk(1) }}
 ```
 
-An action has a name that stays (its `ID`), what a person reads of it, when it can act
-(`Applies`) and what it does (`Do`). The window puts every action in one `action.Catalog`, by
-name. Everything that asks for an action is a way in to that catalog and nothing more: the keys,
-the buttons and the menu today, and a command line, a tool for a language model (MCP) or a remote
-window tomorrow. Each asks by the name, so all of them do the same thing, and a test proves it
-(`TestAnActionAskedForByItsNameDoesWhatItsKeyDoes`). A name nobody has gives `action.unknown`; an
-action asked for while it cannot act gives `action.cannot-act-now`.
+An action has a name that stays (its `ID`), what a person reads of it, when it can act (`Applies`)
+and what it does (`Do`). The window is the one `action.Catalog`: it finds every action by name in
+its table of commands, where each is kept once. Everything that asks for an action is a way in to
+that catalog and nothing more: the keys, the buttons and the menu today, and a command line, a tool
+for a language model (MCP) or a remote window tomorrow. Each asks by the name, so all of them do
+the same thing, and a test proves it (`TestAnActionAskedForByItsNameDoesWhatItsKeyDoes`).
+`action.Run` asks a catalog by name: a name nobody has gives `action.unknown`, and an action asked
+for while it cannot act gives `action.cannot-act-now`.
 
 Where an action is offered is the interface's business. A mode has its own (`mode.WithBindings`),
 the finder, the settings and the editor theirs, the window the rest, and the menu and the screens

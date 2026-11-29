@@ -6,7 +6,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	ui "github.com/akrck02/go-ui"
@@ -171,11 +170,10 @@ type Window struct {
 	// chosen: see allCommands; builtInTable is the same with Coddy's own keys
 	commandTable []command
 	builtInTable []command
-	// bindings are commandTable's actions as shortcut.Pressed reads them; catalog the same by ID,
-	// working anywhere, for buttons, the menu and callers by name; keysOf their keys
+	// bindings are commandTable's actions as shortcut.Pressed reads them; byID is where each is in
+	// commandTable, for Action and Binding: buttons, the menu and callers by name
 	bindings []shortcut.Binding
-	catalog  action.Catalog
-	keysOf   map[string][]shortcut.Press
+	byID     map[string]int
 	// frame is the frame being built, for actions that use the clipboard or the whole screen
 	frame *ui.Context
 	// dialogOpen tells, while the keys are read, whether a dialog or a field has the keyboard

@@ -8,6 +8,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/go-renderer/failure"
 )
 
 // topic is the section of the keys screen a command is listed in.
@@ -82,26 +83,50 @@ func (application *Window) buildCommandTable() {
 	}
 	application.builtInTable = builtIn
 	application.commandTable = table
-	application.catalog = action.Catalog{}
-	application.keysOf = make(map[string][]shortcut.Press, len(table))
+	byID, err := indexByID(table)
+	if err != nil {
+		application.toast = err.Error() // TestEveryCommandHasAnIdOfItsOwn keeps this from happening
+	}
+	application.byID = byID
 	application.bindings = make([]shortcut.Binding, len(table))
 	for index, each := range table {
-		if err := application.catalog.Add(each.Action); err != nil {
-			application.toast = err.Error() // TestEveryCommandHasAnIdOfItsOwn keeps this from happening
-		}
-		application.keysOf[each.ID] = each.Keys
 		application.bindings[index] = application.applying(each).Binding
 	}
+}
+
+// indexByID is where each command is in a table, by its ID; of two that share an ID the first
+// keeps it, and the other is told with action.TakenID.
+func indexByID(table []command) (map[string]int, error) {
+	byID := make(map[string]int, len(table))
+	var taken error
+	for index, each := range table {
+		if _, found := byID[each.ID]; found {
+			taken = failure.Wrap(action.TakenID, each.ID, nil)
+			continue
+		}
+		byID[each.ID] = index
+	}
+	return byID, taken
+}
+
+// Action is the action of an ID, making the window the action.Catalog its keys, buttons, menu and
+// callers by name run actions through.
+func (application *Window) Action(id string) (action.Action, bool) {
+	index, found := application.byID[id]
+	if !found {
+		return action.Action{}, false
+	}
+	return application.commandTable[index].Action, true
 }
 
 // Binding is the action of an ID with the chosen profile's keys, applying wherever the keyboard
 // is. An ID that names no action is a mistake the screen's tests find.
 func (application *Window) Binding(id string) shortcut.Binding {
-	found, known := application.catalog.Find(id)
+	index, known := application.byID[id]
 	if !known {
 		panic("window: no action is called " + id)
 	}
-	return shortcut.Binding{Action: found, Keys: application.keysOf[id]}
+	return application.commandTable[index].Binding
 }
 
 // profileIndex is where a profile of a name is among the person's, -1 when it is not there.

@@ -5,34 +5,27 @@ import (
 	"testing"
 )
 
-func TestACatalogRunsAnActionByItsName(test *testing.T) {
-	saved := 0
-	var catalog Catalog
-	if err := catalog.Add(Action{ID: "save", Do: func() { saved++ }}); err != nil {
-		test.Fatal(err)
-	}
-	if err := catalog.Run("save"); err != nil || saved != 1 {
-		test.Fatalf("running save gave %v, and saved %d times", err, saved)
-	}
-	if err := catalog.Run("open"); !errors.Is(err, Unknown) {
-		test.Errorf("running an action nobody added gave %v", err)
-	}
-	if err := catalog.Add(Action{ID: "quit", Do: func() {}, Applies: func() bool { return false }}); err != nil {
-		test.Fatal(err)
-	}
-	if err := catalog.Run("quit"); !errors.Is(err, CannotActNow) {
-		test.Errorf("running an action that does not apply gave %v", err)
-	}
+// actions is a catalog of actions kept by ID.
+type actions map[string]Action
+
+func (catalog actions) Action(id string) (Action, bool) {
+	found, known := catalog[id]
+	return found, known
 }
 
-// So a name always means one thing.
-func TestTheFirstActionKeepsItsName(test *testing.T) {
-	var catalog Catalog
-	err := catalog.Add(Action{ID: "save", Description: "first"}, Action{ID: "save", Description: "second"})
-	if !errors.Is(err, TakenID) {
-		test.Errorf("adding a name twice gave %v", err)
+func TestACatalogRunsAnActionByItsName(test *testing.T) {
+	saved := 0
+	catalog := actions{
+		"save": {ID: "save", Do: func() { saved++ }},
+		"quit": {ID: "quit", Do: func() {}, Applies: func() bool { return false }},
 	}
-	if found, _ := catalog.Find("save"); found.Description != "first" || len(catalog.All()) != 1 {
-		test.Errorf("save is %q among %d actions", found.Description, len(catalog.All()))
+	if err := Run(catalog, "save"); err != nil || saved != 1 {
+		test.Fatalf("running save gave %v, and saved %d times", err, saved)
+	}
+	if err := Run(catalog, "open"); !errors.Is(err, Unknown) {
+		test.Errorf("running an action nobody added gave %v", err)
+	}
+	if err := Run(catalog, "quit"); !errors.Is(err, CannotActNow) {
+		test.Errorf("running an action that does not apply gave %v", err)
 	}
 }
