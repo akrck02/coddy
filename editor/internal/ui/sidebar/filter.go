@@ -12,6 +12,10 @@ func (sidebar *Sidebar) listsChangesOnly() bool {
 	return sidebar.listing.ChangesOnly() || sidebar.onlyChanged
 }
 
+// OnlyChanged tells whether only the changed files are listed in a mode that lists every file,
+// and the projects with none hidden, as SetChangedFilter asked.
+func (sidebar *Sidebar) OnlyChanged() bool { return sidebar.onlyChanged }
+
 // SetChangedFilter lists only the changed files, or every file again, in a mode that lists every file.
 func (sidebar *Sidebar) SetChangedFilter(on bool) {
 	if sidebar.onlyChanged == on {

@@ -223,7 +223,7 @@ func (application *Window) changeCommands() []command {
 		{topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "toggle-diff", Icon: "git-compare-arrows", Description: "Diff or the whole file",
 			Do: application.toggleView}, Keys: keys("Command+D")}},
 		{topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "only-changes", Icon: "filter", Description: "Only the changes, projects and files, or everything (sidebar and finder)",
-			Do: func() { application.setOnlyChanged(!application.onlyChanged) }}, Keys: keys("Command+Shift+G")}},
+			Do: func() { application.setOnlyChanged(!application.OnlyChanged()) }}, Keys: keys("Command+Shift+G")}},
 		{topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "working-tree", Icon: "file-pen-line", Description: "Count the changes not committed yet, or only commits",
 			Do: func() { application.keepingEdits(application.toggleWorkingTree) }}, Keys: keys("Command+Shift+W")}},
 	}

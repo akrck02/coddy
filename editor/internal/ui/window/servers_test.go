@@ -230,7 +230,7 @@ func TestAServerThatStopsIsStartedAgain(test *testing.T) {
 
 func TestAProjectWhereOnlyAServerWroteStaysListed(test *testing.T) {
 	application := newReader(Settings{Synchronous: true})
-	application.onlyChanged = true
+	application.sidebar.SetChangedFilter(true)
 	project := &project.Project{Loaded: true, ServerFiles: []project.ServerFile{{Path: ".classpath", Server: "jdtls"}}}
 	if application.Hidden(project) {
 		test.Error("a project with only a server's files is hidden, and its badge with it")

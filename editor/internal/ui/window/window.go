@@ -185,8 +185,6 @@ type Window struct {
 	overlays []overlay
 	// folder is a folder chosen in the sidebar, shown in the file's place
 	folder chosenFolder
-	// onlyChanged hides the projects with no changes, in the sidebar and the finder
-	onlyChanged bool
 	// modes are the ways of looking at the workspace, in the rail's order; mode is the one on
 	modes []mode.Mode
 	mode  mode.Mode
@@ -232,7 +230,6 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		workspace:     workspace.New(settings.Base, settings.WorkingTree),
 		work:          work.New(settings.Synchronous, wake),
 		tap:           &pane.Tap{},
-		onlyChanged:   settings.OnlyChanged,
 		focus:         sidebarPane,
 		sidebarFolded: settings.SidebarFolded,
 		declarations:  map[workspace.FileReference]tree.Declaration{},

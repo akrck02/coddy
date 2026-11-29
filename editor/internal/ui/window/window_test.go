@@ -237,7 +237,7 @@ func TestOnlyTheProjectsWithChangesAreShownInBothModesAndTheFinder(test *testing
 	}
 	press(window, input.KeyG, input.KeySuper, input.KeyShift)
 	window.Frames(2)
-	if application.onlyChanged || !sidebarShows(application, "harbour") || !finderFinds(application, "harbour") {
+	if application.OnlyChanged() || !sidebarShows(application, "harbour") || !finderFinds(application, "harbour") {
 		test.Error("h did not show every project")
 	}
 }

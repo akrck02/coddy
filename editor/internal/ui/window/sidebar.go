@@ -23,7 +23,7 @@ func (application *Window) HidesStatus() bool { return application.sidebar.Hides
 func (application *Window) ShowsStatus() bool { return application.sidebar.ShowsStatus() }
 
 // OnlyChanged tells whether only the projects with changes are shown, to remember it.
-func (application *Window) OnlyChanged() bool { return application.onlyChanged }
+func (application *Window) OnlyChanged() bool { return application.sidebar.OnlyChanged() }
 
 // buildSidebar is the sidebar, as wide as it was left, with the line after it.
 func (application *Window) buildSidebar(context *ui.Context) {

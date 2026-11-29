@@ -132,12 +132,11 @@ func (application *Window) projectsWithChanges() int {
 // changes. One still being read, or that could not be read, stays in sight.
 func (application *Window) Hidden(project *project.Project) bool {
 	// a project where only a server wrote stays, to show its files (badge and list)
-	return application.onlyChanged && project.Loaded && len(project.Changes) == 0 && len(project.ServerFiles) == 0 && project.Error == nil
+	return application.OnlyChanged() && project.Loaded && len(project.Changes) == 0 && len(project.ServerFiles) == 0 && project.Error == nil
 }
 
 // setOnlyChanged shows only the projects with changes, or every project.
 func (application *Window) setOnlyChanged(only bool) {
-	application.onlyChanged = only
 	application.sidebar.SetChangedFilter(only)
 	application.projectsChanged()
 	if only {
