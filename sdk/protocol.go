@@ -135,6 +135,11 @@ type VersionControl interface {
 	Diff(asked DiffParams) (string, error)
 }
 
+// ModeFrameMethod asks for a frame of a mode's screen. Coddy asks only after input or when the last
+// frame asked for another. Its params and result are go-ui's, so the screen package types it, as
+// screen.FrameMethod.
+const ModeFrameMethod = "mode/frame"
+
 // The methods Coddy calls on a review source plugin. Each runs in the project's folder.
 const (
 	// ReviewListMethod answers the open pull requests.
