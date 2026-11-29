@@ -139,17 +139,13 @@ func (client *Client) noteImport(params json.RawMessage) {
 	client.changed()
 }
 
-// changed tells the window, without waiting, that what the server says of itself changed.
+// changed counts a change to what the server says of itself, and tells whoever started it.
 func (client *Client) changed() {
 	client.version.Add(1)
-	select {
-	case client.changes <- struct{}{}:
-	default:
+	if client.onChange != nil {
+		client.onChange()
 	}
 }
-
-// Changes tells when what the server says of itself changed, to show it.
-func (client *Client) Changes() <-chan struct{} { return client.changes }
 
 // Version grows each time Progress changes, so a reader can keep what it drew until it does.
 func (client *Client) Version() uint64 { return client.version.Load() }

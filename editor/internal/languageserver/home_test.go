@@ -38,7 +38,7 @@ func TestAServerIsDoneImportingOnceReadyAndQuietAWhile(test *testing.T) {
 
 func TestAServerReadyAfterWorkIsReadyOnceItsFirstWorkEnds(test *testing.T) {
 	client := &Client{Server: Server{Ready: Readiness{AfterWork: true}}, ready: make(chan struct{}), working: map[string]*work{},
-		imported: map[string]time.Time{}, changes: make(chan struct{}, 1)}
+		imported: map[string]time.Time{}}
 	client.noteProgress([]byte(`{"token":"import","value":{"kind":"begin","title":"Importing"}}`))
 	if client.isReady() {
 		test.Error("a server is ready while its first work runs")

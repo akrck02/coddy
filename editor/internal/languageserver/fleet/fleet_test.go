@@ -2,6 +2,7 @@ package fleet
 
 import (
 	"testing"
+	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -44,5 +45,25 @@ func TestAMissingServerIsToldOnceAndNotTriedAgain(test *testing.T) {
 	}
 	if _, _, why := fleet.Asked(open, true); why != "lampls is not installed: brew install lampls" {
 		test.Errorf("asking says %q", why)
+	}
+}
+
+// A server at work shows a clock, so the window is woken as each second starts, with nothing else to wake it.
+func TestAServerAtWorkWakesTheWindowAsTheNextSecondStarts(test *testing.T) {
+	woken := make(chan struct{}, 1)
+	fleet := New(Settings{}, &quietHost{}, work.New(true, func() {}), func() {
+		select {
+		case woken <- struct{}{}:
+		default:
+		}
+	})
+	fleet.running["lampls"] = &languageserver.Client{} // never ready: it is starting
+	if views := fleet.Views(); len(views) != 1 || views[0].State != Starting {
+		test.Fatalf("the views are %+v, want one server starting", views)
+	}
+	select {
+	case <-woken:
+	case <-time.After(2 * time.Second):
+		test.Error("the window was not woken within the next second")
 	}
 }

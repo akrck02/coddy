@@ -37,7 +37,8 @@ type Client struct {
 	readyAt     time.Time
 	idleAt      time.Time // when the work it reported last ended
 	askedAt     time.Time // when it was last asked something, or answered
-	changes     chan struct{}
+	// onChange is told, from the server's own goroutines, each time what it says of itself changes
+	onChange func()
 	// version grows with each change to what the server says, so a reader can tell when to redraw
 	version atomic.Uint64
 	// followsFolders: the server follows workspace folders changed while it runs
@@ -54,8 +55,9 @@ type Client struct {
 }
 
 // Start runs a server in a root (or, with folders, for those workspace folders) and initializes
-// it. dataFolder is where it may keep its index, for a server that asks for one.
-func Start(requestContext context.Context, server Server, root string, folders []string, dataFolder string) (*Client, error) {
+// it. dataFolder is where it may keep its index, for a server that asks for one. onChange, when
+// not nil, is called each time what the server says of itself changes; it must not block.
+func Start(requestContext context.Context, server Server, root string, folders []string, dataFolder string, onChange func()) (*Client, error) {
 	path, err := Find(server)
 	if err != nil {
 		return nil, err
@@ -69,7 +71,7 @@ func Start(requestContext context.Context, server Server, root string, folders [
 	}
 	client := &Client{Server: server, Root: root, command: command, exited: make(chan struct{}), data: dataFolder, versions: map[string]int{}, folders: map[string]bool{},
 		ready: make(chan struct{}), working: map[string]*work{}, started: time.Now(), statusSince: time.Now(),
-		imported: map[string]time.Time{}, changes: make(chan struct{}, 1)}
+		imported: map[string]time.Time{}, onChange: onChange}
 	if server.keepsModels(dataFolder) && root == "" {
 		client.chooseModels(folders)
 	}

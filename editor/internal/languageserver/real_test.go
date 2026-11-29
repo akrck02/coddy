@@ -57,7 +57,7 @@ func TestGoplsFollowsANameInThisRepository(test *testing.T) {
 	root, _ := filepath.Abs("../..")
 	requestContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	client, err := Start(requestContext, server, root, nil, "")
+	client, err := Start(requestContext, server, root, nil, "", nil)
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestJdtlsFollowsANameAcrossFiles(test *testing.T) {
 	before := filesIn(test, folder)
 	requestContext, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
-	client, err := Start(requestContext, server, "", []string{folder}, test.TempDir())
+	client, err := Start(requestContext, server, "", []string{folder}, test.TempDir(), nil)
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestKotlinLspFollowsANameAcrossFiles(test *testing.T) {
 	requestContext, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
 	data := test.TempDir()
-	client, err := Start(requestContext, server, "", []string{folder}, data)
+	client, err := Start(requestContext, server, "", []string{folder}, data, nil)
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestKotlinLspReadsAProjectFromItsModelTheSecondTime(test *testing.T) {
 func startedAndFollowing(test *testing.T, server Server, folder, data string) *Client {
 	requestContext, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
-	client, err := Start(requestContext, server, "", []string{folder}, data)
+	client, err := Start(requestContext, server, "", []string{folder}, data, nil)
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestJdtlsImportsEveryProjectItStartsWith(test *testing.T) {
 	data := test.TempDir()
 	requestContext, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
-	client, err := Start(requestContext, server, "", []string{lamp, keeper}, data)
+	client, err := Start(requestContext, server, "", []string{lamp, keeper}, data, nil)
 	if err != nil {
 		test.Fatal(err)
 	}

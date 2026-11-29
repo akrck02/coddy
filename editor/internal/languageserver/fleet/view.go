@@ -67,9 +67,19 @@ func (fleet *Fleet) Views() []View {
 		return shown.views
 	}
 	shown.views = fleet.makeViews()
+	before := shown.second
 	shown.made, shown.revision, shown.versions, shown.second = true, fleet.revision, versions, shown.workingSecond()
 	shown.projects = append(shown.projects[:0], projects...)
+	if shown.second != 0 && shown.second != before {
+		fleet.wakeNextSecond() // once a second: a remake within it has a frame coming already
+	}
 	return shown.views
+}
+
+// wakeNextSecond asks for a frame as the next second starts, so the clock of a server at work moves.
+func (fleet *Fleet) wakeNextSecond() {
+	now := time.Now()
+	time.AfterFunc(now.Truncate(time.Second).Add(time.Second).Sub(now), fleet.wake)
 }
 
 // touched tells the views that a map they are made from changed.

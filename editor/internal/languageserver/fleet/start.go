@@ -49,7 +49,7 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 		snapshots := takeSnapshots(server.Name, options)
 		requestContext, cancel := context.WithTimeout(context.Background(), startWait)
 		defer cancel()
-		client, err := languageserver.Start(requestContext, server, root, folders, data)
+		client, err := languageserver.Start(requestContext, server, root, folders, data, fleet.wake)
 		return func() {
 			if len(removed) > 0 {
 				fleet.host.Toast(server.Name + ": removed " + format.Count(len(removed), "old index") + " of projects no longer open")
@@ -79,7 +79,6 @@ func (fleet *Fleet) started(server languageserver.Server, key string, client *la
 	default:
 		fleet.running[key] = client
 		fleet.work.WhenDone(client.Done(), func() { fleet.ended(server.Name, key, client) })
-		go fleet.watchProgress(client)
 		fleet.watchRest()
 		return true
 	}
@@ -123,22 +122,4 @@ func (fleet *Fleet) stop(key string, client *languageserver.Client) {
 	fleet.stopping[key] = true
 	go client.Stop()
 	fleet.work.WhenDone(client.Exited(), func() { delete(fleet.stopping, key) })
-}
-
-// watchProgress redraws the window when a server's progress changes, and each second until it is ready.
-func (fleet *Fleet) watchProgress(client *languageserver.Client) {
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-client.Changes():
-			fleet.wake()
-		case <-ticker.C:
-			if !client.Ready() {
-				fleet.wake()
-			}
-		case <-client.Done():
-			return
-		}
-	}
 }

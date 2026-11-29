@@ -7,7 +7,7 @@ import (
 )
 
 func TestEachErrorCarriesItsCode(test *testing.T) {
-	_, notFound := Start(context.Background(), Server{Name: "none", Command: "no-such-language-server-here"}, "/", nil, "")
+	_, notFound := Start(context.Background(), Server{Name: "none", Command: "no-such-language-server-here"}, "/", nil, "", nil)
 	cases := []struct {
 		name string
 		err  error

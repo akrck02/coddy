@@ -171,6 +171,8 @@ repository, asking a server, searching) runs elsewhere, through a `work.Queue`
   not start dozens of git processes together.
 - When a result comes back the queue calls `wake`, which asks the window for a frame. The window
   draws only when something happens, so without this the result would wait for the next key.
+  A language server's client calls `wake` too, the moment what it says of itself changes; while
+  one is at work, the servers' views ask for a frame as each second starts, so its clock moves.
 
 In tests and captures the queue is *synchronous*: every job runs at once, and the one frame shows
 its result.
