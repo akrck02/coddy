@@ -7,9 +7,6 @@ import (
 	"github.com/akrck02/coddy/sdk"
 )
 
-// readSeconds is long: listing a large repository's files, or a remote's pull requests, takes a while.
-const readSeconds = 60
-
 // VersionControlContribution is a version control a plugin gives, and the file or folder that
 // marks its repositories (".hg").
 type VersionControlContribution struct {

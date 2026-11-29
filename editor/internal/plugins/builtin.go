@@ -2,9 +2,10 @@ package plugins
 
 import (
 	_ "embed" // the logos of the built-in plugins
+	"slices"
+
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
-	"slices"
 )
 
 // gitLogo is from Simple Icons (https://simpleicons.org, CC0). The logo remains a trademark of its

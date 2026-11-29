@@ -3,6 +3,7 @@ package plugins
 import (
 	"hash/fnv"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -85,8 +86,12 @@ func iconFile(folder, icon string) (path string, inside bool) {
 	return filepath.Join(folder, icon), true
 }
 
-// NeedsRestart tells whether turning the plugin on or off waits for Coddy's next start.
-func (plugin *Plugin) NeedsRestart() bool {
-	added := plugin.Contributes
-	return added.LanguageServer != nil || added.VersionControl != nil || added.Mode != nil
+const coddyAuthor = "Coddy"
+
+// coddyPlugins are the plugins in Coddy's own repository, in plugins/.
+var coddyPlugins = []string{"go", "java", "kotlin", "github", "azure-devops", "python"}
+
+// isVerified tells whether a plugin is built in, or from Coddy's repository and saying so.
+func isVerified(plugin *Plugin) bool {
+	return plugin.BuiltIn || (plugin.Author == coddyAuthor && slices.Contains(coddyPlugins, plugin.Name))
 }

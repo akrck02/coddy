@@ -28,30 +28,6 @@ const settingsFolderName = "plugin-settings"
 // settingsFileMode lets only the person read the values: they say which servers the person uses.
 const settingsFileMode = 0o600
 
-// secretsService is the keyring's service for plugins' secrets, each the account "<plugin>/<id>".
-const secretsService = "coddy"
-
-// Keyring keeps the values of plugins' secret settings, never written to their files.
-type Keyring interface {
-	Read(service, account string) (string, error)
-	Write(service, account, secret string) error
-	Delete(service, account string) error
-}
-
-type systemKeyring struct{}
-
-func (systemKeyring) Read(service, account string) (string, error) {
-	return keyring.Read(service, account)
-}
-
-func (systemKeyring) Write(service, account, secret string) error {
-	return keyring.Write(service, account, secret)
-}
-
-func (systemKeyring) Delete(service, account string) error {
-	return keyring.Delete(service, account)
-}
-
 // Setting is something a person can set for a plugin, as its manifest declares it.
 type Setting struct {
 	// ID names the setting in the values the plugin's program is given: "organisationURL".
@@ -162,15 +138,6 @@ func (plugin *Plugin) settingOf(id string) (setting Setting, found bool) {
 	return plugin.Settings[index], true
 }
 
-func (plugin *Plugin) keyring() Keyring {
-	if plugin.secrets == nil {
-		return systemKeyring{}
-	}
-	return plugin.secrets
-}
-
-func (plugin *Plugin) secretAccount(id string) string { return plugin.Name + "/" + id }
-
 // startingSettings are the Values with each secret read from the keyring, empty when not kept.
 // It runs off the frame: a keyring may be slow or ask for its password.
 func (plugin *Plugin) startingSettings() (map[string]any, error) {
@@ -211,29 +178,6 @@ func (plugin *Plugin) Choose(id string, value any) error {
 	defer plugin.lock.Unlock()
 	// a new map: the program may be starting with the old one, off the frame
 	plugin.chosen, plugin.Values = chosen, values
-	plugin.stopLocked()
-	return nil
-}
-
-// chooseSecret keeps a secret in the keyring, or forgets it when empty; without a keyring it fails
-// with keyring.NotAvailable.
-func (plugin *Plugin) chooseSecret(id string, value any) error {
-	secret, _ := value.(string) // a secret is text; anything else is none
-	account := plugin.secretAccount(id)
-	var err error
-	if secret == "" {
-		err = plugin.keyring().Delete(secretsService, account)
-	} else {
-		err = plugin.keyring().Write(secretsService, account, secret)
-	}
-	if err != nil {
-		return failure.Wrap(SettingsNotSaved, plugin.Name+": its secret "+id, err)
-	}
-	values := maps.Clone(plugin.Values)
-	values[id] = secret
-	plugin.lock.Lock()
-	defer plugin.lock.Unlock()
-	plugin.Values = values
 	plugin.stopLocked()
 	return nil
 }
