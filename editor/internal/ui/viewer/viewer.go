@@ -12,9 +12,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 
-	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/project"
-	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
@@ -131,24 +129,17 @@ type Viewer struct {
 	crumbs   kept.Value[crumbsKey, []string]
 	markdown bool
 	// numbers and foldWords are made once each, as painting needs them every frame
-	measuredSize float32
-	numbers      map[int]string
-	foldWords    map[foldLabel]string
-	added, gone  kept.Words[int]
-	problem      kept.Words[*document.Document]
+	numbers     map[int]string
+	foldWords   map[foldLabel]string
+	added, gone kept.Words[int]
+	problem     kept.Words[*document.Document]
 
 	// formatted shows a Markdown file as it reads; formatting is its text laid out last
 	formatted  bool
 	formatting *formatting
 
-	// Edit is the file being edited, when it can be (see Editable); nil otherwise
-	Edit *text.Buffer
-	// coloured are the buffer's lines as last coloured, for its version colouredVersion
-	coloured        []highlight.Line
-	colouredVersion int
-	indent          string // what Tab types: a tab, or spaces, as the file indents
-	// editedFrom is the file the edits started from: saving checks the disk against it
-	editedFrom document.Stamp
+	// editing is the file being edited, when it can be (see Editable)
+	editing
 	// reopening keeps the view while Reopen reads the file again
 	reopening bool
 	selecting bool // a press in the code is dragging a selection
@@ -161,17 +152,12 @@ type Viewer struct {
 	clickedSome bool
 	// codeLeft and codeWidth are where the code was painted last, to find what a click is on
 	codeLeft, codeWidth float32
-
-	codeSize    float32
-	zoomWheel   float32 // the wheel turned with Command, not yet a step of zoom
-	charWidth   float32
-	codeAscent  float32
-	codeDescent float32
+	font                codeFont
 }
 
 // New makes a view with no file open.
 func New() Viewer {
-	return Viewer{openedFolds: map[int]bool{}, unfolded: map[Mode]bool{DiffView: true}, codeSize: defaultCodeSize, List: pane.Scroller{RowHeight: codeRowHeight},
+	return Viewer{openedFolds: map[int]bool{}, unfolded: map[Mode]bool{DiffView: true}, font: codeFont{size: defaultCodeSize}, List: pane.Scroller{RowHeight: codeRowHeight},
 		ColourPause: colourPause, HoverPause: hoverPause, shown: wholeFile}
 }
 
@@ -222,7 +208,7 @@ func (view *Viewer) Show(document *document.Document, showChanges bool) {
 	keepPlace := view.reopening || (view.Document != nil && view.Document.Path == document.Path)
 	view.reopening = false
 	view.Document = document
-	view.keepEditing()
+	view.keepEditing(document)
 	if !keepPlace {
 		view.formatted, view.formatting = view.IsMarkdown() && len(view.Uses) == 0 && view.GoTo == 0, nil
 		view.Mode = FileView
@@ -279,7 +265,7 @@ func (view *Viewer) Build(context *ui.Context, window Window) {
 			view.buildEmpty(context, window)
 			return
 		}
-		view.measure(context)
+		view.font.measure(context)
 		if view.Formatted() {
 			view.buildFormatted(context, window)
 			return

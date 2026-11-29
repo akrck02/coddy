@@ -67,11 +67,10 @@ type Sidebar struct {
 	powers  listingPowers
 	// expanded keeps what was opened or closed by hand; the rest is open only when changes alone are listed
 	expanded map[expansionKey]bool
-	// trees are kept until the projects change; filters are those whose trees are kept, oldest first
-	trees map[treeKey]*tree.Folder
+	// trees are the projects' trees, kept until the projects change
+	trees treeCache
 	// nesting are the plain folders whose trees hold the projects found in them
 	nesting map[string]bool
-	filters []string
 	Rows    []Row
 	// decorations change only with the rows; decoratedWithoutStatus says git's status was left out
 	decorations            []Decoration
@@ -100,13 +99,12 @@ type Sidebar struct {
 
 // New is a sidebar with nothing listed yet, which lists the projects at its first frame.
 func New() Sidebar {
-	return Sidebar{expanded: map[expansionKey]bool{}, trees: map[treeKey]*tree.Folder{}, Stale: true, Width: 380, list: pane.Scroller{RowHeight: RowHeight}}
+	return Sidebar{expanded: map[expansionKey]bool{}, trees: newTreeCache(), Stale: true, Width: 380, list: pane.Scroller{RowHeight: RowHeight}}
 }
 
 // Invalidate forgets the trees, as the projects changed, and lists them again at the next frame.
 func (sidebar *Sidebar) Invalidate() {
-	sidebar.trees = map[treeKey]*tree.Folder{}
-	sidebar.filters = sidebar.filters[:0]
+	sidebar.trees.forgetAll()
 	sidebar.Stale = true
 }
 

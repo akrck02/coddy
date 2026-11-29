@@ -77,8 +77,8 @@ func (view *Viewer) paintUseLine(painter painting, index int, top, baseline floa
 		numberInk = look.ActiveLineNumber
 		drawing.PushClip(painter.codeArea)
 		for _, span := range spans {
-			x := painter.codeArea.X + float32(span.Start)*view.charWidth - view.List.OffsetX
-			word := draw2d.Rectangle{X: x, Y: top + 2, Width: float32(span.End-span.Start) * view.charWidth, Height: view.List.RowHeight - 4}
+			x := painter.codeArea.X + float32(span.Start)*view.font.charWidth - view.List.OffsetX
+			word := draw2d.Rectangle{X: x, Y: top + 2, Width: float32(span.End-span.Start) * view.font.charWidth, Height: view.List.RowHeight - 4}
 			drawing.Rectangle(word, 3, look.Theme.Selection, draw2d.Color{}, 0)
 		}
 		drawing.PopClip()

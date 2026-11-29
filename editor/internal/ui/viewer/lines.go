@@ -30,14 +30,7 @@ func (view *Viewer) fileLine(index int) highlight.Line {
 	if view.Edit == nil {
 		return view.lines()[index]
 	}
-	if view.colouredVersion == view.Edit.Version() && index < len(view.coloured) {
-		return view.coloured[index]
-	}
-	plain := highlight.Uncoloured(view.Edit.Line(index))
-	if index < len(view.coloured) && view.coloured[index].Text() == plain.Text() {
-		return view.coloured[index]
-	}
-	return plain
+	return view.colouredLine(index)
 }
 
 func (view *Viewer) fileLineCount() int {
@@ -54,10 +47,14 @@ func lineAt(lines []highlight.Line, number int) highlight.Line {
 	return lines[number-1]
 }
 
-// LineText is the text of a line of the file as it is now, edits included.
+// LineText is a line of the file as it is now, edits included, as it is on disk: a tab is one
+// character, as language servers and a Place count it, not the spaces it is drawn as.
 func (view *Viewer) LineText(index int) string {
 	if index < 0 || index >= view.fileLineCount() {
 		return ""
 	}
-	return view.fileLine(index).Text()
+	if view.Edit != nil {
+		return view.Edit.Line(index)
+	}
+	return view.fileLine(index).Text() // a file not read as text has only its coloured lines
 }

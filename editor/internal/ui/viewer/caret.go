@@ -99,11 +99,11 @@ func repeating(chords ...string) []shortcut.Press {
 func (view *Viewer) revealCaret() {
 	caret := view.Edit.Caret()
 	view.List.Reveal(caret.Line)
-	if view.charWidth <= 0 || view.codeWidth <= 0 {
+	if view.font.charWidth <= 0 || view.codeWidth <= 0 {
 		return
 	}
-	x := float32(highlight.Column(view.Edit.Line(caret.Line), caret.Column)) * view.charWidth
-	margin := view.charWidth * sidewaysCharacters
+	x := float32(highlight.Column(view.Edit.Line(caret.Line), caret.Column)) * view.font.charWidth
+	margin := view.font.charWidth * sidewaysCharacters
 	switch {
 	case x < view.List.OffsetX+margin:
 		view.List.OffsetX = max(x-margin, 0)
@@ -117,7 +117,7 @@ func (view *Viewer) revealCaret() {
 func (view *Viewer) positionAt(x, y float32) text.Position {
 	line := view.List.RowOf(y)
 	line = max(min(line, view.Edit.LineCount()-1), 0)
-	place := (x - view.codeLeft + view.List.OffsetX) / max(view.charWidth, 1)
+	place := (x - view.codeLeft + view.List.OffsetX) / max(view.font.charWidth, 1)
 	return text.Position{Line: line, Column: highlight.CharacterAt(view.Edit.Line(line), place)}
 }
 
@@ -155,10 +155,10 @@ func (view *Viewer) paintSelection(painter painting, index int, top float32) {
 	if index == end.Line {
 		to = highlight.Column(line, end.Column)
 	} else {
-		extra = view.charWidth / 2 // the line break selected
+		extra = view.font.charWidth / 2 // the line break selected
 	}
-	x := painter.codeArea.X + float32(from)*view.charWidth - view.List.OffsetX
-	area := draw2d.Rectangle{X: x, Y: top, Width: float32(to-from)*view.charWidth + extra, Height: view.List.RowHeight}
+	x := painter.codeArea.X + float32(from)*view.font.charWidth - view.List.OffsetX
+	area := draw2d.Rectangle{X: x, Y: top, Width: float32(to-from)*view.font.charWidth + extra, Height: view.List.RowHeight}
 	painter.drawing.PushClip(painter.codeArea)
 	painter.drawing.Rectangle(area, 0, painter.context.Theme.Selection, draw2d.Color{}, 0)
 	painter.drawing.PopClip()
@@ -171,7 +171,7 @@ func (view *Viewer) paintCaret(painter painting, index int, top float32) {
 		return
 	}
 	column := highlight.Column(view.Edit.Line(index), caret.Column)
-	x := painter.codeArea.X + float32(column)*view.charWidth - view.List.OffsetX
+	x := painter.codeArea.X + float32(column)*view.font.charWidth - view.List.OffsetX
 	if x < painter.codeArea.X-1 || x > painter.codeArea.Right() {
 		return
 	}

@@ -27,14 +27,13 @@ func (sidebar *Sidebar) tree(window Window, project int) *tree.Folder {
 	if sidebar.filtersFiles(window, project) {
 		key.filter = sidebar.Filter
 	}
-	if folder, built := sidebar.trees[key]; built {
+	if folder, built := sidebar.trees.folders[key]; built {
 		return folder
 	}
 	isChanged := func(path string) bool { _, changed := model.ChangeOf(path); return changed }
 	paths := sidebar.listedPaths(model, project)
 	if key.filter != "" {
 		paths = sidebar.found(paths)
-		sidebar.keepFilter(key.filter)
 	}
 	var folder *tree.Folder
 	if key.nested {
@@ -42,7 +41,7 @@ func (sidebar *Sidebar) tree(window Window, project int) *tree.Folder {
 	} else {
 		folder = tree.LayoutOf(sidebar.Layouts, model.Files).Tree(paths, isChanged)
 	}
-	sidebar.trees[key] = folder
+	sidebar.trees.keep(key, folder)
 	return folder
 }
 
@@ -63,20 +62,36 @@ func (sidebar *Sidebar) listedPaths(model *project.Project, project int) []strin
 	return paths
 }
 
-// keepFilter remembers a filter whose trees are kept, forgetting the oldest past keptFilters.
-func (sidebar *Sidebar) keepFilter(filter string) {
-	if slices.Contains(sidebar.filters, filter) {
+// treeCache keeps the trees built, by what each depends on, and those of the last keptFilters
+// filters typed only: each letter typed is a new filter.
+type treeCache struct {
+	folders map[treeKey]*tree.Folder
+	filters []string // the filters whose trees are kept, oldest first
+}
+
+func newTreeCache() treeCache { return treeCache{folders: map[treeKey]*tree.Folder{}} }
+
+// keep keeps a tree built, forgetting those of the oldest filter past keptFilters.
+func (cache *treeCache) keep(key treeKey, folder *tree.Folder) {
+	cache.folders[key] = folder
+	if key.filter == "" || slices.Contains(cache.filters, key.filter) {
 		return
 	}
-	sidebar.filters = append(sidebar.filters, filter)
-	if len(sidebar.filters) <= keptFilters {
+	cache.filters = append(cache.filters, key.filter)
+	if len(cache.filters) <= keptFilters {
 		return
 	}
-	oldest := sidebar.filters[0]
-	sidebar.filters = slices.Delete(sidebar.filters, 0, 1)
-	for key := range sidebar.trees {
-		if key.filter == oldest {
-			delete(sidebar.trees, key)
+	oldest := cache.filters[0]
+	cache.filters = slices.Delete(cache.filters, 0, 1)
+	for kept := range cache.folders {
+		if kept.filter == oldest {
+			delete(cache.folders, kept)
 		}
 	}
+}
+
+// forgetAll forgets every tree, as the projects changed.
+func (cache *treeCache) forgetAll() {
+	clear(cache.folders)
+	cache.filters = cache.filters[:0]
 }

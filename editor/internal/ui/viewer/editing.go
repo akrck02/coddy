@@ -15,37 +15,62 @@ import (
 // colourPause is how long typing must stop before the file is coloured again.
 const colourPause = 300 * time.Millisecond
 
+// editing is a file being edited: its buffer, the file it started from, and its colours. It knows
+// nothing of how the file is shown.
+type editing struct {
+	// Edit is the buffer, nil while the file shown cannot be edited
+	Edit *text.Buffer
+	// coloured are the buffer's lines as last coloured, for its version colouredVersion
+	coloured        []highlight.Line
+	colouredVersion int
+	indent          string // what Tab types: a tab, or spaces, as the file indents
+	// editedFrom is the file the edits started from: saving checks the disk against it
+	editedFrom document.Stamp
+}
+
 // startEditing makes the buffer of a document that can be edited, or drops it.
-func (view *Viewer) startEditing() {
-	document := view.Document
+func (edit *editing) startEditing(document *document.Document) {
 	if !document.Editable {
-		view.Edit = nil
+		edit.Edit = nil
 		return
 	}
-	view.Edit = text.New(document.Text)
-	view.editedFrom = document.Stamp
-	view.coloured, view.colouredVersion = document.NewLines, view.Edit.Version()
-	view.indent = "    "
+	edit.Edit = text.New(document.Text)
+	edit.editedFrom = document.Stamp
+	edit.coloured, edit.colouredVersion = document.NewLines, edit.Edit.Version()
+	edit.indent = "    "
 	if strings.HasPrefix(document.Text, "\t") || strings.Contains(document.Text, "\n\t") {
-		view.indent = "\t"
+		edit.indent = "\t"
 	}
 }
 
-// keepEditing keeps unsaved edits, or the caret when the text read again is the same.
-func (view *Viewer) keepEditing() {
-	buffer, document := view.Edit, view.Document
+// keepEditing keeps unsaved edits over a document read again, or the caret when its text is the same.
+func (edit *editing) keepEditing(document *document.Document) {
+	buffer := edit.Edit
 	switch {
 	case buffer != nil && buffer.Modified():
 		// unsaved edits stay, measured against the file they started from
 	case buffer == nil || !document.Editable:
-		view.startEditing()
+		edit.startEditing(document)
 	case buffer.Text() == document.Text:
-		view.coloured, view.colouredVersion = document.NewLines, buffer.Version()
+		edit.coloured, edit.colouredVersion = document.NewLines, buffer.Version()
 	default:
 		caret := buffer.Caret()
-		view.startEditing()
-		view.Edit.Place(caret, false)
+		edit.startEditing(document)
+		edit.Edit.Place(caret, false)
 	}
+}
+
+// colouredLine is a line of the buffer: as coloured last, or plain while its colours are not
+// made again since it changed.
+func (edit *editing) colouredLine(index int) highlight.Line {
+	if edit.colouredVersion == edit.Edit.Version() && index < len(edit.coloured) {
+		return edit.coloured[index]
+	}
+	plain := highlight.Uncoloured(edit.Edit.Line(index))
+	if index < len(edit.coloured) && edit.coloured[index].Text() == plain.Text() {
+		return edit.coloured[index]
+	}
+	return plain
 }
 
 // Unsaved tells whether the file open has edits not saved.
@@ -66,7 +91,7 @@ func (view *Viewer) Saved(content string, stamp document.Stamp) {
 // Discard drops the edits not saved, going back to the file as read.
 func (view *Viewer) Discard() {
 	if view.Document != nil {
-		view.startEditing()
+		view.startEditing(view.Document)
 	}
 }
 

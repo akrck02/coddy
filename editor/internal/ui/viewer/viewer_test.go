@@ -57,3 +57,21 @@ func TestAUseAfterATabIsMarkedWhereTheNameIsDrawn(test *testing.T) {
 		test.Errorf("in mode %d the use is marked at %+v, want columns 11 to 15, where Beam is drawn", view.Mode, drawn)
 	}
 }
+
+// Servers count a tab as one character, and it is drawn as spaces to its stop: a place is the
+// former, and it is found where the latter puts its character.
+func TestAPlaceAfterTabsCountsThemAsCharactersAndIsDrawnPastTheirStops(test *testing.T) {
+	view := New()
+	file := workspace.FileReference{Project: 0, Path: "lighthouse/lamp.go"}
+	text := "package lamp\n\n\t\treturn Beam()\n"
+	view.Start(file, &project.Project{Name: "lighthouse"})
+	view.Show(&document.Document{Path: file.Path, Editable: true, Text: text, NewLines: highlight.Lines(file.Path, text)}, false)
+	view.font.charWidth = 10
+	if line := view.LineText(2); line != "\t\treturn Beam()" {
+		test.Fatalf("the line is %q, want it with its tabs", line)
+	}
+	beam := Place{Line: 2, Column: 9} // two tabs, "return", a space
+	if x, _ := view.PointOf(beam); x != 155 {
+		test.Errorf("Beam's B is pointed at x %v, want 155: column 15, past two tab stops", x)
+	}
+}

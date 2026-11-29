@@ -12,17 +12,6 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// measure measures a character of the code, the width every column is, when its size changed.
-func (view *Viewer) measure(context *ui.Context) {
-	if view.measuredSize == view.codeSize && view.charWidth > 0 {
-		return
-	}
-	view.measuredSize = view.codeSize
-	metrics := context.Measurer().MeasureText("M", view.codeSize, draw2d.Mono, 1)
-	view.charWidth = metrics.Width
-	view.codeAscent, view.codeDescent = metrics.Ascent, metrics.Descent
-}
-
 // gutterMarkWidth is the bar beside a line's number that says it was added or changed.
 const gutterMarkWidth float32 = 3
 
@@ -46,7 +35,7 @@ func (view *Viewer) paint(context *ui.Context, window Window, drawing *draw2d.Li
 	first, last := view.List.Visible()
 	for index := first; index < last; index++ {
 		top := view.List.RowTop(index)
-		baseline := top + (view.List.RowHeight+view.codeAscent-view.codeDescent)/2
+		baseline := top + (view.List.RowHeight+view.font.ascent-view.font.descent)/2
 		if view.showsRows() && view.rows[index].IsFold() {
 			view.paintFold(painter, view.rows[index], top, baseline)
 			continue
@@ -77,7 +66,7 @@ func (view *Viewer) startPainting(context *ui.Context, window Window, drawing *d
 	document := view.Document
 	area := view.List.Area
 	numberColumns := len(strconv.Itoa(max(len(document.NewLines), len(document.OldLines), 1)))
-	numberWidth := float32(numberColumns)*view.charWidth + 16
+	numberWidth := float32(numberColumns)*view.font.charWidth + 16
 	gutter := view.shown.gutterWidth(view, numberWidth)
 	codeLeft := area.X + gutter + 10
 	view.codeLeft, view.codeWidth = codeLeft, max(area.Right()-codeLeft-pane.ScrollBarWidth, 0)
@@ -132,8 +121,8 @@ func (view *Viewer) paintNumber(drawing *draw2d.List, number int, left, width, b
 		return
 	}
 	text := view.numberText(number)
-	x := left + width - 8 - float32(len(text))*view.charWidth
-	drawing.Text(text, x, baseline, view.codeSize, draw2d.Mono, colour)
+	x := left + width - 8 - float32(len(text))*view.font.charWidth
+	drawing.Text(text, x, baseline, view.font.size, draw2d.Mono, colour)
 }
 
 // numberText is a line's number in words, each made once, the first time its line shows.
@@ -151,18 +140,18 @@ func (view *Viewer) numberText(number int) string {
 
 // paintCode paints a line's coloured pieces, shifted by the sideways scroll and cut at the area.
 func (view *Viewer) paintCode(drawing *draw2d.List, look theme.Look, line highlight.Line, area draw2d.Rectangle, baseline float32) {
-	width := float32(line.Columns) * view.charWidth
+	width := float32(line.Columns) * view.font.charWidth
 	view.List.Width = max(view.List.Width, width)
 	drawing.PushClip(area)
 	for _, span := range line.Spans {
-		x := area.X + float32(span.Column)*view.charWidth - view.List.OffsetX
+		x := area.X + float32(span.Column)*view.font.charWidth - view.List.OffsetX
 		if x > area.Right() {
 			break
 		}
-		if x+float32(len(span.Text))*view.charWidth < area.X || isBlank(span.Text) {
+		if x+float32(len(span.Text))*view.font.charWidth < area.X || isBlank(span.Text) {
 			continue
 		}
-		drawing.Text(span.Text, x, baseline, view.codeSize, draw2d.Mono, look.Syntax.Colour(span.Kind))
+		drawing.Text(span.Text, x, baseline, view.font.size, draw2d.Mono, look.Syntax.Colour(span.Kind))
 	}
 	drawing.PopClip()
 }

@@ -210,7 +210,7 @@ func TestTheTreesKeptPerFilterStayWithinTheirBound(test *testing.T) {
 		sidebar.Rebuild(window)
 	}
 	filtered := 0
-	for key := range sidebar.trees {
+	for key := range sidebar.trees.folders {
 		if key.filter != "" {
 			filtered++
 		}

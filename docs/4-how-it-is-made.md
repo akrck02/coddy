@@ -235,7 +235,7 @@ What is kept, and what makes it stale:
 |---|---|---|
 | Labels, counts, the branch, line numbers, the file's crumbs, the mode's progress | `kept.Value` (`kept.Words` for words) | the value they are made from changes |
 | Rows, their decorations and badges, the header | `sidebar.Rebuild` | the projects, the filter or the mode change (`Rebuilds` counts it) |
-| The trees per filter typed | `sidebar` | kept for the last 4 filters, so Backspace is instant |
+| The trees per filter typed | `sidebar` (`treeCache`) | kept for the last 4 filters, so Backspace is instant |
 | The command table | `window.startModes` | never: it is made once, when the window starts |
 | Markdown laid out | `viewer`, with `viewer/formatted` | the document or its edit version changes |
 | The documents read | `workspace` | the file's time or size on disk changed, checked when it is opened |
@@ -261,6 +261,11 @@ how to run one, and the plugin's `plugin.json` fills it in (`manifest.Manifest.S
 is always a program Coddy talks to; a language server is simply one whose protocol Coddy knows
 already, so its plugin needs to say only how to run it. Coddy keeps no table of its own; Go, Java
 and Kotlin are its official plugins, in `plugins/`, read at start.
+
+**A place in a file** (`viewer.Place`) counts characters in the line as it is on disk, where a tab
+is one character: that is how language servers and searches count, so a place asked about, a use
+found and a declaration gone to all mean the same character. Only drawing turns a tab into the
+spaces up to its stop (`highlight.Column`), and the line the viewer gives (`LineText`) keeps its tabs.
 
 **A language server** is told the file open and nothing else. When another file is opened, the
 old one is closed on the server (`didClose`), so a server never holds every file a person

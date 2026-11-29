@@ -103,11 +103,11 @@ func (view *Viewer) layOutFormatted(context *ui.Context, window Window, area dra
 	width := min(area.Width-2*formattedMargin-pane.ScrollBarWidth, formattedWidth)
 	source, look := view.sourceNow(), window.Look()
 	if cached := view.formatting; cached != nil && cached.source == source && cached.width == width && cached.look == look.Editor && cached.syntax == look.Syntax &&
-		cached.charWidth == view.charWidth {
+		cached.charWidth == view.font.charWidth {
 		return cached
 	}
-	shapes, height := formatted.LayOut(context, look, max(width, 120), view.codeSize, view.charWidth, view.source())
-	view.formatting = &formatting{source: source, width: width, look: look.Editor, syntax: look.Syntax, charWidth: view.charWidth, shapes: shapes, height: height}
+	shapes, height := formatted.LayOut(context, look, max(width, 120), view.font.size, view.font.charWidth, view.source())
+	view.formatting = &formatting{source: source, width: width, look: look.Editor, syntax: look.Syntax, charWidth: view.font.charWidth, shapes: shapes, height: height}
 	return view.formatting
 }
 

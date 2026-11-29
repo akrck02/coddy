@@ -7,7 +7,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// Place is a place in the file open, as it is now: a line and a character of it, from 0.
+// Place is a place in the file open, as it is now: a line and a character of it, from 0, counted
+// in the line as LineText gives it.
 type Place struct{ Line, Column int }
 
 // PlaceAt is the place of the file under a point of the code: in the file view any line, in the
@@ -20,8 +21,8 @@ func (view *Viewer) PlaceAt(x, y float32) (Place, bool) {
 	if line < 0 || line >= view.fileLineCount() {
 		return Place{}, false
 	}
-	column := (x - view.codeLeft + view.List.OffsetX) / max(view.charWidth, 1)
-	return Place{Line: line, Column: highlight.CharacterAt(view.fileLine(line).Text(), column)}, true
+	column := (x - view.codeLeft + view.List.OffsetX) / max(view.font.charWidth, 1)
+	return Place{Line: line, Column: highlight.CharacterAt(view.LineText(line), column)}, true
 }
 
 // fileLineOfRow is the line of the file a row shows, from 0; -1 when it shows none.
@@ -81,7 +82,8 @@ func (view *Viewer) PlaceCaret(place Place) {
 
 // PointOf is the middle of a place where it was drawn last: where tests point and cards go.
 func (view *Viewer) PointOf(place Place) (x, y float32) {
-	x = view.codeLeft + (float32(place.Column)+0.5)*view.charWidth - view.List.OffsetX
+	column := highlight.Column(view.LineText(place.Line), place.Column)
+	x = view.codeLeft + (float32(column)+0.5)*view.font.charWidth - view.List.OffsetX
 	y = view.List.RowTop(place.Line) + view.List.RowHeight/2
 	return x, y
 }

@@ -95,7 +95,7 @@ func (view *Viewer) ScrollToEnd() {
 
 // ScrollSideways scrolls by steps of sidewaysCharacters, right for more than 0.
 func (view *Viewer) ScrollSideways(steps int) {
-	view.List.OffsetX += float32(steps) * view.charWidth * sidewaysCharacters
+	view.List.OffsetX += float32(steps) * view.font.charWidth * sidewaysCharacters
 	view.List.Clamp()
 }
 

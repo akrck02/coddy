@@ -29,7 +29,7 @@ func (changesPresentation) showsRows() bool { return true }
 
 // gutterWidth holds two numbers, the old and the new, and the sign of the change.
 func (changesPresentation) gutterWidth(view *Viewer, numberWidth float32) float32 {
-	return numberWidth*2 + view.charWidth*2 + changesGutterRoom
+	return numberWidth*2 + view.font.charWidth*2 + changesGutterRoom
 }
 
 // changesGutterRoom is the room after the sign of a change, in pixels.
@@ -102,7 +102,7 @@ func (view *Viewer) paintDiffLine(painter painting, index int, top, baseline flo
 	view.paintNumber(drawing, line.OldNumber, area.X, painter.numberWidth, baseline, numberInk)
 	view.paintNumber(drawing, line.NewNumber, area.X+painter.numberWidth, painter.numberWidth, baseline, numberInk)
 	if style.sign != "" {
-		drawing.Text(style.sign, area.X+painter.numberWidth*2+view.charWidth/2, baseline, view.codeSize, draw2d.Mono, style.signColour)
+		drawing.Text(style.sign, area.X+painter.numberWidth*2+view.font.charWidth/2, baseline, view.font.size, draw2d.Mono, style.signColour)
 	}
 	view.paintCode(drawing, painter.look, style.code, painter.codeArea, baseline)
 	if line.Kind != versioncontrol.Removal {
@@ -119,8 +119,8 @@ func (view *Viewer) paintWash(painter painting, index int, style lineStyle, rowA
 	if !found || span.End <= span.Start {
 		return
 	}
-	x := painter.codeArea.X + float32(span.Start)*view.charWidth - view.List.OffsetX
-	word := draw2d.Rectangle{X: x, Y: top + 2, Width: float32(span.End-span.Start) * view.charWidth, Height: view.List.RowHeight - 4}
+	x := painter.codeArea.X + float32(span.Start)*view.font.charWidth - view.List.OffsetX
+	word := draw2d.Rectangle{X: x, Y: top + 2, Width: float32(span.End-span.Start) * view.font.charWidth, Height: view.List.RowHeight - 4}
 	drawing.PushClip(painter.codeArea)
 	drawing.Rectangle(word, 3, style.wordWash, draw2d.Color{}, 0)
 	drawing.PopClip()

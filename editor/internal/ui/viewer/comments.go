@@ -15,9 +15,9 @@ func (view *Viewer) paintComment(painter painting, number, columns int, gutterX,
 		return
 	}
 	palette := painter.context.Theme
-	top := baseline - view.codeAscent
-	painter.drawing.Icon("message-square", gutterX, top+(view.codeAscent+view.codeDescent-12)/2, 12, palette.Primary)
-	x := painter.codeArea.X + float32(columns+commentGap)*view.charWidth - view.List.OffsetX
+	top := baseline - view.font.ascent
+	painter.drawing.Icon("message-square", gutterX, top+(view.font.ascent+view.font.descent-12)/2, 12, palette.Primary)
+	x := painter.codeArea.X + float32(columns+commentGap)*view.font.charWidth - view.List.OffsetX
 	painter.drawing.PushClip(painter.codeArea)
 	painter.drawing.Text(words, x, baseline, palette.SmallTextSize, draw2d.Regular, palette.InkQuiet)
 	painter.drawing.PopClip()
