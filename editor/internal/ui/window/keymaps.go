@@ -65,7 +65,7 @@ func (application *Window) buildCommandTable() {
 	profile, _ := application.keyProfiles.Keys()
 	table, err := shortcut.NewTable(commands, profile)
 	if err != nil {
-		application.toast = err.Error() // TestEveryCommandHasAnIdOfItsOwn keeps this from happening
+		application.toast.Say(err.Error()) // TestEveryCommandHasAnIdOfItsOwn keeps this from happening
 	}
 	application.commands = table
 }

@@ -176,7 +176,7 @@ func (application *Window) Target() (file workspace.FileReference, inViewer bool
 }
 
 // Toast shows a short note at the bottom of the window.
-func (application *Window) Toast(words string) { application.toast = words }
+func (application *Window) Toast(words string) { application.toast.Say(words) }
 
 func (application *Window) toggleFocus() {
 	if application.focus == sidebarPane && application.viewer.IsOpen() {

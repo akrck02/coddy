@@ -2,8 +2,6 @@ package window
 
 import (
 	"context"
-	"strings"
-	"time"
 
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
@@ -11,27 +9,6 @@ import (
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
-
-// showToast shows the last note for a few seconds, longer for a longer one, and asks for a frame
-// when it is due to go.
-func (application *Window) showToast(context *ui.Context, now time.Time) bool {
-	if application.toast != "" {
-		application.shownToast, application.toastUntil = application.toast, now.Add(toastTime(application.toast))
-		application.toast = ""
-	}
-	if application.shownToast == "" || !now.Before(application.toastUntil) {
-		application.shownToast = ""
-		return false
-	}
-	context.Toast(application.shownToast, false)
-	context.RequestFrame(application.toastUntil.Sub(now))
-	return true
-}
-
-// toastTime is how long a note shows: three seconds, and a little more for each word, up to eight.
-func toastTime(note string) time.Duration {
-	return min(3*time.Second+time.Duration(len(strings.Fields(note)))*250*time.Millisecond, 8*time.Second)
-}
 
 // buildNotes are the notes of the pointer resting: a hover card, or why a project is left out.
 func (application *Window) buildNotes(context *ui.Context) {

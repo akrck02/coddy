@@ -177,7 +177,7 @@ func (application *Window) projectCommands() []shortcut.Command {
 		{Topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "reload", Icon: "refresh-cw", Description: "Read every project again",
 			Do: func() {
 				application.reloadAll()
-				application.toast = "Reading the projects again"
+				application.toast.Say("Reading the projects again")
 			}}, Keys: keys("Command+R")}},
 		{Topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "leave-project", Icon: "arrow-left", Description: "Back to every project",
 			Applies: func() bool { return application.sidebar.Entered != "" }, Do: func() {

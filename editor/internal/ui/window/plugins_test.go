@@ -59,8 +59,8 @@ func TestAPluginsActionShowsItsNoteAndOffersTheFileItMade(test *testing.T) {
 	newWindow(test, application)
 	file := filepath.Join(application.workspace.Projects[0].Path, "src", "lamp.go")
 	application.runAction(plugin, "note")
-	if application.toast != "noted "+file {
-		test.Errorf("the action's note is %q", application.toast)
+	if application.toast.Text() != "noted "+file {
+		test.Errorf("the action's note is %q", application.toast.Text())
 	}
 	application.runAction(plugin, "make")
 	if application.made.path != file+".out" || application.made.label != "Open lamp.go.out" {
@@ -74,16 +74,16 @@ func TestAPluginThatCrashesIsToldWithItsCodeAndTheWindowKeepsWorking(test *testi
 		Open: "lighthouse/src/lamp.go", Plugins: []*plugins.Plugin{plugin}})
 	window := newWindow(test, application)
 	application.runAction(plugin, "crash")
-	if !strings.Contains(application.toast, "plugins.crashed") || plugin.State != "Failed: plugins.crashed" {
-		test.Fatalf("a crash was told %q, the plugin's state is %q", application.toast, plugin.State)
+	if !strings.Contains(application.toast.Text(), "plugins.crashed") || plugin.State != "Failed: plugins.crashed" {
+		test.Fatalf("a crash was told %q, the plugin's state is %q", application.toast.Text(), plugin.State)
 	}
 	window.Frames(2)
 	if !application.viewer.IsOpen() || !sidebarShows(application, "lamp.go") {
 		test.Error("the window stopped showing the file after the plugin crashed")
 	}
 	application.runAction(plugin, "note")
-	if !strings.HasPrefix(application.toast, "noted ") || plugin.State != "On" {
-		test.Errorf("after the crash the plugin answered %q, its state %q", application.toast, plugin.State)
+	if !strings.HasPrefix(application.toast.Text(), "noted ") || plugin.State != "On" {
+		test.Errorf("after the crash the plugin answered %q, its state %q", application.toast.Text(), plugin.State)
 	}
 }
 

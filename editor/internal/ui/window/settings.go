@@ -6,9 +6,9 @@ func (application *Window) ReadOnly() bool { return application.settings.ReadOnl
 // setReadOnly turns editing off for every file, or on again; unsaved edits stay.
 func (application *Window) setReadOnly(on bool) {
 	application.settings.ReadOnly = on
-	application.toast = "Editing on: type in a file opened whole"
+	application.toast.Say("Editing on: type in a file opened whole")
 	if on {
-		application.toast = "Read-only: files are only read"
+		application.toast.Say("Read-only: files are only read")
 	}
 }
 

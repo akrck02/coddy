@@ -48,7 +48,7 @@ func (application *Window) copyPath(context *ui.Context) {
 	}
 	path := application.viewer.Project.Name + "/" + application.viewer.Reference.Path
 	context.Copy(path)
-	application.toast = "Copied " + path
+	application.toast.Say("Copied " + path)
 }
 
 // editing tells whether the keyboard is in a whole, editable file in the viewer.

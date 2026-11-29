@@ -60,7 +60,7 @@ func TestDefinitionOpensTheDeclaration(test *testing.T) {
 	press(window, input.KeyF12)
 	if !isAt(application, "lighthouse", "src/keeper.go", 4) {
 		test.Fatalf("F12 opened %s at line %d, want lighthouse's src/keeper.go at line 4 (%s)",
-			application.viewer.Reference.Path, application.viewer.MarkedLine, application.toast)
+			application.viewer.Reference.Path, application.viewer.MarkedLine, application.toast.Text())
 	}
 	if place, _ := application.viewer.Caret(); place != (viewer.Place{Line: 3, Column: 5}) {
 		test.Errorf("the caret is at %+v, want on Keeper, at line 3 column 5 from 0", place)

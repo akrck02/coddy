@@ -4,7 +4,6 @@ package window
 
 import (
 	"sync/atomic"
-	"time"
 
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
@@ -13,6 +12,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
@@ -185,10 +185,8 @@ type Window struct {
 	declarationsWanted []workspace.FileReference
 	tap                *pane.Tap
 	keys               pane.Keys
-	toast              string // a note to show, taken by the next frame
-	// shownToast is the note shown, until toastUntil
-	shownToast string
-	toastUntil time.Time
+	// toast is the note at the bottom of the window
+	toast controls.Toast
 	// waiting is the server a question asked waits for, still reading the projects, to say so
 	// until the answer comes
 	waiting *languageserver.Client

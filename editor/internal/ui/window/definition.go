@@ -23,7 +23,7 @@ func (application *Window) here() (trail.Spot, bool) {
 func (application *Window) readyServer() (navigation.Asking, bool) {
 	asked, why := application.runningServer(true)
 	if why != "" {
-		application.toast = why
+		application.toast.Say(why)
 	}
 	return asked, why == ""
 }
@@ -65,9 +65,9 @@ func (application *Window) GoToDefinition(place viewer.Place) {
 			application.waiting = nil
 			switch {
 			case err != nil:
-				application.toast = "The declaration could not be found: " + err.Error()
+				application.toast.Say("The declaration could not be found: " + err.Error())
 			case len(locations) == 0:
-				application.toast = "No declaration found"
+				application.toast.Say("No declaration found")
 			case navigation.Declares(locations[0], asked.Path, at):
 				application.searchUses(question)
 			default:
@@ -90,7 +90,7 @@ func (application *Window) waitFor(client *languageserver.Client) {
 func (application *Window) definitionAsked() {
 	place, found := application.viewer.PlaceAsked()
 	if !found {
-		application.toast = "⌘-click a name to go to its declaration"
+		application.toast.Say("⌘-click a name to go to its declaration")
 		return
 	}
 	application.GoToDefinition(place)
@@ -101,7 +101,7 @@ func (application *Window) goToLocation(from trail.Spot, location languageserver
 	path := languageserver.PathOf(location.URI)
 	reference, found := workspace.ReferenceOf(application.workspace.Projects, path)
 	if !found {
-		application.toast = "Outside the projects open: " + navigation.OutsideName(application.settings.Libraries, location.URI, path)
+		application.toast.Say("Outside the projects open: " + navigation.OutsideName(application.settings.Libraries, location.URI, path))
 		return
 	}
 	start := location.Range.Start
@@ -122,7 +122,7 @@ func (application *Window) stepTrail(step int) {
 	reference, open := workspace.ReferenceOf(application.workspace.Projects, target.Path)
 	if !open {
 		application.trail.Drop(step) // its project was closed
-		application.toast = "No longer open: " + target.Path
+		application.toast.Say("No longer open: " + target.Path)
 		return
 	}
 	application.leavingFor(reference, func() {

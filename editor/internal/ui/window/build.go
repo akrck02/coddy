@@ -34,7 +34,7 @@ func (application *Window) Build(context *ui.Context) {
 	application.buildOverlays(context)
 	application.buildNotes(context)
 	application.pointerX, application.pointerY = context.Pointer()
-	if application.showToast(context, time.Now()) {
+	if application.toast.Build(context, time.Now()) {
 		return
 	}
 	if waiting := application.waiting; waiting != nil && !waiting.Ready() {

@@ -89,7 +89,7 @@ func (application *Window) Relist() { application.sidebar.Invalidate() }
 func (application *Window) SearchUsesAgain() {
 	last := application.uses.Last()
 	if last == nil {
-		application.toast = "No search to make again: press ⌥F7 on a name"
+		application.toast.Say("No search to make again: press ⌥F7 on a name")
 		return
 	}
 	application.searchUses(last.Question)
@@ -105,10 +105,10 @@ func (application *Window) UsersOf(use mode.Use, done func(declaration string, u
 	client, _, reads := application.servers.ClientFor(project.Path, path)
 	switch {
 	case !reads:
-		application.toast = "No language server reads " + filepath.Base(path)
+		application.toast.Say("No language server reads " + filepath.Base(path))
 		return false
 	case client == nil:
-		application.toast = "The server of " + filepath.Base(path) + " is starting: try again in a moment"
+		application.toast.Say("The server of " + filepath.Base(path) + " is starting: try again in a moment")
 		return false
 	}
 	application.work.Run("users of "+path, func(stop context.Context) func() {
@@ -123,7 +123,7 @@ func (application *Window) UsersOf(use mode.Use, done func(declaration string, u
 		}
 		return func() {
 			if !found {
-				application.toast = "This use is in no declaration a server knows: an import, say"
+				application.toast.Say("This use is in no declaration a server knows: an import, say")
 			}
 			done(around.Name, application.usersFound(locations, path, around))
 		}

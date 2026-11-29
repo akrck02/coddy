@@ -59,7 +59,7 @@ func (application *Window) reload(index int) {
 		}
 		return func() {
 			if sorting != nil {
-				application.toast = sorting.Error()
+				application.toast.Say(sorting.Error())
 			}
 			application.workspace.Loaded(loaded)
 			application.projectsChanged()
@@ -139,9 +139,9 @@ func (application *Window) setOnlyChanged(only bool) {
 	application.sidebar.SetChangedFilter(only)
 	application.projectsChanged()
 	if only {
-		application.toast = "Only the changes: projects and files"
+		application.toast.Say("Only the changes: projects and files")
 	} else {
-		application.toast = "Every project and file"
+		application.toast.Say("Every project and file")
 	}
 }
 
@@ -203,7 +203,7 @@ func (application *Window) OpenFolder() {
 	application.Run(chooseFolderJob, func(stop context.Context) func() {
 		answer := make(chan string, 1)
 		if choose == nil || !choose(openFolderTitle, start, func(folder string) { answer <- folder }) {
-			return func() { application.toast = noFolderChooser }
+			return func() { application.toast.Say(noFolderChooser) }
 		}
 		select {
 		case folder := <-answer:

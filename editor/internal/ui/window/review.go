@@ -57,7 +57,7 @@ func (application *Window) reviewedProject() *project.Project {
 func (application *Window) listReviews(plugin *plugins.Plugin) {
 	project := application.reviewedProject()
 	if project == nil {
-		application.toast = "Open a project to review its pull requests"
+		application.toast.Say("Open a project to review its pull requests")
 		return
 	}
 	path := project.Path
@@ -71,11 +71,11 @@ func (application *Window) listReviews(plugin *plugins.Plugin) {
 func (application *Window) showReviews(plugin *plugins.Plugin, path string, reviews []sdk.Review, err error) {
 	plugin.Tell(err)
 	if err != nil {
-		application.toast = err.Error()
+		application.toast.Say(err.Error())
 		return
 	}
 	if len(reviews) == 0 {
-		application.toast = "No pull request is open"
+		application.toast.Say("No pull request is open")
 		return
 	}
 	labels := make([]string, len(reviews))
@@ -114,19 +114,19 @@ func (application *Window) chooseReview(plugin *plugins.Plugin, path string, cho
 		fetcher, canFetch = application.workspace.Projects[index].Control.(versioncontrol.Fetcher)
 	}
 	if !canFetch {
-		application.toast = "This project's version control cannot fetch a pull request"
+		application.toast.Say("This project's version control cannot fetch a pull request")
 		return
 	}
 	application.work.Run(reviewWork, func(stop context.Context) func() {
 		head, base, err := fetcher.Fetch(stop, path, chosen.HeadRef, chosen.BaseRef)
 		if err != nil {
-			return func() { application.toast = err.Error() }
+			return func() { application.toast.Say(err.Error()) }
 		}
 		comments, err := plugins.Ask(stop, plugin, sdk.ReviewCommentsMethod, sdk.ReviewParams{Folder: path, ID: chosen.ID})
 		return func() {
 			plugin.Tell(err)
 			if err != nil {
-				application.toast = err.Error() // the changes still show, without their comments
+				application.toast.Say(err.Error()) // the changes still show, without their comments
 			}
 			application.startReview(path, head, base, comments)
 		}

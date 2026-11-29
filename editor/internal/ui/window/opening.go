@@ -97,7 +97,7 @@ func (application *Window) openByLabel(label string) {
 			return
 		}
 	}
-	application.toast = "No file " + label + " in the projects open"
+	application.toast.Say("No file " + label + " in the projects open")
 }
 
 // LineOf is a line of a file, from 0, as the reader has it: edits included when it is the file open.

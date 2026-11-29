@@ -177,7 +177,7 @@ func TestEveryWindowShortcutDoesItsJob(test *testing.T) {
 func openingShortcuts() []binding {
 	// a test window has no folder chooser, so ⌘O says how else to open a folder
 	chooserAsked := func(application *Window) string {
-		return unless(application.shownToast == noFolderChooser, "⌘O did not ask for the folder chooser")
+		return unless(application.toast.Text() == noFolderChooser, "⌘O did not ask for the folder chooser")
 	}
 	helpOpen := func(application *Window) string {
 		return unless(application.settingsScreen.Open && application.settingsScreen.Section == settings.Keys, "the settings are not open on the keys")

@@ -16,7 +16,7 @@ import (
 func (application *Window) usesAsked() {
 	place, found := application.viewer.PlaceAsked()
 	if !found {
-		application.toast = "Click a name first, or place the caret on it"
+		application.toast.Say("Click a name first, or place the caret on it")
 		return
 	}
 	asked, ready := application.readyServer()
@@ -45,7 +45,7 @@ func (application *Window) searchUses(question navigation.Question) {
 		return func() {
 			application.waiting = nil
 			if err != nil {
-				application.toast = "The uses could not be found: " + err.Error()
+				application.toast.Say("The uses could not be found: " + err.Error())
 				return
 			}
 			application.uses.Begin(question, answer)

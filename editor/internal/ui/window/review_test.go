@@ -38,7 +38,7 @@ func TestAPullRequestChosenShowsItsChangesAgainstItsBaseAndItsComments(test *tes
 	application.listReviews(plugin)
 	dialog := application.reviewing
 	if !dialog.open || len(dialog.labels) != 1 || !strings.Contains(dialog.labels[0], "Brighter lamp") {
-		test.Fatalf("the pull requests listed are %v (%q)", dialog.labels, application.toast)
+		test.Fatalf("the pull requests listed are %v (%q)", dialog.labels, application.toast.Text())
 	}
 	window.Frames(1)
 	if !slices.Contains(window.Texts(), dialog.labels[0]) {
@@ -48,7 +48,7 @@ func TestAPullRequestChosenShowsItsChangesAgainstItsBaseAndItsComments(test *tes
 	window.Frames(2)
 	project := application.workspace.Projects[0]
 	if project.Head == "" || project.Base != "origin/main" || strings.Join(project.ChangedPaths(), " ") != "notes.txt src/beam.go src/lamp.go" {
-		test.Fatalf("the pull request reads base %q, changes %v (%v, %q)", project.Base, project.ChangedPaths(), project.Error, application.toast)
+		test.Fatalf("the pull request reads base %q, changes %v (%v, %q)", project.Base, project.ChangedPaths(), project.Error, application.toast.Text())
 	}
 	application.openFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
 	window.Frames(2)
@@ -74,8 +74,8 @@ func TestAReviewSourceThatCrashesIsToldWithItsCodeAndThePullRequestStillShows(te
 	crashing.ID = "8"
 	application.chooseReview(plugin, application.reviewing.project, crashing)
 	window.Frames(2)
-	if !strings.Contains(application.shownToast, "plugins.crashed") || plugin.State != "Failed: plugins.crashed" {
-		test.Errorf("the crash was told %q, the plugin's state is %q", application.shownToast, plugin.State)
+	if !strings.Contains(application.toast.Text(), "plugins.crashed") || plugin.State != "Failed: plugins.crashed" {
+		test.Errorf("the crash was told %q, the plugin's state is %q", application.toast.Text(), plugin.State)
 	}
 	if len(application.workspace.Projects[0].Changes) != 3 {
 		test.Errorf("the pull request shows %d changes without its comments", len(application.workspace.Projects[0].Changes))

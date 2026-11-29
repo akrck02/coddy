@@ -33,11 +33,11 @@ func (application *Window) Plugins() []*plugins.Plugin { return application.sett
 func (application *Window) OpenPluginsFolder() {
 	folder := application.settings.PluginsFolder
 	if err := plugins.MakeFolder(folder); err != nil {
-		application.toast = "The plugins folder could not be made: " + err.Error()
+		application.toast.Say("The plugins folder could not be made: " + err.Error())
 		return
 	}
 	if !platform.OpenLink(folder) {
-		application.toast = "No program here opens " + folder
+		application.toast.Say("No program here opens " + folder)
 	}
 }
 
@@ -55,9 +55,9 @@ func (application *Window) ChoosePluginSetting(plugin *plugins.Plugin, id string
 	err := plugin.Choose(id, value)
 	switch {
 	case errors.Is(err, keyring.NotAvailable):
-		application.toast = noKeyringNote
+		application.toast.Say(noKeyringNote)
 	case err != nil:
-		application.toast = err.Error()
+		application.toast.Say(err.Error())
 	}
 	return err
 }
@@ -96,10 +96,10 @@ func (application *Window) InstallMissing(plugin *plugins.Plugin) {
 			plugin.Installing = false
 			plugin.CheckRequirements()
 			if err != nil {
-				application.toast = err.Error()
+				application.toast.Say(err.Error())
 				return
 			}
-			application.toast = "Installed what " + plugin.Name + " needs"
+			application.toast.Say("Installed what " + plugin.Name + " needs")
 		}
 	})
 }
@@ -138,7 +138,7 @@ func (application *Window) buildPluginItems(context *ui.Context) {
 	}
 	if application.made.path != "" && context.MenuItem("external-link", application.made.label, "") {
 		if !platform.OpenLink(application.made.path) {
-			application.toast = "No program here opens " + filepath.Base(application.made.path)
+			application.toast.Say("No program here opens " + filepath.Base(application.made.path))
 		}
 	}
 }
@@ -162,16 +162,16 @@ func (application *Window) runAction(plugin *plugins.Plugin, action string) {
 func (application *Window) showActionResult(plugin *plugins.Plugin, result sdk.ActionResult, err error) {
 	plugin.Tell(err)
 	if err != nil {
-		application.toast = err.Error()
+		application.toast.Say(err.Error())
 		return
 	}
 	if result.Created != "" {
 		name := filepath.Base(result.Created)
 		application.made = made{path: result.Created, label: "Open " + name}
-		application.toast = "Made " + name + ": open it from the menu"
+		application.toast.Say("Made " + name + ": open it from the menu")
 	}
 	if result.Note != "" {
-		application.toast = result.Note
+		application.toast.Say(result.Note)
 	}
 }
 

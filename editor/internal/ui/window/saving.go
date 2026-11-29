@@ -37,7 +37,7 @@ func (application *Window) keepingEdits(then func()) {
 func (application *Window) toggleWorkingTree() {
 	counted := application.workspace.ToggleWorkingTree()
 	application.reloadAll()
-	application.toast = workingTreeNote(counted)
+	application.toast.Say(workingTreeNote(counted))
 }
 
 // quit closes the window, asking first about edits not saved.
@@ -63,7 +63,7 @@ func (application *Window) write(read document.Stamp) bool {
 		return false
 	}
 	if err != nil {
-		application.toast = "Not saved: " + err.Error()
+		application.toast.Say("Not saved: " + err.Error())
 		return false
 	}
 	view.Saved(content, stamp)
@@ -128,7 +128,7 @@ func (application *Window) answerUnsaved(save bool) {
 		application.viewer.Discard()
 		application.doWhatWasAsked()
 	case application.settings.ReadOnly:
-		application.toast = "Read-only: turn editing on (" + application.Binding("read-only").Hint() + ") to save"
+		application.toast.Say("Read-only: turn editing on (" + application.Binding("read-only").Hint() + ") to save")
 		application.questions.then = nil
 	case application.save():
 		application.doWhatWasAsked()
