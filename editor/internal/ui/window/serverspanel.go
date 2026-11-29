@@ -199,7 +199,7 @@ func (application *Window) buildServerLog(context *ui.Context, log []lsp.Message
 // buildGradleLine says what a server that imports Gradle builds does with Gradle: its daemons
 // running, or those the reader stopped once it was done importing.
 func (application *Window) buildGradleLine(context *ui.Context, view servers.View) {
-	if !view.Client.Server.Import.OwnGradle {
+	if !view.Client.Server.Import.OwnHome {
 		return
 	}
 	palette := context.Theme
@@ -223,7 +223,7 @@ func (application *Window) buildGradleLine(context *ui.Context, view servers.Vie
 // buildModelsLine says, for a server given the models of its projects, how it read them: from
 // their models, or imported with Gradle and their models kept.
 func buildModelsLine(context *ui.Context, view servers.View) {
-	if !view.Client.Server.Import.Models {
+	if view.Client.Server.Import.Models == nil {
 		return
 	}
 	words, trouble := modelWords(view.Client.Models())

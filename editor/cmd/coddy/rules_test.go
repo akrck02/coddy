@@ -68,7 +68,6 @@ func TestOnlyTheSaveWritesInARepository(test *testing.T) {
 		filepath.Join(moduleRoot, "internal/servers/written.go"):         true,
 		filepath.Join(moduleRoot, "internal/lsp/indexes.go"):             true,
 		filepath.Join(moduleRoot, "internal/language/jvm/gradlehome.go"): true,
-		filepath.Join(moduleRoot, "internal/language/jvm/models.go"):     true,
 		filepath.Join(moduleRoot, "internal/lsp/reading.go"):             true,
 		filepath.Join(moduleRoot, "internal/lsp/models.go"):              true,
 		filepath.Join(moduleRoot, "internal/plugins/folder.go"):          true,
@@ -212,7 +211,7 @@ func TestOnlyMainKnowsJava(test *testing.T) {
 	}
 }
 
-// lsp asks jvm for Gradle help through lsp.Gradle, so its tests can use the real help.
+// lsp asks for Gradle's help through its own contracts (lsp.Home, lsp.Builds, lsp.ModelParts).
 func TestJavaKnowsNothingOfTheLanguageServers(test *testing.T) {
 	if found := importsAny(test, "language/jvm", "github.com/akrck02/coddy/editor/internal/lsp"); found != "" {
 		test.Errorf("jvm imports %s", found)

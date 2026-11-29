@@ -109,7 +109,7 @@ type LanguageServer struct {
 	Ready    ServerReady    `json:"ready"`
 	Memory   ServerMemory   `json:"memory"`
 	Index    ServerIndex    `json:"index"`
-	Gradle   ServerGradle   `json:"gradle"`
+	Import   ServerImport   `json:"import"`
 }
 
 // ServerReady is when a server is ready; without either field, once it is initialized.
@@ -141,14 +141,22 @@ type ServerIndex struct {
 	NeedsFreeGigabytes uint64 `json:"needsFreeGigabytes"`
 }
 
-// ServerGradle is how Coddy helps a server that imports Gradle builds.
-type ServerGradle struct {
-	// KeepModels keeps each imported project's model, reused while its build files do not change.
-	KeepModels bool `json:"keepModels"`
-	// OwnHome gives the server a Gradle home of its own, whose daemons stop with it.
+// ServerImport is how Coddy helps a server that imports its projects' builds.
+type ServerImport struct {
+	// Models keeps each imported project's model, reused while its build files do not change.
+	Models *ServerModels `json:"models"`
+	// OwnHome gives the server's build tool a home of its own, whose daemons stop with it.
 	OwnHome bool `json:"ownHome"`
 	// After are the servers whose import this one waits for before it starts.
 	After []string `json:"after"`
+}
+
+// ServerModels are a server's words for the model it imported (lsp.ModelExport).
+type ServerModels struct {
+	Command string `json:"command"`
+	File    string `json:"file"`
+	Option  string `json:"option"`
+	Tool    string `json:"tool"`
 }
 
 const bytesPerGigabyte = 1 << 30
@@ -237,8 +245,17 @@ func (declared LanguageServer) server(command []string) lsp.Server {
 		Memory:   lsp.Memory{Most: declared.Memory.Most, Flag: declared.Memory.Flag, Variable: declared.Memory.Variable},
 		Index: lsp.Index{Folder: declared.Index.Folder, Keep: declared.Index.Keep, Option: declared.Index.Option,
 			Retired: declared.Index.Retired, NeedsFree: declared.Index.NeedsFreeGigabytes * bytesPerGigabyte},
-		Import: lsp.Import{Models: declared.Gradle.KeepModels, OwnGradle: declared.Gradle.OwnHome, After: declared.Gradle.After},
+		Import: lsp.Import{Models: declared.Import.models(), OwnHome: declared.Import.OwnHome, After: declared.Import.After},
 	}
+}
+
+// models are the words for a server's models, nil when it keeps none.
+func (declared ServerImport) models() *lsp.ModelExport {
+	if declared.Models == nil {
+		return nil
+	}
+	words := declared.Models
+	return &lsp.ModelExport{Command: words.Command, File: words.File, Option: words.Option, Tool: words.Tool}
 }
 
 // Find reads every plugin installed in a folder, one subfolder each; each is on unless named in

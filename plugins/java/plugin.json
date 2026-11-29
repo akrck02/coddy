@@ -58,7 +58,7 @@
         "most": "2g",
         "flag": "--jvm-arg=-Xmx"
       },
-      "gradle": {
+      "import": {
         "ownHome": true
       }
     }

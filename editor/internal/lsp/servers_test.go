@@ -13,10 +13,10 @@ var officialServers = []Server{
 			"autobuild":     map[string]any{"enabled": false},
 			"configuration": map[string]any{"updateBuildConfiguration": "disabled"},
 		}},
-		Memory: Memory{Most: "2g", Flag: "--jvm-arg=-Xmx"}, Import: Import{OwnGradle: true}},
+		Memory: Memory{Most: "2g", Flag: "--jvm-arg=-Xmx"}, Import: Import{OwnHome: true}},
 	{Name: "kotlin-lsp", Command: "kotlin-lsp", Arguments: []string{"--stdio"}, DataFlag: "--system-path",
 		Languages: []string{"kotlin"}, OnePerWindow: true, Install: "brew install JetBrains/utils/kotlin-lsp",
 		Index: Index{Folder: "indexes", Keep: 1, Option: "indexDir", Retired: []string{"rocks"}, NeedsFree: 10 << 30}, ReadsAll: true,
-		Import: Import{Models: true, OwnGradle: true, After: []string{"jdtls"}}, Ready: Readiness{AfterWork: true},
+		Import: Import{Models: &ModelExport{Command: "exportWorkspace", File: "workspace.json", Option: "buildTools", Tool: "json"}, OwnHome: true, After: []string{"jdtls"}}, Ready: Readiness{AfterWork: true},
 		Memory: Memory{Most: "2g", Variable: "IJ_JAVA_OPTIONS"}},
 }

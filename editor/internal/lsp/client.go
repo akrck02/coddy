@@ -75,7 +75,7 @@ func Start(requestContext context.Context, server Server, root string, folders [
 	client := &Client{Server: server, Root: root, command: command, exited: make(chan struct{}), data: dataFolder, versions: map[string]int{}, folders: map[string]bool{},
 		ready: make(chan struct{}), working: map[string]*work{}, started: time.Now(), statusSince: time.Now(),
 		imported: map[string]time.Time{}, changes: make(chan struct{}, 1)}
-	if server.Import.Models && server.Import.Gradle != nil && dataFolder != "" && root == "" {
+	if server.keepsModels(dataFolder) && root == "" {
 		client.chooseModels(folders)
 	}
 	if server.Ready.Status == "" && !server.Ready.AfterWork {
@@ -97,8 +97,8 @@ func Start(requestContext context.Context, server Server, root string, folders [
 // watch starts the goroutines that follow an initialized server while it runs.
 func (client *Client) watch() {
 	server := client.Server
-	if server.ownsGradle(client.data) {
-		go client.releaseGradle()
+	if server.ownsHome(client.data) {
+		go client.releaseDaemons()
 	}
 	if server.Ready.AfterWork {
 		go client.readyWithoutWork()
@@ -119,8 +119,8 @@ func commandOf(path string, server Server, dataFolder string) *exec.Cmd {
 		arguments = append(arguments, server.DataFlag, dataFolder)
 	}
 	environment := append(os.Environ(), server.Environment...)
-	if server.ownsGradle(dataFolder) {
-		environment = append(environment, server.Import.Gradle.PrepareHome(dataFolder)...)
+	if server.ownsHome(dataFolder) {
+		environment = append(environment, server.Import.Help.Home.Prepare(dataFolder)...)
 	}
 	switch {
 	case server.Memory.Most != "" && server.Memory.Flag != "":
@@ -198,7 +198,7 @@ func (client *Client) initializationOptions(folders []string) map[string]any {
 		options[server.Index.Option] = indexFolder(client.data, server, folders)
 	}
 	if len(client.standIns) > 0 {
-		options["buildTools"] = client.buildTools()
+		options[server.Import.Models.Option] = client.buildTools()
 	}
 	if server.FoldersInOptions {
 		uris := make([]string, len(folders))
@@ -306,8 +306,8 @@ func (client *Client) Stop() {
 	case <-requestContext.Done():
 	}
 	client.kill()
-	if client.Server.ownsGradle(client.data) {
-		client.Server.Import.Gradle.StopDaemons(client.data)
+	if client.Server.ownsHome(client.data) {
+		client.Server.Import.Help.Home.StopDaemons(client.data)
 	}
 }
 

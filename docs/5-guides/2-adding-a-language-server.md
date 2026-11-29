@@ -44,11 +44,15 @@ asks for a while rests (it is stopped) and starts again when needed. When its co
 
 ## The variations
 
-A server on the Java virtual machine, or one that imports Gradle builds, needs more fields: the
-[plugin guide](5-writing-a-plugin.md) lists each, and `plugins/java` and `plugins/kotlin` use most
-of them. What a server that imports Gradle builds is given (a Gradle home of its own, its daemons
-stopped, the models kept) is `lsp.Gradle`, which `language/jvm` answers and `main` hands to the
-servers.
+A server on the Java virtual machine, or one that imports its projects' builds, needs more
+fields: the [plugin guide](5-writing-a-plugin.md) lists each, and `plugins/java` and
+`plugins/kotlin` use most of them. A server that imports builds is helped through three small
+contracts of `lsp`: `Home` (a home of its own for the build tool, whose daemons are stopped),
+`Builds` (a fingerprint of a project's build files, and why it cannot be imported) and
+`ModelParts` (a project's part of the model the server exported). `language/jvm` answers them for
+Gradle and kotlin-lsp, and `main` hands them to the servers. The server's own words for its model
+(the command that exports it, its file, the option and build tool that read it back) are data in
+its manifest, under `import.models`.
 
 ## Checking it
 

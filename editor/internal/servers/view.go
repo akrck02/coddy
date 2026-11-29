@@ -117,7 +117,7 @@ func (fleet *Fleet) makeViews() []View {
 	for name, other := range fleet.queued {
 		if other != "" {
 			add(View{Name: name, State: Starting, Headline: "Waits for " + other, Fraction: -1,
-				Why: "It starts once " + other + " has imported the projects, so the two do not run Gradle together."})
+				Why: "It starts once " + other + " has imported the projects, so the two do not import at once."})
 		}
 	}
 	fleet.addStoppedViews(add)
@@ -155,7 +155,7 @@ func (fleet *Fleet) missingView(name string) View {
 
 // leftOutOf are the projects of a server's languages whose build it cannot import.
 func (fleet *Fleet) leftOutOf(server lsp.Server) []LeftOutProject {
-	if !server.Import.OwnGradle {
+	if !server.Import.OwnHome {
 		return nil
 	}
 	var left []LeftOutProject

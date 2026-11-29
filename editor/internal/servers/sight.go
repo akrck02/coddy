@@ -116,12 +116,12 @@ func (fleet *Fleet) foldersFor(server lsp.Server) []string {
 
 // importable tells whether a server can read a project, leaving out builds it would fail to import.
 func (fleet *Fleet) importable(server lsp.Server, project string) bool {
-	if !server.Import.OwnGradle || server.Import.Gradle == nil {
+	if !server.Import.OwnHome || server.Import.Help.Builds == nil {
 		return true
 	}
 	why, known := fleet.cannotImport[project]
 	if !known {
-		why = server.Import.Gradle.CannotImport(project)
+		why = server.Import.Help.Builds.CannotImport(project)
 		fleet.cannotImport[project] = why
 		fleet.touched()
 	}

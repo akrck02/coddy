@@ -32,8 +32,8 @@ type Settings struct {
 	Wrote string
 	// Data is the folder the servers keep their indexes in, one folder each; "" is the reader's own.
 	Data string
-	// Gradle helps the servers that import Gradle builds; nil gives them no help.
-	Gradle lsp.Gradle
+	// Import helps the servers that import their projects' builds; left empty, it gives none.
+	Import lsp.ImportHelp
 }
 
 // Fleet is the language servers a window runs, by Key. Its methods run on the interface's
@@ -92,7 +92,7 @@ type Fleet struct {
 
 // New is a fleet with no server running yet; wake redraws the window when a server's progress changes.
 func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
-	return &Fleet{Rest: DefaultRest, FreeSpace: lsp.FreeSpace, host: host, work: queue, wake: wake, table: helped(settings.Table, settings.Gradle),
+	return &Fleet{Rest: DefaultRest, FreeSpace: lsp.FreeSpace, host: host, work: queue, wake: wake, table: helped(settings.Table, settings.Import),
 		data: settings.Data, running: map[string]*lsp.Client{}, starting: map[string]bool{}, told: map[string]told{},
 		missing: map[string]bool{}, installable: map[string]bool{}, installing: map[string]bool{},
 		installFailed: map[string]string{}, failed: map[string]string{}, crashes: map[string]int{},
@@ -102,12 +102,12 @@ func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
 		queued: map[string]string{}, stopping: map[string]bool{}, cannotImport: map[string]string{}}
 }
 
-// helped is the table with the Gradle help given to each server that imports Gradle builds.
-func helped(table []lsp.Server, gradle lsp.Gradle) []lsp.Server {
+// helped is the table with the import help given to each server that imports builds.
+func helped(table []lsp.Server, help lsp.ImportHelp) []lsp.Server {
 	given := slices.Clone(table)
 	for index := range given {
-		if given[index].Import.OwnGradle || given[index].Import.Models {
-			given[index].Import.Gradle = gradle
+		if given[index].Import.OwnHome || given[index].Import.Models != nil {
+			given[index].Import.Help = help
 		}
 	}
 	return given

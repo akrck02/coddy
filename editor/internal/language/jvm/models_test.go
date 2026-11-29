@@ -68,26 +68,26 @@ func TestAProjectsModelIsItsModulesAndWhatTheyUse(test *testing.T) {
 	code, _ := filepath.EvalSymlinks(test.TempDir()) // an exported model's paths are resolved
 	lamp, keeper := filepath.Join(code, "lamp"), filepath.Join(code, "keeper")
 	whole := model(lamp, keeper)
-	part, modules := ModelOf(whole, lamp)
+	part, modules := KotlinModels.Part(whole, lamp)
 	if modules != 1 || len(listOf(part["libraries"])) != 2 || len(listOf(part["sdks"])) != 1 ||
 		len(listOf(part["kotlinSettings"])) != 1 || len(listOf(part["javaSettings"])) != 0 || part["externalSystem"] != "GRADLE" {
 		test.Errorf("lamp's model is %v", part)
 	}
-	if part, modules := ModelOf(whole, keeper); modules != 1 || len(listOf(part["libraries"])) != 1 {
+	if part, modules := KotlinModels.Part(whole, keeper); modules != 1 || len(listOf(part["libraries"])) != 1 {
 		test.Errorf("keeper, its build named elsewhere, has %d modules and %v", modules, part["libraries"])
 	}
 	home, _ := os.UserHomeDir()
 	marked := model(homeMark+"/Code/lamp", homeMark+"/Code/keeper")
-	if _, modules := ModelOf(marked, filepath.Join(home, "Code", "lamp")); modules != 1 {
+	if _, modules := KotlinModels.Part(marked, filepath.Join(home, "Code", "lamp")); modules != 1 {
 		test.Error("a project in the person's home, written <HOME>/…, has no modules")
 	}
-	if _, modules := ModelOf(whole, filepath.Join(code, "lam")); modules != 0 {
+	if _, modules := KotlinModels.Part(whole, filepath.Join(code, "lam")); modules != 0 {
 		test.Error("a folder whose name begins another's took its modules")
 	}
 	link := filepath.Join(test.TempDir(), "lamp")
 	if os.Symlink(lamp, link) == nil {
 		os.MkdirAll(lamp, 0o755)
-		if _, modules := ModelOf(whole, link); modules != 1 {
+		if _, modules := KotlinModels.Part(whole, link); modules != 1 {
 			test.Error("a project reached through a link has no modules: the model's paths are resolved")
 		}
 	}

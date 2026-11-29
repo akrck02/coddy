@@ -23,11 +23,11 @@ func TestTheOfficialLanguagePluginsRunTheirServersAsCoddyDidBefore(test *testing
 				"autobuild":     map[string]any{"enabled": false},
 				"configuration": map[string]any{"updateBuildConfiguration": "disabled"},
 			}},
-			Memory: lsp.Memory{Most: "2g", Flag: "--jvm-arg=-Xmx"}, Import: lsp.Import{OwnGradle: true}},
+			Memory: lsp.Memory{Most: "2g", Flag: "--jvm-arg=-Xmx"}, Import: lsp.Import{OwnHome: true}},
 		"kotlin": {Name: "kotlin-lsp", Command: "kotlin-lsp", Arguments: []string{"--stdio"}, DataFlag: "--system-path",
 			Languages: []string{"kotlin"}, OnePerWindow: true, Install: "brew install JetBrains/utils/kotlin-lsp",
 			Index: lsp.Index{Folder: "indexes", Keep: 1, Option: "indexDir", Retired: []string{"rocks"}, NeedsFree: 10 << 30}, ReadsAll: true,
-			Import: lsp.Import{Models: true, OwnGradle: true, After: []string{"jdtls"}}, Ready: lsp.Readiness{AfterWork: true},
+			Import: lsp.Import{Models: &lsp.ModelExport{Command: "exportWorkspace", File: "workspace.json", Option: "buildTools", Tool: "json"}, OwnHome: true, After: []string{"jdtls"}}, Ready: lsp.Readiness{AfterWork: true},
 			Memory: lsp.Memory{Most: "2g", Variable: "IJ_JAVA_OPTIONS"}},
 	}
 	for name, server := range want {

@@ -2,28 +2,38 @@ package lsp
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// kotlin-lsp imports every Gradle project on every start, which takes minutes. Given the kept model
-// of a project whose build files did not change, it reads that from a stand-in folder instead.
+// A server may import every project's build on every start, which takes minutes (kotlin-lsp's
+// Gradle import). Given the kept model of a project whose build files did not change, it reads that
+// from a stand-in folder instead.
 
 // modelWait is how long a server is given to write the model it imported.
 const modelWait = 2 * time.Minute
+
+const (
+	modelsFolder    = "models"      // in the server's data folder, a stand-in folder per project
+	fingerprintFile = "build-files" // beside the model, the fingerprint of the build files it is of
+	exportFolder    = "export"      // in modelsFolder, where the server writes the whole model
+)
 
 // chooseModels splits the projects into those read from a kept model and those to import.
 func (client *Client) chooseModels(projects []string) {
 	client.standIns, client.toImport = map[string]string{}, map[string]string{}
 	for _, project := range projects {
-		fingerprint := client.Server.Import.Gradle.Fingerprint(project)
+		fingerprint := client.Server.Import.Help.Builds.Fingerprint(project)
 		switch {
-		case client.Server.Import.Gradle.HasModel(client.data, project, fingerprint):
-			client.standIns[project] = client.Server.Import.Gradle.ModelFolder(client.data, project)
+		case client.hasModel(project, fingerprint):
+			client.standIns[project] = modelFolder(client.data, project)
 		case fingerprint != "":
 			client.toImport[project] = fingerprint
 		}
@@ -50,18 +60,54 @@ func (client *Client) projectOf(folder string) string {
 	return folder
 }
 
-// buildTools tells kotlin-lsp to read each stand-in folder with its json importer.
+// buildTools tells the server to read each stand-in folder with the build tool that reads models.
 func (client *Client) buildTools() map[string]string {
 	tools := map[string]string{}
 	for _, standIn := range client.standIns {
-		tools[FileURI(standIn)] = ModelTool
+		tools[FileURI(standIn)] = client.Server.Import.Models.Tool
 	}
 	return tools
 }
 
+// modelFolder is the stand-in folder of a project's model, in a server's data folder.
+func modelFolder(dataFolder, project string) string {
+	hash := md5.Sum([]byte(project))
+	return filepath.Join(dataFolder, modelsFolder, hex.EncodeToString(hash[:]))
+}
+
+// hasModel tells whether a project has a model kept with the fingerprint its build files have now.
+func (client *Client) hasModel(project, fingerprint string) bool {
+	if fingerprint == "" {
+		return false
+	}
+	folder := modelFolder(client.data, project)
+	kept, err := os.ReadFile(filepath.Join(folder, fingerprintFile))
+	if err != nil || strings.TrimSpace(string(kept)) != fingerprint {
+		return false
+	}
+	_, err = os.Stat(filepath.Join(folder, client.Server.Import.Models.File))
+	return err == nil
+}
+
+// keepModel keeps a project's model with the fingerprint of the build files it is of.
+func (client *Client) keepModel(project, fingerprint string, model map[string]any) error {
+	folder := modelFolder(client.data, project)
+	content, err := json.Marshal(model)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(folder, client.Server.Import.Models.File), content, 0o644); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(folder, fingerprintFile), []byte(fingerprint+"\n"), 0o644)
+}
+
 // keepModels waits for the server to finish importing, then keeps the model of each project.
 func (client *Client) keepModels() {
-	ticker := time.NewTicker(gradleCheck)
+	ticker := time.NewTicker(importCheck)
 	defer ticker.Stop()
 	for !client.settled(time.Now()) {
 		select {
@@ -83,7 +129,8 @@ func (client *Client) keepModels() {
 // exportModels asks the server for the model it imported and keeps each project's part of it. A
 // project with no module there is imported again next time.
 func (client *Client) exportModels() error {
-	folder := client.Server.Import.Gradle.ExportFolder(client.data)
+	folder := filepath.Join(client.data, modelsFolder, exportFolder)
+	export := client.Server.Import.Models
 	_ = os.RemoveAll(folder) // what is left is written over; MkdirAll says if the folder cannot be made
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		return failure.Wrap(BadModel, folder, err)
@@ -91,21 +138,21 @@ func (client *Client) exportModels() error {
 	defer os.RemoveAll(folder)
 	requestContext, cancel := context.WithTimeout(context.Background(), modelWait)
 	defer cancel()
-	arguments := map[string]any{"command": ExportCommand, "arguments": []string{folder}}
+	arguments := map[string]any{"command": export.Command, "arguments": []string{folder}}
 	if err := client.conn.Call(requestContext, "workspace/executeCommand", arguments, nil); err != nil {
 		return err
 	}
-	content, err := os.ReadFile(filepath.Join(folder, ModelFile))
+	content, err := os.ReadFile(filepath.Join(folder, export.File))
 	var whole map[string]any
 	if err == nil {
 		err = json.Unmarshal(content, &whole)
 	}
 	if err != nil {
-		return failure.Wrap(BadModel, ModelFile, err)
+		return failure.Wrap(BadModel, export.File, err)
 	}
 	for project, fingerprint := range client.toImport {
-		if part, modules := client.Server.Import.Gradle.ModelOf(whole, project); modules > 0 {
-			if err := client.Server.Import.Gradle.KeepModel(client.data, project, fingerprint, part); err != nil {
+		if part, modules := client.Server.Import.Help.Parts.Part(whole, project); modules > 0 {
+			if err := client.keepModel(project, fingerprint, part); err != nil {
 				return failure.Wrap(BadModel, project, err)
 			}
 		}
@@ -119,11 +166,11 @@ func (client *Client) exportModels() error {
 // anyProjectIn tells whether some project has modules in an exported model, or the model has none:
 // modules of no project mean paths written in a way the reader does not know.
 func (client *Client) anyProjectIn(whole map[string]any) bool {
-	if client.Server.Import.Gradle.Modules(whole) == 0 {
+	if client.Server.Import.Help.Parts.Modules(whole) == 0 {
 		return true
 	}
 	for _, project := range client.Folders() { // a copy: the window changes the folders meanwhile
-		if _, modules := client.Server.Import.Gradle.ModelOf(whole, project); modules > 0 {
+		if _, modules := client.Server.Import.Help.Parts.Part(whole, project); modules > 0 {
 			return true
 		}
 	}

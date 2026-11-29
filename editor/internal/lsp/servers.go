@@ -70,21 +70,44 @@ type Index struct {
 	NeedsFree uint64
 }
 
-// Import is how a server that imports Gradle builds is helped with them.
+// Import is how a server that imports its projects' builds is helped with them.
 type Import struct {
-	// Models keeps each imported project's model and reuses it while its build files stay the same.
-	Models bool
-	// OwnGradle gives the server a Gradle home of its own, whose daemons the reader stops.
-	OwnGradle bool
+	// Models keeps each imported project's model, read again while its build files stay the same;
+	// nil keeps none.
+	Models *ModelExport
+	// OwnHome gives the server's build tool a home of its own, whose daemons the reader stops.
+	OwnHome bool
 	// After are the servers whose import it waits for: two imports at once take too much memory.
 	After []string
-	// Gradle gives the help Models and OwnGradle ask for; without it the server gets none.
-	Gradle Gradle
+	// Help is what knows the build tool and the model; a part left nil gives none of its help.
+	Help ImportHelp
 }
 
-// ownsGradle tells whether the server is given a Gradle home of its own.
-func (server Server) ownsGradle(dataFolder string) bool {
-	return server.Import.OwnGradle && server.Import.Gradle != nil && dataFolder != ""
+// ModelExport is how a server exports the model it imported, and reads it back from a folder
+// (kotlin-lsp's: exportWorkspace writes workspace.json, read by its json build tool).
+type ModelExport struct {
+	Command string // the workspace/executeCommand that writes the model into a folder
+	File    string // the model's file in that folder, and in the folder a project is read from
+	Option  string // the initialization option that names each such folder's build tool
+	Tool    string // the build tool, named in Option, that reads File
+}
+
+// ImportHelp is the help a server's imports get from what knows their build tool and model.
+type ImportHelp struct {
+	Home   Home
+	Builds Builds
+	Parts  ModelParts
+}
+
+// ownsHome tells whether the server is given a home of its own for its build tool.
+func (server Server) ownsHome(dataFolder string) bool {
+	return server.Import.OwnHome && server.Import.Help.Home != nil && dataFolder != ""
+}
+
+// keepsModels tells whether the server's imported models are kept.
+func (server Server) keepsModels(dataFolder string) bool {
+	help := server.Import.Help
+	return server.Import.Models != nil && help.Builds != nil && help.Parts != nil && dataFolder != ""
 }
 
 // setting is the value of a section of settings, "java" or "java.import", if there is one.

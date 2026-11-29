@@ -3,7 +3,6 @@ package jvm
 import (
 	"crypto/md5"
 	"encoding/hex"
-	"encoding/json"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -12,24 +11,11 @@ import (
 )
 
 // kotlin-lsp imports every Gradle project on every start. The reader keeps each project's model
-// (workspace.json) with a fingerprint of its build files, so an unchanged project skips the import.
-
-const (
-	modelsFolder    = "models"      // in the server's data folder, a folder per project
-	fingerprintFile = "build-files" // beside the model, the fingerprint of the build files it is of
-	exportFolder    = "export"      // in modelsFolder, where the server writes the whole model
-)
-
-// modelFile repeats lsp.ModelFile, as this package does not import lsp.
-const modelFile = "workspace.json"
+// with a fingerprint of its build files, so an unchanged project skips the import: the fingerprint
+// is Gradle's business, and the model's parts kotlin-lsp's.
 
 // modelFiles are the Gradle build files whose change makes a model old.
 var modelFiles = append(slices.Clone(GradleBuilds.Files()), "gradle.properties", "libs.versions.toml", "gradle-wrapper.properties")
-
-// ExportFolder is the folder of a server's data folder it is asked to export its model into.
-func ExportFolder(dataFolder string) string {
-	return filepath.Join(dataFolder, modelsFolder, exportFolder)
-}
 
 // notBuildFolders are folders no build file is looked for in: what builds and tools write.
 var notBuildFolders = []string{"build", "out", "target", "node_modules"}
@@ -63,45 +49,14 @@ func Fingerprint(project string) string {
 	return hex.EncodeToString(hash.Sum(nil))
 }
 
-// ModelFolder is the stand-in folder in a server's data folder that holds a project's model.
-func ModelFolder(dataFolder, project string) string {
-	hash := md5.Sum([]byte(project))
-	return filepath.Join(dataFolder, modelsFolder, hex.EncodeToString(hash[:]))
-}
+// KotlinModels reads the workspace models kotlin-lsp exports (lsp.ModelParts).
+var KotlinModels = kotlinModels{}
 
-// HasModel tells whether a project has a model kept with the fingerprint its build files have now.
-func HasModel(dataFolder, project, fingerprint string) bool {
-	if fingerprint == "" {
-		return false
-	}
-	folder := ModelFolder(dataFolder, project)
-	kept, err := os.ReadFile(filepath.Join(folder, fingerprintFile))
-	if err != nil || strings.TrimSpace(string(kept)) != fingerprint {
-		return false
-	}
-	_, err = os.Stat(filepath.Join(folder, modelFile))
-	return err == nil
-}
+type kotlinModels struct{}
 
-// KeepModel writes a project's model and the fingerprint of the build files it is of.
-func KeepModel(dataFolder, project, fingerprint string, model map[string]any) error {
-	folder := ModelFolder(dataFolder, project)
-	content, err := json.Marshal(model)
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(folder, 0o755); err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(folder, modelFile), content, 0o644); err != nil {
-		return err
-	}
-	return os.WriteFile(filepath.Join(folder, fingerprintFile), []byte(fingerprint+"\n"), 0o644)
-}
-
-// ModelOf is a project's part of an exported model, and how many modules it holds. Paths may be
+// Part is a project's part of an exported model, and how many modules it holds. Paths may be
 // written as given or with links resolved: kotlin-lsp resolves some links and not others.
-func ModelOf(whole map[string]any, project string) (map[string]any, int) {
+func (kotlinModels) Part(whole map[string]any, project string) (map[string]any, int) {
 	folders := []string{project}
 	if real, err := filepath.EvalSymlinks(project); err == nil && real != project {
 		folders = append(folders, real)
@@ -174,7 +129,7 @@ func named(list any, field string, names map[string]bool) []any {
 }
 
 // Modules tells how many modules a model holds, of every project.
-func Modules(model map[string]any) int { return len(listOf(model["modules"])) }
+func (kotlinModels) Modules(model map[string]any) int { return len(listOf(model["modules"])) }
 
 // listOf is a value of a model read as a list; nil when it is none.
 func listOf(value any) []any {

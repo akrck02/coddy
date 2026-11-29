@@ -36,8 +36,13 @@
         "retired": ["rocks"],
         "needsFreeGigabytes": 10
       },
-      "gradle": {
-        "keepModels": true,
+      "import": {
+        "models": {
+          "command": "exportWorkspace",
+          "file": "workspace.json",
+          "option": "buildTools",
+          "tool": "json"
+        },
         "ownHome": true,
         "after": ["jdtls"]
       }

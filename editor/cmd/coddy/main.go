@@ -142,7 +142,7 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		Layouts:           []tree.Layout{jvm.Layout},
 		ReadClassKind:     jvm.ReadKind,
 		BuildReaders:      jvmBuilds,
-		Gradle:            jvm.Gradle,
+		Import:            lsp.ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels},
 		PackedSources:     jvm.Jars,
 	}
 }

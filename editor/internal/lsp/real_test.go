@@ -28,8 +28,8 @@ func realServer(test *testing.T, name string) Server {
 func serverNamed(name string) (Server, bool) {
 	for _, server := range officialServers {
 		if server.Name == name {
-			if server.Import.OwnGradle || server.Import.Models {
-				server.Import.Gradle = jvm.Gradle
+			if server.Import.OwnHome || server.Import.Models != nil {
+				server.Import.Help = ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels}
 			}
 			return server, true
 		}

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/language/jvm"
+	"github.com/akrck02/coddy/editor/internal/lsp"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 
@@ -417,8 +418,8 @@ func withJava(settings Settings) Settings {
 	if settings.ReadClassKind == nil {
 		settings.ReadClassKind = jvm.ReadKind
 	}
-	if settings.Gradle == nil {
-		settings.Gradle = jvm.Gradle
+	if settings.Import.Home == nil {
+		settings.Import = lsp.ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels}
 	}
 	if settings.PackedSources == nil {
 		settings.PackedSources = jvm.Jars

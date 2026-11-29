@@ -27,25 +27,26 @@ func TestAProjectIsReadFromItsModelWhileItsBuildIsUnchanged(test *testing.T) {
 	data, lamp, keeper := test.TempDir(), test.TempDir(), test.TempDir()
 	write(test, lamp, map[string]string{"build.gradle.kts": "plugins {}\n"})
 	write(test, keeper, map[string]string{"build.gradle.kts": "plugins {}\n"})
-	if err := jvm.KeepModel(data, lamp, jvm.Fingerprint(lamp), map[string]any{"modules": []any{}}); err != nil {
+	server, _ := serverNamed("kotlin-lsp")
+	keeping := &Client{Server: server, data: data}
+	if err := keeping.keepModel(lamp, jvm.Fingerprint(lamp), map[string]any{"modules": []any{}}); err != nil {
 		test.Fatal(err)
 	}
-	server, _ := serverNamed("kotlin-lsp")
 	client := &Client{Server: server, data: data}
 	client.chooseModels([]string{lamp, keeper})
-	if client.serverFolder(lamp) != jvm.ModelFolder(data, lamp) || client.serverFolder(keeper) != keeper {
+	if client.serverFolder(lamp) != modelFolder(data, lamp) || client.serverFolder(keeper) != keeper {
 		test.Fatalf("lamp is given as %s, keeper as %s", client.serverFolder(lamp), client.serverFolder(keeper))
 	}
-	if _, err := os.Stat(filepath.Join(client.serverFolder(lamp), ModelFile)); err != nil {
+	if _, err := os.Stat(filepath.Join(client.serverFolder(lamp), server.Import.Models.File)); err != nil {
 		test.Error("lamp's stand-in holds no model")
 	}
 	options := client.initializationOptions([]string{lamp, keeper})
 	if options[server.Index.Option] != indexFolder(data, server, []string{lamp, keeper}) {
 		test.Error("the index is not the projects' own: a project read from its model made another")
 	}
-	tools, _ := options["buildTools"].(map[string]string)
-	if len(tools) != 1 || tools[FileURI(jvm.ModelFolder(data, lamp))] != ModelTool {
-		test.Errorf("the server is told to read %v", options["buildTools"])
+	tools, _ := options[server.Import.Models.Option].(map[string]string)
+	if len(tools) != 1 || tools[FileURI(modelFolder(data, lamp))] != server.Import.Models.Tool {
+		test.Errorf("the server is told to read %v", options[server.Import.Models.Option])
 	}
 	if client.toImport[keeper] == "" || client.toImport[lamp] != "" {
 		test.Errorf("to import: %v", client.toImport)

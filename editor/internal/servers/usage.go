@@ -11,7 +11,7 @@ import (
 type usage struct {
 	memory, index int64
 	indexKnown    bool
-	daemons       int // the Gradle daemons of its own Gradle home running
+	daemons       int // the daemons of its build tool's own home running
 }
 
 const measureEvery = 2 * time.Second
@@ -43,8 +43,8 @@ func (fleet *Fleet) Measure(now time.Time) {
 func measure(client *lsp.Client, before usage) usage {
 	taken := before
 	taken.memory = lsp.MemoryOf(client.Process())
-	if gradle := client.Server.Import.Gradle; client.Server.Import.OwnGradle && gradle != nil && client.DataFolder() != "" {
-		taken.daemons = gradle.Daemons(client.DataFolder())
+	if home := client.Server.Import.Help.Home; client.Server.Import.OwnHome && home != nil && client.DataFolder() != "" {
+		taken.daemons = home.Daemons(client.DataFolder())
 	}
 	if !taken.indexKnown {
 		taken.index, taken.indexKnown = lsp.IndexesSize(client.DataFolder(), client.Server), true

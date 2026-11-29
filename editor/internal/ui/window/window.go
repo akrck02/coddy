@@ -105,9 +105,9 @@ type Settings struct {
 	ReadClassKind func(folder, path string) language.ClassKind
 	// BuildReaders read what a project's builds publish and depend on, for the uses mode.
 	BuildReaders []builds.Reader
-	// Gradle helps the servers that import Gradle builds: their own Gradle home, its daemons,
-	// the models kept.
-	Gradle lsp.Gradle
+	// Import helps the servers that import their projects' builds: a home of their own for the
+	// build tool, its daemons, the models kept.
+	Import lsp.ImportHelp
 	// PackedSources finds the source of a class a server points into a jar.
 	PackedSources navigation.PackedSources
 }
@@ -244,7 +244,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		classKinds:    map[workspace.FileReference]language.ClassKind{},
 	}
 	application.workspace.SetDocumentMegabytes(settings.DocumentMegabytes)
-	application.servers = servers.New(servers.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Gradle: settings.Gradle},
+	application.servers = servers.New(servers.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},
 		application, application.work, wake)
 	application.overlays = overlaysOf(application)
 	application.uses = navigation.NewUses(application, application.work)
