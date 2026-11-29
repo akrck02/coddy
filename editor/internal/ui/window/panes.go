@@ -6,7 +6,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
-	ui "github.com/akrck02/go-ui"
 )
 
 // The window has every power the panes may look for: a name changed on either side would
@@ -14,7 +13,6 @@ import (
 var (
 	_ viewer.Marker             = (*Window)(nil)
 	_ viewer.Navigator          = (*Window)(nil)
-	_ viewer.Page               = (*Window)(nil)
 	_ sidebar.DeclarationReader = (*Window)(nil)
 	_ sidebar.ServerFiles       = (*Window)(nil)
 	_ sidebar.LeftOuter         = (*Window)(nil)
@@ -24,12 +22,6 @@ var (
 
 // FocusViewer gives the keyboard to the file's view.
 func (application *Window) FocusViewer() { application.focus = viewerPane }
-
-// BuildInsteadOfAFile shows what the mode that is on shows while no file is open, if anything.
-func (application *Window) BuildInsteadOfAFile(context *ui.Context) bool {
-	page := application.powers.page
-	return page != nil && page.BuildInsteadOfAFile(context)
-}
 
 // Projects are the repositories open, in the order the sidebar lists them.
 func (application *Window) Projects() []*project.Project { return application.workspace.Projects }

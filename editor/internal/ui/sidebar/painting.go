@@ -59,7 +59,7 @@ func (sidebar *Sidebar) paint(context *ui.Context, window Window, drawing *draw2
 func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawing *draw2d.List) painting {
 	pointerX, pointerY := context.Pointer()
 	if sidebar.marks == nil {
-		sidebar.marks = markAreas{}
+		sidebar.marks = map[markPlace][2]float32{}
 	}
 	clear(sidebar.marks)
 	if sidebar.decoratedWithoutStatus == sidebar.ShowsStatus() {

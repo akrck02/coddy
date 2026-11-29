@@ -7,7 +7,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/workspace"
-	ui "github.com/akrck02/go-ui"
 )
 
 // bareMode does only what every mode does: it lists the files and nothing else.
@@ -35,7 +34,7 @@ func TestAPowerAModeLacksIsNotOffered(test *testing.T) {
 	if _, total, words := application.progress(); total != 0 || words != "" {
 		test.Errorf("a mode with no work to count shows %d in the status bar, %q", total, words)
 	}
-	if application.BuildInsteadOfAFile(&ui.Context{}) {
+	if application.viewer.Page != nil {
 		test.Error("a mode with no page of its own shows one")
 	}
 	if len(application.ownCommands()) != 0 {

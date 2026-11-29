@@ -41,7 +41,7 @@ type Mode struct {
 	uses    []mode.Use // in the order n goes through them
 	note    string
 	// tabWords and pageWords are the titles' counts, written when what they count changes
-	tabWords, pageWords kept.Words[usesTally]
+	tabWords, pageWords kept.Value[usesTally, string]
 	seen                map[mode.Use]bool
 	// seenUses and probables count the uses seen and the probable ones, kept as they change, so the
 	// titles need not walk the uses each frame

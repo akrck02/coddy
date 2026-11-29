@@ -238,9 +238,9 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 	application.sidebar = newSidebar(settings, application.models)
 	application.startThemes(settings)
 	application.plugins = plugincards.NewInstalled(settings.Plugins, settings.PluginsFolder, application.work, application.toast.Say, application.tellProblem)
+	application.viewer = viewer.New(application.models) // before the modes: the one on gives it its page
 	application.startModes(modes, settings.Mode)
 	application.startSettingsScreen()
-	application.viewer = viewer.New(application.models)
 	application.titleBar = titlebar.New(application.models)
 	if settings.Synchronous {
 		application.viewer.ColourPause = 0 // one frame, or a test: colour at once

@@ -33,7 +33,7 @@ type File struct {
 type Title struct {
 	models      pane.Models
 	crumbs      kept.Value[crumbsKey, []string]
-	added, gone kept.Words[int]
+	added, gone kept.Value[int, string]
 }
 
 // New makes the title of the files of the models' workspace.

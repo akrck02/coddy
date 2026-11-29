@@ -62,12 +62,6 @@ type Navigator interface {
 	Hover(place Place, resting bool)
 }
 
-// Page is a window with something of its own to show while no file is open.
-type Page interface {
-	// BuildInsteadOfAFile builds it and tells whether it had anything to show.
-	BuildInsteadOfAFile(context *ui.Context) bool
-}
-
 // Button is a button a mode adds to the header, such as Viewed.
 type Button struct {
 	Icon, Tip string
@@ -124,7 +118,7 @@ type Viewer struct {
 	// numbers and foldWords are made once each, as painting needs them every frame
 	numbers   map[int]string
 	foldWords map[foldLabel]string
-	problem   kept.Words[*document.Document]
+	problem   kept.Value[*document.Document, string]
 
 	// formatted shows a Markdown file as it reads; formatting is its text laid out last
 	formatted  bool
@@ -138,7 +132,10 @@ type Viewer struct {
 	// ColourPause and HoverPause wait before colouring and before a hover; 0 does it at once
 	ColourPause time.Duration
 	HoverPause  time.Duration
-	hover       hover
+	// Page builds what shows while no file is open, and tells whether it had anything; nil for
+	// nothing, as the window sets it from the mode on
+	Page  func(context *ui.Context) bool
+	hover hover
 	// clicked is the code clicked last: what ⌘B and ⌥F7 ask about when there is no caret
 	clicked     Place
 	clickedSome bool
@@ -246,12 +243,12 @@ func (view *Viewer) Reopen(path string, open func(file workspace.FileReference))
 }
 
 // Build adds the file's text (BuildTitle and BuildButtons name it in the window's bar), or how to
-// start when no file is open, unless the window is a Page with something of its own.
+// start when no file is open, unless Page has something of its own to show.
 func (view *Viewer) Build(context *ui.Context, window Window) {
 	look := view.models.Appearance.Look()
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow()}, ui.Look{Fill: look.Editor}, func() {
 		if !view.showing {
-			if page, hasPage := window.(Page); hasPage && page.BuildInsteadOfAFile(context) {
+			if view.Page != nil && view.Page(context) {
 				return
 			}
 			view.buildEmpty(context, window)

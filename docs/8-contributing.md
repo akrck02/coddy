@@ -64,7 +64,7 @@ editor/                        a module of its own: Coddy, built on the sdk
         keyprofile/            a person's profiles of keys, kept as files, one chosen at a time
       pane/                    what a pane is made with and scrolls with: its models, the toast, a scrolling list, a bar's size
       frame/                   what the person did in one frame: the keys, the clicks, the wheel
-      kept/                    a value made from data and kept until the data changes, such as Words
+      kept/                    a value made from data and kept until the data changes, such as a label's words
       controls/                Coddy's own controls two panes or more draw: action buttons, key caps, crumbs, tab chips, rows, file icons
       linewrap/                long lines broken to a width, for cards and panels
       dialogs/                 the sheets over the window: the base, a list to choose from, a question

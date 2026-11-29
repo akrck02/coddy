@@ -261,7 +261,7 @@ What is kept, and what makes it stale:
 
 | What | Where | Made again when |
 |---|---|---|
-| Labels, counts, the branch, line numbers, the file's crumbs, the mode's progress | `kept.Value` (`kept.Words` for words) | the value they are made from changes |
+| Labels, counts, the branch, line numbers, the file's crumbs, the mode's progress | `kept.Value` | the value they are made from changes |
 | Rows, their decorations and badges, the header | `sidebar.Rebuild` | the projects, the filter or the mode change (`Rebuilds` counts it) |
 | The trees per filter typed | `sidebar` (`treeCache`) | kept for the last 4 filters, so Backspace is instant |
 | The command table (`shortcut.Table`) | `shortcut.Keymap` | a profile is chosen, made, removed, or one of its keys changes |

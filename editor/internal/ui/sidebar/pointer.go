@@ -78,10 +78,6 @@ type markPlace struct {
 	mark rowMark
 }
 
-// markAreas are where each row's marks were painted last, from their left to their right x, so a
-// click or the pointer finds them.
-type markAreas map[markPlace][2]float32
-
 // onMark tells whether x on a row falls on one of its project's marks.
 func (sidebar *Sidebar) onMark(index int, mark rowMark, x float32) bool {
 	span, shown := sidebar.marks[markPlace{index, mark}]

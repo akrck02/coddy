@@ -36,10 +36,10 @@ type Branch struct {
 
 // Bar is the status bar, with its words kept until what they say changes.
 type Bar struct {
-	loading, files, filesWords kept.Words[int]
-	projects, projectsWords    kept.Words[[2]int]
-	progress                   kept.Words[[2]int]
-	branch, branchWords        kept.Words[Branch]
+	loading, files, filesWords kept.Value[int, string]
+	projects, projectsWords    kept.Value[[2]int, string]
+	progress                   kept.Value[[2]int, string]
+	branch, branchWords        kept.Value[Branch, string]
 }
 
 // barHeight is the bar's height, in pixels.

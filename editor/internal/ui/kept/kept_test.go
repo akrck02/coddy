@@ -6,7 +6,7 @@ import (
 )
 
 func TestWordsAreWrittenAgainOnlyWhenTheirValueChanges(test *testing.T) {
-	var words Words[int]
+	var words Value[int, string]
 	writes := 0
 	count := func(value int) string { writes++; return strconv.Itoa(value) + " files" }
 	for range 3 {

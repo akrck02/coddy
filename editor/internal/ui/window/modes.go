@@ -69,6 +69,10 @@ func (application *Window) turnOn(chosen mode.Mode) {
 	application.powers.page, _ = chosen.(mode.WithPage)
 	application.powers.cover, _ = chosen.(mode.Cover)
 	application.powers.uses, _ = chosen.(mode.UsesHolder)
+	application.viewer.Page = nil
+	if page := application.powers.page; page != nil {
+		application.viewer.Page = page.BuildInsteadOfAFile
+	}
 }
 
 // nextMode turns on the next mode on the rail, going round.

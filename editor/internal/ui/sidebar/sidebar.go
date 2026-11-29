@@ -83,11 +83,13 @@ type Sidebar struct {
 	anyOpen                bool
 	rebuilds               int
 	header                 string
-	marks                  markAreas
-	Stale                  bool
-	Selected               int
-	list                   pane.Scroller
-	Width                  float32
+	// marks are where each row's marks were painted last, from their left to their right x, so a
+	// click or the pointer finds them
+	marks    map[markPlace][2]float32
+	Stale    bool
+	Selected int
+	list     pane.Scroller
+	Width    float32
 	// Entered is the path of the project the sidebar is in, listed alone; empty lists every project.
 	Entered string
 	// onlyChanged lists only changed files in a mode that lists every file, and hides projects with none

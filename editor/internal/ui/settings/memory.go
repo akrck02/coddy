@@ -69,9 +69,9 @@ func documentUseWords(use documentUse) string {
 // memory is the memory section, and what it keeps between frames.
 type memory struct {
 	// useWords, budgetName and budgetFiles are the section's words, made when they change
-	useWords    kept.Words[documentUse]
-	budgetName  kept.Words[int]
-	budgetFiles kept.Words[int]
+	useWords    kept.Value[documentUse, string]
+	budgetName  kept.Value[int, string]
+	budgetFiles kept.Value[int, string]
 	// slidTo is the budget, in megabytes, the slider is being dragged to; 0 while it is not moved
 	slidTo int
 }

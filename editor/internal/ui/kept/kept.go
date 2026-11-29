@@ -18,7 +18,3 @@ func (kept *Value[Key, Made]) Of(key Key, make func(Key) Made) Made {
 	}
 	return kept.value
 }
-
-// Words are words made from a key, made again only when it changes, so a bar drawn every frame
-// allocates nothing.
-type Words[Key comparable] = Value[Key, string]
