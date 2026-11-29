@@ -1,7 +1,6 @@
 package sidebar
 
 import (
-	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
@@ -21,8 +20,8 @@ type painting struct {
 	metrics  draw2d.TextMetrics
 	pointerX float32
 	hovered  int
-	// classes is nil when the window reads no classes
-	classes ClassReader
+	// declarations is nil when the window reads no declarations
+	declarations DeclarationReader
 }
 
 // rowText is what a row's name is drawn with: where it starts, its words, its weight and its ink.
@@ -51,8 +50,8 @@ func (sidebar *Sidebar) paint(context *ui.Context, window Window, drawing *draw2
 	}
 	sidebar.list.PaintBar(drawing, painter.look.ScrollThumb)
 	drawing.PopClip()
-	if classes, reads := window.(ClassReader); reads && classes.ReadingKinds() {
-		context.RequestFrame(0) // the next frame starts reading the classes that came into sight
+	if declarations, reads := window.(DeclarationReader); reads && declarations.ReadingDeclarations() {
+		context.RequestFrame(0) // the next frame starts reading the files that came into sight
 	}
 }
 
@@ -71,11 +70,11 @@ func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawin
 	if !window.ModalOpen() {
 		hovered = sidebar.list.RowAt(pointerX, pointerY)
 	}
-	classes, _ := window.(ClassReader)
+	declarations, _ := window.(DeclarationReader)
 	return painting{
 		context: context, window: window, drawing: drawing, look: window.Look(),
 		metrics:  context.Measurer().MeasureText("Ag", context.Theme.TextSize, draw2d.Regular, 1),
-		pointerX: pointerX, hovered: hovered, classes: classes,
+		pointerX: pointerX, hovered: hovered, declarations: declarations,
 	}
 }
 
@@ -195,22 +194,22 @@ func paintFileIcons(painter painting, row Row, decoration Decoration, text rowTe
 	return text
 }
 
-// classKind is what a file declares, UnknownKind when the window reads no classes.
-func (painter painting) classKind(file workspace.FileReference) language.ClassKind {
-	if painter.classes == nil {
-		return language.UnknownKind
+// declaration is what a file declares under its own name; false when the window reads none.
+func (painter painting) declaration(file workspace.FileReference) (tree.Declaration, bool) {
+	if painter.declarations == nil {
+		return tree.Declaration{}, false
 	}
-	return painter.classes.ClassKind(file)
+	return painter.declarations.Declaration(file)
 }
 
-// paintFileIcon draws a file's icon and returns its listed name: a read Java or Kotlin class drops
-// its extension and is drawn by its kind, as IntelliJ does.
+// paintFileIcon draws a file's icon and returns its listed name: a file read as one declaration is
+// listed by it, its badge in place of the icon.
 func paintFileIcon(painter painting, row Row, text rowText, iconTop float32) string {
 	quiet := text.ink == painter.context.Theme.InkQuiet
 	reference := workspace.FileReference{Project: row.Project, Path: row.Path}
-	if kind := painter.classKind(reference); kind != language.UnknownKind && kind != language.NoClass {
-		paintClassBadge(painter.drawing, painter.look, kind, text.x, iconTop, treeIconSize, quiet)
-		return language.ClassName(row.Label)
+	if declared, found := painter.declaration(reference); found {
+		paintDeclarationBadge(painter.drawing, painter.look, declared, text.x, iconTop, treeIconSize, quiet)
+		return declared.Name
 	}
 	icon := controls.FileIcon(row.Label, painter.look)
 	if quiet {

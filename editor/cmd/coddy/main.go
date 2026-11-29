@@ -140,7 +140,7 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		Plugins:           installed,
 		PluginsFolder:     plugins.DefaultFolder(),
 		Layouts:           []tree.Layout{jvm.Layout},
-		ReadClassKind:     jvm.ReadKind,
+		Declarations:      jvm.Declarations,
 		BuildReaders:      jvmBuilds,
 		Import:            lsp.ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels},
 		Libraries:         jvm.Jars,

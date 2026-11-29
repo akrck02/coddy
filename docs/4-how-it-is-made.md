@@ -204,7 +204,7 @@ class file declares (its badge), Gradle's and Maven's builds, the help their ser
 Gradle (a Gradle home of their own, its daemons stopped, the models kept), and the source of a
 class a server points into a jar. No package imports `jvm` but `main`: each part of Coddy declares
 the little it needs (`tree.Layout`, `builds.Reader`, `lsp.Home`, `lsp.Builds`, `lsp.ModelParts`, `navigation.Libraries`, `navigation.Mentions`,
-a function that reads a `language.ClassKind`), and `main` gives it `jvm`'s. Another language with
+`tree.Declarations`), and `main` gives it `jvm`'s. Another language with
 such needs is a package beside `jvm` and a few lines in `main`.
 
 ## 🗄️ What is kept between frames, and why

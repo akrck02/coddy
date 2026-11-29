@@ -7,22 +7,10 @@ import (
 
 // The table's indexes, made once, so a lookup allocates nothing but a lower-case copy.
 var (
-	byExtension     = indexBy(func(language Language) []string { return language.Extensions })
-	byFileName      = indexBy(func(language Language) []string { return language.FileNames })
-	byFence         = indexBy(func(language Language) []string { return language.Fences })
-	classExtensions = extensionsOfClasses()
+	byExtension = indexBy(func(language Language) []string { return language.Extensions })
+	byFileName  = indexBy(func(language Language) []string { return language.FileNames })
+	byFence     = indexBy(func(language Language) []string { return language.Fences })
 )
-
-// extensionsOfClasses lists the extensions of every language whose files are each a class.
-func extensionsOfClasses() []string {
-	var extensions []string
-	for _, language := range Languages {
-		if language.Classes {
-			extensions = append(extensions, language.Extensions...)
-		}
-	}
-	return extensions
-}
 
 // indexBy maps each key the function gives of the table's languages to its language.
 func indexBy(keys func(Language) []string) map[string]*Language {
@@ -94,29 +82,4 @@ func Named(name string) (Language, bool) {
 		}
 	}
 	return Language{}, false
-}
-
-// ClassExtensions are the extensions of the files that are each a class (".java", ".kt").
-func ClassExtensions() []string { return classExtensions }
-
-// IsClassFile tells whether a file is one class, named as the file, by its extension as written.
-func IsClassFile(path string) bool {
-	_, found := classExtensionOf(path)
-	return found
-}
-
-// ClassName is the name of the class a class file declares: its name without the extension.
-func ClassName(fileName string) string {
-	extension, _ := classExtensionOf(fileName) // a file that is no class keeps its whole name
-	return strings.TrimSuffix(fileName, extension)
-}
-
-// classExtensionOf is the extension that makes a file a class, if one does.
-func classExtensionOf(path string) (string, bool) {
-	for _, extension := range classExtensions {
-		if strings.HasSuffix(path, extension) {
-			return extension, true
-		}
-	}
-	return "", false
 }

@@ -12,7 +12,6 @@ import (
 	ui "github.com/akrck02/go-ui"
 
 	"github.com/akrck02/coddy/editor/internal/execution/work"
-	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/lsp"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/servers"
@@ -101,8 +100,8 @@ type Settings struct {
 
 	// Layouts are the kinds of project laid out as an IDE of their language shows them.
 	Layouts []tree.Layout
-	// ReadClassKind reads what a class file of a folder declares, for its badge.
-	ReadClassKind func(folder, path string) language.ClassKind
+	// Declarations read what a file declares under its own name, for the tree to show it by.
+	Declarations tree.Declarations
 	// BuildReaders read what a project's builds publish and depend on, for the uses mode.
 	BuildReaders []builds.Reader
 	// Import helps the servers that import their projects' builds: a home of their own for the
@@ -203,13 +202,13 @@ type Window struct {
 	powers   modePowers
 	usesMode mode.UsesHolder
 	look     theme.Look
-	// classKinds are what the Java and Kotlin files declare, read as they come into sight;
-	// kindsWanted are those asked for since the last frame
-	classKinds  map[workspace.FileReference]language.ClassKind
-	kindsWanted []workspace.FileReference
-	tap         *pane.Tap
-	keys        pane.Keys
-	toast       string // a note to show, taken by the next frame
+	// declarations are what files declare under their own names, read as they come into sight;
+	// declarationsWanted are those asked for since the last frame
+	declarations       map[workspace.FileReference]tree.Declaration
+	declarationsWanted []workspace.FileReference
+	tap                *pane.Tap
+	keys               pane.Keys
+	toast              string // a note to show, taken by the next frame
 	// shownToast is the note shown, until toastUntil
 	shownToast string
 	toastUntil time.Time
@@ -243,7 +242,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		onlyChanged:   settings.OnlyChanged,
 		focus:         sidebarPane,
 		sidebarFolded: settings.SidebarFolded,
-		classKinds:    map[workspace.FileReference]language.ClassKind{},
+		declarations:  map[workspace.FileReference]tree.Declaration{},
 	}
 	application.workspace.SetDocumentMegabytes(settings.DocumentMegabytes)
 	application.servers = servers.New(servers.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},

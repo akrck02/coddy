@@ -60,7 +60,7 @@ func (application *Window) reload(index int) {
 			if sorting != nil {
 				application.toast = sorting.Error()
 			}
-			application.forgetClassKinds(path)
+			application.forgetDeclarations(path)
 			application.workspace.Loaded(loaded)
 			application.projectsChanged()
 			application.viewer.Reopen(path, application.openFile)

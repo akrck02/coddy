@@ -64,7 +64,7 @@ func classInJar(uri string) (packageName, class string, found bool) {
 		}
 		packageName, file = strings.ReplaceAll(inside[:slash], "/", "."), inside[slash+1:]
 	}
-	class, _, _ = strings.Cut(language.ClassName(strings.TrimSuffix(file, ".class")), "$")
+	class, _, _ = strings.Cut(withoutDeclaringExtension(strings.TrimSuffix(file, ".class")), "$")
 	if packageName == "" || class == "" {
 		return "", "", false
 	}
@@ -76,7 +76,7 @@ func classInJar(uri string) (packageName, class string, found bool) {
 func sourceOfClass(projects []*project.Project, folder, class string) (string, bool) {
 	kotlin := kotlinExtension()
 	var names []string
-	for _, extension := range language.ClassExtensions() {
+	for _, extension := range declaringExtensions {
 		names = append(names, class+extension)
 	}
 	if facade, isFacade := strings.CutSuffix(class, "Kt"); isFacade && facade != "" {

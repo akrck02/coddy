@@ -3,7 +3,6 @@
 package sidebar
 
 import (
-	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
@@ -45,11 +44,12 @@ type Window interface {
 	Loading() bool
 }
 
-// ClassReader is a window that reads what Java and Kotlin files declare, to draw them by kind.
-type ClassReader interface {
-	// ClassKind is what a file declares, read in the background the first time it is asked for.
-	ClassKind(file workspace.FileReference) language.ClassKind
-	ReadingKinds() bool
+// DeclarationReader is a window that reads what files declare under their own names, to show them by it.
+type DeclarationReader interface {
+	// Declaration is what a file declares, read in the background the first time it is asked for;
+	// false until it is read, or when it declares nothing under its name.
+	Declaration(file workspace.FileReference) (tree.Declaration, bool)
+	ReadingDeclarations() bool
 }
 
 // ServerFiles is a window whose language servers wrote files of their own in projects.

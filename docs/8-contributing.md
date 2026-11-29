@@ -104,8 +104,8 @@ needs, such as `Projects()` or `OpenFile(file)`, and `window.Window` implements 
 `editor/internal/ui/window/panes.go`. A new need is a new method on the pane's interface and its answer in
 `panes.go`.
 
-What only some windows can do, such as going to a definition (`viewer.Navigator`) or reading Java
-classes (`sidebar.ClassReader`), is an interface of its own beside `Window`. The pane checks for it
+What only some windows can do, such as going to a definition (`viewer.Navigator`) or reading what
+files declare (`sidebar.DeclarationReader`), is an interface of its own beside `Window`. The pane checks for it
 and does without it when it is missing, so a test's window only has to answer what every window
 answers. `panes.go` checks at build time that the reader's window has every such power.
 

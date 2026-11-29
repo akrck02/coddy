@@ -2,10 +2,11 @@ package window
 
 import (
 	"fmt"
-	"github.com/akrck02/coddy/editor/internal/ui/controls"
-	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"strings"
 	"time"
+
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/finder"
 
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -22,7 +23,7 @@ func (application *Window) Build(context *ui.Context) {
 	application.frame = context
 	windowOpen.Store(true)
 	application.work.Take()
-	application.readClassKinds()
+	application.readDeclarations()
 	application.typeInTheFile(context, application.handleKeys(context))
 	application.unfoldForTheKeyboard()
 	application.servers.Serve(application.servedFile())

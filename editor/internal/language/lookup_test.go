@@ -51,12 +51,3 @@ func TestFindingALanguageAllocatesNothing(test *testing.T) {
 		test.Errorf("finding a file's language allocates %v times", allocations)
 	}
 }
-
-func TestTheClassFilesAreKnownByTheTable(test *testing.T) {
-	classes := map[string]string{"Lamp.java": "Lamp", "Lamp.kt": "Lamp", "build.gradle.kts": "build.gradle.kts", "lamp.go": "lamp.go"}
-	for name, want := range classes {
-		if got := ClassName(name); got != want || IsClassFile(name) != (got != name) {
-			test.Errorf("ClassName(%q) is %q (a class file: %v), want %q", name, got, IsClassFile(name), want)
-		}
-	}
-}

@@ -415,8 +415,8 @@ func withJava(settings Settings) Settings {
 	if settings.Layouts == nil {
 		settings.Layouts = []tree.Layout{jvm.Layout}
 	}
-	if settings.ReadClassKind == nil {
-		settings.ReadClassKind = jvm.ReadKind
+	if settings.Declarations == nil {
+		settings.Declarations = jvm.Declarations
 	}
 	if settings.Import.Home == nil {
 		settings.Import = lsp.ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels}

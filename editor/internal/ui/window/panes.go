@@ -3,8 +3,8 @@ package window
 import (
 	"context"
 
-	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
@@ -18,12 +18,12 @@ import (
 // The window has every power the panes may look for: a name changed on either side would
 // otherwise leave the power out without a word.
 var (
-	_ viewer.Marker       = (*Window)(nil)
-	_ viewer.Navigator    = (*Window)(nil)
-	_ viewer.Page         = (*Window)(nil)
-	_ sidebar.ClassReader = (*Window)(nil)
-	_ sidebar.ServerFiles = (*Window)(nil)
-	_ sidebar.LeftOuter   = (*Window)(nil)
+	_ viewer.Marker             = (*Window)(nil)
+	_ viewer.Navigator          = (*Window)(nil)
+	_ viewer.Page               = (*Window)(nil)
+	_ sidebar.DeclarationReader = (*Window)(nil)
+	_ sidebar.ServerFiles       = (*Window)(nil)
+	_ sidebar.LeftOuter         = (*Window)(nil)
 )
 
 // What the panes ask of the window: each pane declares the little it needs as an interface.
@@ -156,16 +156,16 @@ func (application *Window) FocusSidebar() { application.focus = sidebarPane }
 // SidebarFocused tells whether the sidebar has the keyboard.
 func (application *Window) SidebarFocused() bool { return application.focus == sidebarPane }
 
-// ClassKind is what a Java or Kotlin file declares, once read.
-func (application *Window) ClassKind(file workspace.FileReference) language.ClassKind {
-	return application.classKind(file)
+// Declaration is what a file declares under its own name, once read.
+func (application *Window) Declaration(file workspace.FileReference) (tree.Declaration, bool) {
+	return application.declaration(file)
 }
 
 // Loading tells whether projects are being read.
 func (application *Window) Loading() bool { return application.loading > 0 }
 
-// ReadingKinds tells whether class kinds are being read.
-func (application *Window) ReadingKinds() bool { return len(application.kindsWanted) > 0 }
+// ReadingDeclarations tells whether what files declare is being read.
+func (application *Window) ReadingDeclarations() bool { return len(application.declarationsWanted) > 0 }
 
 // FileButton is the viewer header's button for a file, from the mode on; none when it has none.
 func (application *Window) FileButton(file workspace.FileReference) (viewer.Button, bool) {
