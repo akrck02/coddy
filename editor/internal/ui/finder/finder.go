@@ -53,7 +53,6 @@ type Finder struct {
 	Open      bool
 	focusNext bool
 	Scope     Scope
-	from      source // the source of the scope, set with it
 	Query     string
 	asked     string // the query the matches are for
 	Stale     bool   // the projects changed since the matches were found
@@ -123,7 +122,7 @@ func (finder *Finder) ShowIn(scope Scope, project int, name string) {
 	finder.Project, finder.projectName = project, name
 	finder.Open = true
 	finder.focusNext = true
-	finder.Scope, finder.from = scope, sources[scope]
+	finder.Scope = scope
 	finder.Query = ""
 	finder.Stale = true
 	finder.selected = 0
@@ -132,12 +131,12 @@ func (finder *Finder) ShowIn(scope Scope, project int, name string) {
 }
 
 func (finder *Finder) setScope(scope Scope) {
-	finder.Scope, finder.from = scope, sources[scope]
+	finder.Scope = scope
 	finder.Stale = true
 	finder.focusNext = true
 }
 
-func (finder *Finder) count() int { return finder.from.count(finder) }
+func (finder *Finder) count() int { return finder.source().count(finder) }
 
 func (finder *Finder) refresh(window Window) {
 	if !finder.Stale && finder.asked == finder.Query {
@@ -147,14 +146,14 @@ func (finder *Finder) refresh(window Window) {
 	finder.Stale = false
 	finder.selected = 0
 	finder.list.Offset = 0
-	finder.from.find(finder, window)
+	finder.source().find(finder, window)
 }
 
 func (finder *Finder) choose(window Window) {
 	if finder.selected < 0 || finder.selected >= finder.count() {
 		return
 	}
-	reference, line := finder.from.chosen(finder, finder.selected)
+	reference, line := finder.source().chosen(finder, finder.selected)
 	finder.Open = false
 	window.OpenAt(reference, line)
 }
@@ -184,7 +183,7 @@ func (finder *Finder) buildPanel(context *ui.Context, window Window) {
 	finder.refresh(window)
 	count := finder.count()
 	finder.selected = pane.Within(finder.selected, count)
-	finder.list.RowHeight = finder.from.rowHeight()
+	finder.list.RowHeight = finder.source().rowHeight()
 	finder.list.Count = count
 	finder.list.Reveal(finder.selected)
 	onBar := finder.list.Follow(context, window.Keys(), context.Theme.ScrollStep)
@@ -196,8 +195,8 @@ func (finder *Finder) buildPanel(context *ui.Context, window Window) {
 		finder.selected = index
 		submitted = true
 	}
-	rows := min(max(count, 1), finder.from.mostRows())
-	height := float32(rows) * finder.from.rowHeight()
+	rows := min(max(count, 1), finder.source().mostRows())
+	height := float32(rows) * finder.source().rowHeight()
 	context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(height)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
 		finder.list.Place(area)
 		finder.paint(context, window, drawing)
@@ -215,7 +214,7 @@ func (finder *Finder) buildQuery(context *ui.Context, window Window) bool {
 	submitted := false
 	pill := ui.Look{Fill: look.Hover.WithAlpha(0.7), Radius: 20, Border: palette.Primary.WithAlpha(0.5), BorderWidth: 1}
 	context.Frame(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(40), Padding: ui.Padding{Left: 14, Right: 5}, Gap: 10, AlignY: ui.Center}, pill, func() {
-		icon, placeholder := finder.from.field(finder)
+		icon, placeholder := finder.source().field(finder)
 		context.IconSized(icon, 16, palette.InkSoft)
 		if finder.focusNext {
 			context.FocusField("query")
@@ -237,7 +236,7 @@ func (finder *Finder) buildFooter(context *ui.Context) {
 	palette := context.Theme
 	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet}
 	context.Box(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(30), Padding: ui.PadXY(8, 0), Gap: 6, AlignY: ui.Center}, func() {
-		words, note := finder.from.summary(finder)
+		words, note := finder.source().summary(finder)
 		context.Text(words, quiet)
 		if note != "" {
 			context.Text("· "+note, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.Primary})

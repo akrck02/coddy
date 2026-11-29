@@ -31,6 +31,9 @@ type source interface {
 	tabbed() Scope
 }
 
+// source is the source of the finder's scope.
+func (finder *Finder) source() source { return sources[finder.Scope] }
+
 // sources are the finder's sources, by their scope.
 var sources = [...]source{
 	NamesScope:      namesSource{},

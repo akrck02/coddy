@@ -21,6 +21,6 @@ func (finder *Finder) Bindings() []shortcut.Binding {
 		{Action: action.Action{ID: "page-up", Icon: "chevrons-up", Description: "A page of what was found up",
 			Applies: open, Do: move(-finderRows)}, Keys: []shortcut.Press{shortcut.Chord("PageUp").Repeating()}},
 		{Action: action.Action{ID: "switch-scope", Icon: "arrow-left-right", Description: "Find by the files' names, or by the text in them",
-			Applies: open, Do: func() { finder.setScope(finder.from.tabbed()) }}, Keys: []shortcut.Press{shortcut.Chord("Tab")}},
+			Applies: open, Do: func() { finder.setScope(finder.source().tabbed()) }}, Keys: []shortcut.Press{shortcut.Chord("Tab")}},
 	}
 }

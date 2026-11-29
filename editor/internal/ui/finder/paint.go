@@ -20,7 +20,7 @@ func (finder *Finder) paint(context *ui.Context, window Window, drawing *draw2d.
 	area := finder.list.Area
 	drawing.PushClip(area)
 	if finder.count() == 0 {
-		message := finder.from.nothingFound(finder)
+		message := finder.source().nothingFound(finder)
 		drawing.Text(message, area.X+14, area.Y+24, palette.TextSize, draw2d.Regular, palette.InkQuiet)
 	}
 	pointerX, pointerY := context.Pointer()
@@ -28,7 +28,7 @@ func (finder *Finder) paint(context *ui.Context, window Window, drawing *draw2d.
 	first, last := finder.list.Visible()
 	for index := first; index < last; index++ {
 		top := finder.list.RowTop(index)
-		rowArea := draw2d.Rectangle{X: area.X, Y: top + 1, Width: area.Width - pane.ScrollBarWidth - 2, Height: finder.from.rowHeight() - 2}
+		rowArea := draw2d.Rectangle{X: area.X, Y: top + 1, Width: area.Width - pane.ScrollBarWidth - 2, Height: finder.source().rowHeight() - 2}
 		state := controls.RowPlain
 		switch index {
 		case finder.selected:
@@ -37,7 +37,7 @@ func (finder *Finder) paint(context *ui.Context, window Window, drawing *draw2d.
 			state = controls.RowHovered
 		}
 		controls.PaintRowBackground(drawing, window.Look(), rowArea, finderRowRadius, state)
-		finder.from.paintRow(finder, context, window, drawing, index, rowArea)
+		finder.source().paintRow(finder, context, window, drawing, index, rowArea)
 	}
 	finder.list.PaintBar(drawing, window.Look().ScrollThumb)
 	drawing.PopClip()
