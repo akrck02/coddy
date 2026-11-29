@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/action"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 )
 
 // Whatever asks for actions by name (a command line, a language model's tool) gets what the keys do.
@@ -24,17 +23,5 @@ func TestAnActionAskedForByItsNameDoesWhatItsKeyDoes(test *testing.T) {
 	}
 	if err := action.Run(application, "fold-the-moon"); !errors.Is(err, action.Unknown) {
 		test.Errorf("a name no action has gave %v", err)
-	}
-}
-
-// So a name always means one thing, the first command's.
-func TestOfTwoCommandsSharingAnIDTheFirstKeepsItAndTheOtherIsTold(test *testing.T) {
-	table := []command{
-		{Binding: shortcut.Binding{Action: action.Action{ID: "save", Description: "first"}}},
-		{Binding: shortcut.Binding{Action: action.Action{ID: "save", Description: "second"}}},
-	}
-	byID, err := indexByID(table)
-	if !errors.Is(err, action.TakenID) || len(byID) != 1 || byID["save"] != 0 {
-		test.Errorf("two commands named save gave %v and %v, want the first and action.id-taken", byID, err)
 	}
 }

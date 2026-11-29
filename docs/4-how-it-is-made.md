@@ -133,10 +133,12 @@ like a person's. A press is a key with **exactly** its modifiers: `F7` is not `â
 of order decides between them. The help writes each key from the press itself (`shortcut.Label`),
 so what it shows cannot drift from what runs.
 
-The window gathers every binding into one table, once, and again when a profile changes. The order
+The window gathers every binding into one table, a `shortcut.Table`, once, and again when a profile
+changes. Each command says where it works (a `shortcut.Place` the window names) and which mode it is
+kept to, so the table alone finds a key's conflicts and what a new key takes from. The order
 is the order of precedence, from the inside out: the mode's own keys, then the finder's, the
-settings' and the editor's, then the window's. The window runs the first command whose key was
-pressed (`Binding.PressedBy`) and that can act now: `Tab` indents while editing, and moves between
+settings' and the editor's, then the window's. `Table.Pressed` gives the first command whose key was
+pressed and that the window says can act now: `Tab` indents while editing, and moves between
 the panes elsewhere. It asks whether a command can act only once its key is pressed, so a frame
 with no key pressed asks no command anything. One rule covers typing. While a file is edited, a key that types a character
 (`Press.Types`) types it, even if a profile gave it to an action.
@@ -236,7 +238,7 @@ What is kept, and what makes it stale:
 | Labels, counts, the branch, line numbers, the file's crumbs, the mode's progress | `kept.Value` (`kept.Words` for words) | the value they are made from changes |
 | Rows, their decorations and badges, the header | `sidebar.Rebuild` | the projects, the filter or the mode change (`Rebuilds` counts it) |
 | The trees per filter typed | `sidebar` (`treeCache`) | kept for the last 4 filters, so Backspace is instant |
-| The command table | `window.startModes` | never: it is made once, when the window starts |
+| The command table (`shortcut.Table`) | `window.startModes` | never: it is made once, when the window starts |
 | Markdown laid out | `viewer`, with `viewer/formatted` | the document or its edit version changes |
 | The documents read | `workspace` | the file's time or size on disk changed, checked when it is opened |
 | What each file declares (the tree's letters) | `workspace`, by project path | the project is read again |

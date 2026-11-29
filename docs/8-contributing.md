@@ -54,7 +54,7 @@ editor/                        a module of its own: Coddy, built on the sdk
         review/                the review mode: the changes, each marked as viewed
         uses/                  the uses mode: every use of a name across the projects in sight
         pluginmode/            a mode a plugin gives, its screen drawn by the plugin
-      shortcut/                the keys' contract: bindings of actions to presses, chords, profiles
+      shortcut/                the keys' contract: bindings, chords, profiles, the command table
       pane/                    what a pane reads and scrolls with: the keys pressed, a scrolling list
       kept/                    a value made from data and kept until the data changes, such as Words
       controls/                Coddy's own controls: action buttons, key caps, crumbs, rows, file icons

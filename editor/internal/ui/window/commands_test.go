@@ -12,8 +12,8 @@ import (
 )
 
 // overlaps tells whether two places can have the keyboard at once: anywhere overlaps every place.
-func overlaps(first, second place) bool {
-	return first == second || first == anywhere || second == anywhere
+func overlaps(first, second shortcut.Place) bool {
+	return first == second || first == shortcut.Anywhere || second == shortcut.Anywhere
 }
 
 // sameKeys tells whether two key presses are the same keys, so one would hide the other.
@@ -24,8 +24,8 @@ func sameKeys(first, second shortcut.Press) bool {
 
 // shadows tells whether a command may take a key from a later one on purpose: an inner place's
 // key comes before the window's same key, which still works elsewhere.
-func shadows(first, second command) bool {
-	return first.place != anywhere && second.place == anywhere
+func shadows(first, second shortcut.Command) bool {
+	return first.Place != shortcut.Anywhere && second.Place == shortcut.Anywhere
 }
 
 // An inner place's key may come before the window's same key.
@@ -34,10 +34,10 @@ func TestNoTwoCommandsShareAKeyInOnePlace(test *testing.T) {
 	for firstIndex, first := range commands {
 		for secondIndex := firstIndex; secondIndex < len(commands); secondIndex++ {
 			second := commands[secondIndex]
-			if !overlaps(first.place, second.place) || shadows(first, second) {
+			if !overlaps(first.Place, second.Place) || shadows(first, second) {
 				continue
 			}
-			if first.owner != "" && second.owner != "" && first.owner != second.owner {
+			if first.Owner != "" && second.Owner != "" && first.Owner != second.Owner {
 				continue // two modes are never on at once
 			}
 			for keyIndex, firstKey := range first.Keys {
@@ -85,7 +85,7 @@ func TestTheHelpListsEveryCommand(test *testing.T) {
 	}
 	shown := strings.Join(strings.Fields(strings.Join(texts, " ")), " ")
 	for _, command := range application.allCommands() {
-		if command.owner != "" && command.owner != application.mode.Name() {
+		if command.Owner != "" && command.Owner != application.mode.Name() {
 			continue // a key of another mode, listed while that mode is on
 		}
 		if !strings.Contains(shown, command.Description) {
@@ -107,11 +107,11 @@ func TestNoCommandTakesAKeyThatTypesWhileEditing(test *testing.T) {
 		for _, press := range command.Keys {
 			if !press.Types() {
 				working++
-			} else if command.place == editing {
+			} else if command.Place == editing {
 				test.Errorf("%q takes %s, which types, while editing", command.Description, shortcut.Label(press))
 			}
 		}
-		if command.place == anywhere && working == 0 {
+		if command.Place == shortcut.Anywhere && working == 0 {
 			test.Errorf("%q has no key that works while editing", command.Description)
 		}
 	}

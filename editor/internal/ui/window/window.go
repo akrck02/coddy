@@ -161,12 +161,8 @@ type Window struct {
 	// they change far less often than frames are drawn
 	counted kept.Value[progressKey, progressCount]
 	status  statusWords
-	// commandTable is every command, in the order keys are matched, with the keys of the profile
-	// chosen: see allCommands
-	commandTable []command
-	// byID is where each command is in commandTable, for Action and Binding: buttons, the menu and
-	// callers by name
-	byID map[string]int
+	// commands are every command, in the order keys are matched, with the keys of the profile chosen
+	commands shortcut.Table
 	// frame is the frame being built, for actions that use the clipboard or the whole screen
 	frame *ui.Context
 	// keyProfiles are the person's profiles of keys and the one chosen

@@ -87,10 +87,10 @@ func TestAKeyGivenToACommandIsTakenFromTheOneThatHadIt(test *testing.T) {
 	if err := application.SetKey("find-text", 0, command); err != nil {
 		test.Fatal(err)
 	}
-	if inProject, _ := application.commandOf("find-text-in-project"); len(inProject.Keys) != 0 {
+	if inProject, _ := application.commands.Command("find-text-in-project"); len(inProject.Keys) != 0 {
 		test.Errorf("the search in a project keeps %v after ⌘F went to the search in every project", labels(inProject.Keys))
 	}
-	if found, _ := application.commandOf("find-text"); len(found.Keys) != 1 || shortcut.Label(found.Keys[0]) != "⌘F" {
+	if found, _ := application.commands.Command("find-text"); len(found.Keys) != 1 || shortcut.Label(found.Keys[0]) != "⌘F" {
 		test.Errorf("the search in every project has %v, want ⌘F", labels(found.Keys))
 	}
 }
@@ -122,7 +122,7 @@ func TestANewProfileIsACopyOfTheOneChosenAndIsKept(test *testing.T) {
 	if len(profiles) != 2 || application.KeyProfile() != "Lagoon" {
 		test.Fatalf("profiles %v, chosen %q", profiles, application.KeyProfile())
 	}
-	if open, _ := application.commandOf("open-folder"); len(open.Keys) != 1 || shortcut.Label(open.Keys[0]) != "⌥O" {
+	if open, _ := application.commands.Command("open-folder"); len(open.Keys) != 1 || shortcut.Label(open.Keys[0]) != "⌥O" {
 		test.Errorf("the copy opens a folder with %v, want ⌥O", labels(open.Keys))
 	}
 	if err := application.RemoveKeyProfile(); err != nil {
@@ -143,7 +143,7 @@ func TestAKeyClickedOnTheKeysScreenTakesTheChordPressedNext(test *testing.T) {
 	}
 	window.Frames(2)
 	press(window, input.KeyK, input.KeyAlt)
-	if open, _ := application.commandOf("open-folder"); len(open.Keys) != 1 || shortcut.Label(open.Keys[0]) != "⌥K" {
+	if open, _ := application.commands.Command("open-folder"); len(open.Keys) != 1 || shortcut.Label(open.Keys[0]) != "⌥K" {
 		test.Errorf("opening a folder has %v, want ⌥K", labels(open.Keys))
 	}
 	if chooser.opened != 0 {

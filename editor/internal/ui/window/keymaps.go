@@ -1,20 +1,15 @@
 package window
 
 import (
-	"slices"
-
 	"github.com/akrck02/coddy/editor/internal/action"
 
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
-	"github.com/akrck02/go-renderer/failure"
 )
 
-// topic is the section of the keys screen a command is listed in.
-type topic int
-
+// The topics are the sections of the keys screen a command is listed in, in the order they show.
 const (
-	topicProjects topic = iota
+	topicProjects = iota
 	topicFinding
 	topicChanges
 	topicCode
@@ -39,7 +34,7 @@ var topicLooks = [...]struct{ title, icon string }{
 }
 
 // placeNames say where a command works, when not anywhere, beside it on the keys screen.
-var placeNames = map[place]string{inSidebar: "In the sidebar", inViewer: "In the file", editing: "While editing", inFinder: "In the finder", inSettings: "In the settings"}
+var placeNames = map[shortcut.Place]string{inSidebar: "In the sidebar", inViewer: "In the file", editing: "While editing", inFinder: "In the finder", inSettings: "In the settings"}
 
 // loadKeyProfiles reads the person's profiles of keys and chooses the one the settings name, if it
 // is there. A profile that cannot be read is told, and left out.
@@ -62,61 +57,33 @@ func (application *Window) keymapsFolder() string {
 // buildCommandTable makes the commands with Coddy's keys and the chosen profile's, when the
 // profile or a key changes: the mode's own first, then the panes', then the window's.
 func (application *Window) buildCommandTable() {
-	var table []command
-	for _, group := range [][]command{application.modesOwnCommands(), application.paneCommands(),
+	var commands []shortcut.Command
+	for _, group := range [][]shortcut.Command{application.modesOwnCommands(), application.paneCommands(),
 		application.windowCommands(), application.modeCommands()} {
-		table = append(table, group...)
+		commands = append(commands, group...)
 	}
-	if profile, chosen := application.keyProfiles.Keys(); chosen {
-		for each := range table {
-			if texts, given := profile[table[each].ID]; given {
-				keys := shortcut.Applied(table[each].Keys, texts)
-				table[each].changed = !sameChords(keys, table[each].Keys)
-				table[each].Keys = keys
-			}
-		}
-	}
-	application.commandTable = table
-	byID, err := indexByID(table)
+	profile, _ := application.keyProfiles.Keys()
+	table, err := shortcut.NewTable(commands, profile)
 	if err != nil {
 		application.toast = err.Error() // TestEveryCommandHasAnIdOfItsOwn keeps this from happening
 	}
-	application.byID = byID
-}
-
-// indexByID is where each command is in a table, by its ID; of two that share an ID the first
-// keeps it, and the other is told with action.TakenID.
-func indexByID(table []command) (map[string]int, error) {
-	byID := make(map[string]int, len(table))
-	var taken error
-	for index, each := range table {
-		if _, found := byID[each.ID]; found {
-			taken = failure.Wrap(action.TakenID, each.ID, nil)
-			continue
-		}
-		byID[each.ID] = index
-	}
-	return byID, taken
+	application.commands = table
 }
 
 // Action is the action of an ID, making the window the action.Catalog its keys, buttons, menu and
 // callers by name run actions through.
 func (application *Window) Action(id string) (action.Action, bool) {
-	index, found := application.byID[id]
-	if !found {
-		return action.Action{}, false
-	}
-	return application.commandTable[index].Action, true
+	return application.commands.Action(id)
 }
 
 // Binding is the action of an ID with the chosen profile's keys, applying wherever the keyboard
 // is. An ID that names no action is a mistake the screen's tests find.
 func (application *Window) Binding(id string) shortcut.Binding {
-	index, known := application.byID[id]
+	command, known := application.commands.Command(id)
 	if !known {
 		panic("window: no action is called " + id)
 	}
-	return application.commandTable[index].Binding
+	return command.Binding
 }
 
 // KeySections are every command, by topic, with the keys of the profile chosen, for the keys
@@ -126,16 +93,16 @@ func (application *Window) KeySections() []settings.KeySection {
 	for index, look := range topicLooks {
 		sections[index] = settings.KeySection{Title: look.title, Icon: look.icon}
 	}
-	for _, each := range application.commandTable {
-		row := settings.KeyRow{ID: each.ID, Icon: each.Icon, Description: each.Description, Where: placeNames[each.place],
-			Keys: labels(each.Keys), Changed: each.changed}
-		if each.owner != "" {
-			row.Where = "In the " + each.owner + " mode"
+	for _, each := range application.commands.Commands() {
+		row := settings.KeyRow{ID: each.ID, Icon: each.Icon, Description: each.Description, Where: placeNames[each.Place],
+			Keys: labels(each.Keys), Changed: each.Changed}
+		if each.Owner != "" {
+			row.Where = "In the " + each.Owner + " mode"
 		}
-		if each.topic == topicEditing || each.topic == topicCaret {
+		if each.Topic == topicEditing || each.Topic == topicCaret {
 			row.Where = ""
 		}
-		sections[each.topic].Rows = append(sections[each.topic].Rows, row)
+		sections[each.Topic].Rows = append(sections[each.Topic].Rows, row)
 	}
 	// the mouse is no action, but listed so the section is whole; it cannot change
 	sections[topicCaret].Rows = append(sections[topicCaret].Rows, settings.KeyRow{Icon: "text-select", Description: "Select a word", Keys: []string{"Double click"}})
@@ -149,11 +116,6 @@ func labels(presses []shortcut.Press) []string {
 		written[index] = shortcut.Label(press)
 	}
 	return written
-}
-
-// sameChords tells whether two lists of keys are the same keys, in the same order.
-func sameChords(first, second []shortcut.Press) bool {
-	return slices.EqualFunc(first, second, func(one, other shortcut.Press) bool { return shortcut.Text(one) == shortcut.Text(other) })
 }
 
 // KeyProfiles are the names of the profiles to choose from: Coddy's own first, then the person's.
@@ -187,55 +149,14 @@ func (application *Window) RemoveKeyProfile() error {
 // KeyConflict is what the keys run already, in a place the command of an id works in too: its
 // description, "" when they run nothing there.
 func (application *Window) KeyConflict(id string, press shortcut.Press) string {
-	changed, found := application.commandOf(id)
-	if !found {
-		return ""
-	}
-	for _, each := range application.commandTable {
-		if each.ID == id || !shareKeyboard(changed, each) {
-			continue
-		}
-		for _, other := range each.Keys {
-			if shortcut.Text(other) == shortcut.Text(press) {
-				return each.Description
-			}
-		}
-	}
-	return ""
-}
-
-// shareKeyboard tells whether two commands can answer the same keys at once: one works anywhere,
-// or both in the same place, and neither is kept to a mode the other is not.
-func shareKeyboard(first, second command) bool {
-	samePlace := first.place == second.place || first.place == anywhere || second.place == anywhere
-	return samePlace && (first.owner == "" || second.owner == "" || first.owner == second.owner)
+	return application.commands.Conflict(id, press)
 }
 
 // SetKey makes a chord a command's key at slot, in the chosen profile, and saves it; another
 // command loses the chord where both work. A chord that could be typed by mistake is refused.
 func (application *Window) SetKey(id string, slot int, press shortcut.Press) error {
 	return application.changedKeys(application.keyProfiles.Change(func(keys map[string][]string) error {
-		if !shortcut.Safe(press) {
-			return shortcut.NotAChord
-		}
-		changed, found := application.commandOf(id)
-		if !found || slot < 0 || slot >= len(changed.Keys) {
-			return shortcut.NotAChord
-		}
-		for _, each := range application.commandTable {
-			if each.ID == id || !shareKeyboard(changed, each) {
-				continue
-			}
-			for other, chord := range each.Keys {
-				if shortcut.Text(chord) == shortcut.Text(press) {
-					keys[each.ID] = writtenKeys(keys[each.ID], each.Keys)
-					keys[each.ID][other] = ""
-				}
-			}
-		}
-		keys[id] = writtenKeys(keys[id], changed.Keys)
-		keys[id][slot] = shortcut.Text(press)
-		return nil
+		return application.commands.SetKey(keys, id, slot, press)
 	}))
 }
 
@@ -255,26 +176,4 @@ func (application *Window) changedKeys(err error) error {
 	}
 	application.buildCommandTable()
 	return nil
-}
-
-// writtenKeys are a command's keys as a profile writes them: the profile's own, else the current.
-func writtenKeys(written []string, keys []shortcut.Press) []string {
-	if len(written) > 0 {
-		return written
-	}
-	texts := make([]string, len(keys))
-	for index, press := range keys {
-		texts[index] = shortcut.Text(press)
-	}
-	return texts
-}
-
-// commandOf is the command of an id, with the keys it has now.
-func (application *Window) commandOf(id string) (command, bool) {
-	for _, each := range application.commandTable {
-		if each.ID == id {
-			return each, true
-		}
-	}
-	return command{}, false
 }
