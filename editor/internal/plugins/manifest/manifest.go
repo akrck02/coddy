@@ -18,6 +18,9 @@ const FileName = "plugin.json"
 
 // Manifest is what a plugin's plugin.json says. Fields it does not know are ignored.
 type Manifest struct {
+	// Format is the version of plugin.json's format the file is written in; 0, for a file that
+	// names none, is FirstFormat.
+	Format      int    `json:"format"`
 	Name        string `json:"name"`
 	Version     string `json:"version"`
 	Description string `json:"description"`

@@ -1,4 +1,4 @@
-package plugins
+package manifest
 
 import (
 	"context"
@@ -29,7 +29,7 @@ func fakeLanguageServer(test *testing.T) string {
 			return
 		}
 		fakeServerPath = filepath.Join(folder, "fakeserver")
-		output, err := exec.Command("go", "build", "-o", fakeServerPath, "../languageserver/testdata/fakeserver").CombinedOutput()
+		output, err := exec.Command("go", "build", "-o", fakeServerPath, "../../languageserver/testdata/fakeserver").CombinedOutput()
 		if err != nil {
 			fakeServerErr = errors.New(err.Error() + "\n" + string(output))
 		}
@@ -45,10 +45,10 @@ func fakeLanguageServer(test *testing.T) string {
 func installedServer(test *testing.T, manifest string, environment ...string) languageserver.Server {
 	test.Helper()
 	folder := test.TempDir()
-	if err := os.WriteFile(filepath.Join(folder, manifestName), []byte(manifest), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(folder, FileName), []byte(manifest), 0o644); err != nil {
 		test.Fatal(err)
 	}
-	read, err := ReadManifest(folder)
+	read, err := Read(folder)
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestAPluginThatDeclaresOnlyAReadyStatusWaitsForItsServerToSayIt(test *testi
 		"contributes": {"languageServer": {"languages": ["go"], "ready": {"status": "ServiceReady"}}}}`,
 		"FAKE_LSP_READY=ServiceReady", "FAKE_LSP_BLANK=1")
 	folder := goProject(test)
-	client, err := languageserver.Start(withinSeconds(test, 5), server, folder, nil, "")
+	client, err := languageserver.Start(withinSeconds(test, 5), server, folder, nil, "", nil)
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestAPluginThatDeclaresNoImportLogStillCountsTheProjectsItsServerImports(te
 		"contributes": {"languageServer": {"languages": ["go"], "ready": {"afterWork": true}}}}`,
 		"FAKE_LSP_BUSY=300")
 	folder := goProject(test)
-	client, err := languageserver.Start(withinSeconds(test, 5), server, "", []string{folder}, "")
+	client, err := languageserver.Start(withinSeconds(test, 5), server, "", []string{folder}, "", nil)
 	if err != nil {
 		test.Fatal(err)
 	}

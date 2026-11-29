@@ -69,7 +69,7 @@ func (manifest Manifest) Server() (server languageserver.Server, found bool) {
 	if manifest.Speaks != SpeaksLanguageServer || declared == nil || len(manifest.Command) == 0 {
 		return languageserver.Server{}, false
 	}
-	server = declared.server(manifest.Command)
+	server = manifest.asWritten(declared.server(manifest.Command))
 	for _, requirement := range manifest.Requires {
 		if requirement.Program == server.Name {
 			server.Install, server.InstallEnvironment = requirement.InstallCommand(), requirement.Environment

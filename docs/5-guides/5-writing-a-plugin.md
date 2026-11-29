@@ -36,6 +36,7 @@ runs Pyright:
 
 ```json
 {
+  "format": 2,
   "name": "python",
   "version": "0.1.0",
   "description": "Reads Python with Pyright.",
@@ -54,6 +55,10 @@ runs Pyright:
 }
 ```
 
+`format` is the version of plugin.json's format the file is written in, 2 today. A file that names
+none is read in the first format, as Coddy read it before: there, every language server was
+followed on jdtls's `language/status` and kotlin-lsp's `intellij/importLog`, which format 2 says
+in `statusMethod` and `import.log` instead. So a plugin installed long ago keeps working.
 The `command` is a program on the PATH, and the server is named after it (`pyright-langserver`).
 `languages` are the protocol's names for the languages it reads. A plugin that speaks lsp
 contributes only its `languageServer`: an action or a mode would need a program that speaks
