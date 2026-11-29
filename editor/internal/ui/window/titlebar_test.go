@@ -118,3 +118,26 @@ func TestWithAFileOpenTheSearchStandsBesideTheModesButtons(test *testing.T) {
 		test.Errorf("the search is not just before the lock: search %v, lock %v", search.Rect, lock.Rect)
 	}
 }
+
+// In the review, a changed file's title is its project, its folders and its name, then how it
+// changed and the lines added and gone; reading the projects again keeps it so.
+func TestTheTitleOfAChangedFileTellsItsPlaceAndHowItChanged(test *testing.T) {
+	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true})
+	window := newWindow(test, application)
+	press(window, input.Key2, input.KeySuper)
+	application.openByLabel("lighthouse/src/lamp.go")
+	window.Frames(2)
+	want := []string{"lighthouse", "src", "lamp.go", "Modified", "+1", "−1"}
+	for _, word := range want {
+		if !slices.Contains(window.Texts(), word) {
+			test.Errorf("the title does not say %q: %v", word, window.Texts())
+		}
+	}
+	application.reloadAll()
+	window.Frames(3)
+	for _, word := range want {
+		if !slices.Contains(window.Texts(), word) {
+			test.Errorf("read again, the title does not say %q: %v", word, window.Texts())
+		}
+	}
+}
