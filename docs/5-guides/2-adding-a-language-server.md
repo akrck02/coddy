@@ -47,7 +47,7 @@ asks for a while rests (it is stopped) and starts again when needed. When its co
 A server on the Java virtual machine, or one that imports its projects' builds, needs more
 fields: the [plugin guide](5-writing-a-plugin.md) lists each, and `plugins/java` and
 `plugins/kotlin` use most of them. A server that imports builds is helped through three small
-contracts of `languageserver`: `Home` (a home of its own for the build tool, whose daemons are stopped),
+contracts of `languageserver`: `Home` (a home of its own for the build tool, whose daemons the fleet stops once the client says the server has settled),
 `Builds` (a fingerprint of a project's build files, and why it cannot be imported) and
 `ModelParts` (a project's part of the model the server exported). `language/jvm/gradle` answers the first two for
 Gradle and `language/jvm` the last for kotlin-lsp, and `main` hands them to the servers. The server's own words for its model

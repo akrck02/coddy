@@ -89,6 +89,9 @@ type place struct {
 	restart  string // the set of projects it is started again for; "" for none
 	usage    usage  // what it takes, measured while asked
 	measured bool
+	// released counts the build tool's daemons stopped after its last import, at releasedAt
+	released   int
+	releasedAt time.Time
 }
 
 // forget drops what a server that stopped running was told: the next one is told afresh.

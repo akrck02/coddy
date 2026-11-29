@@ -117,7 +117,7 @@ func (models keptModels) keep(project, fingerprint string, model map[string]any)
 func (client *Client) keepModels() {
 	ticker := time.NewTicker(importCheck)
 	defer ticker.Stop()
-	for !client.report.settled(time.Now()) {
+	for !client.report.Settled(time.Now()) {
 		select {
 		case <-client.exited:
 			return

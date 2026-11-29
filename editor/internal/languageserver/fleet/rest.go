@@ -1,6 +1,7 @@
 package fleet
 
 import (
+	"context"
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
@@ -53,4 +54,50 @@ func (fleet *Fleet) Pause(key string, client *languageserver.Client) {
 func (fleet *Fleet) Wake(key string) {
 	fleet.at(key).resting = false
 	fleet.touched()
+}
+
+// Once a server has imported, its build tool's daemons (half a gigabyte or more each for Gradle)
+// only wait, so the reader stops them; a later import starts them again.
+
+// releaseCheck is how often a server with a home of its own is looked at, to release its daemons.
+const releaseCheck = 5 * time.Second
+
+// releaseDaemons stops the daemons of a server's own build tool home each time it is done
+// importing, until it ends. importing is whether it may still be importing: so it is as it starts.
+func (fleet *Fleet) releaseDaemons(key string, client *languageserver.Client, importing bool) {
+	if !client.Server.Import.OwnHome || fleet.work.Synchronous() {
+		return // a test's queue would wait here for ever
+	}
+	fleet.work.Run("release "+key, func(stop context.Context) func() {
+		ticker := time.NewTicker(releaseCheck)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-client.Exited():
+				return nil
+			case <-stop.Done():
+				return nil
+			case <-ticker.C:
+			}
+			if client.Busy() {
+				importing = true
+				continue
+			}
+			if importing && client.Settled(time.Now()) {
+				stopped, at := client.StopDaemons(), time.Now()
+				return func() {
+					running := fleet.at(key)
+					running.released, running.releasedAt = stopped, at
+					fleet.touched()
+					fleet.releaseDaemons(key, client, false)
+				}
+			}
+		}
+	})
+}
+
+// Released are how many daemons the reader stopped after a server's last import, by key, and when.
+func (fleet *Fleet) Released(key string) (int, time.Time) {
+	running := fleet.at(key)
+	return running.released, running.releasedAt
 }

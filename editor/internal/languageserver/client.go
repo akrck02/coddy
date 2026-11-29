@@ -77,9 +77,6 @@ func Start(requestContext context.Context, server Server, root string, folders [
 // watch starts the goroutines that follow an initialized server while it runs.
 func (client *Client) watch() {
 	server := client.Server
-	if server.ownsHome(client.data) {
-		go client.releaseDaemons()
-	}
 	if server.Ready.AfterWork {
 		go client.readyWithoutWork()
 	}
@@ -110,9 +107,7 @@ func (client *Client) Stop() {
 	case <-requestContext.Done():
 	}
 	client.kill()
-	if client.Server.ownsHome(client.data) {
-		client.Server.Import.Help.Home.StopDaemons(client.data)
-	}
+	client.StopDaemons()
 }
 
 // stopWait is how long a server gets to stop: jdtls saves its workspace then, and one killed early

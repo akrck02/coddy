@@ -27,12 +27,9 @@ type report struct {
 	readyAt     time.Time
 	idleAt      time.Time // when the work it reported last ended
 	askedAt     time.Time // when it was last asked something, or answered
-	// released counts the build tool's daemons stopped last, at releasedAt
-	released   int
-	releasedAt time.Time
-	modelsAt   time.Time // when the models were last kept
-	modelsErr  string    // why they could not be, "" when they were
-	onChange   func()
+	modelsAt    time.Time // when the models were last kept
+	modelsErr   string    // why they could not be, "" when they were
+	onChange    func()
 	// version grows with each change, so a reader can tell when to redraw
 	version atomic.Uint64
 }
@@ -174,9 +171,9 @@ func (report *report) QuietSince() time.Time {
 	return later(report.started, later(report.readyAt, later(report.idleAt, report.askedAt)))
 }
 
-// settled tells whether a server has been ready and idle for importSettle, with no import begun
+// Settled tells whether a server has been ready and idle for importSettle, with no import begun
 // meanwhile: kotlin-lsp is ready as it starts and imports before it reports any work.
-func (report *report) settled(now time.Time) bool {
+func (report *report) Settled(now time.Time) bool {
 	report.lock.Lock()
 	defer report.lock.Unlock()
 	if !report.isReady() || len(report.working) > 0 {
@@ -187,18 +184,6 @@ func (report *report) settled(now time.Time) bool {
 		quiet = later(quiet, began)
 	}
 	return now.Sub(quiet) >= importSettle
-}
-
-// noteReleased keeps how many daemons were stopped after an import.
-func (report *report) noteReleased(stopped int) {
-	report.update(func() { report.released, report.releasedAt = stopped, time.Now() })
-}
-
-// Released are how many daemons the reader stopped after the last import, and when.
-func (report *report) Released() (int, time.Time) {
-	report.lock.Lock()
-	defer report.lock.Unlock()
-	return report.released, report.releasedAt
 }
 
 // noteModels keeps when the models were kept, and why not when err says they were not.

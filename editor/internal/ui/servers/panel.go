@@ -211,7 +211,7 @@ func (panel *Panel) buildDaemonsLine(context *ui.Context, view fleet.View) {
 	palette := context.Theme
 	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	running := panel.fleet.Daemons(view.Key)
-	released, at := view.Client.Released()
+	released, at := panel.fleet.Released(view.Key)
 	switch {
 	case running > 0:
 		context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
