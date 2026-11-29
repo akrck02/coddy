@@ -25,12 +25,11 @@ func (client *Client) noteLog(params json.RawMessage) {
 	if json.Unmarshal(params, &logged) != nil || strings.TrimSpace(logged.Message) == "" {
 		return
 	}
-	client.lock.Lock()
-	defer client.lock.Unlock()
 	first, _, _ := strings.Cut(strings.TrimSpace(logged.Message), "\n")
-	client.log = append(client.log, Message{At: time.Now(), Error: logged.Type == 1, Text: first})
-	if len(client.log) > logLength {
-		client.log = client.log[len(client.log)-logLength:]
-	}
-	client.changed()
+	client.update(func() {
+		client.log = append(client.log, Message{At: time.Now(), Error: logged.Type == 1, Text: first})
+		if len(client.log) > logLength {
+			client.log = client.log[len(client.log)-logLength:]
+		}
+	})
 }

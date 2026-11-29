@@ -261,3 +261,29 @@ func TestAClientTellsWhoStartedItThatWhatItSaysChanged(test *testing.T) {
 		test.Errorf("starting changed version %d and told %d times, want both above 0", client.Version(), told.Load())
 	}
 }
+
+// The window is told of a change from the server's goroutine and may ask, there and then, what
+// the server says: telling it must not hold what asking takes.
+func TestWhoIsToldOfAChangeMayAskWhatChanged(test *testing.T) {
+	client := &Client{working: map[string]*work{}, imported: map[string]time.Time{}, folders: map[string]bool{}, ready: make(chan struct{})}
+	client.onChange = func() { client.Progress() }
+	notes := map[string]string{
+		"window/logMessage":  `{"type": 3, "message": "reading"}`,
+		"$/progress":         `{"token": 1, "value": {"kind": "begin", "title": "Indexing"}}`,
+		"language/status":    `{"type": "Starting", "message": "45% Starting"}`,
+		"intellij/importLog": `{"message": "Importing with Gradle: /lamp"}`,
+	}
+	client.Server.StatusMethod, client.Server.Import.Log = "language/status", fakeImportLog
+	for method, params := range notes {
+		answered := make(chan struct{})
+		go func() {
+			client.handle(method, []byte(params))
+			close(answered)
+		}()
+		select {
+		case <-answered:
+		case <-time.After(5 * time.Second):
+			test.Fatalf("handling %s stays stuck while it tells of the change", method)
+		}
+	}
+}

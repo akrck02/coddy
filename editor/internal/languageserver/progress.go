@@ -39,12 +39,15 @@ type work struct {
 // progressNote is the $/progress a server sends: a begin, a report or an end of a piece of work.
 type progressNote struct {
 	Token json.RawMessage `json:"token"`
-	Value struct {
-		Kind       string `json:"kind"`
-		Title      string `json:"title"`
-		Message    string `json:"message"`
-		Percentage *int   `json:"percentage"`
-	} `json:"value"`
+	Value workNote        `json:"value"`
+}
+
+// workNote is what a $/progress says of its work.
+type workNote struct {
+	Kind       string `json:"kind"`
+	Title      string `json:"title"`
+	Message    string `json:"message"`
+	Percentage *int   `json:"percentage"`
 }
 
 // noteProgress follows the work a server reports by $/progress: begin, report and end.
@@ -53,29 +56,30 @@ func (client *Client) noteProgress(params json.RawMessage) {
 	if json.Unmarshal(params, &progress) != nil {
 		return
 	}
-	token, value := string(progress.Token), progress.Value
 	finished := false
-	defer func() { // after the lock is let go: becoming ready takes it
-		if finished && client.Server.Ready.AfterWork {
-			client.becomeReady()
-		}
-	}()
-	client.lock.Lock()
-	defer client.lock.Unlock()
-	defer client.changed()
+	client.update(func() { finished = client.noteWork(string(progress.Token), progress.Value) })
+	if finished && client.Server.Ready.AfterWork {
+		client.becomeReady()
+	}
+}
+
+// noteWork keeps a begin, report or end of a piece of work, the lock held; true when the last
+// work running ended.
+func (client *Client) noteWork(token string, value workNote) (finished bool) {
 	switch value.Kind {
 	case "begin":
 		client.working[token] = &work{title: value.Title, message: value.Message, percent: -1, since: time.Now()}
 	case "end":
 		delete(client.working, token)
 		if len(client.working) == 0 {
-			client.idleAt, finished = time.Now(), true
+			client.idleAt = time.Now()
+			return true
 		}
-		return
+		return false
 	}
 	running := client.working[token]
 	if running == nil {
-		return
+		return false
 	}
 	if value.Message != "" {
 		running.message = value.Message
@@ -85,6 +89,7 @@ func (client *Client) noteProgress(params json.RawMessage) {
 	} else if percent, found := percentIn(value.Message); found {
 		running.percent = percent
 	}
+	return false
 }
 
 // percentIn reads a percentage a server gives as words: "45%", "45 % done".
@@ -109,12 +114,11 @@ func (client *Client) noteStatus(params json.RawMessage) {
 	if status.Type == client.Server.Ready.Status && status.Type != "" {
 		client.becomeReady()
 	}
-	client.lock.Lock()
-	defer client.lock.Unlock()
-	if status.Message != "" && status.Message != client.status {
-		client.status, client.statusSince = status.Message, time.Now()
-	}
-	client.changed()
+	client.update(func() {
+		if status.Message != "" && status.Message != client.status {
+			client.status, client.statusSince = status.Message, time.Now()
+		}
+	})
 }
 
 // noteImport keeps the project a server says it imports, by its Import.Log, and logs the message.
@@ -131,11 +135,19 @@ func (client *Client) noteImport(params json.RawMessage) {
 	if !found || prefix == "" {
 		return
 	}
+	client.update(func() {
+		project := client.projectOf(strings.TrimSpace(folder))
+		client.imported[project] = time.Now()
+		client.importing = filepath.Base(project)
+	})
+}
+
+// update changes what the server says of itself under the lock, then tells of the change once
+// the lock is let go: whoever is told may well ask what changed.
+func (client *Client) update(change func()) {
 	client.lock.Lock()
-	defer client.lock.Unlock()
-	project := client.projectOf(strings.TrimSpace(folder))
-	client.imported[project] = time.Now()
-	client.importing = filepath.Base(project)
+	change()
+	client.lock.Unlock()
 	client.changed()
 }
 
