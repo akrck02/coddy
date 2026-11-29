@@ -43,7 +43,7 @@ const (
 //go:embed themes/*.json
 var builtIn embed.FS
 
-// BuiltIn are the reader's own themes: Zed's One, IntelliJ's and Dracula's, sorted by name.
+// BuiltIn are the reader's own themes, the dark ones first, each by name.
 func BuiltIn() []Theme {
 	entries, err := builtIn.ReadDir("themes")
 	if err != nil {
@@ -74,9 +74,8 @@ func Folder() string {
 	return filepath.Join(folder, "coddy", "themes")
 }
 
-// Load are the reader's own themes and those of the .json files in a folder, a theme of the folder
-// taking the place of one of the reader's with its name. A file that cannot be read is told in
-// problems and left out; a folder that is not there has no themes.
+// Load are the reader's own themes and those of the .json files in a folder, which replace the
+// reader's of the same name; a file that cannot be read is told in problems and left out.
 func Load(folder string) (themes []Theme, problems []error) {
 	themes = BuiltIn()
 	if folder == "" {
@@ -125,9 +124,8 @@ func Find(themes []Theme, name string, dark bool) Theme {
 	return themes[0]
 }
 
-// Read reads a theme file: Zed's format, a family of themes, each with its appearance, the colours
-// of its interface (style) and of its code (style.syntax). The reader takes the colours it paints
-// with and makes up those a file leaves out from the others.
+// Read reads a theme file in Zed's format, a family of themes; the colours a file leaves out are
+// made up from the others.
 func Read(content []byte) ([]Theme, error) {
 	var family struct {
 		Name   string `json:"name"`
@@ -225,8 +223,7 @@ func lookOf(given style, dark bool) (Look, bool) {
 // paletteOf are the colours of the interface a style gives, those it leaves out made from its ink
 // and its editor's ground; the shadows and washes are the look's darkness's.
 func paletteOf(given style, ink, editor draw2d.Color) palette {
-	// the grounds are painted opaque: one a theme gives see-through, for an editor that blurs
-	// the desktop behind its window (Dracula's, in Zed), is laid over the editor's ground instead
+	// the grounds are painted opaque: a see-through one is laid over the editor's ground
 	surface := over(given.or(editor, "surface.background", "panel.background", "background"), editor)
 	accent := given.or(draw2d.MustHex("#3574f0"), "text.accent", "icon.accent")
 	if cursor, found := given.player("cursor"); found && !has(given, "text.accent", "icon.accent") {
@@ -257,8 +254,7 @@ func paletteOf(given style, ink, editor draw2d.Color) palette {
 	return colours
 }
 
-// over is a colour as it shows laid over an opaque ground: itself when it is opaque, else mixed
-// with the ground by how much it covers it.
+// over is a colour as it shows laid over an opaque ground.
 func over(colour, ground draw2d.Color) draw2d.Color {
 	covering := colour[3]
 	colour[3] = 1 // WithAlpha scales the opacity: set it whole instead

@@ -9,8 +9,7 @@ import (
 )
 
 // KeyCapHeight is a key cap's height, keyIconSize a symbol's on it, keyCapPadding the room each
-// side of what a cap shows, keyCapRadius its corners and keyCapGap the room between two caps,
-// in pixels.
+// side of what a cap shows, keyCapRadius its corners and keyCapGap the room between caps, in pixels.
 const (
 	KeyCapHeight  = 24
 	keyIconSize   = 13
@@ -33,13 +32,11 @@ func KeyCaps(context *ui.Context, key string) {
 	})
 }
 
-// keyIcons are the symbols drawn for keys on every system: the arrows and Shift, by its symbol
-// or by its name.
+// keyIcons are the symbols drawn for keys on every system, by symbol or by name.
 var keyIcons = map[string]string{"⇧": "arrow-big-up", "Shift": "arrow-big-up", "←": "arrow-left", "→": "arrow-right", "↑": "arrow-up", "↓": "arrow-down"}
 
-// macIcons are the symbols of a Mac's own modifiers there; offMacNames are the names written on
-// the keys they stand for elsewhere, where keyboards print words: the Command key's shortcuts
-// take Control off a Mac, and Option is Alt.
+// macIcons are a Mac's modifier symbols; offMacNames the words printed on those keys elsewhere,
+// where Command's shortcuts take Control and Option is Alt.
 var (
 	macIcons    = map[string]string{"⌘": "command", "⌃": "chevron-up", "⌥": "option"}
 	offMacNames = map[string]string{"⌘": "Ctrl", "⌃": "Ctrl", "⌥": "Alt"}
@@ -56,8 +53,7 @@ func capIcon(part, system string) string {
 	return ""
 }
 
-// capName is the word a key's cap shows on a system, when it shows no symbol: Ctrl and Alt for
-// the modifiers off a Mac, the key as the help writes it otherwise.
+// capName is the word a cap shows when it shows no symbol: Ctrl and Alt for modifiers off a Mac.
 func capName(part, system string) string {
 	if name, found := offMacNames[part]; found && system != "darwin" {
 		return name
@@ -82,9 +78,7 @@ func keyCap(context *ui.Context, label, icon string) {
 // modifierKeys are the keys a shortcut holds down, as the help writes them.
 const modifierKeys = "⌘⇧⌥⌃"
 
-// keyParts are the caps of a key as the help writes it: each modifier on its own, then the rest,
-// and the keys joined by a plus apart. "⌘⇧F" is ⌘, ⇧ and F; "Shift+Space" is Shift and Space;
-// "⌘+" is ⌘ and +.
+// keyParts splits a key into caps: "⌘⇧F" is ⌘ ⇧ F, "Shift+Space" is Shift Space, "⌘+" is ⌘ +.
 func keyParts(key string) []string {
 	var parts []string
 	rest := []rune(key)
@@ -98,8 +92,8 @@ func keyParts(key string) []string {
 	return append(parts, string(rest))
 }
 
-// KeyCapWords are the words a key's caps show on this system, one after the other: "⌘⇧F" shows F on
-// every system, as ⌘ and ⇧ are drawn as symbols. Tests find a key in the screen's text with it.
+// KeyCapWords are the words a key's caps show on this system ("⌘⇧F" shows F, as ⌘ and ⇧ are
+// symbols). Tests find a key in the screen's text with it.
 func KeyCapWords(key string) string {
 	var words []string
 	for _, part := range keyParts(key) {

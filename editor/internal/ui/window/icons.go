@@ -15,8 +15,7 @@ func findIconTheme(themes []theme.IconTheme, name string) *theme.IconTheme {
 	return nil
 }
 
-// IconPictures are an icon theme's pictures, kept from the first time it is drawn: in the window,
-// or in its card in the settings.
+// IconPictures are an icon theme's pictures, kept from the first time they are drawn.
 func (application *Window) IconPictures(iconTheme *theme.IconTheme) *theme.Pictures {
 	if pictures, found := application.iconPictures[iconTheme.Name]; found {
 		return pictures

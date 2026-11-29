@@ -34,7 +34,7 @@ const (
 	Label       Role = "label"
 )
 
-// Palette gives each kind of token its colour, by its role.
+// Palette gives each kind of token its role's colour.
 type Palette struct {
 	colours map[Role]draw2d.Color
 	mutex   sync.Mutex
@@ -61,7 +61,6 @@ func (palette *Palette) Colour(kind chroma.TokenType) draw2d.Color {
 	return colour
 }
 
-// exactRoles are the roles of the chroma tokens known by their exact type.
 var exactRoles = map[chroma.TokenType]Role{
 	chroma.KeywordConstant:       Boolean,
 	chroma.KeywordType:           TypeName,
@@ -95,10 +94,8 @@ var exactRoles = map[chroma.TokenType]Role{
 	chroma.Punctuation:           Punctuation,
 }
 
-// kindRoles are the roles of the chroma tokens known only by their kind: strings and numbers are
-// kinds of literal, keywords, comments and operators are kinds of their own. A token is looked up
-// by its subcategory, then by its category; a keyword, a comment or an operator may be found by
-// both, with the same role.
+// kindRoles are the roles of chroma tokens known only by their kind: looked up by subcategory
+// (strings, numbers), then by category (keywords, comments, operators).
 var kindRoles = map[chroma.TokenType]Role{
 	chroma.LiteralString: String,
 	chroma.LiteralNumber: Number,
@@ -107,8 +104,7 @@ var kindRoles = map[chroma.TokenType]Role{
 	chroma.Operator:      Operator,
 }
 
-// RoleOf finds the role of a chroma token: by its exact type first, then by its kind (any keyword,
-// any string…).
+// RoleOf finds the role of a chroma token: by its exact type first, then by its kind.
 func RoleOf(kind chroma.TokenType) Role {
 	if role, found := exactRoles[kind]; found {
 		return role
@@ -122,7 +118,7 @@ func RoleOf(kind chroma.TokenType) Role {
 	return Plain
 }
 
-// RoleColour is the colour of a role, or of plain text when the role has none of its own.
+// RoleColour is the colour of a role, or Plain's when it has none.
 func (palette *Palette) RoleColour(role Role) draw2d.Color {
 	if colour, found := palette.colours[role]; found {
 		return colour

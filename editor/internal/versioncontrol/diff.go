@@ -18,21 +18,19 @@ const (
 	Removal
 )
 
-// DiffLine is one line of a file's diff, with its number on each side (0 where it is not on that
-// side).
+// DiffLine is one line of a file's diff, with its number on each side (0 where it is not there).
 type DiffLine struct {
 	Kind      LineKind
 	OldNumber int
 	NewNumber int
 }
 
-// FileDiff is the whole of a file's diff: every line of both sides, in order.
+// FileDiff is every line of both sides of a file, in order.
 type FileDiff struct {
 	Lines  []DiffLine
 	Binary bool
 }
 
-// hunkReader numbers the lines of a diff's hunks as it reads them.
 type hunkReader struct {
 	diff                 FileDiff
 	inHunk               bool
@@ -57,8 +55,7 @@ func ParseUnifiedDiff(output []byte) (FileDiff, error) {
 	return reader.diff, scanner.Err()
 }
 
-// read takes one line of the diff: a hunk's header starts counting again, and a line inside a hunk
-// is numbered on the sides it is on.
+// read numbers one line of the diff; a hunk's header starts counting again.
 func (reader *hunkReader) read(line string) error {
 	if strings.HasPrefix(line, "@@") {
 		oldStart, newStart, err := parseHunkHeader(line)
@@ -116,7 +113,7 @@ func hunkStart(field, sign string) (int, error) {
 	return start, nil
 }
 
-// LineCounts is how many lines a change adds and removes; a binary file has none to count.
+// LineCounts is how many lines a change adds and removes; a binary file has none.
 type LineCounts struct {
 	Added, Removed int
 	Binary         bool

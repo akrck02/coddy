@@ -10,9 +10,8 @@ import (
 	"strings"
 )
 
-// Grep finds the lines of a repository's text files that hold a text, as written: ignoring case
-// unless the text has a capital letter in it. It only reads, and stops when stop is cancelled.
-// Finding nothing gives no hits and no error.
+// Grep finds the lines of a repository's text files that hold a text, ignoring case unless it
+// has a capital. Finding nothing is no error.
 func Grep(stop context.Context, repository, text string, options versioncontrol.SearchOptions) ([]versioncontrol.Hit, error) {
 	arguments := []string{"grep", "-n", "-z", "--column", "-I", "--no-color", "-F", "--no-textconv"}
 	if !versioncontrol.HasCapital(text) {
@@ -45,8 +44,8 @@ func Grep(stop context.Context, repository, text string, options versioncontrol.
 // nothingMatched is the exit code git grep ends with when no line matches.
 const nothingMatched = 1
 
-// parseGrep reads `git grep -n -z --column`: "path\0line\0column\0text" per line, the path led by
-// "HEAD:" when a commit was searched.
+// parseGrep reads `git grep -n -z --column`: "path\0line\0column\0text", the path led by "HEAD:"
+// when a commit was searched.
 func parseGrep(output []byte, inCommit bool) []versioncontrol.Hit {
 	var hits []versioncontrol.Hit
 	for _, record := range bytes.Split(output, []byte{'\n'}) {

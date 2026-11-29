@@ -12,8 +12,8 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// coddy is Coddy's side of a connection to a plugin serving handlers, and the channel that gives
-// what the plugin's Serve returned once Coddy closes the connection with the function given back.
+// coddy is Coddy's side of a connection to a plugin serving handlers; the function closes it and
+// gives what Serve returned.
 func coddy(test *testing.T, handlers Handlers) (*jsonrpc.Conn, func() error) {
 	pluginReads, coddyWrites := io.Pipe()
 	coddyReads, pluginWrites := io.Pipe()
@@ -32,10 +32,9 @@ func coddy(test *testing.T, handlers Handlers) (*jsonrpc.Conn, func() error) {
 	return jsonrpc.NewConn(coddyReads, coddyWrites, nil), close
 }
 
-// noFile is the error of a plugin's own, as a plugin declares them.
 var noFile = failure.Define("lamp.no-file", "the file is not there")
 
-// within is a context that gives up after a second, so a broken test fails instead of hanging.
+// within gives up after a second, so a broken test fails instead of hanging.
 func within(test *testing.T) context.Context {
 	asking, cancel := context.WithTimeout(context.Background(), time.Second)
 	test.Cleanup(cancel)
@@ -69,7 +68,7 @@ func TestARequestThePluginDoesNotAnswerIsAnErrorReplyNotAnEnd(test *testing.T) {
 		test.Errorf("an unknown request gave %v", err)
 	}
 	err := conn.Call(within(test), RunActionMethod, ActionParams{Action: "count"}, nil)
-	// the plugin's error crosses the pipe as words only, so its code is looked for by its name
+	// the error crosses the pipe as text only, so its code is found by name
 	if !errors.Is(err, jsonrpc.RequestFailed) || !strings.Contains(err.Error(), noFile.Name()) {
 		test.Errorf("a failed action gave %v, want its error", err)
 	}
@@ -90,8 +89,6 @@ func TestEachErrorCarriesItsCode(test *testing.T) {
 	}
 }
 
-// A plugin is configured by its settings, which only initialize carries, so Initialize must be
-// given them before any other request.
 func TestAPluginIsGivenItsSettingsAsItStarts(test *testing.T) {
 	var given map[string]any
 	conn, close := coddy(test, Handlers{Initialize: func(settings map[string]any) { given = settings }})

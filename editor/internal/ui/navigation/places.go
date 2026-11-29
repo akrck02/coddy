@@ -11,8 +11,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/lsp"
 )
 
-// ReferenceOf is the file of a project open at a path on disk: in the project nearest to it, as
-// projects may hold others.
+// ReferenceOf is the file at a path on disk in the nearest project open, as projects may hold others.
 func ReferenceOf(projects []*codebase.Project, path string) (codebase.FileReference, bool) {
 	best, bestLength := -1, 0
 	for index, project := range projects {
@@ -31,8 +30,7 @@ func ReferenceOf(projects []*codebase.Project, path string) (codebase.FileRefere
 	return codebase.FileReference{Project: best, Path: filepath.ToSlash(relative)}, true
 }
 
-// Declares tells whether a location is the declaration at a place of a file: the name asked about
-// is the one declared there.
+// Declares tells whether a location is the declaration of the name at a place of a file.
 func Declares(location lsp.Location, path string, at lsp.Position) bool {
 	start, end := location.Range.Start, location.Range.End
 	return lsp.PathOf(location.URI) == path && start.Line == at.Line && end.Line == at.Line &&
@@ -68,8 +66,7 @@ func WordAt(line string, column int) string {
 	return string(characters[start:end])
 }
 
-// wordColumns are where a name stands as a whole word in a line, in bytes: git grep gives the
-// first only.
+// wordColumns are where a name stands as a whole word in a line, in bytes: git grep gives the first only.
 func wordColumns(line, name string) []int {
 	var columns []int
 	for from := 0; from <= len(line)-len(name); {

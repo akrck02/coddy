@@ -9,8 +9,7 @@ import (
 // hoverPause is how long the pointer rests on a name before its type and documentation are asked.
 const hoverPause = 500 * time.Millisecond
 
-// resting is the pointer resting on a place of the code: since when, and whether the window was
-// asked about it.
+// resting is the pointer resting on the code: since when, and whether the window was asked.
 type resting struct {
 	place Place
 	since time.Time
@@ -18,8 +17,7 @@ type resting struct {
 	asked bool
 }
 
-// hoverAt follows the pointer resting on the code: after the pause the window is asked what the
-// server says of the name under it, and told when the pointer leaves it.
+// hoverAt asks the window about the name under a resting pointer, and tells it when it leaves.
 func (view *Viewer) hoverAt(context *ui.Context, window Window, x, y float32) {
 	navigator, navigates := window.(Navigator)
 	if !navigates {

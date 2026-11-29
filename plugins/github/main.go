@@ -1,6 +1,5 @@
-// The github plugin lets Coddy review the pull requests of a GitHub repository: it answers the
-// review source messages of Coddy's sdk by running gh, GitHub's command, which keeps the person's
-// login. It only reads: it never comments, approves or changes anything on GitHub.
+// The github plugin is a review source that runs gh, which keeps the person's login. It only
+// reads: it never comments, approves or changes anything on GitHub.
 package main
 
 import (
@@ -15,20 +14,18 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// pullFields are the fields gh pr list gives of each pull request.
 const pullFields = "number,title,author,baseRefName,headRefName"
 
 // TODO(akrck02): more than the first 100 pull requests and comments (gh's --paginate); comments
 // on a whole file, and on lines the pull request no longer has, which GitHub gives without a line.
 
-// The choices of the setting "pullRequests", as plugin.json lists them.
+// The choices of the setting "pullRequests" in plugin.json.
 const (
 	everyOpenPull   = "Every open one"
 	minePulls       = "Mine"
 	reviewRequested = "Asking for my review"
 )
 
-// pullFilters are the flags of gh pr list that keep only the pull requests chosen.
 var pullFilters = map[string][]string{
 	minePulls:       {"--author", "@me"},
 	reviewRequested: {"--search", "review-requested:@me"},
@@ -41,18 +38,16 @@ func main() {
 	}
 }
 
-// github answers Coddy's questions about pull requests with gh's commands. pulls is which pull
-// requests it lists, as the person chose in its settings.
+// github answers Coddy's questions about pull requests with gh's commands.
 type github struct {
+	// pulls is the setting "pullRequests"
 	pulls string
 }
 
-// configure keeps the settings Coddy gave as the plugin started.
 func (plugin *github) configure(settings map[string]any) {
 	plugin.pulls, _ = settings["pullRequests"].(string) // anything else lists every open one
 }
 
-// pull is a pull request as gh pr list gives it.
 type pull struct {
 	Number int    `json:"number"`
 	Title  string `json:"title"`
@@ -63,10 +58,8 @@ type pull struct {
 	HeadRefName string `json:"headRefName"`
 }
 
-// List gives the open pull requests. Each head is GitHub's ref of the pull request, pull/N/head,
-// which can be fetched from the repository even when it comes from a fork.
-// Only those the setting "pullRequests" chose are listed: every open one, those by the person, or
-// those asking for their review.
+// List gives the open pull requests the setting "pullRequests" chose. Each head is pull/N/head,
+// which can be fetched even when the pull request comes from a fork.
 func (plugin *github) List(folder string) ([]sdk.Review, error) {
 	var pulls []pull
 	arguments := append([]string{"pr", "list", "--state", "open", "--limit", "100", "--json", pullFields}, pullFilters[plugin.pulls]...)
@@ -82,7 +75,6 @@ func (plugin *github) List(folder string) ([]sdk.Review, error) {
 	return reviews, nil
 }
 
-// comment is a comment on a line of a pull request, as GitHub's API gives it.
 type comment struct {
 	Path string `json:"path"`
 	Line int    `json:"line"` // 0 (null) for a line the pull request no longer has
@@ -92,13 +84,13 @@ type comment struct {
 	Body string `json:"body"`
 }
 
-// Comments gives the comments on the lines of a pull request. gh fills {owner}/{repo} with the
-// repository of the folder.
+// Comments gives the comments on the lines of a pull request.
 func (*github) Comments(asked sdk.ReviewParams) ([]sdk.ReviewComment, error) {
 	if _, err := strconv.Atoi(asked.ID); err != nil {
 		return nil, failure.Wrap(CommandFailed, "not a pull request's number: "+asked.ID, err)
 	}
 	var answered []comment
+	// gh fills {owner}/{repo} with the folder's repository
 	if err := ghJSON(asked.Folder, &answered, "api", "repos/{owner}/{repo}/pulls/"+asked.ID+"/comments?per_page=100"); err != nil {
 		return nil, err
 	}
@@ -109,7 +101,6 @@ func (*github) Comments(asked sdk.ReviewParams) ([]sdk.ReviewComment, error) {
 	return comments, nil
 }
 
-// ghJSON runs gh in a folder and reads what it prints as JSON into answer.
 func ghJSON(folder string, answer any, arguments ...string) error {
 	command := exec.Command("gh", arguments...)
 	command.Dir = folder

@@ -2,7 +2,7 @@ package codebase
 
 import "testing"
 
-// rootLayout fits a project with a file named "root", and lays it out as one folder named so.
+// rootLayout fits a project with a file named "root", laid out as one folder of that name.
 type rootLayout struct{}
 
 func (rootLayout) Fits(paths []string) bool {

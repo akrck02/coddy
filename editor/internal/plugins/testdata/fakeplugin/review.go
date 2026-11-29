@@ -6,8 +6,7 @@ import (
 	"github.com/akrck02/coddy/sdk"
 )
 
-// fakeReviews is a review source with one pull request, #7, from feature/brighter into main, and
-// one comment on the fourth line of src/lamp.go. Asked the comments of #8, it ends.
+// fakeReviews has pull request #7 with one comment; asked the comments of #8, it ends.
 type fakeReviews struct{}
 
 func (fakeReviews) List(string) ([]sdk.Review, error) {

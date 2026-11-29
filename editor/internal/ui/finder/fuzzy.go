@@ -21,9 +21,8 @@ type Match struct {
 	Positions []int // the matched characters of the label, by byte
 }
 
-// FuzzyFind finds the candidates whose label holds the query's characters in order, best first,
-// at most limit of them. Changed files come first among equally good matches; an empty query lists
-// the changed files.
+// FuzzyFind finds at most limit candidates whose label holds the query's characters in order, best
+// first, changed files first among equals; an empty query lists the changed files.
 func FuzzyFind(candidates []Candidate, query string, limit int) []Match {
 	query = strings.TrimSpace(query)
 	var matches []Match
@@ -55,9 +54,8 @@ func FuzzyFind(candidates []Candidate, query string, limit int) []Match {
 	return matches
 }
 
-// fuzzyScore matches the query's characters in order, ignoring case and spaces. Characters that
-// follow each other, that start a word or a path part, and that fall in the file's name score more,
-// so "ordsvc" finds OrderService.java before a path that merely contains those letters.
+// fuzzyScore matches the query's characters in order, ignoring case and spaces; runs, word starts
+// and the file's name score more, so "ordsvc" finds OrderService.java first.
 func fuzzyScore(label, query string) (int, []int, bool) {
 	lowerLabel := strings.ToLower(label)
 	lowerQuery := strings.ToLower(strings.ReplaceAll(query, " ", ""))
@@ -97,8 +95,7 @@ func fuzzyScore(label, query string) (int, []int, bool) {
 	return score, positions, true
 }
 
-// startsWord tells whether a character starts a word: after a separator, or a capital after a
-// small letter (the S of OrderService).
+// startsWord tells whether a character starts a word: after a separator, or a capital after a small letter.
 func startsWord(label string, index int) bool {
 	if index == 0 {
 		return true

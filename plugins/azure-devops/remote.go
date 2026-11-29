@@ -21,13 +21,11 @@ const (
 	azureOrganizationsURL = "https://" + azureHost + "/"
 )
 
-// repository is where a repository of Azure DevOps is: the base URL of its organization (or of
-// a server's collection), and its project's and its own names.
+// repository's base is the URL of its organization, or of a server's collection.
 type repository struct {
 	base, project, name string
 }
 
-// remoteOf is the URL of a folder's remote origin, as git gives it.
 func remoteOf(folder string) (string, error) {
 	command := exec.Command("git", "-C", folder, "remote", "get-url", "origin")
 	var output, errorOutput bytes.Buffer
@@ -38,9 +36,8 @@ func remoteOf(folder string) (string, error) {
 	return strings.TrimSpace(output.String()), nil
 }
 
-// locate is where the repository of a remote is. With an organization URL, for Azure DevOps
-// Server on a company's own machine, that URL is the base and the remote's path ends in
-// <project>/_git/<repository>; without one, the remote is one of Azure DevOps' own forms:
+// locate is where a remote's repository is. An organization URL is for Azure DevOps Server;
+// without one, the remote is one of Azure DevOps' own forms:
 //
 //	https://[user@]dev.azure.com/<organization>/<project>/_git/<repository>
 //	https://<organization>.visualstudio.com/[DefaultCollection/]<project>/_git/<repository>
@@ -73,8 +70,7 @@ func locate(remote, organizationURL string) (repository, error) {
 	return repository{}, NotAzure
 }
 
-// onServer is a repository of a server whose organization URL the person set: the last three
-// segments of the remote's path are <project>/_git/<repository>, whatever collection is before.
+// onServer reads <project>/_git/<repository> at the end of the path, whatever collection is before.
 func onServer(organizationURL string, segments []string) (repository, error) {
 	count := len(segments)
 	if count < 3 || segments[count-2] != gitSegment {
@@ -83,8 +79,7 @@ func onServer(organizationURL string, segments []string) (repository, error) {
 	return repository{base: strings.TrimSuffix(organizationURL, "/"), project: segments[count-3], name: segments[count-1]}, nil
 }
 
-// split is a remote's host and the segments of its path, decoded ("Lamp%20Room" is "Lamp Room"):
-// a URL (https://, ssh://) or git's short form for SSH, user@host:path.
+// split is a remote's host and decoded path segments, from a URL or git's SSH form user@host:path.
 func split(remote string) (host string, segments []string, err error) {
 	if strings.Contains(remote, "://") {
 		parsed, err := url.Parse(remote)

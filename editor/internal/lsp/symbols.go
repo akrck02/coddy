@@ -5,8 +5,7 @@ import (
 	"encoding/json"
 )
 
-// Symbol is a declaration of a document: its name, what it spans, where its name is, and the
-// declarations inside it.
+// Symbol is a declaration of a document; Selection is where its name is.
 type Symbol struct {
 	Name      string   `json:"name"`
 	Range     Range    `json:"range"`

@@ -41,7 +41,6 @@ func TestTheIconThemesOfTheFolderAndOfZedsExtensionsAreListed(test *testing.T) {
 	}
 }
 
-// Zed keeps its installed extensions in a folder of its own on each system.
 func TestZedsExtensionsAreLookedForWhereZedKeepsThem(test *testing.T) {
 	cases := []struct{ system, dataHome, want string }{
 		{"darwin", "", "/home/sea/Library/Application Support/Zed/extensions/installed"},

@@ -10,9 +10,8 @@ import (
 	"github.com/akrck02/coddy/sdk"
 )
 
-// The fake version control marks its repositories with a .fakevc folder, which holds the files
-// as its only revision, "base", has them. It has no commits of its own: the last commit is the
-// disk. A repository whose .fakevc holds a file "crash" ends the plugin when asked its changes.
+// A .fakevc folder holds the files of the only revision, "base"; the last commit is the disk. A
+// file "crash" in it ends the plugin when asked its changes.
 const (
 	marker = ".fakevc"
 	base   = "base"
@@ -66,7 +65,7 @@ func (fakeControl) Read(asked sdk.ReadParams) (string, error) {
 	return string(content), err
 }
 
-// Diff is every line of the base removed and every line now added: a true diff, if not a short one.
+// Diff removes every line of the base and adds every line now: true, if not short.
 func (control fakeControl) Diff(asked sdk.DiffParams) (string, error) {
 	old, err := control.Read(sdk.ReadParams{Folder: asked.Folder, Revision: base, Path: asked.OldPath})
 	if err != nil {
@@ -95,7 +94,7 @@ func lines(text string) []string {
 	return strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 }
 
-// filesIn lists the files under a folder, by their paths from it, leaving out the marker.
+// filesIn lists the files under a folder, leaving out the marker.
 func filesIn(folder string) ([]string, error) {
 	var files []string
 	err := filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {

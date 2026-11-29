@@ -125,9 +125,8 @@ func (application *Window) projectsWithChanges() int {
 	return count
 }
 
-// hidden tells whether a project is left out of the sidebar and the finder: in the mode that shows
-// only the projects with changes, one that was read and has none. A project still being read, or
-// that could not be read, stays in sight.
+// hidden tells whether a project is left out in the mode that shows only changes: read, with no
+// changes. One still being read, or that could not be read, stays in sight.
 func (application *Window) hidden(project *codebase.Project) bool {
 	// a project where only a server wrote stays, to show its files (badge and list)
 	return application.onlyChanged && project.Loaded && len(project.Changes) == 0 && len(project.ServerFiles) == 0 && project.Error == nil

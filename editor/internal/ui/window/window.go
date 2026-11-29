@@ -55,9 +55,8 @@ type Settings struct {
 	KeyProfile string
 	// KeymapsFolder is where the profiles of keys are kept; "" keeps them in the reader's own folder.
 	KeymapsFolder string
-	// ChooseFolder opens the system's folder chooser, as go-ui's window.ChooseFolder does: it
-	// calls chosen once, on another goroutine, with the folder chosen or "", and tells whether
-	// there is a chooser. nil has none.
+	// ChooseFolder opens the system's folder chooser, as go-ui's window.ChooseFolder does, calling
+	// chosen once, on another goroutine, with the folder or ""; it tells whether there is one. nil has none.
 	ChooseFolder func(title, start string, chosen func(folder string)) bool
 	// Tell hears of problems a person may want to know about while the window runs, such as an
 	// icon's picture that cannot be read; nil leaves them untold.
@@ -97,9 +96,7 @@ type Settings struct {
 	PluginsFolder string
 
 	// What Coddy knows of some languages beyond their table, given by main: language/jvm's, for
-	// Java and Kotlin. Without it a project is a tree of its folders, a class file has no badge, no
-	// build is read, a server that imports Gradle builds gets no help, and a place in a jar stays
-	// in the jar.
+	// Java and Kotlin. Without it a project is a tree of its folders and no build is read.
 
 	// Layouts are the kinds of project laid out as an IDE of their language shows them.
 	Layouts []codebase.Layout
@@ -122,9 +119,8 @@ const (
 	viewerPane
 )
 
-// Window is the reader. Its fields are only touched from the goroutine that builds the interface;
-// work done elsewhere (reading repositories and files) runs as jobs of work, whose results come
-// back to that goroutine.
+// Window is the reader. Its fields are only touched on the goroutine that builds the interface;
+// work done elsewhere runs as jobs whose results come back to it.
 type Window struct {
 	settings Settings
 	// workspace is what is open: the folders, their projects and bases, the documents read
@@ -178,14 +174,12 @@ type Window struct {
 	// chosen: see allCommands; builtInTable is the same with Coddy's own keys
 	commandTable []command
 	builtInTable []command
-	// bindings are commandTable's actions and keys, kept to where each works, as shortcut.Pressed
-	// reads them; catalog are the same actions by ID, working anywhere, for the buttons, the menu
-	// and whatever asks for an action by its name, and keysOf their keys
+	// bindings are commandTable's actions as shortcut.Pressed reads them; catalog the same by ID,
+	// working anywhere, for buttons, the menu and callers by name; keysOf their keys
 	bindings []shortcut.Binding
 	catalog  action.Catalog
 	keysOf   map[string][]shortcut.Press
-	// frame is the frame being built, for the actions that use the system: the clipboard, the
-	// whole screen
+	// frame is the frame being built, for actions that use the clipboard or the whole screen
 	frame *ui.Context
 	// dialogOpen tells, while the keys are read, whether a dialog or a field has the keyboard
 	dialogOpen bool
@@ -232,9 +226,8 @@ type Window struct {
 	restartAsked bool
 }
 
-// New makes a reader for these settings, with its modes in the rail's order and after them those
-// of the plugins on; Driver must be given
-// to the window it runs in. It needs one mode at least (NoMode).
+// New makes a reader for these settings, with its modes in the rail's order, then the plugins'.
+// It needs one mode at least (NoMode); Driver must be given to the window it runs in.
 func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 	if len(modes) == 0 {
 		return nil, failure.Wrap(NoMode, "main registers the modes", nil)
@@ -333,9 +326,8 @@ func (application *Window) ShowsStatus() bool { return application.sidebar.Shows
 // OnlyChanged tells whether only the projects with changes are shown, to remember it.
 func (application *Window) OnlyChanged() bool { return application.onlyChanged }
 
-// windowOpen is set once the window has drawn its first frame and cleared when it closes: the
-// window can only be woken in between. Work that finishes before the first frame needs no waking,
-// as that frame takes its result.
+// windowOpen is set from the window's first frame until it closes: only then can it be woken.
+// Work that ends before the first frame needs no waking, as that frame takes its result.
 var windowOpen atomic.Bool
 
 // wake asks the window for a frame, when there is a window to ask.

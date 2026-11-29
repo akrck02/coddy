@@ -14,17 +14,15 @@ import (
 // cannot be changed; a profile of the person's starts as a copy of it.
 const BuiltIn = "Coddy"
 
-// Profile is a set of keys that differ from Coddy's own: for each action changed, by its id, the
-// chords that take the place of Coddy's keys, written as Text writes them (see Applied). An action
-// not in Keys keeps Coddy's keys.
+// Profile is a set of keys that differ from Coddy's own: for each changed action, by its ID, the
+// chords that replace Coddy's keys, as Text writes them. Other actions keep Coddy's keys.
 type Profile struct {
 	Name string              `json:"name"`
 	Keys map[string][]string `json:"keys"`
 }
 
-// Applied are an action's keys as a profile changes them: the chords written in its place, one for
-// each of Coddy's keys, in their order, "" for a key taken away. A changed key keeps whether
-// Coddy's repeats; a chord that cannot be read is taken away.
+// Applied are an action's keys as a profile changes them, one chord per Coddy key in order; "" or
+// an unreadable chord takes the key away. A changed key keeps whether Coddy's repeats.
 func Applied(builtIn []Press, texts []string) []Press {
 	presses := make([]Press, 0, len(builtIn))
 	for index, original := range builtIn {
@@ -89,8 +87,7 @@ func readProfile(path string) (Profile, error) {
 	return profile, nil
 }
 
-// CheckName tells whether a name can be a profile's: not empty, not Coddy's own, and fit for a
-// file's name.
+// CheckName tells whether a name can be a profile's: not empty, not Coddy's own, fit for a file.
 func CheckName(name string) error {
 	if strings.TrimSpace(name) == "" || strings.EqualFold(name, BuiltIn) || strings.ContainsAny(name, `/\:`) ||
 		strings.HasPrefix(name, ".") {

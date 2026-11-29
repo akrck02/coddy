@@ -2,7 +2,6 @@ package action
 
 import "testing"
 
-// An action runs only when it can: a button or a key asking for it at the wrong time does nothing.
 func TestAnActionRunsOnlyWhenItCan(test *testing.T) {
 	ran := false
 	save := Action{ID: "save", Do: func() { ran = true }, Applies: func() bool { return false }}

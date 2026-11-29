@@ -11,8 +11,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// Question is a search of uses as asked: the name, the place of the file open it was asked at,
-// that file's server, and the project the name is in.
+// Question is a search of uses as asked: the name, the place asked at, its file's server, and the name's project.
 type Question struct {
 	Name  string
 	Home  int
@@ -20,8 +19,8 @@ type Question struct {
 	At    lsp.Position
 }
 
-// Answer is what the file's server and git gave a question: the uses the server knows, where the
-// name is declared, and the places of each project, by folder, that hold the name.
+// Answer is what the file's server and git gave a question: the server's uses, the declaration,
+// and each project's places holding the name, by folder.
 type Answer struct {
 	Locations, Declared []lsp.Location
 	Hits                map[string][]versioncontrol.Hit
@@ -29,14 +28,14 @@ type Answer struct {
 	Busy bool
 }
 
-// Search is a list of uses being made: those the file's server knows, then places in other
-// projects that hold the name, each checked by asking its own server where the name is declared.
+// Search is a list of uses being made: the file's server's, then places in other projects holding
+// the name, each checked with its own server.
 type Search struct {
 	Question
 	busy bool
 	// askedAgain is why the server, asked again once it had read the projects, did not answer
 	askedAgain error
-	// declaration is where the name is declared, in a project open; known tells whether it is
+	// declaration is where the name is declared, when known
 	declaration lsp.Location
 	known       bool
 	found       map[string]lsp.Location // the uses, by path and line
@@ -50,10 +49,9 @@ type Search struct {
 	left      int             // places past the limit, not checked
 	unchecked int             // places no server reads
 	noted     string          // the note shown last
-	// shownUses tells which uses were shown last: how many found, probable and checked
+	// shownUses are the counts shown last: found, probable and checked
 	shownUses [3]int
-	// waitingFor is a server still reading the projects that places wait for: asked now, it would
-	// answer nothing, and a use be lost
+	// waitingFor is a server still reading the projects: asked now it would answer nothing
 	waitingFor *lsp.Client
 }
 
@@ -63,8 +61,7 @@ type candidate struct {
 	at            lsp.Position
 }
 
-// Busy tells whether the file's server was still reading the projects when asked, and is to be
-// asked again once it is done.
+// Busy tells whether the file's server was still reading the projects, to be asked again once done.
 func (search *Search) Busy() bool { return search.busy }
 
 // Noted is the note shown last on how the search goes.

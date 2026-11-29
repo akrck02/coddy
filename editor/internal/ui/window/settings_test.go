@@ -67,8 +67,7 @@ func TestInTheDarkTheReaderStartsInIntelliJDark(test *testing.T) {
 	}
 }
 
-// The settings are no mode: the rail marks none while they show, and choosing a mode leaves them
-// for it, the mode that was on included.
+// The rail marks no mode while the settings show; choosing one, even the mode on, leaves them.
 func TestChoosingAModeLeavesTheSettings(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true})
 	window := newWindow(test, application)
@@ -211,8 +210,7 @@ func TestChoosingABudgetInTheSettingsChangesTheCacheAndIsRemembered(test *testin
 	}
 }
 
-// Dragging the slider down and up again on the way must forget no file: the budget is only chosen
-// once the pointer lets the slider go.
+// Dragging the slider down and back up must forget no file.
 func TestTheMemoryForFilesIsChosenWhenTheSliderIsLetGo(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, Open: "lighthouse/src/lamp.go"})
 	window := newWindow(test, application)

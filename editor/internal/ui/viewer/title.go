@@ -9,10 +9,8 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// BuildTitle names the file open as a breadcrumb to it, the folders quiet and the name plain, and
-// says how it changed, in room pixels at most: a compact title drops the project and the status's
-// word, and the folders take what is left, those nearest the file first. A folder's crumb shows
-// what that folder holds.
+// BuildTitle names the file open as a breadcrumb, and how it changed, in room pixels at most;
+// compact drops the project and the status's word, and the folders nearest the file stay longest.
 func (view *Viewer) BuildTitle(context *ui.Context, window Window, room float32, compact bool) {
 	view.buildPath(context, window, room, compact)
 	if view.Document == nil {
@@ -24,9 +22,8 @@ func (view *Viewer) BuildTitle(context *ui.Context, window Window, room float32,
 	}
 }
 
-// BuildButtons are the ways to show the file open: its language, Markdown formatted or not, and,
-// in a mode of changes (reviewing), for a changed file the changes' arrows, folding, the view and
-// the mode's button.
+// BuildButtons are the ways to show the file open: its language, Markdown formatted or not, and
+// while reviewing a changed file, its changes' controls.
 func (view *Viewer) BuildButtons(context *ui.Context, window Window, compact, reviewing bool) {
 	document := view.Document
 	if document == nil {
@@ -134,8 +131,7 @@ func savedMarkAt(elapsed time.Duration) float32 {
 	return 1 - float32(fading)/float32(savedMarkFade)
 }
 
-// crumbWidth is what a crumb takes besides its text: its padding, the chevron after it and the gaps
-// around it.
+// crumbWidth is what a crumb takes besides its text: padding, chevron and a 6-pixel gap each side.
 const crumbWidth = 2*controls.CrumbPadding + controls.CrumbChevronSize + 2*6
 
 // gathered stands for the folders of a breadcrumb left out for room.
@@ -149,8 +145,7 @@ type keptCrumbs struct {
 	shown      []string
 }
 
-// crumbsOf are the crumbs of a folder for room pixels, laid out again only when the folder, the
-// room or the text's size changed: the title is drawn every frame, the path changes far less.
+// crumbsOf lays a folder's crumbs out again only when the folder, room or text size changed.
 func (view *Viewer) crumbsOf(context *ui.Context, folder string, room float32) []string {
 	kept := &view.crumbs
 	size := context.Theme.TextSize
@@ -163,9 +158,7 @@ func (view *Viewer) crumbsOf(context *ui.Context, folder string, room float32) [
 	return kept.shown
 }
 
-// crumbs are the names of the folders of a path, a crumb each, that fit in room pixels: those
-// nearest the file, the ones before them gathered as one "…"; none for a file at the top of its
-// project.
+// crumbs are a folder's names that fit in room pixels, nearest the file first, the rest one "…".
 func crumbs(folder string, width func(string) float32, room float32) []string {
 	if folder == "" {
 		return nil
@@ -190,8 +183,7 @@ func crumbs(folder string, width func(string) float32, room float32) []string {
 	return append(shown, folders[first:]...)
 }
 
-// showsStatus tells whether the file says how it changed: always as a diff, which is its changes,
-// and as a whole file unless the window hides git's status.
+// showsStatus tells whether the file says how it changed: always in a diff, else as the window says.
 func (view *Viewer) showsStatus(window Window) bool {
 	return view.Mode == DiffView || window.ShowsStatus()
 }

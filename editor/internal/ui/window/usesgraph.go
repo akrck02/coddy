@@ -9,9 +9,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 )
 
-// UsersOf finds the declaration a use is in, a method or a class, and who uses that declaration,
-// asking the file's own server: the graph of the name opened a level further. done gets the
-// declaration's name and its uses, once known; none when the use is in no declaration.
+// UsersOf finds the declaration a use is in and who uses it, asking the file's own server. done
+// gets the declaration's name and its uses; none when the use is in no declaration.
 func (application *Window) UsersOf(use mode.Use, done func(declaration string, users []mode.Use)) bool {
 	project := application.workspace.Projects[use.File.Project]
 	path := filepath.Join(project.Path, filepath.FromSlash(use.File.Path))

@@ -36,8 +36,7 @@ func FinderUseOf(host Host, location lsp.Location) (finder.Use, bool) {
 		Column: byteColumn, Length: length, Text: text}, true
 }
 
-// ModeUses are the uses a search found, as the uses mode keeps them, and the probable ones not
-// checked yet.
+// ModeUses are a search's uses as the uses mode keeps them, the probable ones included.
 func ModeUses(host Host, search *Search) []mode.Use {
 	var found []mode.Use
 	for _, location := range search.found {
@@ -57,8 +56,7 @@ func ModeUses(host Host, search *Search) []mode.Use {
 	return found
 }
 
-// ModeUseOf is a place a server gave as a use, as the uses mode keeps it, when it is in a project
-// open.
+// ModeUseOf is a place a server gave as a use of the uses mode, when it is in a project open.
 func ModeUseOf(host Host, location lsp.Location) (mode.Use, bool) {
 	path := lsp.PathOf(location.URI)
 	reference, found := ReferenceOf(host.Projects(), path)

@@ -7,12 +7,9 @@ import (
 	"github.com/akrck02/coddy/editor/internal/text"
 )
 
-// An idle frame's allocations, at most, in each mode. Most of them are not the reader's: the test
-// window reads every frame for its screen reader, and Go UI keeps each box's content as a closure.
-// What only changes with data (labels, counts, rows' decorations, breadcrumbs, the commands) is
-// made when it changes, so these stay put however big the file and the workspace are. The uses
-// mode runs a language server, whose state the status bar's button reads each frame: its views are
-// kept until the server says something new, so reading them makes nothing.
+// An idle frame's allocations, at most, in each mode. Most are not the reader's: the test window's
+// screen reader and Go UI's closures. What only changes with data is made when it changes, and
+// the uses mode's server views are kept until it says something new, so these stay put.
 const (
 	idleFilesFrameAllocations  = 40
 	idleReviewFrameAllocations = 60
@@ -63,9 +60,7 @@ func TestAnIdleFrameOfTheUsesModeMakesNothingThatOnlyChangesWithData(test *testi
 	}
 }
 
-// The status bar reads the servers every frame, but what it shows only changes when a server
-// says something new: a frame with a server running and saying nothing makes nothing for them,
-// and the server's next word still shows.
+// A frame with a server running and saying nothing makes nothing for it; its next word still shows.
 func TestReadingTheServersRunningCostsNothingUntilOneChanges(test *testing.T) {
 	application, window := readerOfUses(test)
 	views := application.servers.Views()

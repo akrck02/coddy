@@ -6,22 +6,20 @@ import (
 	"strings"
 )
 
-// Folder is a folder of a project's tree. A chain of folders that each hold only one folder is
-// one Folder named by the whole chain ("src/main/java/com/example"), as Java sources need.
+// Folder is a folder of a project's tree; a chain of lone folders is one Folder named by the
+// whole chain ("src/main/java/com/example").
 type Folder struct {
-	Name    string // its name, or the chain's names joined by "/"
+	Name    string // or the chain's names joined by "/"
 	Path    string // from the project's top, without a trailing "/"
 	Folders []*Folder
-	Files   []string   // the paths of the files directly inside it
-	Changed int        // how many changed files are inside it, at any depth
-	Role    FolderRole // what it is to a build tool, in a Java project's tree
-	// IsProject tells whether it is the place of a project of its own, inside a plain folder: the
-	// project's rows go there, and it is never joined into a chain
+	Files   []string // directly inside it
+	Changed int      // changed files inside it, at any depth
+	Role    FolderRole
+	// IsProject: a project's place inside a plain folder, never joined into a chain
 	IsProject bool
 }
 
-// BuildTree makes a tree of folders from file paths. isChanged tells which files to count as
-// changed in each folder.
+// BuildTree makes a tree of folders from file paths, counting the changed ones in each folder.
 func BuildTree(paths []string, isChanged func(path string) bool) *Folder {
 	root := BuildFolders(paths, isChanged)
 	for _, child := range root.Folders {
@@ -30,8 +28,7 @@ func BuildTree(paths []string, isChanged func(path string) bool) *Folder {
 	return root
 }
 
-// BuildTreeAround makes a plain folder's tree from its file paths and the places of the projects
-// inside it: each place is an empty folder that is the project's, and no chain swallows it.
+// BuildTreeAround makes a plain folder's tree with an empty folder at each place of a project inside it.
 func BuildTreeAround(paths, places []string, isChanged func(path string) bool) *Folder {
 	root := BuildFolders(paths, isChanged)
 	byPath := map[string]*Folder{}
@@ -46,7 +43,6 @@ func BuildTreeAround(paths, places []string, isChanged func(path string) bool) *
 	return root
 }
 
-// indexFolders adds a folder and every folder under it to byPath, by their paths.
 func indexFolders(folder *Folder, byPath map[string]*Folder) {
 	byPath[folder.Path] = folder
 	for _, child := range folder.Folders {
@@ -54,8 +50,7 @@ func indexFolders(folder *Folder, byPath map[string]*Folder) {
 	}
 }
 
-// BuildFolders lays the paths out as nested folders, sorted, one folder per level: the tree before
-// any chain of lone folders is joined into one.
+// BuildFolders lays the paths out as nested folders, sorted, one per level, with no chain joined.
 func BuildFolders(paths []string, isChanged func(path string) bool) *Folder {
 	root := &Folder{}
 	byPath := map[string]*Folder{"": root}
@@ -99,8 +94,7 @@ func sortFolder(folder *Folder) {
 	}
 }
 
-// compress joins a folder with its only child folder while it holds no files of its own, unless
-// either is the place of a project.
+// compress joins a folder with its only child while it holds no files, unless either is a project's.
 func compress(folder *Folder) {
 	for !folder.IsProject && len(folder.Files) == 0 && len(folder.Folders) == 1 && !folder.Folders[0].IsProject {
 		only := folder.Folders[0]
@@ -130,7 +124,7 @@ type FolderRole int
 
 const (
 	PlainFolder      FolderRole = iota
-	ModuleFolder                // holds a build file: a Gradle or Maven module
+	ModuleFolder                // holds a Gradle or Maven build file
 	SourceRoot                  // src/main/java, src/main/kotlin…: its folders are packages
 	TestRoot                    // the same for tests
 	ResourceRoot                // src/main/resources, an Android res folder

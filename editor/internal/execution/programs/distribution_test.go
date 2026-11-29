@@ -2,8 +2,7 @@ package programs
 
 import "testing"
 
-// A distribution is known by its family, also when it is built on one, so it takes the commands
-// of the package manager it has.
+// Also a distribution built on a family, so it takes that package manager's commands.
 func TestADistributionIsKnownByItsFamily(test *testing.T) {
 	cases := map[string]string{
 		"NAME=\"Fedora Linux\"\nID=fedora\nVERSION_ID=43\n":   Fedora,

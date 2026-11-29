@@ -1,5 +1,4 @@
-// Package highlight splits source code into coloured pieces, line by line, with chroma: the same
-// lexers papiro-indexer uses for its code blocks, but kept as tokens to paint instead of HTML.
+// Package highlight splits source code into coloured pieces, line by line, with chroma's lexers.
 package highlight
 
 import (
@@ -16,11 +15,10 @@ import (
 // TabWidth is how many columns a tab takes.
 const TabWidth = 4
 
-// largestHighlighted is the largest file that is coloured; larger files are shown plain, as
-// colouring them would take longer than reading them is worth.
-const largestHighlighted = 2 << 20
+// largestHighlighted is the largest file coloured; larger ones would take too long.
+const largestHighlighted = 2 << 20 // bytes
 
-// Span is a piece of a line in one colour: a keyword, a string, a run of spaces.
+// Span is a piece of a line in one colour.
 type Span struct {
 	Column int    // where it starts, counting tabs as TabWidth columns
 	Text   string // with tabs turned into spaces
@@ -30,7 +28,7 @@ type Span struct {
 // Line is a line of code as its coloured pieces.
 type Line struct {
 	Spans   []Span
-	Columns int // how wide the line is
+	Columns int
 }
 
 // Text is the line's text, with tabs turned into spaces.
@@ -42,7 +40,7 @@ func (line Line) Text() string {
 	return builder.String()
 }
 
-// Language names the language a file is coloured as, from its name and, failing that, its start.
+// Language names the language a file is coloured as, from its name or else its start.
 func Language(fileName string, content string) string {
 	lexer := lexerFor(fileName, content)
 	if lexer == nil {
@@ -86,7 +84,6 @@ func Lines(fileName string, content string) []Line {
 	return builder.finish(content)
 }
 
-// plainLines splits a file into lines of a single uncoloured span each.
 func plainLines(content string) []Line {
 	builder := lineBuilder{}
 	builder.add(content, chroma.Text)
@@ -123,7 +120,7 @@ func (builder *lineBuilder) addPiece(text string, kind chroma.TokenType) {
 	builder.current.Columns = columns
 }
 
-// finish ends the last line. A file that ends with a new line has no empty line after it.
+// finish ends the last line; a final new line adds no empty line.
 func (builder *lineBuilder) finish(content string) []Line {
 	if !strings.HasSuffix(content, "\n") || content == "" {
 		builder.lines = append(builder.lines, builder.current)
@@ -134,8 +131,7 @@ func (builder *lineBuilder) finish(content string) []Line {
 	return builder.lines
 }
 
-// expandTabs turns tabs into spaces up to the next tab stop and drops characters that cannot be
-// shown (a carriage return), returning the text and the column after it.
+// expandTabs turns tabs into spaces, drops characters that cannot be shown, and returns the column after.
 func expandTabs(text string, column int) (string, int) {
 	if !strings.ContainsAny(text, "\t\r\v\f") {
 		return text, column + utf8.RuneCountInString(text)
@@ -156,8 +152,7 @@ func expandTabs(text string, column int) (string, int) {
 	return builder.String(), column
 }
 
-// Uncoloured is a line of text in one colour, with its tabs turned into spaces: a line just
-// edited, before it is coloured again.
+// Uncoloured is a line in one colour, such as one just edited, before it is coloured again.
 func Uncoloured(text string) Line {
 	expanded, columns := expandTabs(text, 0)
 	if expanded == "" {
@@ -166,7 +161,7 @@ func Uncoloured(text string) Line {
 	return Line{Spans: []Span{{Text: expanded, Kind: chroma.Text}}, Columns: columns}
 }
 
-// Column is where a character of a line starts on screen, counting tabs to their stop.
+// Column is the screen column where a character of a line starts, counting tabs to their stop.
 func Column(line string, characters int) int {
 	column := 0
 	for _, character := range line {
@@ -183,8 +178,7 @@ func Column(line string, characters int) int {
 	return column
 }
 
-// CharacterAt is the character of a line nearest a place on screen, in columns: the inverse of
-// Column, rounding to the nearer edge of a character.
+// CharacterAt is the character nearest a screen column: the inverse of Column, rounded.
 func CharacterAt(line string, place float32) int {
 	column, characters := 0, 0
 	for _, character := range line {

@@ -25,8 +25,7 @@ func (sidebar *Sidebar) buildHeader(context *ui.Context, window Window) {
 	sidebar.buildFoldButton(context, window)
 }
 
-// buildFoldButton folds everything listed while something is open, and opens it all once nothing
-// is: the projects, or inside a project its folders.
+// buildFoldButton folds everything listed while something is open, and opens it all otherwise.
 func (sidebar *Sidebar) buildFoldButton(context *ui.Context, window Window) {
 	if sidebar.anyOpen {
 		if context.ToolButton("chevrons-down-up", "", "Collapse all", false) {
@@ -53,7 +52,7 @@ func (sidebar *Sidebar) buildEnteredHeader(context *ui.Context, window Window) {
 		return
 	}
 	count, countStyle := sidebar.enteredCount(context, index, project)
-	// what is left for the name and the branch once the buttons and the count have their room
+	// room for the name and branch once the buttons and the count have theirs
 	room := sidebar.headerRoom() - 2*(toolButtonWidth+headerGap) // going back, and folding
 	if count != "" {
 		room -= context.TextWidth(count, countStyle) + headerGap
@@ -77,7 +76,7 @@ func (sidebar *Sidebar) buildEnteredHeader(context *ui.Context, window Window) {
 	sidebar.buildFoldButton(context, window)
 }
 
-// enteredCount is what the mode counts in the project entered, and the style it is written in.
+// enteredCount is what the mode counts in the project entered, and its style.
 func (sidebar *Sidebar) enteredCount(context *ui.Context, index int, project *codebase.Project) (string, ui.TextStyle) {
 	palette := context.Theme
 	count, countStyle := "", ui.TextStyle{Size: palette.SmallTextSize, Weight: draw2d.Mono, Color: palette.Warning}

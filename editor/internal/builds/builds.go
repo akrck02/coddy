@@ -1,8 +1,5 @@
-// Package builds reads what a project's builds say it publishes and depends on, as text: fast,
-// writing nothing and running nothing, and enough for the plain declarations a build mostly has.
-// What it cannot read, a coordinate made in code, it says it did not understand. Each build
-// system is a Reader, in the package of its language (language/jvm's Gradle and Maven), given
-// to Read by main.
+// Package builds reads, as text and running nothing, what a project's builds publish and depend
+// on. Each build system is a Reader, in its language's package (language/jvm's Gradle and Maven).
 package builds
 
 import (
@@ -13,8 +10,8 @@ import (
 	"strings"
 )
 
-// Build is what a project's build files say: the coordinates it publishes ("group:artifact"),
-// those it depends on, and the declarations it could not read.
+// Build is what a project's build files say, as coordinates ("group:artifact"), and what it could
+// not read, such as a coordinate made in code.
 type Build struct {
 	Publishes     []string
 	Depends       []string
@@ -25,13 +22,11 @@ type Build struct {
 type Reader interface {
 	// Files are the names of its build files: "pom.xml".
 	Files() []string
-	// Read adds to a build what its files say, in the order the project lists them. folder names
-	// the project when its build does not.
+	// Read adds to a build what its files say; folder names the project when its build does not.
 	Read(build *Build, folder string, files []File)
 }
 
-// File is a build file of a project: its path from the project's folder, with slashes, and its
-// content.
+// File is a build file, its path relative to the project and with slashes.
 type File struct {
 	Path    string
 	Content []byte
@@ -40,8 +35,7 @@ type File struct {
 // notBuildFolders are folders whose files a build or a tool wrote: never a build to read.
 var notBuildFolders = []string{"build", "target", "node_modules"}
 
-// Read reads a project's build files among its files (paths from its folder, with slashes), at
-// any depth but in a build's output, each by the reader of its build system.
+// Read reads a project's build files among its files, at any depth outside a build's output.
 func Read(folder string, files []string, readers []Reader) Build {
 	var build Build
 	for _, reader := range readers {
@@ -51,8 +45,7 @@ func Read(folder string, files []string, readers []Reader) Build {
 	return build
 }
 
-// readFiles reads the files of a project that are build files of the given names; one that cannot
-// be read is left out, as if the build had no such file.
+// readFiles reads the build files of the given names; an unreadable one is left out, as if missing.
 func readFiles(folder string, files, names []string) []File {
 	var read []File
 	for _, path := range files {
@@ -67,8 +60,7 @@ func readFiles(folder string, files, names []string) []File {
 	return read
 }
 
-// inBuildOutput tells whether a file of a project is in a folder a build or a tool wrote, or in a
-// hidden one.
+// inBuildOutput tells whether a file is in a folder a tool wrote, or a hidden one.
 func inBuildOutput(path string) bool {
 	for _, part := range strings.Split(path, "/") {
 		if slices.Contains(notBuildFolders, part) || strings.HasPrefix(part, ".") {
@@ -86,7 +78,6 @@ func (build *Build) tidy() {
 	}
 }
 
-// compact drops the repeats of a sorted list.
 func compact(list []string) []string {
 	var kept []string
 	for index, each := range list {
@@ -97,8 +88,7 @@ func compact(list []string) []string {
 	return kept
 }
 
-// Links are, for each project (by its index among those given), the projects it depends on: those
-// that publish a coordinate it depends on.
+// Links are, by project index, the indexes of the projects publishing what each depends on.
 func Links(projects []Build) [][]int {
 	publisher := map[string]int{}
 	for index, build := range projects {

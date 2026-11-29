@@ -13,13 +13,13 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// Stamp is what a file was when it was read, to notice when someone changes it on disk afterwards.
+// Stamp is what a file was when read, to notice when it changes on disk afterwards.
 type Stamp struct {
 	Exists bool
 	Hash   [sha256.Size]byte
 }
 
-// StampOf reads what a file of a project is now. A file that does not exist has an empty stamp.
+// StampOf reads a file's stamp now; a missing file has an empty one.
 func StampOf(project *Project, path string) (Stamp, error) {
 	full, err := pathIn(project, path)
 	if err != nil {
@@ -35,10 +35,8 @@ func StampOf(project *Project, path string) (Stamp, error) {
 	return Stamp{Exists: true, Hash: sha256.Sum256(content)}, nil
 }
 
-// Save writes a file of a project: the only place the reader writes inside a repository. It writes
-// the whole text to a file beside it and renames that over it, so the file is never left half
-// written, and keeps its permissions. It refuses when the file changed on disk since it was read,
-// as read says, and returns the stamp of what it wrote.
+// Save writes a file whole, never half, keeping its permissions; the only write inside a
+// repository. It refuses when the file changed since read, and returns the new stamp.
 func Save(project *Project, path, content string, read Stamp) (Stamp, error) {
 	full, err := pathIn(project, path)
 	if err != nil {
@@ -59,8 +57,7 @@ func Save(project *Project, path, content string, read Stamp) (Stamp, error) {
 	return Stamp{Exists: true, Hash: hash}, nil
 }
 
-// saved are the files the reader saved since it started, by path on disk, with their text's hash
-// as fingerprints write it: what the person wrote, never a server's.
+// saved are the files the person saved since start, by path, with their text's hash as fingerprints write it.
 var saved = struct {
 	sync.Mutex
 	texts map[string]string
@@ -72,14 +69,14 @@ func remember(full string, hash [sha256.Size]byte) {
 	saved.texts[full] = hex.EncodeToString(hash[:12])
 }
 
-// SavedHere tells whether the reader saved a file, as its text is now (a fingerprint's text).
+// SavedHere tells whether the reader saved a file with this text (a fingerprint's).
 func SavedHere(full, text string) bool {
 	saved.Lock()
 	defer saved.Unlock()
 	return saved.texts[full] == text
 }
 
-// writeWhole writes a file through a temporary one in the same folder, renamed over it at the end.
+// writeWhole writes a file through a temporary one beside it, renamed over it.
 func writeWhole(full string, content []byte) error {
 	permissions := fs.FileMode(0o644)
 	if info, err := os.Stat(full); err == nil {
@@ -89,7 +86,7 @@ func writeWhole(full string, content []byte) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(temporary.Name()) // gone already once renamed; this cleans up a failure
+	defer os.Remove(temporary.Name()) // cleans up a failure; gone once renamed
 	_, err = temporary.Write(content)
 	if err == nil {
 		err = temporary.Sync()
@@ -106,9 +103,8 @@ func writeWhole(full string, content []byte) error {
 	return os.Rename(temporary.Name(), full)
 }
 
-// pathIn is the full path of a file of a project, refusing a path that leads out of it. A link is
-// followed, so saving writes the file it points at, never over the link, and only inside the
-// project; a link to nothing is refused, as there is no file to write but the link itself.
+// pathIn is a file's full path, refusing one that leads out of the project. Links are followed,
+// so a save writes the target; a link to nothing is refused.
 func pathIn(project *Project, path string) (string, error) {
 	full := filepath.Join(project.Path, filepath.FromSlash(path))
 	if filepath.IsAbs(path) || !inside(project.Path, full) {
@@ -122,7 +118,7 @@ func pathIn(project *Project, path string) (string, error) {
 		return "", failure.Wrap(OutsideTheProject, path, err)
 	}
 	if target == full {
-		return full, nil // no link on the way
+		return full, nil
 	}
 	root, err := filepath.EvalSymlinks(project.Path)
 	if err != nil || !inside(root, target) {
@@ -131,8 +127,7 @@ func pathIn(project *Project, path string) (string, error) {
 	return target, nil
 }
 
-// resolved is a path with its links followed: the file's own, or, for a file not written yet, the
-// links of the folders it will be written in.
+// resolved is a path with its links followed, its folders' alone for a file not written yet.
 func resolved(full string) (string, error) {
 	target, err := filepath.EvalSymlinks(full)
 	if err == nil {
@@ -148,7 +143,6 @@ func resolved(full string) (string, error) {
 	return filepath.Join(folder, filepath.Base(full)), nil
 }
 
-// isDanglingLink tells whether a path is a link that leads to nothing.
 func isDanglingLink(full string) bool {
 	info, err := os.Lstat(full)
 	if err != nil || info.Mode()&fs.ModeSymlink == 0 {
@@ -158,7 +152,6 @@ func isDanglingLink(full string) bool {
 	return errors.Is(err, fs.ErrNotExist)
 }
 
-// inside tells whether a path lies inside a folder.
 func inside(folder, path string) bool {
 	relative, err := filepath.Rel(folder, path)
 	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))

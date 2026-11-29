@@ -1,7 +1,5 @@
-// Package uses is the uses mode: every use of a name, across the projects in sight, listed file by
-// file in the sidebar and marked in each file, the lines away from them folded; n goes from one use
-// to the next across files, v ticks one as seen. Its views show the same uses as a graph, and the
-// projects as a graph of what they depend on.
+// Package uses is the uses mode: every use of a name across the projects, listed file by file and
+// marked in each file, with graphs of the uses and of what the projects depend on.
 package uses
 
 import (
@@ -30,7 +28,7 @@ type Host interface {
 
 // Mode is the uses mode.
 type Mode struct {
-	// readers read the projects' builds, for the graph of what depends on what: language/jvm's
+	// readers read the projects' builds, for the graph of what depends on what
 	readers []builds.Reader
 	window  mode.Window
 	name    string
@@ -48,7 +46,7 @@ type Mode struct {
 	graphs  graphs
 }
 
-// New makes the uses mode, with no search made yet, reading projects' builds with the readers given.
+// New makes the uses mode, reading projects' builds with the readers given.
 func New(readers []builds.Reader) *Mode {
 	return &Mode{readers: readers, seen: map[mode.Use]bool{}, byFile: map[codebase.FileReference][]int{}, current: -1}
 }
@@ -119,8 +117,8 @@ func (uses *Mode) SetUses(name string, home int, found []mode.Use, note string) 
 	uses.window.Relist()
 }
 
-// SetUsesNote says again how the search goes, the uses unchanged: the note changes with the
-// servers' progress, many times a second, and the uses need not be laid out again for it.
+// SetUsesNote changes only the note, which changes many times a second, so the uses are not
+// laid out again.
 func (uses *Mode) SetUsesNote(note string) { uses.note = note }
 
 // sortUses orders the uses: the name's own project first, then the projects with changes, then
@@ -213,8 +211,7 @@ func (uses *Mode) Decorate(row sidebar.Row) sidebar.Decoration {
 	return decoration
 }
 
-// countUnder counts the uses in a row's file, or under its folder or project, those seen, and
-// those not confirmed yet.
+// countUnder counts the uses under a row, those seen, and those not confirmed yet.
 func (uses *Mode) countUnder(row sidebar.Row) (count, seen, probable int) {
 	for file, indexes := range uses.byFile {
 		if file.Project != row.Project || !under(row, file.Path) {
@@ -290,9 +287,8 @@ func (uses *Mode) seenCount() int {
 	return count
 }
 
-// Actions are the uses mode's keys, while it is on: F3 and ⇧F3 through the uses, ⌥V to tick one,
-// ⌥R to search again, ⌥0 to fit the graph, and ⌥1 to ⌥3 for its views. Every one has Alt or is a
-// function key, so that none is a letter typed by mistake.
+// Bindings are the uses mode's keys; each has Alt or is a function key, so that none is a letter
+// typed by mistake.
 func (uses *Mode) Bindings() []shortcut.Binding {
 	actions := []shortcut.Binding{
 		{Action: action.Action{ID: "next-use", Icon: "arrow-down", Description: "Next use, across files",

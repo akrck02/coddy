@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 )
 
-// moveOldDataFolder moves what Coddy kept under its old name into its folder now. An entry the new
-// folder already has is left in the old one and told; the old folder goes once it is empty.
+// moveOldDataFolder moves Coddy's data from its old folder; an entry the new one has is left and
+// logged.
 // TODO(akrck02): remove a few releases after the rename, once every copy has moved.
 func moveOldDataFolder(old, folder string) {
 	entries, err := os.ReadDir(old)

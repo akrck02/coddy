@@ -36,8 +36,7 @@ func (view *Viewer) Zoom(step int) {
 // CodeSize is the size the code is painted at, in pixels.
 func (view *Viewer) CodeSize() float32 { return view.codeSize }
 
-// followZoom zooms while the wheel turns with Command held over the code, a step for each notch:
-// a trackpad's small movements add up until they make one.
+// followZoom zooms a step per wheel notch while Command is held; a trackpad's movements add up.
 func (view *Viewer) followZoom(context *ui.Context, keys pane.Keys) {
 	x, y := context.Pointer()
 	if !keys.Command() || !view.List.Area.Contains(x, y) {

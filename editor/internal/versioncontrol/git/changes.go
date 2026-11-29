@@ -7,8 +7,7 @@ import (
 	"strings"
 )
 
-// Changes lists the files a development changed since it left the base; git stops once stop is
-// cancelled.
+// Changes lists the files a development changed since it left the base.
 func Changes(stop context.Context, repository string, comparison versioncontrol.Comparison) ([]versioncontrol.Change, error) {
 	arguments := []string{"diff", "--name-status", "-z", "-M", "--no-ext-diff", "--no-textconv", comparison.MergeBase}
 	if !comparison.OnDisk() {
@@ -32,8 +31,7 @@ func Changes(stop context.Context, repository string, comparison versioncontrol.
 	return changes, nil
 }
 
-// parseNameStatus reads `git diff --name-status -z`: a status, then one path, or two for a rename
-// or a copy (where it was, where it is).
+// parseNameStatus reads `git diff --name-status -z`: a status, then a path, or two for a rename or copy.
 func parseNameStatus(fields []string) []versioncontrol.Change {
 	var changes []versioncontrol.Change
 	for index := 0; index < len(fields); {
@@ -59,12 +57,10 @@ func parseNameStatus(fields []string) []versioncontrol.Change {
 	return changes
 }
 
-// everyLine is a context large enough to show a whole file in one hunk, so the diff has every line
-// of both sides and a reader can fold the unchanged ones itself.
+// everyLine is a context large enough to keep a whole file in one hunk, for the reader to fold.
 const everyLine = "--unified=1000000"
 
-// Diff compares one changed file between the base and the working tree or the last commit (or
-// Head), keeping every line.
+// Diff compares one changed file with the base, keeping every line.
 func Diff(repository string, comparison versioncontrol.Comparison, change versioncontrol.Change) (versioncontrol.FileDiff, error) {
 	arguments := []string{"diff", "--no-ext-diff", "--no-textconv", "--no-color", "-M", everyLine, comparison.MergeBase}
 	if !comparison.OnDisk() {
@@ -81,9 +77,8 @@ func Diff(repository string, comparison versioncontrol.Comparison, change versio
 	return versioncontrol.ParseUnifiedDiff(output)
 }
 
-// CountLines counts the lines each changed file adds and removes, by its path now. New files git
-// does not know yet are not counted here: they are counted from their text. Git stops once stop is
-// cancelled.
+// CountLines counts the lines each changed file adds and removes, by its current path; untracked
+// files are not counted here.
 func CountLines(stop context.Context, repository string, comparison versioncontrol.Comparison) (map[string]versioncontrol.LineCounts, error) {
 	arguments := []string{"diff", "--numstat", "-z", "-M", "--no-ext-diff", "--no-textconv", comparison.MergeBase}
 	if !comparison.OnDisk() {
@@ -96,8 +91,8 @@ func CountLines(stop context.Context, repository string, comparison versioncontr
 	return parseNumStat(splitNull(output)), nil
 }
 
-// parseNumStat reads `git diff --numstat -z`: "added\tremoved\tpath", or for a rename
-// "added\tremoved\t" followed by where it was and where it is, as fields of their own.
+// parseNumStat reads `git diff --numstat -z`: "added\tremoved\tpath", or for a rename the two
+// paths as fields of their own.
 func parseNumStat(fields []string) map[string]versioncontrol.LineCounts {
 	counts := map[string]versioncontrol.LineCounts{}
 	for index := 0; index < len(fields); index++ {
@@ -124,8 +119,7 @@ func parseNumStat(fields []string) map[string]versioncontrol.LineCounts {
 	return counts
 }
 
-// BlobsAt lists the content id of every file in a commit, by path: two files with the same id
-// have the same text. Git stops once stop is cancelled.
+// BlobsAt lists the content id of every file in a commit, by path.
 func BlobsAt(stop context.Context, repository, revision string) (map[string]string, error) {
 	output, err := runStoppable(stop, repository, "ls-tree", "-r", "-z", "--full-tree", "--end-of-options", revision)
 	if err != nil {

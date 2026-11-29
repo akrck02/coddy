@@ -1,6 +1,5 @@
-// Package theme is how the reader looks: its colour themes, read from files in Zed's format (Zed's
-// One and IntelliJ's come with it), and what each file and folder is drawn as: Lucide's icon for its
-// kind, or the picture an icon theme of Zed's names for it, read from SVG and drawn once per size.
+// Package theme is how the reader looks: its colour themes, in Zed's format, and the icon each
+// file and folder is drawn with.
 package theme
 
 import (
@@ -33,8 +32,7 @@ type Look struct {
 	ScrollThumb      draw2d.Color
 
 	Created, Modified, Deleted draw2d.Color
-	// the washes behind added and removed lines, and the stronger ones behind the words that
-	// changed in them
+	// the washes behind added and removed lines, and the stronger ones behind changed words
 	CreatedLine, DeletedLine draw2d.Color
 	CreatedWord, DeletedWord draw2d.Color
 
@@ -46,10 +44,8 @@ type Look struct {
 	Pictures *Pictures
 }
 
-// deepenInks takes every ink of a light theme a step deeper. Dark letters on a light ground are
-// drawn thinner than light on dark, and the colours of an editor's light theme, drawn as they
-// are, read grey and faint. The editors make up for it in their text renderer; the reader makes up
-// for it in the colours: every ink a step deeper, the grounds as the theme has them.
+// deepenInks takes every ink of a light theme a step deeper: dark letters on a light ground draw
+// thinner, and a light theme's colours as they are read grey and faint.
 func (colours *palette) deepenInks(syntax map[highlight.Role]draw2d.Color) {
 	for role, colour := range syntax {
 		syntax[role] = deeper(colour, lightInkDepth)

@@ -5,13 +5,11 @@ import (
 	"strings"
 )
 
-// The table's indexes, made once from the literal above: a lookup allocates nothing but the
-// lower-case copy of a name that has capitals.
+// The table's indexes, made once, so a lookup allocates nothing but a lower-case copy.
 var (
-	byExtension = indexBy(func(language Language) []string { return language.Extensions })
-	byFileName  = indexBy(func(language Language) []string { return language.FileNames })
-	byFence     = indexBy(func(language Language) []string { return language.Fences })
-	// classExtensions are the extensions of the languages whose files are each a class.
+	byExtension     = indexBy(func(language Language) []string { return language.Extensions })
+	byFileName      = indexBy(func(language Language) []string { return language.FileNames })
+	byFence         = indexBy(func(language Language) []string { return language.Fences })
 	classExtensions = extensionsOfClasses()
 )
 
@@ -26,7 +24,7 @@ func extensionsOfClasses() []string {
 	return extensions
 }
 
-// indexBy maps each key of the table's languages, as the function gives them, to its language.
+// indexBy maps each key the function gives of the table's languages to its language.
 func indexBy(keys func(Language) []string) map[string]*Language {
 	index := map[string]*Language{}
 	for position := range Languages {
@@ -59,8 +57,7 @@ func Of(path string) (Language, bool) {
 	return Language{}, false
 }
 
-// ServerLanguageOf is what the language server protocol calls a file's language, "" when no
-// server is known for it.
+// ServerLanguageOf is what the language server protocol calls a file's language; "" for none.
 func ServerLanguageOf(path string) string {
 	language, _ := Of(path) // a file of no language has no server
 	return language.ServerLanguage
@@ -79,8 +76,7 @@ func OfFence(word string) (Language, bool) {
 	return Language{}, false
 }
 
-// NameOfServerLanguage is how people write the language a server's protocol calls by a name
-// ("Kotlin" for "kotlin"); "" when the table does not know it.
+// NameOfServerLanguage is a server language's name as people write it ("Kotlin" for "kotlin").
 func NameOfServerLanguage(serverLanguage string) string {
 	for _, language := range Languages {
 		if language.ServerLanguage == serverLanguage {
@@ -100,8 +96,7 @@ func Named(name string) (Language, bool) {
 	return Language{}, false
 }
 
-// IsJVM tells whether a file is of a language of the Java virtual machine, whose imports name
-// packages.
+// IsJVM tells whether a file is of a language of the Java virtual machine.
 func IsJVM(path string) bool {
 	language, _ := Of(path) // a file of no language is not one
 	return language.JVM

@@ -9,8 +9,8 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// fakeGh puts on the PATH a gh that prints what GitHub would for one pull request, #12, and one
-// comment on it; asked for the person's own pull requests, it gives #14, and fails for anything else, as gh does outside a repository of GitHub.
+// fakeGh puts on the PATH a gh that gives pull request #12 with one comment, #14 for the person's
+// own, and fails for anything else.
 func fakeGh(test *testing.T) {
 	test.Helper()
 	folder := test.TempDir()
@@ -39,7 +39,6 @@ func TestThePullRequestsAreListedWithAHeadThatCanBeFetched(test *testing.T) {
 	}
 }
 
-// The setting "pullRequests" narrows the list to what the person reviews.
 func TestThePullRequestsListedAreThoseTheSettingsChose(test *testing.T) {
 	fakeGh(test)
 	plugin := &github{}

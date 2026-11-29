@@ -5,31 +5,30 @@ import (
 	"strings"
 )
 
-// Kind is what a block is.
+// Kind is what a block is: a paragraph, a heading, a list's item…
 type Kind int
 
 const (
 	Paragraph Kind = iota
 	Heading
-	Item  // a list's item
+	Item
 	Quote // a paragraph of a quote
 	Code  // a fenced block of code, its lines as they are
 	Rule
 	Table
 )
 
-// Block is a part of a Markdown text, as it is shown: a paragraph, a heading, a list's item…
+// Block is a part of a Markdown text, as it is shown.
 type Block struct {
 	Kind  Kind
 	Level int    // a heading's level, from 1; how deep an item is, from 0
 	Mark  string // an item's bullet or number: "•", "1.", "☐" or "☑"
-	Spans []Span // the words of a paragraph, heading, item or quote
+	Spans []Span
 	Lines []string
-	// Language is what a block of code is written in, as its fence says
+	// Language is a code block's, as its fence says
 	Language string
 	Rows     [][][]Span // a table's cells, its head first
-	// Line is where the block starts in the text, from 0
-	Line int
+	Line     int        // where the block starts, from 0
 }
 
 var (
@@ -89,7 +88,6 @@ func (reader *blocks) next() {
 	}
 }
 
-// add keeps a block read.
 func (reader *blocks) add(block Block) { reader.found = append(reader.found, block) }
 
 // code reads a fenced block of code, up to its closing fence or the text's end.
@@ -165,9 +163,8 @@ func (reader *blocks) paragraph() {
 	reader.add(Block{Kind: Paragraph, Spans: Inline(strings.Join(words, " ")), Line: start})
 }
 
-// html reads a block of HTML, up to a blank line. Its tags are left out, as GitHub hides them;
-// each of its lines with words left (a table's cell, an image's alt words) is a paragraph, since
-// HTML lays out its own lines.
+// html reads a block of HTML up to a blank line, its tags left out as GitHub does; each line with
+// words left is a paragraph, since HTML lays out its own lines.
 func (reader *blocks) html() {
 	for ; reader.at < len(reader.lines) && strings.TrimSpace(reader.lines[reader.at]) != ""; reader.at++ {
 		spans := Inline(strings.TrimSpace(reader.lines[reader.at]))
@@ -177,7 +174,6 @@ func (reader *blocks) html() {
 	}
 }
 
-// hasWords tells whether spans hold more than spaces.
 func hasWords(spans []Span) bool {
 	for _, span := range spans {
 		if strings.TrimSpace(span.Text) != "" {
@@ -208,7 +204,7 @@ func (reader *blocks) table() {
 	reader.add(block)
 }
 
-// cells are a table's line cut at its |, each cell's words styled.
+// cells are a table's line cut at its |, styled.
 func cells(line string) [][]Span {
 	line = strings.TrimSpace(line)
 	line = strings.TrimSuffix(strings.TrimPrefix(line, "|"), "|")

@@ -9,8 +9,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// TestReadingARealRepository reads a repository named by REVIEW_REPOSITORY, to try the reading
-// against real developments; without it the test is skipped.
+// Skipped unless REVIEW_REPOSITORY names a repository.
 func TestARealRepositoryIsReadWithItsChanges(test *testing.T) {
 	path := os.Getenv("REVIEW_REPOSITORY")
 	if path == "" {
@@ -118,8 +117,7 @@ func TestTheGutterMarksAddedChangedAndRemovedLines(test *testing.T) {
 	}
 }
 
-// In a plain folder's tree, each project inside it has a folder of its own, even one that holds
-// nothing else, and no chain of lone folders swallows it.
+// No chain of lone folders swallows a project's folder.
 func TestAPlainFoldersTreeHasAPlaceForEachProjectInside(test *testing.T) {
 	tree := BuildTreeAround([]string{"guide.pdf"}, []string{"archive/projects/harbour"}, nil)
 	if len(tree.Folders) != 1 {

@@ -56,8 +56,7 @@ func (application *Window) buildBaseDialog(context *ui.Context) {
 	}
 }
 
-// buildBaseSheet is what the base dialog holds: the field, which projects, and its buttons. It
-// tells whether the base was asked for.
+// buildBaseSheet is the base dialog's content. It tells whether the base was asked for.
 func (application *Window) buildBaseSheet(context *ui.Context) bool {
 	dialog := &application.base
 	apply := false

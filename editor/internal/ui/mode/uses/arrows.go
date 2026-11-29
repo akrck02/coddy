@@ -8,11 +8,8 @@ import (
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
-// An arrow's lines are drawn as pictures of short pieces of them, each drawn once for a level of
-// zoom and kept. The renderer's Stroke drew a whole line into a new picture on every frame, as
-// large as the box around the line at the zoom, and sent it to the graphics card: zoomed in, tens
-// of megabytes a frame. A piece is small, a level holds for a range of zooms, and a piece out of
-// sight is not drawn at all.
+// An arrow's lines are drawn as pictures of short pieces, each drawn once per zoom level and kept:
+// stroking whole lines every frame sent tens of megabytes a frame to the graphics card.
 
 const (
 	pieceSide   = 96   // how long a piece is, in pixels of its picture
@@ -53,8 +50,7 @@ func (canvas *canvas) paintArrow(drawing *draw2d.List, look theme.Look, from, to
 	}
 }
 
-// paintLine draws a straight line of the canvas, piece by piece, leaving out the pieces out of
-// sight.
+// paintLine draws a straight line of the canvas piece by piece, leaving out those out of sight.
 func (canvas *canvas) paintLine(drawing *draw2d.List, from, to draw2d.Point, colour draw2d.Color) {
 	level, scale := zoomLevel(canvas.zoom)
 	length := float32(math.Hypot(float64(to.X-from.X), float64(to.Y-from.Y)))
@@ -81,8 +77,7 @@ func overlaps(one, other draw2d.Rectangle) bool {
 	return one.X < other.X+other.Width && other.X < one.X+one.Width && one.Y < other.Y+other.Height && other.Y < one.Y+one.Height
 }
 
-// piece is the picture of a piece of a line, drawn the first time it is wanted, and the canvas
-// point its picture's corner is at.
+// piece is the picture of a piece of a line, drawn once, and the canvas point of its corner.
 func (canvas *canvas) piece(key pieceKey, start, end draw2d.Point, scale float32) (*draw2d.Image, draw2d.Point) {
 	half := max(arrowWidth*scale, thinnest) / 2
 	margin := (half + 1) / scale

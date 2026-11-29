@@ -13,15 +13,12 @@ import (
 const (
 	// memorySliderWidth is the widest the budget's slider grows, so a step stays a short move
 	memorySliderWidth = 480
-	// fileKilobytesLeast and fileKilobytesMost are about how much a usual file of code takes once
-	// read with its two versions, its diff and its colours: what the files a budget holds are
-	// counted by
-	fileKilobytesLeast = 100
-	fileKilobytesMost  = 350
-	// kilobytesPerMegabyte is how many kilobytes a megabyte holds
+	// fileKilobytesLeast and fileKilobytesMost are about what a usual file takes once read with
+	// its two versions, its diff and its colours
+	fileKilobytesLeast   = 100
+	fileKilobytesMost    = 350
 	kilobytesPerMegabyte = 1024
-	// fileCountStep is what the counts of files are rounded to: they are a guide, so a precise
-	// number would promise more than it knows
+	// fileCountStep is what the counts of files are rounded to: they are only a guide
 	fileCountStep = 100
 	// memorySliderLabel is what a screen reader, and a test, call the budget's slider
 	memorySliderLabel = "Memory for the files kept"
@@ -67,8 +64,7 @@ func documentUseWords(use documentUse) string {
 	return fmt.Sprintf("Kept now: %s, %.1f MB.", files, float64(kilobytes)/kilobytesPerMegabyte)
 }
 
-// buildMemory is the memory section: what the files read keep, a slider for the budget with the
-// files it holds, and what is kept now.
+// buildMemory is the memory section: a slider for the budget, and what is kept now.
 func (screen *Screen) buildMemory(context *ui.Context, window Window) {
 	palette := context.Theme
 	soft := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
@@ -95,9 +91,8 @@ func (screen *Screen) buildMemory(context *ui.Context, window Window) {
 	context.Text(screen.useWords.Of(documentUse{documents, bytes}, documentUseWords), soft)
 }
 
-// slideBudget is the budget the memory section shows: the one the slider is being moved to, or the
-// one in use. The budget moved to is only chosen once the pointer lets the slider go, so dragging
-// down and up again on the way forgets no file; a key or a screen reader's step lets go at once.
+// slideBudget is the budget shown: the one the slider is dragged to, or the one in use. It is only
+// chosen once the pointer lets go, so dragging down and up again forgets no file.
 func (screen *Screen) slideBudget(window Window) int {
 	if screen.slidTo == 0 {
 		return window.DocumentMegabytes()

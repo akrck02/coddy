@@ -1,8 +1,5 @@
-// Package jvm is what Coddy knows of Java and Kotlin beyond their lines of the language table:
-// how their projects are laid out, as IntelliJ shows them (modules, source roots, packages joined
-// with dots), what each class file declares, what Gradle and Maven builds publish and depend on,
-// the help their language servers need with Gradle (Gradle), and the sources of classes in jars
-// (Jars). Only main imports it: it gives each part of Coddy the contract that part asks for.
+// Package jvm is what Coddy knows of Java and Kotlin beyond the language table: project layout,
+// class kinds, Gradle and Maven builds, Gradle help for servers, and sources of classes in jars.
 package jvm
 
 import (
@@ -28,9 +25,8 @@ func IsProject(paths []string) bool {
 	return false
 }
 
-// BuildTree makes a project's tree as IntelliJ shows a Java or Kotlin project: modules and
-// source roots marked, folders outside the roots one by one, and inside a source root the
-// packages that hold only one package joined with dots ("com.example.lighthouse.lamp").
+// BuildTree makes a project's tree as IntelliJ shows it: modules and source roots marked, and
+// packages holding only one package joined with dots ("com.example.lighthouse.lamp").
 func BuildTree(paths []string, isChanged func(path string) bool) *codebase.Folder {
 	root := codebase.BuildFolders(paths, isChanged)
 	markRoles(root, codebase.PlainFolder)
@@ -114,12 +110,10 @@ func KindOf(path string, content []byte) language.ClassKind {
 	return language.NoClass
 }
 
-// headSize is how much of a source file is read to find what it declares: the package, the
-// imports and the declaration fit in it nearly always.
+// headSize is how much of a source file is read to find what it declares; it nearly always fits.
 const headSize = 24 * 1024
 
-// ReadKind reads what a file of a repository's working tree declares under its own name; NoClass
-// when it cannot be read.
+// ReadKind reads what a working-tree file declares under its own name; NoClass when unreadable.
 func ReadKind(repository, path string) language.ClassKind {
 	content, err := versioncontrol.ReadOnDisk(repository, path)
 	if err != nil {

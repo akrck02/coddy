@@ -7,8 +7,7 @@ import (
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
-// Hiding git's status hides it in the file open too, not only in the sidebar: its status, the
-// lines it added and removed, and the marks in its gutter and along its scroll bar.
+// Its status, its added and removed lines, and the marks in its gutter and scroll bar all hide.
 func TestHidingGitsStatusHidesItInTheFileOpen(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true,
 		Open: "lighthouse/src/lamp.go", HidesStatus: true})

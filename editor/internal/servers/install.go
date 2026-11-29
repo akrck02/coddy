@@ -10,8 +10,7 @@ import (
 // installWait is how long a server's install may take: go install builds it from its source.
 const installWait = 10 * time.Minute
 
-// Install runs a missing server's install command in the background. Once it is installed, the
-// next file of its language starts it, as for a server found when the reader started.
+// Install runs a missing server's install command in the background; the next file starts it.
 func (fleet *Fleet) Install(name string) {
 	server, found := fleet.Named(name)
 	if !found || fleet.installing[name] {

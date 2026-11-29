@@ -13,8 +13,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 )
 
-// fakeWindow is a window of one project that runs its work at once, as a test window does, and
-// keeps the file it was asked to open.
+// fakeWindow is a window of one project that runs its work at once and keeps the file it opened.
 type fakeWindow struct {
 	projects   []*codebase.Project
 	candidates []Candidate

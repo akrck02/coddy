@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// Any way of asking for an action by its name runs the same one, and is told why when it cannot.
 func TestACatalogRunsAnActionByItsName(test *testing.T) {
 	saved := 0
 	var catalog Catalog
@@ -26,7 +25,7 @@ func TestACatalogRunsAnActionByItsName(test *testing.T) {
 	}
 }
 
-// Two actions cannot share a name: the first keeps it, so a name always means one thing.
+// So a name always means one thing.
 func TestTheFirstActionKeepsItsName(test *testing.T) {
 	var catalog Catalog
 	err := catalog.Add(Action{ID: "save", Description: "first"}, Action{ID: "save", Description: "second"})

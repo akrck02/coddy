@@ -40,8 +40,6 @@ func tableText(source string, width float32) []shape {
 	return words
 }
 
-// A narrow table keeps each word inside its own column: the first column is not shrunk below its
-// longest word, and a word longer than its column is cut instead of reaching into the next one.
 func TestNoWordOfATableIsDrawnOverAnother(test *testing.T) {
 	table := "| File | Purpose |\n|---|---|\n" +
 		"| `AGENTS.md` | The general rules: communication, names, functions, errors, structure, tests |\n" +
@@ -67,8 +65,7 @@ func TestNoWordOfATableIsDrawnOverAnother(test *testing.T) {
 	}
 }
 
-// A long piece of code in one column must not squeeze the others: its least is its longest word,
-// since it goes on at its spaces. A short id beside it stays whole.
+// Code goes on at its spaces, so only its longest word holds its column wide.
 func TestLongCodeInACellLeavesTheOtherColumnsWhole(test *testing.T) {
 	table := "| Id | Check |\n|---|---|\n| R1 | test: `a file takes the icon of its name, then of its longest extension` |\n"
 	for _, word := range tableText(table, 620) { // the code fits the page, not its column
@@ -78,7 +75,6 @@ func TestLongCodeInACellLeavesTheOtherColumnsWhole(test *testing.T) {
 	}
 }
 
-// Code cut at its spaces reads as one run: one shade a line, not a chip a word.
 func TestCodeCutAtItsSpacesHasOneShadeALine(test *testing.T) {
 	context := ui.NewWithMeasurer(letterMeasurer{})
 	look := theme.Find(theme.BuiltIn(), theme.DefaultDark, true).Look

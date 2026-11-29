@@ -58,8 +58,7 @@ func (fake *window) UsersOf(use mode.Use, done func(string, []mode.Use)) bool {
 	return true
 }
 
-// lamps is the uses mode with the uses of Lamp in three projects: its own, lighthouse, and two
-// others, harbour with changes.
+// lamps is the uses mode with the uses of Lamp in three projects, harbour with changes.
 func lamps() (*Mode, *window) {
 	fake := &window{projects: []*codebase.Project{
 		{Name: "quay", Path: "/quay"},
@@ -217,7 +216,6 @@ func TestUsesNoServerConfirmedAreCountedApart(test *testing.T) {
 	}
 }
 
-// Zooming draws the graph's text at a few sizes only, each drawn once and kept by the renderer.
 func TestTheGraphsTextTakesFewSizesWhateverTheZoom(test *testing.T) {
 	sizes := map[float32]bool{}
 	for zoom := float32(0.05); zoom <= 4; zoom *= 1.01 {
@@ -235,8 +233,7 @@ func TestTheGraphsTextTakesFewSizesWhateverTheZoom(test *testing.T) {
 	}
 }
 
-// The arrows are drawn as small pictures kept from frame to frame: drawing again, or zooming a step
-// within a level, draws none anew, and none is large however far the graph is zoomed in.
+// Neither drawing again nor zooming within a level draws a piece anew, and no piece is large.
 func TestTheGraphsArrowsAreDrawnOnceAndKept(test *testing.T) {
 	graph := scene{boxes: []box{{x: 0, y: 0, width: 120, height: 40}, {x: 900, y: 700, width: 120, height: 40}}, arrows: []arrow{{0, 1}}}
 	look := theme.BuiltIn()[0].Look

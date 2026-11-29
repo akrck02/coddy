@@ -1,6 +1,5 @@
-// Package screen is a plugin's mode drawn with go-ui: the plugin writes only its build function,
-// and a Screen answers Coddy's mode/frame with what it drew. It is apart from the sdk package so a
-// plugin with no screen does not depend on go-ui.
+// Package screen draws a plugin's mode with go-ui: the plugin writes only its build function. It
+// is apart from sdk so a plugin with no screen does not depend on go-ui.
 package screen
 
 import (
@@ -15,19 +14,17 @@ import (
 	"github.com/akrck02/go-ui/remote"
 )
 
-// Params is what a frame of a mode's screen is drawn for: mode/frame's params.
+// Params are mode/frame's params.
 type Params struct {
 	Width  float32  `json:"width"`
 	Height float32  `json:"height"`
 	Theme  ui.Theme `json:"theme"`
 	// Input is the pointer and the keys over the screen, from its top left corner.
-	Input remote.Input `json:"input"`
-	// Folders are the folders of the projects open.
-	Folders []string `json:"folders"`
+	Input   remote.Input `json:"input"`
+	Folders []string     `json:"folders"`
 }
 
-// Result is a frame of a mode's screen, and a place to open if the person chose one: mode/frame's
-// result.
+// Result is mode/frame's result: the frame, and a place to open if the person chose one.
 type Result struct {
 	Frame remote.Frame `json:"frame"`
 	Open  *Place       `json:"open,omitempty"`
@@ -39,15 +36,13 @@ type Place struct {
 	Line int    `json:"line"`
 }
 
-// Screen draws a plugin's mode with go-ui.
 type Screen struct {
 	surface *remote.Surface
 	asked   Params
 	open    *Place
 }
 
-// New is a screen that draws build, measuring text in go-renderer's default fonts, those Coddy
-// draws in, so its lines fit.
+// New is a screen that draws build, measuring text in the fonts Coddy draws in, so its lines fit.
 func New(build func(context *ui.Context, screen *Screen)) (*Screen, error) {
 	measurer, err := overlay.NewMeasurer(overlay.Fonts{})
 	if err != nil {
@@ -56,8 +51,7 @@ func New(build func(context *ui.Context, screen *Screen)) (*Screen, error) {
 	return NewWithMeasurer(build, measurer), nil
 }
 
-// NewWithMeasurer is New with a measurer of your choice: tests use a fake one, so they need no
-// fonts.
+// NewWithMeasurer is New with a measurer of your choice: a fake one lets tests need no fonts.
 func NewWithMeasurer(build func(context *ui.Context, screen *Screen), measurer draw2d.Measurer) *Screen {
 	screen := &Screen{}
 	screen.surface = remote.NewSurface(func(context *ui.Context) { build(context, screen) }, measurer)
@@ -70,7 +64,6 @@ func (screen *Screen) Folders() []string { return screen.asked.Folders }
 // Open asks Coddy to open a line of a file, from 1, once this frame is drawn.
 func (screen *Screen) Open(path string, line int) { screen.open = &Place{Path: path, Line: line} }
 
-// Frame draws one frame.
 func (screen *Screen) Frame(params Params) Result {
 	screen.asked, screen.open = params, nil
 	frame := screen.surface.Draw(params.Width, params.Height, params.Theme, params.Input)

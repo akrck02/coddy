@@ -31,8 +31,7 @@ const foldContext = 3
 
 // Window is what the view needs from the window it sits in.
 type Window interface {
-	// Action is the window's action of an id, with the keys of the profile chosen, for a button
-	// to say its key and do what the key does.
+	// Binding is the window's action of an id, with the keys of the profile chosen.
 	Binding(id string) shortcut.Binding
 	Look() theme.Look
 	Keys() pane.Keys
@@ -45,8 +44,7 @@ type Window interface {
 	// off for every file.
 	Editing() bool
 	ReadOnly() bool
-	// ShowsStatus tells whether git's status is shown: when not, a file read whole says nothing of
-	// how it changed (a diff still shows its changes, being made of them).
+	// ShowsStatus tells whether git's status is shown; a diff shows its changes either way.
 	ShowsStatus() bool
 	// Run starts background work under a key, replacing the work under that key still running.
 	Run(key string, do func(stop context.Context) func())
@@ -59,40 +57,33 @@ type Marker interface {
 	PressFileButton(file codebase.FileReference)
 }
 
-// Navigator is a window that knows where names are declared and what they are, as language
-// servers do.
+// Navigator is a window that knows where names are declared and what they are.
 type Navigator interface {
 	// GoToDefinition opens where the name at a place of the file open is declared.
 	GoToDefinition(place Place)
-	// Hover shows what the server says of the name at a place while the pointer rests on it
-	// (resting), and stops showing it when the pointer leaves (not resting).
+	// Hover shows what the server says of the name at a place while resting, and stops when not.
 	Hover(place Place, resting bool)
 }
 
 // Page is a window with something of its own to show while no file is open.
 type Page interface {
-	// BuildInsteadOfAFile builds it and tells whether it had anything; if not, the view shows
-	// how to start.
+	// BuildInsteadOfAFile builds it and tells whether it had anything to show.
 	BuildInsteadOfAFile(context *ui.Context) bool
 }
 
-// Button is a button of the header a mode adds, such as Viewed: its icon, its tooltip, and
-// whether it is on.
+// Button is a button a mode adds to the header, such as Viewed.
 type Button struct {
 	Icon, Tip string
 	On        bool
 }
 
-// codeRowHeight is a line of code: 13 pixels of a monospaced face on lines 1.7 times as tall, as roomy as
-// Zed's buffer.
+// codeRowHeight is a line of code, in pixels: 13-pixel text 1.7 times as tall, as roomy as Zed's.
 const codeRowHeight float32 = 22
 
-// codeMargin is the room above the first line of code and below the last, in pixels, so the code
-// does not touch the bar above it or the window's edge below.
+// codeMargin is the room above the first line of code and below the last, in pixels.
 const codeMargin float32 = 10
 
-// Viewer is the view of the file open: what it shows, how (its Mode and the presentation chosen
-// for it), where it is scrolled to, and the file being edited.
+// Viewer is the view of the file open: what it shows, how, where it is scrolled to, and its edits.
 type Viewer struct {
 	Reference codebase.FileReference
 	Project   *codebase.Project
@@ -102,53 +93,42 @@ type Viewer struct {
 	savedAt   time.Time
 
 	Mode Mode
-	// shown is the presentation of the mode, chosen when the mode or the file changes; scrollMarks
-	// are its marks along the scroll bar, worked out with its rows
+	// shown is the mode's presentation; scrollMarks its marks along the scroll bar
 	shown       presentation
 	scrollMarks barMarks
-	// unfolded are the views that show every unchanged line instead of folding them: the changes,
-	// unless folded by hand; the uses fold the lines away from them
+	// unfolded are the modes that show every unchanged line instead of folding them
 	unfolded    map[Mode]bool
 	openedFolds map[int]bool // folds opened by hand, by where they start in the diff
 
 	rows []codebase.Row            // the diff's rows as shown
 	diff []versioncontrol.DiffLine // the diff the rows show: the file's, or the file unchanged for its uses
-	// Uses are where the file uses a name searched, by line from 1, as spans of characters: shown
-	// in the uses view; nil when the mode that is on searches none
+	// Uses are where the file uses a name searched, by line from 1; nil when no mode searches one
 	Uses  map[int][]codebase.Span
 	Hunks []int
 	Added int
 	Gone  int
-	// inline are the words that changed inside a replaced line, by row of the diff
+	// Inline are the words that changed inside a replaced line, by row of the diff
 	Inline map[int]codebase.Span
-	// goTo is a line to show once the file is read, from the finder; markedLine is the line shown
-	// that way, painted as the line the reader is on
+	// GoTo is a line to show once the file is read; MarkedLine is the line shown that way
 	GoTo       int
 	GoToColumn int // the character of the line GoTo to put the caret at, from 0
 	MarkedLine int
-	// marks say, in the file view, which lines the development added or changed and where it
-	// removed some, as Zed marks them in its gutter
+	// Marks are the file view's gutter marks: lines added or changed, and where some were removed
 	Marks map[int]codebase.Mark
-	// Comments are the words of the comments of a pull request on the file open, by line of the
-	// file as it is now (from 1), made when they come: shown beside their lines
+	// Comments are a pull request's comments on the file, by line as it is now (from 1)
 	Comments map[int]string
 
-	List pane.Scroller
-	// crumbs are the breadcrumb laid out last, kept while the path and the room stay
-	crumbs keptCrumbs
-	// markdown tells whether the file open is Markdown, known once it is chosen
+	List     pane.Scroller
+	crumbs   keptCrumbs
 	markdown bool
-	// measuredSize is the code's size the character was measured at; numbers and foldWords are
-	// the words of line numbers and folds, made once each, as painting needs them every frame
+	// numbers and foldWords are made once each, as painting needs them every frame
 	measuredSize float32
 	numbers      map[int]string
 	foldWords    map[foldLabel]string
 	added, gone  pane.Words[int]
-	// problem is the open document's error in words, written once per document
-	problem pane.Words[*codebase.Document]
+	problem      pane.Words[*codebase.Document]
 
-	// formatted shows a Markdown file as it reads, on from when one opens; formatting is its text
-	// laid out last
+	// formatted shows a Markdown file as it reads; formatting is its text laid out last
 	formatted  bool
 	formatting *formatting
 
@@ -158,19 +138,16 @@ type Viewer struct {
 	coloured        []highlight.Line
 	colouredVersion int
 	indent          string // what Tab types: a tab, or spaces, as the file indents
-	// editedFrom is what the file was when the edits started from it: saving checks the disk
-	// against it, not against a file read again since
+	// editedFrom is the file the edits started from: saving checks the disk against it
 	editedFrom codebase.Stamp
-	// reopening is the file read again where it is (Reopen), keeping its view
+	// reopening keeps the view while Reopen reads the file again
 	reopening bool
 	selecting bool // a press in the code is dragging a selection
-	// ColourPause is how long typing must stop before the file is coloured again
+	// ColourPause and HoverPause wait before colouring and before a hover; 0 does it at once
 	ColourPause time.Duration
-	// HoverPause is how long the pointer rests on a name before the window is asked about it
-	HoverPause time.Duration
-	rest       resting
-	// clicked is the place of the code clicked last, in any view: what ⌘B and ⌥F7 ask about
-	// when there is no caret
+	HoverPause  time.Duration
+	rest        resting
+	// clicked is the code clicked last: what ⌘B and ⌥F7 ask about when there is no caret
 	clicked     Place
 	clickedSome bool
 	// codeLeft and codeWidth are where the code was painted last, to find what a click is on
@@ -275,9 +252,8 @@ func (view *Viewer) Reopen(path string, open func(file codebase.FileReference)) 
 	}
 }
 
-// Build adds the view: the file's text (the window's bar names it, with BuildTitle and
-// BuildButtons). With no file open it shows how to start, unless the window has something of its
-// own to show there.
+// Build adds the file's text (BuildTitle and BuildButtons name it in the window's bar), or how to
+// start when no file is open, unless the window is a Page with something of its own.
 func (view *Viewer) Build(context *ui.Context, window Window) {
 	look := window.Look()
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow()}, ui.Look{Fill: look.Editor}, func() {
@@ -306,8 +282,7 @@ func (view *Viewer) Build(context *ui.Context, window Window) {
 	})
 }
 
-// followInput scrolls, opens a fold clicked, follows a name ⌘-clicked to its declaration, and
-// places the caret where the file being edited is clicked.
+// followInput scrolls, opens a clicked fold, follows a ⌘-clicked name, and places a clicked caret.
 func (view *Viewer) followInput(context *ui.Context, window Window) {
 	keys := window.Keys()
 	view.followZoom(context, keys)

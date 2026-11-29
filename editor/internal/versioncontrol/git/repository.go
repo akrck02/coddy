@@ -20,14 +20,12 @@ func CurrentBranch(repository string) string {
 	return branch
 }
 
-// baseCandidates are the refs a development is usually compared against, best first: the remote's
-// copy is preferred to a local branch, which may not have been brought up to date.
+// baseCandidates are the usual bases, best first: a remote's copy before a local branch, which may be stale.
 var baseCandidates = []string{
 	"origin/main", "origin/master", "main", "master", "origin/develop", "develop",
 }
 
-// DefaultBase finds the branch a development in this repository is compared against: the remote's
-// default branch when it is known, or else the first of main, master and develop that exists.
+// DefaultBase is the remote's default branch when known, or else the first baseCandidate that exists.
 func DefaultBase(repository string) string {
 	if remoteHead, err := runText(repository, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"); err == nil && remoteHead != "" {
 		return remoteHead
@@ -49,15 +47,12 @@ func RefExists(repository, ref string) bool {
 	return err == nil
 }
 
-// MergeBase is the commit where head (LastCommit for the current branch) left the base: what the
-// development is compared against, so changes made on the base since then are not counted as the
-// development's.
+// MergeBase is the commit where head left the base, so later changes on the base are not counted.
 func MergeBase(repository, head, base string) (string, error) {
 	return runText(repository, "merge-base", "--end-of-options", head, base)
 }
 
-// CommitsAhead counts the commits on head (LastCommit for the current branch) since it left the
-// base.
+// CommitsAhead counts the commits on head since mergeBase.
 func CommitsAhead(repository, mergeBase, head string) int {
 	text, err := runText(repository, "rev-list", "--count", mergeBase+".."+head)
 	if err != nil {
@@ -67,10 +62,8 @@ func CommitsAhead(repository, mergeBase, head string) int {
 	return count
 }
 
-// TrackedAndNewFiles lists every file of the working tree git knows about, and the new files it
-// does not ignore, as paths relative to the repository. A tracked file deleted from the disk, and
-// not yet committed so, is not on the list: it is no longer in the working tree. Git stops once
-// stop is cancelled.
+// TrackedAndNewFiles lists the working tree's tracked files, but those deleted from disk, and the
+// untracked ones not ignored.
 func TrackedAndNewFiles(stop context.Context, repository string) ([]string, error) {
 	tracked, err := runStoppable(stop, repository, "ls-files", "-z", "--cached")
 	if err != nil {
@@ -97,7 +90,6 @@ func ReadAtRevision(repository, revision, path string) ([]byte, error) {
 	return run(repository, "cat-file", "blob", revision+":"+path)
 }
 
-// splitNull splits git's -z output into its entries.
 func splitNull(output []byte) []string {
 	text := strings.TrimSuffix(string(output), "\x00")
 	if text == "" {

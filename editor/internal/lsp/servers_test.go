@@ -1,7 +1,6 @@
 package lsp
 
-// officialServers are the servers of Coddy's official plugins (plugins/go, java and kotlin), as
-// their plugin.json declares them, for the tests that run them or read their settings.
+// officialServers are the servers of Coddy's official plugins, as their plugin.json declares them.
 var officialServers = []Server{
 	{Name: "gopls", Command: "gopls", Languages: []string{"go"}, RootMarkers: []string{"go.mod"},
 		Install: "go install golang.org/x/tools/gopls@latest", InstallEnvironment: []string{"GOTOOLCHAIN=auto"}},

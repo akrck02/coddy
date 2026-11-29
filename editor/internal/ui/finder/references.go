@@ -8,8 +8,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// Use is a place a name is used, as a language server found it: a file of a project, the line from
-// 1, where the name starts in it in bytes from 0, how many characters it takes, and the line's text.
+// Use is a place a language server found a name used: the line from 1, the column in bytes from 0,
+// and the length in characters.
 type Use struct {
 	Project      int
 	Path         string
@@ -19,7 +19,7 @@ type Use struct {
 }
 
 // ShowUses opens the finder on places a language server gave, named by what they are ("uses of
-// Keeper"): the development's own files first, then by project, file and line.
+// Keeper"), the development's own files first.
 func (finder *Finder) ShowUses(window Window, name string, uses []Use) {
 	finder.Show(ReferencesScope)
 	finder.Name, finder.Home, finder.Note = name, -1, ""
@@ -42,8 +42,7 @@ func (finder *Finder) UpdateUses(window Window, uses []Use) {
 	finder.Stale = true
 }
 
-// setUses keeps the uses, sorted: the home project's first, then the development's own files,
-// then by project, file and line.
+// setUses keeps the uses sorted: the home project's first, then the development's, then by place.
 func (finder *Finder) setUses(window Window, uses []Use) {
 	finder.references = finder.references[:0]
 	for _, use := range uses {

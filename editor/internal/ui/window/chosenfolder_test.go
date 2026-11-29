@@ -7,7 +7,6 @@ import (
 	"github.com/akrck02/go-renderer/input"
 )
 
-// The breadcrumb only tells where a file is: its folders are words, not buttons.
 func TestTheBreadcrumbsFoldersAreNotButtons(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true})
 	window := newWindow(test, application)
@@ -21,8 +20,6 @@ func TestTheBreadcrumbsFoldersAreNotButtons(test *testing.T) {
 	}
 }
 
-// A folder chosen in the sidebar, by the keyboard or a click, is listed there already: the file's
-// place only asks to choose one of its files, under a search icon.
 func TestAFolderChosenInTheSidebarAsksToChooseOneOfItsFiles(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true})
 	window := newWindow(test, application)

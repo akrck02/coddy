@@ -7,8 +7,7 @@ import (
 	"syscall"
 )
 
-// FreeSpace is how many bytes are free on the disk of a folder, or of the nearest folder above it
-// that exists, as a data folder is made only when its server first starts.
+// FreeSpace is how many bytes are free on a folder's disk; the folder need not exist yet.
 func FreeSpace(folder string) (uint64, error) {
 	for {
 		var disk syscall.Statfs_t

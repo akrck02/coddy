@@ -11,13 +11,8 @@ import (
 	"strings"
 )
 
-// A server that imports Gradle builds (kotlin-lsp) imports every project on every start, minutes
-// for many projects, even with its index built. It can be given, instead, the model of a project
-// it imported before: its modules, libraries and settings, in a workspace.json, read by its json
-// importer. The reader keeps that model for each project, with a fingerprint of the project's build
-// files, and starts the server with a stand-in folder holding the model for each project whose
-// build files did not change; the server reads the project's own files by their paths, written in
-// the model. On the big workspace: ready in 13 s instead of 452 s, with no Gradle daemon.
+// kotlin-lsp imports every Gradle project on every start. The reader keeps each project's model
+// (workspace.json) with a fingerprint of its build files, so an unchanged project skips the import.
 
 const (
 	modelsFolder    = "models"      // in the server's data folder, a folder per project
@@ -25,12 +20,10 @@ const (
 	exportFolder    = "export"      // in modelsFolder, where the server writes the whole model
 )
 
-// modelFile is the model, where kotlin-lsp's json importer reads it in a stand-in folder: the
-// name lsp.modelFile gives it, written here again as this package knows nothing of the protocol.
+// modelFile repeats lsp.ModelFile, as this package does not import lsp.
 const modelFile = "workspace.json"
 
-// modelFiles are the names of the files of a Gradle build whose change makes a model old: its
-// settings and builds, and what they read.
+// modelFiles are the Gradle build files whose change makes a model old.
 var modelFiles = append(slices.Clone(GradleBuilds.Files()), "gradle.properties", "libs.versions.toml", "gradle-wrapper.properties")
 
 // ExportFolder is the folder of a server's data folder it is asked to export its model into.
@@ -41,8 +34,7 @@ func ExportFolder(dataFolder string) string {
 // notBuildFolders are folders no build file is looked for in: what builds and tools write.
 var notBuildFolders = []string{"build", "out", "target", "node_modules"}
 
-// Fingerprint is a hash of a project's build files, their places and their contents; "" when none
-// was found.
+// Fingerprint is a hash of a project's build files, their places and contents; "" when it has none.
 func Fingerprint(project string) string {
 	hash, found := md5.New(), false
 	_ = filepath.WalkDir(project, func(path string, entry fs.DirEntry, err error) error { // skips what it cannot read
@@ -71,8 +63,7 @@ func Fingerprint(project string) string {
 	return hex.EncodeToString(hash.Sum(nil))
 }
 
-// ModelFolder is the folder of a server's data folder that stands in for a project, holding its
-// model.
+// ModelFolder is the stand-in folder in a server's data folder that holds a project's model.
 func ModelFolder(dataFolder, project string) string {
 	hash := md5.Sum([]byte(project))
 	return filepath.Join(dataFolder, modelsFolder, hex.EncodeToString(hash[:]))
@@ -108,11 +99,8 @@ func KeepModel(dataFolder, project, fingerprint string, model map[string]any) er
 	return os.WriteFile(filepath.Join(folder, fingerprintFile), []byte(fingerprint+"\n"), 0o644)
 }
 
-// ModelOf is a project's part of the model the server exported for all its folders: the modules
-// whose content is in the project, the libraries and SDKs they use, their settings, and what else
-// the model holds as it is; and how many modules that is. The model's paths may be the project's
-// as given or with its links resolved: kotlin-lsp resolved ~/Code, a link to another disk, and
-// left /var, a link to /private/var, as it was.
+// ModelOf is a project's part of an exported model, and how many modules it holds. Paths may be
+// written as given or with links resolved: kotlin-lsp resolves some links and not others.
 func ModelOf(whole map[string]any, project string) (map[string]any, int) {
 	folders := []string{project}
 	if real, err := filepath.EvalSymlinks(project); err == nil && real != project {
@@ -145,9 +133,8 @@ func ModelOf(whole map[string]any, project string) (map[string]any, int) {
 	return part, len(modules)
 }
 
-// moduleIn tells whether a module of a model is a project's, by the project's folders (as given,
-// and resolved): one of its content roots is in it, or else the build it comes from is. The content
-// roots come first: a build copied from another checkout names that one.
+// moduleIn tells whether a module is a project's, by its content roots, or else its build: a build
+// copied from another checkout names that one.
 func moduleIn(module map[string]any, folders []string) bool {
 	for _, root := range listOf(module["contentRoots"]) {
 		if fields, _ := root.(map[string]any); fields != nil && inFolder(stringOf(fields["path"]), folders) {
@@ -160,8 +147,7 @@ func moduleIn(module map[string]any, folders []string) bool {
 // homeMark is how kotlin-lsp writes the person's home folder at the start of a path of its model.
 const homeMark = "<HOME>"
 
-// inFolder tells whether a path of a model is one of some folders or in one; the model writes the
-// person's home as homeMark, which it reads back itself.
+// inFolder tells whether a model path is one of some folders or in one, reading homeMark back.
 func inFolder(path string, folders []string) bool {
 	if rest, marked := strings.CutPrefix(path, homeMark); marked {
 		if home, err := os.UserHomeDir(); err == nil {
@@ -176,8 +162,7 @@ func inFolder(path string, folders []string) bool {
 	return false
 }
 
-// named are the entries of a list of a model whose field is one of some names; an empty list, not
-// nil, so the model says there are none.
+// named are the entries of a model list whose field is one of some names; empty, not nil, for none.
 func named(list any, field string, names map[string]bool) []any {
 	chosen := []any{}
 	for _, each := range listOf(list) {

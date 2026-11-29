@@ -8,11 +8,9 @@ var (
 	Stopped = failure.Define("jsonrpc.stopped", "the other program stopped")
 	// RequestFailed is a request the other side answered with an error.
 	RequestFailed = failure.Define("jsonrpc.request-failed", "the other program could not answer")
-	// BadMessage is a message that does not follow the protocol: its header, its JSON, or the
-	// parameters a handler expected.
+	// BadMessage is a header, JSON or params that do not follow the protocol.
 	BadMessage = failure.Define("jsonrpc.bad-message", "a message could not be read")
-	// MessageTooLarge is a message whose Content-Length is above largestMessage: it is refused
-	// before its body is read.
+	// MessageTooLarge is refused before its body is read.
 	MessageTooLarge = failure.Define("jsonrpc.message-too-large", "a message is too large")
 	// UnknownMethod is a request a handler does not answer.
 	UnknownMethod = failure.Define("jsonrpc.unknown-method", "the request is not answered here")

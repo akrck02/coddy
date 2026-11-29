@@ -18,8 +18,7 @@ const (
 // mostUndoSteps bounds the edits a buffer keeps to undo.
 const mostUndoSteps = 1000
 
-// edit is one change of the text: what was taken out and put in at a position, and where the
-// caret was before and after, to undo it and do it again.
+// edit is one change of the text, with the caret before and after, to undo and redo it.
 type edit struct {
 	start                     Position
 	removed, inserted         string
@@ -36,8 +35,7 @@ type history struct {
 	version      int // grows with every change, undoing included
 	savedVersion int
 	nextVersion  int
-	// baseVersion is the version of the text under the oldest edit kept: 0, the text as read,
-	// until the oldest edits are dropped
+	// baseVersion is the version under the oldest edit kept: 0 until old edits are dropped
 	baseVersion int
 }
 
@@ -136,8 +134,7 @@ func (history *history) topVersion() int {
 	return history.undo[len(history.undo)-1].version
 }
 
-// Version changes whenever the text does, undoing and redoing included: whoever draws or colours
-// the text compares it to know when to do it again.
+// Version changes whenever the text does, undoing and redoing included.
 func (buffer *Buffer) Version() int { return buffer.history.version }
 
 // Modified tells whether the text differs from the one last saved (or read).

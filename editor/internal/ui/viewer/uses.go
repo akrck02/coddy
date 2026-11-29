@@ -6,8 +6,7 @@ import (
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
-// usesPresentation shows the file as it is now with the uses of a name washed and the lines away
-// from them folded, as the changes fold the lines away from a change.
+// usesPresentation shows the file with a name's uses washed and the lines away from them folded.
 type usesPresentation struct{}
 
 // layOut folds the lines away from the uses and finds where each run of uses starts.
@@ -46,8 +45,7 @@ func (usesPresentation) marksAreGits() bool { return false }
 
 func (usesPresentation) foldedLines() string { return "lines without uses" }
 
-// paintUseLine paints a line of the uses view: its number and code, washed when it uses the name,
-// more strongly behind each use.
+// paintUseLine paints a line of the uses view, washed when it uses the name, more behind each use.
 func (view *Viewer) paintUseLine(painter painting, index int, top, baseline float32) {
 	look, area, drawing := painter.look, painter.area, painter.drawing
 	number := view.rows[index].Line.NewNumber

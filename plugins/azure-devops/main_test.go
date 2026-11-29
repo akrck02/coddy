@@ -11,8 +11,6 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// The forms of the remotes of one made-up repository, "keeper", of the project "Lamp Room" of the
-// organization "lighthouse".
 func TestEveryFormOfAnAzureRemoteNamesItsRepository(test *testing.T) {
 	want := repository{base: "https://dev.azure.com/lighthouse", project: "Lamp Room", name: "keeper"}
 	remotes := []string{
@@ -39,7 +37,7 @@ func TestARemoteThatIsNotAzureIsRefused(test *testing.T) {
 	}
 }
 
-// A server on a company's own machine has paths of its own before the project: its collection.
+// A server's remote has its collection before the project.
 func TestWithAnOrganizationURLTheProjectAndRepositoryComeFromTheRemotesPath(test *testing.T) {
 	found, err := locate("https://harbour.example/tfs/Lighthouse/Lamp%20Room/_git/keeper", "https://harbour.example/tfs/Lighthouse/")
 	want := repository{base: "https://harbour.example/tfs/Lighthouse", project: "Lamp Room", name: "keeper"}
@@ -48,23 +46,20 @@ func TestWithAnOrganizationURLTheProjectAndRepositoryComeFromTheRemotesPath(test
 	}
 }
 
-// harbour is a made-up Azure DevOps: a server that answers the REST API for the project
-// "Lamp Room" and its repository "keeper", with a folder whose remote origin points to it. It
-// keeps the Authorization header of the last request.
+// harbour is a made-up Azure DevOps server, keeping the Authorization header of the last request.
 type harbour struct {
 	folder        string
 	authorization string
 	status        int
 }
 
-// pullRequests are two active pull requests, as Azure gives them.
 const pullRequests = `{"count": 2, "value": [
 	{"pullRequestId": 7, "title": "Brighter lamp", "createdBy": {"displayName": "keeper"},
 	 "sourceRefName": "refs/heads/feature/brighter", "targetRefName": "refs/heads/main"},
 	{"pullRequestId": 9, "title": "Softer wick", "createdBy": {"displayName": "harbour"},
 	 "sourceRefName": "refs/heads/softer", "targetRefName": "refs/heads/release/2"}]}`
 
-// threads are the threads of pull request 7: one kept on each side of the file, and those to skip.
+// threads of pull request 7: one kept on each side of the file, and those to skip.
 const threads = `{"count": 5, "value": [
 	{"id": 1, "threadContext": {"filePath": "/src/lamp.go", "rightFileStart": {"line": 4, "offset": 1}},
 	 "comments": [{"author": {"displayName": "keeper"}, "content": "always on?", "commentType": "text"},
@@ -78,7 +73,6 @@ const threads = `{"count": 5, "value": [
 	{"id": 5, "threadContext": {"filePath": "/src/lamp.go", "rightFileStart": {"line": 2}},
 	 "comments": [{"author": {"displayName": "Azure"}, "content": "keeper voted 10", "commentType": "system"}]}]}`
 
-// newHarbour starts the made-up server, and a plugin configured to read it with a token.
 func newHarbour(test *testing.T) (*harbour, *azure) {
 	test.Helper()
 	server := &harbour{folder: test.TempDir(), status: http.StatusOK}
@@ -121,8 +115,6 @@ func TestThePullRequestsAreListedWithTheirBranches(test *testing.T) {
 	}
 }
 
-// Coddy shows comments beside lines of files: one on the whole pull request has no place there,
-// and what was deleted or written by Azure itself is not what people said.
 func TestOnlyTheCommentsPeopleWroteOnFilesAreGiven(test *testing.T) {
 	server, plugin := newHarbour(test)
 	comments, err := plugin.Comments(sdk.ReviewParams{Folder: server.folder, ID: "7"})
@@ -138,7 +130,6 @@ func TestOnlyTheCommentsPeopleWroteOnFilesAreGiven(test *testing.T) {
 	}
 }
 
-// Azure takes a personal access token as the password of Basic authentication, with no user.
 func TestTheTokenIsSentAsBasicAuthenticationWithoutAUser(test *testing.T) {
 	server, plugin := newHarbour(test)
 	if _, err := plugin.List(server.folder); err != nil {
@@ -150,8 +141,7 @@ func TestTheTokenIsSentAsBasicAuthenticationWithoutAUser(test *testing.T) {
 	}
 }
 
-// The settings are where the person chose a token for Coddy; the environment's may be for other
-// tools.
+// The environment's token may be meant for other tools.
 func TestTheSettingsTokenComesBeforeTheEnvironments(test *testing.T) {
 	server, plugin := newHarbour(test)
 	test.Setenv(tokenVariable, "harbour-token")
@@ -173,7 +163,7 @@ func TestWithoutATokenNothingIsAsked(test *testing.T) {
 	}
 }
 
-// Azure answers a bad token with 401, or with 203 and its sign-in page, which is not the JSON.
+// Azure answers a bad token with 401, or with 203 and its sign-in page.
 func TestATokenRefusedIsUnauthorized(test *testing.T) {
 	server, plugin := newHarbour(test)
 	for _, status := range []int{http.StatusUnauthorized, http.StatusNonAuthoritativeInfo} {

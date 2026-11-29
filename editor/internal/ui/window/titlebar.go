@@ -15,9 +15,8 @@ const (
 	barGap = 8
 )
 
-// buildTitleBar is the top of the viewer's side, right of the rail and the sidebar, and follows
-// what is in front: the file open, named by its path, or else the workspace; then the search, the
-// file's buttons, the mode's own buttons and the menu.
+// buildTitleBar is the top of the viewer's side: the file open by its path, or the workspace, then
+// the search, the file's buttons, the mode's own buttons and the menu.
 func (application *Window) buildTitleBar(context *ui.Context) {
 	windowWidth, _ := context.Size()
 	barWidth := application.viewerWidth(windowWidth)

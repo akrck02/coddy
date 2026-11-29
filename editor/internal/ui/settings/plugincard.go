@@ -9,8 +9,7 @@ import (
 )
 
 const (
-	// cardNarrowest is the narrowest a plugin's card gets: the grid takes as many columns as fit
-	// cards at least this wide, in pixels
+	// cardNarrowest is the narrowest a plugin's card gets, in pixels
 	cardNarrowest = 300
 	// cardPadding is the room inside a card, in pixels
 	cardPadding = 16
@@ -24,13 +23,11 @@ const (
 	warningIconSize = 16
 	// verifiedIconSize is the size of the check beside a verified plugin's name, in pixels
 	verifiedIconSize = 15
-	// pictureDensity is how many pixels of a badge's picture a layout pixel holds: two, so that it
-	// stays sharp on a screen of twice the density
+	// pictureDensity is a badge picture's pixels per layout pixel, sharp on a double-density screen
 	pictureDensity = 2
 	// workingDotSize is the side of the dot at a working card's top right corner, in pixels
 	workingDotSize = 8
-	// restingAlpha is how opaque the description of a resting card is, from 0 to 1: faded
-	// further than the soft ink of the working ones, whatever the theme's colours
+	// restingAlpha is how opaque a resting card's description is, from 0 to 1
 	restingAlpha = 0.6
 )
 
@@ -38,8 +35,7 @@ const (
 // theme's: themes give their Warning colour to modified files, blue in some.
 var warningInk = draw2d.Color{0.85, 0.6, 0.15, 1}
 
-// initialInk is the colour of the initial on an automatic badge: white, which every badge colour
-// holds.
+// initialInk is the colour of the initial on an automatic badge.
 var initialInk = draw2d.Color{1, 1, 1, 1}
 
 // pluginColumns is how many cards fit side by side in a width, one at least.
@@ -52,8 +48,8 @@ func cardWidthOf(width float32, columns int) float32 {
 	return (width - pluginsGap*float32(columns-1)) / float32(columns)
 }
 
-// fitColumns is how many columns the grid of cards takes, from the width the settings' section
-// had in the last frame. Before there is one, it takes one column, and asks for another frame.
+// fitColumns is how many columns the grid takes, from the section's width in the last frame; one,
+// and another frame asked for, before there is one.
 func (screen *Screen) fitColumns(context *ui.Context) int {
 	area, found := context.Area("settings")
 	if !found {
@@ -64,10 +60,8 @@ func (screen *Screen) fitColumns(context *ui.Context) int {
 	return pluginColumns(screen.pluginsWidth)
 }
 
-// buildPlugin is one plugin's card: its badge, name and author, its description, and at the
-// bottom a bar of its controls. The whole card is its power switch: a click turns the plugin on or
-// off, and a working one shows a dot of colour at its top right. What needs attention is one quiet
-// icon whose note says what, so a screen of plugins stays calm.
+// buildPlugin is one plugin's card; the whole card is its power switch, and a working one shows a
+// dot of colour at its top right.
 func (screen *Screen) buildPlugin(context *ui.Context, window Window, plugin *plugins.Plugin, cardWidth float32) {
 	palette := context.Theme
 	context.Push(plugin.Name)
@@ -75,9 +69,7 @@ func (screen *Screen) buildPlugin(context *ui.Context, window Window, plugin *pl
 	card := ui.Look{Fill: window.Look().Editor, Border: palette.Line, BorderWidth: 1, Radius: 12}
 	ink := palette.Ink
 	if !plugin.Ready() {
-		// a plugin off, or missing a program, rests: only its outline on the page, with soft ink,
-		// so the ones at work stand out. No fill of its own, since a theme's greys may be lighter
-		// or darker than its cards, or tinted.
+		// no fill of its own, since a theme's greys may be lighter or darker than its cards
 		card.Fill, ink = draw2d.Color{}, palette.InkSoft
 	}
 	layout := ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow(), Padding: ui.Pad(cardPadding), Gap: 12}
@@ -100,8 +92,7 @@ func (screen *Screen) buildPlugin(context *ui.Context, window Window, plugin *pl
 	}
 }
 
-// buildPluginTitle is the top of a card: the badge, the name in ink with its check when it is
-// verified, and under it the author, the version, and whether it is built in.
+// buildPluginTitle is the top of a card: the badge, the name, and the subtitle under it.
 func buildPluginTitle(context *ui.Context, window Window, plugin *plugins.Plugin, ink draw2d.Color) {
 	palette := context.Theme
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 12, AlignY: ui.Center}, func() {
@@ -121,8 +112,7 @@ func buildPluginTitle(context *ui.Context, window Window, plugin *plugins.Plugin
 	})
 }
 
-// buildWorkingDot is the dot of a working plugin, at the top of its card, in the theme's colour
-// for what was added: the same green, or what the theme has instead, in every card.
+// buildWorkingDot is the dot of a working plugin, in the theme's colour for what was added.
 func buildWorkingDot(context *ui.Context, window Window) {
 	context.Box(ui.Layout{Direction: ui.Vertical, Height: ui.Fixed(badgeSize)}, func() {
 		dot := ui.Layout{Width: ui.Fixed(workingDotSize), Height: ui.Fixed(workingDotSize)}
@@ -157,8 +147,8 @@ func buildBadge(context *ui.Context, window Window, badge plugins.Badge) {
 	})
 }
 
-// buildPluginSubtitle is the line under a plugin's name: its author, its version, and "built in"
-// for one compiled into Coddy, each a text of its own so that nothing is joined in a frame.
+// buildPluginSubtitle is the line under a plugin's name, each part a text of its own so that
+// nothing is joined in a frame.
 func buildPluginSubtitle(context *ui.Context, plugin *plugins.Plugin) {
 	quiet := ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft}
 	context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
@@ -184,9 +174,8 @@ func builtInWords(plugin *plugins.Plugin) string {
 	return ""
 }
 
-// buildPluginBar is the bottom of a card, a row of icons at its right: the button that installs
-// what it misses, when Coddy can; a warning icon whose note says what is wrong, and whose click
-// shows how to get what it misses; and last, the gear of its settings when it has some.
+// buildPluginBar is the bottom of a card: the install button, a warning icon and the settings
+// gear, each when it applies.
 func (screen *Screen) buildPluginBar(context *ui.Context, window Window, plugin *plugins.Plugin) {
 	palette := context.Theme
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 2, AlignY: ui.Center}, func() {
@@ -216,8 +205,7 @@ func powerWords(on bool) string {
 	return "Off: click to turn it on"
 }
 
-// buildWarning is a quiet amber icon whose note, on hover, says what needs attention. It tells
-// whether it was clicked: for a program missing, it opens the plugin's prerequisites.
+// buildWarning is an amber icon whose note says what needs attention; it tells whether it was clicked.
 func buildWarning(context *ui.Context, warning string) bool {
 	normal := ui.Look{Radius: 6}
 	hovered := ui.Look{Fill: context.Theme.Sunken, Radius: 6}
@@ -267,9 +255,8 @@ func (screen *Screen) buildDescription(context *ui.Context, plugin *plugins.Plug
 	})
 }
 
-// splitInTwoLines breaks a text between words into two lines that fit a width, the second cut
-// short after a word, with an ellipsis, when the text is longer still. A first word wider than the width is
-// left whole, to be cut by the card's edge.
+// splitInTwoLines breaks a text between words into two lines that fit a width, the second ending
+// in an ellipsis when it is longer still; a first word too wide is left whole.
 func splitInTwoLines(text string, width float32, measure func(string) float32) (first, second string) {
 	words := strings.Fields(text)
 	taken := 1

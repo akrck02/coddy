@@ -8,10 +8,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/lsp"
 )
 
-// A place a server has not confirmed yet, its server still reading the projects for minutes, or
-// none reading its file, is a probable use when its file names the declaration for sure: it
-// imports it by its whole name, or all of its package, or is in its package. It is shown as
-// probable at once, and becomes a use, or goes, once its server answers.
+// A place not confirmed by its server yet (still reading, or none reads its file) is shown at once
+// as a probable use when its file surely names the declaration, until its server answers.
 
 // packageLine is a Java or Kotlin file's package.
 var packageLine = regexp.MustCompile(`(?m)^\s*package\s+([\w.]+)`)
@@ -24,8 +22,7 @@ func packageOf(text string) string {
 	return ""
 }
 
-// namesDeclaration tells whether a file's text names a declaration of a package for sure: it
-// imports it, or its whole package, or is in that package.
+// namesDeclaration tells whether a file's text surely names a declaration: imports it or its package, or is in it.
 func namesDeclaration(text, declaredIn, name string) bool {
 	if declaredIn == "" {
 		return false
@@ -38,8 +35,7 @@ func namesDeclaration(text, declaredIn, name string) bool {
 	return imported.MatchString(text)
 }
 
-// markProbable keeps, of the places to check, those whose file names the declaration for sure,
-// reading each file once.
+// markProbable keeps the places to check whose file surely names the declaration, reading each file once.
 func markProbable(search *Search) {
 	search.probable = map[string]lsp.Location{}
 	declared, err := os.ReadFile(lsp.PathOf(search.declaration.URI))

@@ -8,12 +8,10 @@ import (
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
-// changesPresentation shows a changed file as its diff: both sides interleaved, each line with its
-// two numbers, washed in green or red, the unchanged lines far from a change folded away.
+// changesPresentation shows a changed file as its diff, folding unchanged lines far from a change.
 type changesPresentation struct{}
 
-// layOut lays the diff out in rows, finds where each run of changes starts, and the words that
-// changed inside each replaced line.
+// layOut lays the diff out in rows and finds its runs of changes and the words changed in them.
 func (changesPresentation) layOut(view *Viewer) {
 	view.countChanges()
 	document := view.Document
@@ -112,8 +110,7 @@ func (view *Viewer) paintDiffLine(painter painting, index int, top, baseline flo
 	}
 }
 
-// paintWash paints a changed line's background, its edge, and a stronger wash behind the words that
-// changed.
+// paintWash paints a changed line's background and edge, stronger behind the changed words.
 func (view *Viewer) paintWash(painter painting, index int, style lineStyle, rowArea draw2d.Rectangle) {
 	drawing, top := painter.drawing, rowArea.Y
 	drawing.Rectangle(rowArea, 0, style.lineWash, draw2d.Color{}, 0)

@@ -32,13 +32,12 @@ func (view *Viewer) startEditing() {
 	}
 }
 
-// keepEditing keeps the buffer when the file it edits is read again: its edits not saved, or its
-// caret when the text read is the same. Otherwise the buffer starts again from what was read.
+// keepEditing keeps unsaved edits, or the caret when the text read again is the same.
 func (view *Viewer) keepEditing() {
 	buffer, document := view.Edit, view.Document
 	switch {
 	case buffer != nil && buffer.Modified():
-		// the edits stay, still measured against the file as they started from it
+		// unsaved edits stay, measured against the file they started from
 	case buffer == nil || !document.Editable:
 		view.startEditing()
 	case buffer.Text() == document.Text:
@@ -72,14 +71,12 @@ func (view *Viewer) Discard() {
 	}
 }
 
-// Editable tells whether the file shown can take the keyboard to be edited: whole, and read from
-// disk as text.
+// Editable tells whether the file shown can be edited: whole, and read from disk as text.
 func (view *Viewer) Editable() bool {
 	return view.showing && view.Edit != nil && view.Mode == FileView && !view.Formatted()
 }
 
-// fileLine is a line of the file view: of the buffer when the file is edited, coloured as it was
-// last coloured while its text is the same, plain otherwise.
+// fileLine is a line of the file view: of the buffer while editing, coloured while unchanged.
 func (view *Viewer) fileLine(index int) highlight.Line {
 	if view.Edit == nil {
 		return view.lines()[index]
@@ -94,7 +91,6 @@ func (view *Viewer) fileLine(index int) highlight.Line {
 	return plain
 }
 
-// fileLineCount is how many lines the file view shows.
 func (view *Viewer) fileLineCount() int {
 	if view.Edit != nil {
 		return view.Edit.LineCount()
@@ -110,8 +106,7 @@ func (view *Viewer) Apply(window Window, change func(buffer *text.Buffer)) {
 	}
 	version, caret := view.Edit.Version(), view.Edit.Caret()
 	change(view.Edit)
-	// only a caret that moved, or a text that changed, is brought into sight: Type runs every frame,
-	// and the code scrolled away from the caret must stay where it was scrolled to
+	// Type runs every frame: scroll only when something moved, not away from where the reader scrolled
 	if view.Edit.Caret() != caret || view.Edit.Version() != version {
 		view.revealCaret()
 	}
@@ -135,16 +130,14 @@ func (view *Viewer) TypeText(window Window, keys pane.Keys) {
 	})
 }
 
-// indentBefore is the indentation of the caret's line, as far as the caret: Enter at the start of
-// a line or inside its indent keeps only what is before the caret.
+// indentBefore is the caret line's indentation, up to the caret.
 func indentBefore(buffer *text.Buffer) string {
 	caret := buffer.Caret()
 	before := string([]rune(buffer.Line(caret.Line))[:caret.Column])
 	return before[:len(before)-len(strings.TrimLeft(before, " \t"))]
 }
 
-// colourLater colours the buffer again in the background, once typing has stopped for a moment;
-// a newer edit replaces the job waiting.
+// colourLater colours the buffer again once typing pauses; a newer edit replaces the waiting job.
 func (view *Viewer) colourLater(window Window) {
 	buffer, content, version, path := view.Edit, view.Edit.Text(), view.Edit.Version(), view.Reference.Path
 	pause := view.ColourPause
@@ -191,8 +184,7 @@ func (view *Viewer) positionAt(x, y float32) text.Position {
 	return text.Position{Line: line, Column: highlight.CharacterAt(view.Edit.Line(line), place)}
 }
 
-// followPointer places the caret where the code is clicked, selects a word on a double click,
-// and selects while the pointer drags.
+// followPointer places the caret on a click, selects a word on a double click, and selects on drag.
 func (view *Viewer) followPointer(keys pane.Keys, x, y float32, clicked bool) {
 	switch {
 	case clicked && x >= view.codeLeft:
@@ -211,8 +203,7 @@ func (view *Viewer) followPointer(keys pane.Keys, x, y float32, clicked bool) {
 	}
 }
 
-// paintSelection paints the part of a line the selection covers, and past its end when the
-// selection goes on to the next line.
+// paintSelection paints the part of a line the selection covers, past its end when it goes on.
 func (view *Viewer) paintSelection(painter painting, index int, top float32) {
 	start, end, selected := view.Edit.Selection()
 	if !selected || index < start.Line || index > end.Line {

@@ -1,12 +1,10 @@
 package codebase
 
-// Layout is how a kind of project lays its tree out: as its folders are on disk, or as an IDE of
-// its language shows it (modules, source roots, packages). A new kind is a Layout in the package
-// that knows it, and a line in the list the sidebar chooses from.
+// Layout is how a kind of project lays its tree out: as on disk, or as an IDE of its language
+// shows it (modules, source roots, packages).
 type Layout interface {
 	// Fits tells whether a project's files are laid out this way.
 	Fits(paths []string) bool
-	// Tree makes the project's tree of the paths listed.
 	Tree(paths []string, isChanged func(path string) bool) *Folder
 }
 
@@ -21,7 +19,7 @@ func (plainLayout) Tree(paths []string, isChanged func(path string) bool) *Folde
 	return BuildTree(paths, isChanged)
 }
 
-// LayoutOf is the first of the layouts that fits a project's files, or PlainLayout when none does.
+// LayoutOf is the first layout that fits a project's files, or PlainLayout.
 func LayoutOf(layouts []Layout, paths []string) Layout {
 	for _, layout := range layouts {
 		if layout.Fits(paths) {

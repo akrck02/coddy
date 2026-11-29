@@ -6,13 +6,11 @@ import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
 )
 
-// keptFilters is how many filters typed last keep their trees. Each letter typed is a new
-// filter, so keeping all of them would keep a tree per letter for as long as the window is open;
-// keeping the last few still makes going back with Backspace instant.
+// keptFilters is how many recent filters keep their trees: each letter typed is a new filter, and a
+// few still make Backspace instant.
 const keptFilters = 4
 
-// treeKey is what a project's tree depends on: the mode, whether only changes are listed, and
-// the filter when it chooses the files.
+// treeKey is what a project's tree depends on: the mode, the changes-only filter, and a choosing filter.
 type treeKey struct {
 	project int
 	mode    string
@@ -21,8 +19,7 @@ type treeKey struct {
 	nested  bool // the places of the projects found in a plain folder are in its tree
 }
 
-// tree is a project's tree as the sidebar lists it now, made the first time it is asked for and
-// kept until the projects change (Invalidate) or, for a filter, until it is among the oldest.
+// tree is a project's listed tree, kept until Invalidate or until its filter is among the oldest.
 func (sidebar *Sidebar) tree(window Window, project int) *codebase.Folder {
 	model := window.Projects()[project]
 	key := treeKey{project, sidebar.listing.Name(), sidebar.listsChangesOnly(), "", sidebar.nesting[model.Path]}
@@ -48,8 +45,7 @@ func (sidebar *Sidebar) tree(window Window, project int) *codebase.Folder {
 	return tree
 }
 
-// listedPaths are the paths of a project the listing shows, before any filter: every file, only
-// the changed ones, or those the listing chooses, less the deleted ones in a mode that hides them.
+// listedPaths are a project's paths the listing shows before any filter, less deleted ones if hidden.
 func (sidebar *Sidebar) listedPaths(model *codebase.Project, project int) []string {
 	paths := model.Files
 	if sidebar.listsChangesOnly() {
@@ -66,8 +62,7 @@ func (sidebar *Sidebar) listedPaths(model *codebase.Project, project int) []stri
 	return paths
 }
 
-// keepFilter remembers a filter whose trees are kept, and forgets the trees of the oldest one
-// once more than keptFilters are.
+// keepFilter remembers a filter whose trees are kept, forgetting the oldest past keptFilters.
 func (sidebar *Sidebar) keepFilter(filter string) {
 	if slices.Contains(sidebar.filters, filter) {
 		return

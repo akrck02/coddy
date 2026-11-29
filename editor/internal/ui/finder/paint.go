@@ -43,8 +43,7 @@ func (finder *Finder) paint(context *ui.Context, window Window, drawing *draw2d.
 	drawing.PopClip()
 }
 
-// paintName paints a file found by its name: its icon, its name and, quieter, its project and
-// folder, with the letters that matched in the accent; its status on the right.
+// paintName paints a file found by name: icon, name, quieter project and folder, matched letters in the accent.
 func (finder *Finder) paintName(context *ui.Context, window Window, drawing *draw2d.List, match Match, row draw2d.Rectangle) {
 	palette := context.Theme
 	measurer := context.Measurer()
@@ -62,7 +61,7 @@ func (finder *Finder) paintName(context *ui.Context, window Window, drawing *dra
 		width := measurer.MeasureText(letter, palette.SmallTextSize, draw2d.Mono, 1).Width
 		drawing.Text(letter, row.Right()-14-width, baseline, palette.SmallTextSize, draw2d.Mono, nameInk)
 	}
-	// the label is "project/folder/name": the name first and plain, then where it is, quiet
+	// the label is "project/folder/name"
 	label := candidate.Label
 	slash := strings.LastIndexByte(label, '/')
 	x := row.X + 40
@@ -72,8 +71,7 @@ func (finder *Finder) paintName(context *ui.Context, window Window, drawing *dra
 	drawing.PopClip()
 }
 
-// paintHit paints a line found by its content: the line itself in the code's face, the text found
-// washed in the accent, and under it the file and the line's number.
+// paintHit paints a line found by content, the text found washed in the accent, the file and line under it.
 func (finder *Finder) paintHit(context *ui.Context, window Window, drawing *draw2d.List, hit ContentHit, row draw2d.Rectangle) {
 	palette := context.Theme
 	measurer := context.Measurer()
@@ -83,7 +81,6 @@ func (finder *Finder) paintHit(context *ui.Context, window Window, drawing *draw
 	controls.DrawIcon(drawing, window.Look(), controls.FileIcon(hit.Path, window.Look()), row.X+12, row.Y+9, 16)
 	left := row.X + 40
 	drawing.PushClip(draw2d.Rectangle{X: row.X, Y: row.Y, Width: row.Width - 8, Height: row.Height})
-	// the line from its first letter, or from a little before what was found in a long line
 	before := hit.Text[:min(hit.Column, len(hit.Text))]
 	text := hit.text
 	column := len(before) + 3*strings.Count(before, "\t")
@@ -107,8 +104,7 @@ func (finder *Finder) paintHit(context *ui.Context, window Window, drawing *draw
 	drawing.PopClip()
 }
 
-// paintMatched paints the part of a label from start to end, with the characters that matched the
-// query in bold and in the accent, and returns where it ends.
+// paintMatched paints a label from start to end, matched characters bold in the accent, and returns its end.
 func paintMatched(drawing *draw2d.List, measurer draw2d.Measurer, label string, positions []int, start, end int, x, baseline, size float32,
 	ink, accent draw2d.Color) float32 {
 	matched := func(index int) bool { // positions grow, so a search finds one without a map
@@ -132,16 +128,14 @@ func paintMatched(drawing *draw2d.List, measurer draw2d.Measurer, label string, 
 	return x
 }
 
-// A long line is shown from a little before its match: when the match lies further than
-// longLineLead bytes from the line's first letter, the line is shown from matchLead bytes before it.
+// A long line is shown from matchLead bytes before its match when the match is past longLineLead bytes.
 const (
 	longLineLead = 48
 	matchLead    = 24
 )
 
-// excerptStart is where the shown part of a hit's line starts: its first letter, or a little before
-// the match in a long line. It never starts on a space, inside a character or after the match, so
-// the line shows no indentation and the match stays in sight.
+// excerptStart is where a hit's shown text starts: never on a space, inside a character or past the
+// match, so no indentation shows and the match stays in sight.
 func excerptStart(text string, column int) int {
 	column = min(column, len(text))
 	start := len(text) - len(strings.TrimLeft(text, " "))

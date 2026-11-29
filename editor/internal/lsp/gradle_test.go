@@ -36,7 +36,6 @@ func TestAServerIsDoneImportingOnceReadyAndQuietAWhile(test *testing.T) {
 	}
 }
 
-// kotlin-lsp answers with nothing until its first import is done: it is ready once that work ends.
 func TestAServerReadyAfterWorkIsReadyOnceItsFirstWorkEnds(test *testing.T) {
 	client := &Client{Server: Server{Ready: Readiness{AfterWork: true}}, ready: make(chan struct{}), working: map[string]*work{},
 		imported: map[string]time.Time{}, changes: make(chan struct{}, 1)}

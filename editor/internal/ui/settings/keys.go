@@ -16,8 +16,7 @@ const (
 	keysListWidth = 860
 	// keyCapsWidth is the room of an action's keys, on the right of its row
 	keyCapsWidth = 300
-	// alternativeKeysGap is the room between two keys that do the same, three times that between
-	// the caps of one key
+	// alternativeKeysGap is the room between two keys that do the same, three times a cap's gap
 	alternativeKeysGap = 12
 	// keyIconSize is the size of an action's icon, and of a section's, in pixels
 	keyIconSize = 16
@@ -53,8 +52,7 @@ const (
 	renaming
 )
 
-// keysEditor is what the keys screen keeps between frames: the words searched for, the key being
-// changed, and the sheet that names a profile.
+// keysEditor is what the keys screen keeps between frames.
 type keysEditor struct {
 	search string
 	// topic is the section shown, a place in the window's KeySections
@@ -62,8 +60,7 @@ type keysEditor struct {
 	// recording is the action whose key is being changed, "" while none is, and slot which of its keys
 	recording string
 	slot      int
-	// pending is a chord pressed for it that runs another action already, conflict that action's
-	// description: both wait for Use it or Cancel
+	// pending is a chord pressed that runs another action already, described by conflict
 	pending  shortcut.Press
 	conflict string
 	// problem is why the last chord pressed, or the last change, was refused
@@ -78,9 +75,8 @@ type keysEditor struct {
 // none of its commands, so the keys pressed are recorded, not run.
 func (screen *Screen) Recording() bool { return screen.Open && screen.keys.recording != "" }
 
-// buildKeys is the keys section: the profile chosen, a search field, a chip for each topic and
-// the actions of the one chosen, each with its icon and its keys drawn as caps; in a profile of the person's, a click on a key
-// changes it.
+// buildKeys is the keys section: the profile chosen, a search field, the topics and their actions;
+// in a profile of the person's, a click on a key changes it.
 func (screen *Screen) buildKeys(context *ui.Context, window Window) {
 	editor := &screen.keys
 	editable := window.KeyProfile() != shortcut.BuiltIn
@@ -99,9 +95,8 @@ func (screen *Screen) buildKeys(context *ui.Context, window Window) {
 	})
 }
 
-// buildTopics is a chip for each topic, with how many actions it lists, and the actions of the
-// one chosen under them. While a search finds nothing in the topic chosen, the first that has
-// some is shown.
+// buildTopics is a chip for each topic and the actions of the one chosen; while a search finds
+// nothing in it, the first topic that has some is shown.
 func (editor *keysEditor) buildTopics(context *ui.Context, window Window, editable bool) {
 	sections := window.KeySections()
 	found := make([][]KeyRow, len(sections))
@@ -150,8 +145,7 @@ func matching(section KeySection, search string) []KeyRow {
 	return rows
 }
 
-// buildProfiles is the card of profiles: one chip for each, the chosen one lit, the buttons that
-// make, rename and delete one, and a line on how keys change.
+// buildProfiles is the card of profiles, with the buttons that make, rename and delete one.
 func (editor *keysEditor) buildProfiles(context *ui.Context, window Window, editable bool) {
 	palette := context.Theme
 	card := ui.Look{Fill: palette.Sunken, Radius: 10}
@@ -206,7 +200,7 @@ func (editor *keysEditor) buildSection(context *ui.Context, window Window, secti
 	})
 }
 
-// buildRow is an action: its icon, what it does and where, its keys on the right; under it, what waits on a key pressed for it.
+// buildRow is an action: its icon, what it does and where, and its keys on the right.
 func (editor *keysEditor) buildRow(context *ui.Context, window Window, row KeyRow, editable bool) {
 	palette := context.Theme
 	context.Push(row.ID + row.Description)
@@ -233,12 +227,11 @@ func (editor *keysEditor) buildRow(context *ui.Context, window Window, row KeyRo
 	})
 }
 
-// buildCaps is an action's keys as caps, those that do the same well apart; in a profile of the person's each is a button that
-// starts recording its new keys, and a changed action has one that gives Coddy's back.
+// buildCaps is an action's keys as caps; in a profile of the person's each is a button that
+// records new keys, and a changed action has one that gives Coddy's back.
 func (editor *keysEditor) buildCaps(context *ui.Context, window Window, row KeyRow, editable bool) {
 	palette := context.Theme
-	// keys that do the same stand further apart than the caps of one key, so no dot is needed
-	// between them, and none is left alone where the line wraps
+	// a wide gap, not a dot, between keys, so none is left alone where the line wraps
 	context.Box(ui.Layout{Width: ui.Fixed(keyCapsWidth), Gap: alternativeKeysGap, Wrap: true, AlignX: ui.End, AlignY: ui.Center}, func() {
 		if len(row.Keys) == 0 {
 			context.Text("No key", ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet})
@@ -257,8 +250,7 @@ func (editor *keysEditor) buildCaps(context *ui.Context, window Window, row KeyR
 	})
 }
 
-// buildCapButton is one key of an action as a button: a click records its new keys, and while it
-// records it asks for them.
+// buildCapButton is one key of an action as a button that records its new keys.
 func (editor *keysEditor) buildCapButton(context *ui.Context, id string, slot int, key string) {
 	palette := context.Theme
 	recording := editor.recording == id && editor.slot == slot
@@ -290,8 +282,8 @@ func (editor *keysEditor) buildCapButton(context *ui.Context, id string, slot in
 	}
 }
 
-// buildWaiting is the line under an action whose keys are recorded: why the keys pressed were
-// refused, or which action they would take from, with Use them and Cancel.
+// buildWaiting is the line under an action being recorded: why the keys were refused, or which
+// action they would take from.
 func (editor *keysEditor) buildWaiting(context *ui.Context, window Window) {
 	palette := context.Theme
 	if editor.conflict == "" {
@@ -317,8 +309,7 @@ func (editor *keysEditor) buildWaiting(context *ui.Context, window Window) {
 }
 
 // record reads the keys pressed for the action being changed: Esc stops, a chord that could be
-// typed by mistake is refused, one that runs another action waits for an answer, and any other
-// becomes the action's key.
+// typed by mistake is refused, and one that runs another action waits for an answer.
 func (editor *keysEditor) record(window Window) {
 	press, found := shortcut.Recorded(window.Keys())
 	if !found {

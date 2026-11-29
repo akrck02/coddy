@@ -15,17 +15,14 @@ type Press struct {
 	Alt     bool // with Option (Alt off a Mac), as IntelliJ's ⌥F7
 	// Repeats runs the action again while the key is held down, as moving through rows does
 	Repeats bool
-	// AnyModifiers runs the action whatever modifiers are held: for Esc, which has always
-	// answered with Command or Alt down too
+	// AnyModifiers runs the action whatever modifiers are held, as Esc does
 	AnyModifiers bool
-	// Twice runs the action when the key is pressed twice in a row, quickly: IntelliJ's double
-	// Shift.
+	// Twice runs the action when the key is pressed twice quickly, as IntelliJ's double Shift
 	Twice bool
 }
 
-// Chord is the press a text names, written as a profile writes it ("Command+Shift+F", "Shift
-// twice"), so Coddy's own keys read as a person's. A text that names no keys is a press that runs
-// nothing; the window's tests read every key it declares.
+// Chord is the press a text names, as a profile writes it ("Command+Shift+F"). A text that names
+// no keys is a press that runs nothing.
 func Chord(text string) Press {
 	press, err := Parse(text)
 	if err != nil {
@@ -46,8 +43,7 @@ func (press Press) WithAnyModifiers() Press {
 	return press
 }
 
-// Matches tells whether the frame's input pressed this combination: its key, with exactly its
-// modifiers held, so F7 is not ⇧F7.
+// Matches tells whether the frame pressed this key with exactly its modifiers, so F7 is not ⇧F7.
 func (press Press) Matches(keys pane.Keys) bool {
 	if press.Key == input.KeyUnknown {
 		return false
@@ -71,8 +67,8 @@ func (press Press) modifiersHeld(keys pane.Keys) bool {
 var typingKeys = []input.Key{input.KeySpace, input.KeyPlus, input.KeyMinus, input.KeyLeftBracket,
 	input.KeyRightBracket, input.KeyComma, input.KeyPeriod}
 
-// Types tells whether the press puts a character in a text being edited: a letter, a digit, a
-// sign or Space, alone or with Shift. While a text has the keyboard, such a press types.
+// Types tells whether the press puts a character in a text: a letter, a digit, a sign or Space,
+// alone or with Shift.
 func (press Press) Types() bool {
 	if press.Command || press.Alt || press.Twice {
 		return false

@@ -76,8 +76,7 @@ func (application *Window) buildPanes(context *ui.Context) {
 // modeRailWidth is the mode rail's width.
 const modeRailWidth = 48
 
-// viewerWidth is how wide the side right of the rail and the sidebar is, in a window of a width:
-// the title bar's.
+// viewerWidth is the width right of the rail and the sidebar: the title bar's.
 func (application *Window) viewerWidth(windowWidth float32) float32 {
 	width := windowWidth - modeRailWidth - 1
 	if !application.sidebarFolded {
@@ -88,8 +87,7 @@ func (application *Window) viewerWidth(windowWidth float32) float32 {
 
 // buildSidebar is the sidebar, as wide as it was left, with the line after it.
 func (application *Window) buildSidebar(context *ui.Context) {
-	// the sidebar never takes more than two fifths of the window, so the code keeps its room
-	// when the window is made narrow
+	// at most two fifths of the window, so the code keeps its room in a narrow one
 	windowWidth, _ := context.Size()
 	widest := min(max(windowWidth*0.4, 220), 720)
 	application.sidebar.Width = min(application.sidebar.Width, widest)
@@ -179,9 +177,8 @@ func (application *Window) copyPath(context *ui.Context) {
 	application.toast = "Copied " + path
 }
 
-// buildModeRail is the strip on the far left that chooses what the reader is doing, such as reading
-// the files or reviewing the changes: one place per mode, always in sight, one key each. The
-// settings are no mode: while they show, none is marked, and choosing one leaves them.
+// buildModeRail is the strip on the far left that chooses the mode, one key each. The settings
+// are no mode: while they show, none is marked, and choosing one leaves them.
 func (application *Window) buildModeRail(context *ui.Context) {
 	palette := context.Theme
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(modeRailWidth), Height: ui.Grow(), Padding: ui.PadXY(0, 10), Gap: 6, AlignX: ui.Center}, func() {
@@ -212,8 +209,7 @@ func (application *Window) buildModeRail(context *ui.Context) {
 // menuName is what the menu's button, an icon alone, is called by a screen reader
 const menuName = "More"
 
-// buildMenu is the menu of what is done less often: opening a folder, reading the projects again,
-// git's status, closing.
+// buildMenu is the menu of what is done less often, such as opening a folder or closing.
 func (application *Window) buildMenu(context *ui.Context) {
 	context.MenuButton("ellipsis", "##"+menuName, func() {
 		open := application.Binding("open-folder")
@@ -248,8 +244,8 @@ func (application *Window) title() string {
 	return fmt.Sprintf("%s and %d more", workspace.BaseName(application.workspace.Folders[0]), len(application.workspace.Folders)-1)
 }
 
-// showToast shows the last note for a few seconds, longer for a longer one, and draws again when it
-// is due to go: shown for one frame, a note went with the next move of the mouse, too fast to read.
+// showToast shows the last note for a few seconds, longer for a longer one, and asks for a frame
+// when it is due to go.
 func (application *Window) showToast(context *ui.Context, now time.Time) bool {
 	if application.toast != "" {
 		application.shownToast, application.toastUntil = application.toast, now.Add(toastTime(application.toast))

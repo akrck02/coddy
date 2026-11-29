@@ -31,26 +31,23 @@ const (
 	Broken
 )
 
-// View is one language server as a person is shown it: where it stands, a few words of what it
-// does, and how far it is.
+// View is one language server as a person is shown it.
 type View struct {
-	Key, Name string
-	Client    *lsp.Client // nil while it does not run
-	State     State
-	Headline  string  // "Importing · 12 of 32 projects", "Ready", "Not installed"
-	Fraction  float32 // how far, from 0 to 1; -1 when it cannot be told
-	Progress  lsp.Progress
-	Why       string // why it does not run, for one that does not
-	// Installable tells that it can be installed from here: it is missing and its installer is here
-	Installable bool
+	Key, Name   string
+	Client      *lsp.Client // nil while it does not run
+	State       State
+	Headline    string  // "Importing · 12 of 32 projects", "Ready", "Not installed"
+	Fraction    float32 // how far, from 0 to 1; -1 when it cannot be told
+	Progress    lsp.Progress
+	Why         string // why it does not run, for one that does not
+	Installable bool   // missing, and its installer can run here
 	LeftOut     []LeftOutProject
 }
 
 // LeftOutProject is a project a server does not read, and why.
 type LeftOutProject struct{ Name, Why string }
 
-// shownViews are the views made last, and what they were made from: kept while none of it
-// changes, so the status bar reads the servers every frame and makes nothing.
+// shownViews are the views made last and what they were made from, so an unchanged frame makes nothing.
 type shownViews struct {
 	made     bool
 	revision int    // the fleet's revision
@@ -60,9 +57,8 @@ type shownViews struct {
 	views    []View
 }
 
-// Views are every server the fleet knows of, each once, sorted by name. They are made again
-// only when a server or the projects change, and each second while a server is at work, as how
-// long it has worked on each project shows; the views given are kept, so they must not be changed.
+// Views are every server the fleet knows of, sorted by name, remade only when something changes.
+// The slice is kept, so callers must not change it.
 func (fleet *Fleet) Views() []View {
 	shown := &fleet.shown
 	versions, second, projects := fleet.runningVersions(), shown.workingSecond(), fleet.host.Projects()
@@ -79,8 +75,7 @@ func (fleet *Fleet) Views() []View {
 // touched tells the views that a map they are made from changed.
 func (fleet *Fleet) touched() { fleet.revision++ }
 
-// runningVersions are the versions of the running servers, added up: as each only grows, the sum
-// changes whenever one of them does.
+// runningVersions are the running servers' versions added up: as each only grows, the sum changes with any.
 func (fleet *Fleet) runningVersions() uint64 {
 	var sum uint64
 	for _, client := range fleet.running {
@@ -89,8 +84,7 @@ func (fleet *Fleet) runningVersions() uint64 {
 	return sum
 }
 
-// workingSecond is the second it is now while a server shown is at work, whose times change
-// each second; 0 while none is.
+// workingSecond is the current second while a shown server is at work, as its clock moves; else 0.
 func (shown *shownViews) workingSecond() int64 {
 	for _, view := range shown.views {
 		if view.Client != nil && (view.State == Working || view.State == Starting) {
@@ -100,13 +94,12 @@ func (shown *shownViews) workingSecond() int64 {
 	return 0
 }
 
-// makeViews makes the views of every server the fleet knows of, each once, sorted by name.
 func (fleet *Fleet) makeViews() []View {
 	var views []View // none most of the time: then nothing is made, each frame
 	add := func(view View) {
 		for _, known := range views {
 			if known.Name == view.Name {
-				return // a few servers at most: looking through them is cheaper than a map
+				return // a few servers at most: cheaper than a map
 			}
 		}
 		views = append(views, view)
@@ -146,8 +139,7 @@ func (fleet *Fleet) addStoppedViews(add func(View)) {
 	}
 }
 
-// missingView is a server not installed: being installed, or how to install it, and why the last
-// install did not work.
+// missingView is a server not installed: being installed, or how to install it.
 func (fleet *Fleet) missingView(name string) View {
 	if fleet.installing[name] {
 		return View{Name: name, State: Starting, Headline: "Installing", Fraction: -1,
@@ -161,8 +153,7 @@ func (fleet *Fleet) missingView(name string) View {
 	return view
 }
 
-// leftOutOf are the projects of the window a server leaves out, by name: those of its languages
-// whose build it cannot import (Gradle.CannotImport).
+// leftOutOf are the projects of a server's languages whose build it cannot import.
 func (fleet *Fleet) leftOutOf(server lsp.Server) []LeftOutProject {
 	if !server.Import.OwnGradle {
 		return nil
@@ -209,8 +200,7 @@ func ViewOf(progress lsp.Progress) View {
 	return view
 }
 
-// ProjectsDone are how many of a server's projects it has read, of how many: as it counts them,
-// or as the projects it says it is done with count.
+// ProjectsDone are how many of a server's projects it has read, and of how many.
 func ProjectsDone(progress lsp.Progress) (int, int) {
 	if progress.Total > 0 {
 		return progress.Done, progress.Total

@@ -36,8 +36,7 @@ func (view *Viewer) buildEmpty(context *ui.Context, window Window) {
 	})
 }
 
-// buildChange says how the file changed: its status, the path it came from, the lines added and
-// gone.
+// buildChange says how the file changed: its status, its former path, the lines added and gone.
 func (view *Viewer) buildChange(context *ui.Context, compact bool) {
 	palette := context.Theme
 	change := view.Document.Change
@@ -56,8 +55,7 @@ func (view *Viewer) buildChange(context *ui.Context, compact bool) {
 	}
 }
 
-// buildViewButtons offers the ways to show a changed file: the changes' arrows, folding, the view
-// and the mode's button. A narrow view shows the folding's icon without its word.
+// buildViewButtons offers the ways to show a changed file; a narrow view drops the folding's word.
 func (view *Viewer) buildViewButtons(context *ui.Context, window Window, compact bool) {
 	context.Box(ui.Layout{Width: ui.Fixed(6)}, nil)
 	if len(view.Hunks) > 0 {

@@ -5,14 +5,12 @@ import "github.com/akrck02/coddy/editor/internal/versioncontrol"
 // Span is a range of columns in a line, from Start up to End.
 type Span struct{ Start, End int }
 
-// largestShareChanged is how much of a line may change for its changed part to be marked: past it
-// the whole line is new, and marking nearly all of it would only add noise.
+// largestShareChanged is how much of a line may change for its changed part to be marked: past it,
+// marking nearly all of it would only add noise.
 const largestShareChanged = 0.7
 
-// InlineChanges finds, in each removed line that is followed by the line that replaced it, the
-// part that changed: what is left between what both lines start and end with. Removed and added
-// lines are paired in order within each run of changes, as diff tools do. text gives a line's text
-// as shown (tabs turned into spaces). The result is by row.
+// InlineChanges finds, by row, the changed middle of each removed line and the added line paired
+// with it, in order within each run as diff tools do. text gives a line as shown.
 func InlineChanges(rows []Row, text func(line versioncontrol.DiffLine) []rune) map[int]Span {
 	spans := map[int]Span{}
 	for start := 0; start < len(rows); {
@@ -45,7 +43,7 @@ func changeRun(rows []Row, start int) (removals, insertions []int) {
 	return removals, insertions
 }
 
-// changedMiddle finds what two lines do not share at their start and end.
+// changedMiddle finds what two lines do not share at their start and end, and whether it is worth marking.
 func changedMiddle(old, new []rune) (oldSpan, newSpan Span, worth bool) {
 	prefix := 0
 	for prefix < len(old) && prefix < len(new) && old[prefix] == new[prefix] {
@@ -73,11 +71,10 @@ const (
 	AddedMark         // a new line
 	ModifiedMark      // a line that replaced others
 	RemovedAbove      // lines were removed just above this one
-	RemovedBelow      // lines were removed just below this one: at the end of the file
+	RemovedBelow      // lines were removed below the last line
 )
 
-// LineMarks marks the lines of the file as it is now (by number, from 1) from its diff: added
-// lines, lines that replaced removed ones, and where lines were removed.
+// LineMarks marks the lines of the file as it is now, by number from 1, from its diff.
 func LineMarks(diff []versioncontrol.DiffLine) map[int]Mark {
 	marks := map[int]Mark{}
 	lastNew := 0

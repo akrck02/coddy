@@ -7,8 +7,7 @@ import (
 	"github.com/akrck02/coddy/sdk"
 )
 
-// readSeconds is how long a plugin may take to answer what Coddy reads through it: listing the
-// files of a large repository, or the pull requests of a remote, takes a while.
+// readSeconds is long: listing a large repository's files, or a remote's pull requests, takes a while.
 const readSeconds = 60
 
 // VersionControlContribution is a version control a plugin gives, and the file or folder that
@@ -18,8 +17,8 @@ type VersionControlContribution struct {
 	Marker string `json:"marker"`
 }
 
-// VersionControl reads repositories through the plugin, which must contribute a version control.
-// Its methods wait for the plugin, so they run off the frame, as git's commands do.
+// VersionControl reads repositories through the plugin. Its methods wait for the plugin, so they
+// run off the frame.
 func (plugin *Plugin) VersionControl() versioncontrol.VersionControl { return pluginControl{plugin} }
 
 type pluginControl struct{ plugin *Plugin }
@@ -68,7 +67,6 @@ func (control pluginControl) Diff(folder string, comparison versioncontrol.Compa
 	return versioncontrol.ParseUnifiedDiff([]byte(unified))
 }
 
-// ask calls a method of the plugin as a version control.
 // TODO(akrck02): a version control's failure shows on its project, not yet in the plugin's state
 // in the settings, which Tell keeps on the frame goroutine.
 func (control pluginControl) ask(stop context.Context, method string, params, result any) error {
@@ -79,8 +77,7 @@ func compareParams(folder string, comparison versioncontrol.Comparison) sdk.Comp
 	return sdk.CompareParams{Folder: folder, Base: comparison.MergeBase, WorkingTree: comparison.WorkingTree}
 }
 
-// changeOf is a change as the plugin tells it, as git's are kept: a file not renamed has its own
-// path as its old one.
+// changeOf gives a file not renamed its own path as its old one, as git's changes have.
 func changeOf(change sdk.Change) versioncontrol.Change {
 	converted := versioncontrol.Change{Status: versioncontrol.Modified, Path: change.Path, OldPath: change.OldPath, Untracked: change.Untracked}
 	if change.Status != "" {

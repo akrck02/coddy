@@ -9,8 +9,7 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// IconThemesFolder is where a person's own icon themes are read from: icon-themes/ in the
-// reader's own folder, beside themes/, each in a folder of its own as Zed's extensions are.
+// IconThemesFolder is where a person's own icon themes are read from, each in a folder of its own.
 func IconThemesFolder() string {
 	folder, err := os.UserConfigDir()
 	if err != nil {
@@ -41,9 +40,8 @@ func zedExtensionsFolder(system, home, dataHome string) string {
 	return filepath.Join(dataHome, "zed", "extensions", "installed")
 }
 
-// LoadIconThemes are the icon themes of the extensions in some folders: every folder in them
-// with icon_themes/*.json, its pictures' paths starting at that folder. A file that cannot be
-// read is told in problems and left out; a folder that is not there has none.
+// LoadIconThemes are the icon themes of the extensions in some folders (*/icon_themes/*.json); a
+// file that cannot be read is told in problems and left out.
 func LoadIconThemes(roots ...string) (themes []IconTheme, problems []error) {
 	for _, root := range roots {
 		if root == "" {
@@ -62,8 +60,7 @@ func LoadIconThemes(roots ...string) (themes []IconTheme, problems []error) {
 	return themes, problems
 }
 
-// readIconThemeFile reads a file of icon themes, its pictures' paths starting at its extension's
-// folder: the one above icon_themes/.
+// readIconThemeFile reads a file of icon themes, its pictures' paths from the folder above icon_themes/.
 func readIconThemeFile(path string) ([]IconTheme, error) {
 	content, err := os.ReadFile(path)
 	if err != nil {

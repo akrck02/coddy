@@ -18,18 +18,16 @@ const (
 	pluginsGap = 16
 )
 
-// pluginCategory is a chip of the plugins section: its name, its Lucide icon, and whether a
-// plugin contributes to it.
+// pluginCategory is a chip of the plugins section, and whether a plugin contributes to it.
 type pluginCategory struct {
 	name, icon  string
 	contributes func(plugins.Contributions) bool
 }
 
-// allPlugins is the first chip, which shows every plugin: the one chosen at first.
+// allPlugins is the first chip, which shows every plugin.
 var allPlugins = pluginCategory{"All", "layout-grid", func(plugins.Contributions) bool { return true }}
 
-// pluginCategories are the chips of the plugins section, in order, All first. A plugin shows in
-// each it contributes to.
+// pluginCategories are the chips of the plugins section, in order, All first.
 var pluginCategories = []pluginCategory{
 	allPlugins,
 	{"Languages", "code", func(added plugins.Contributions) bool { return added.LanguageServer != nil }},
@@ -39,8 +37,7 @@ var pluginCategories = []pluginCategory{
 	{"Modes", "layout-panel-left", func(added plugins.Contributions) bool { return added.Mode != nil }},
 }
 
-// buildPlugins is the plugins section: its header, a chip for each category, and the plugins of
-// the one chosen as a grid of cards.
+// buildPlugins is the plugins section: its header, the category chips and a grid of cards.
 func (screen *Screen) buildPlugins(context *ui.Context, window Window) {
 	installed := window.Plugins()
 	screen.countPlugins(installed)
@@ -76,8 +73,7 @@ func buildPluginsHeader(context *ui.Context, window Window) {
 	})
 }
 
-// buildRestartBanner says that what was just turned on or off joins at the next start, with a
-// button that starts Coddy again now.
+// buildRestartBanner says that a plugin turned on or off joins at the next start, with a restart button.
 func buildRestartBanner(context *ui.Context, window Window) {
 	palette := context.Theme
 	banner := ui.Look{Fill: palette.Primary.WithAlpha(0.1), Border: palette.Primary.WithAlpha(0.25), BorderWidth: 1, Radius: 8}
@@ -91,7 +87,7 @@ func buildRestartBanner(context *ui.Context, window Window) {
 	})
 }
 
-// contributesNothing tells whether a plugin adds nothing, as one whose manifest could not be read:
+// contributesNothing tells whether a plugin adds nothing, as one whose manifest could not be read;
 // it shows in every category, so its state is seen.
 func contributesNothing(added plugins.Contributions) bool {
 	for _, category := range pluginCategories[1:] {
@@ -102,8 +98,7 @@ func contributesNothing(added plugins.Contributions) bool {
 	return true
 }
 
-// countPlugins counts the plugins of each category, the words of its chip: again only when the
-// plugins listed change, which they do not while Coddy runs.
+// countPlugins counts the plugins of each category, again only when the plugins listed change.
 func (screen *Screen) countPlugins(installed []*plugins.Plugin) {
 	if screen.pluginCounts != nil && screen.countedPlugins == len(installed) {
 		return
@@ -120,8 +115,7 @@ func (screen *Screen) countPlugins(installed []*plugins.Plugin) {
 	}
 }
 
-// buildPluginChips is the row of the categories' chips, each its icon, name and count; the one
-// chosen is filled with the accent.
+// buildPluginChips is the row of the categories' chips.
 func (screen *Screen) buildPluginChips(context *ui.Context, window Window) {
 	context.Push("plugin chips")
 	defer context.Pop()
@@ -134,8 +128,7 @@ func (screen *Screen) buildPluginChips(context *ui.Context, window Window) {
 	})
 }
 
-// buildTabChip is a chip that chooses what a section shows, with its icon, name and count; the one
-// chosen is filled with the accent. It tells whether it was clicked.
+// buildTabChip is a chip that chooses what a section shows; it tells whether it was clicked.
 func buildTabChip(context *ui.Context, look theme.Look, icon, name, count string, chosen bool) bool {
 	palette := context.Theme
 	ink, countInk := palette.InkSoft, palette.InkQuiet

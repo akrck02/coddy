@@ -43,7 +43,6 @@ func fakePlugin(test *testing.T) string {
 	return fakePath
 }
 
-// install writes a plugin's folder with its manifest, in a folder of plugins.
 func install(test *testing.T, plugins, name, manifest string) {
 	test.Helper()
 	folder := filepath.Join(plugins, name)
@@ -55,7 +54,6 @@ func install(test *testing.T, plugins, name, manifest string) {
 	}
 }
 
-// fake is the fake plugin, installed and on.
 func fake(test *testing.T, arguments ...string) *Plugin {
 	test.Helper()
 	command := append([]string{fakePlugin(test)}, arguments...)
@@ -133,14 +131,12 @@ func TestACrashIsToldWithItsCodeAndThePluginStartsAgainOnItsNextUse(test *testin
 
 func TestAnActionThePluginCannotRunIsItsOwnWords(test *testing.T) {
 	_, err := fake(test).Run(context.Background(), sdk.ActionParams{Action: "fly"})
-	// the plugin's error crosses the pipe as words only, so its code is looked for by its name
+	// the error crosses the pipe as text only, so its code is found by name
 	if err == nil || !strings.Contains(err.Error(), jsonrpc.UnknownMethod.Name()) {
 		test.Errorf("an action the plugin cannot run gave %v", err)
 	}
 }
 
-// Each protocol carries what it can: a language server is asked only what the Language Server
-// Protocol asks, so the rest is Coddy's protocol's.
 func TestAPluginContributesOnlyWhatItsProtocolCarries(test *testing.T) {
 	folder := test.TempDir()
 	install(test, folder, "server-with-action", `{"name": "a", "command": ["a"], "speaks": "lsp",
@@ -199,8 +195,7 @@ func TestAReviewSourceNeedsACommand(test *testing.T) {
 	}
 }
 
-// A plugin says what it needs on the computer and how to get it, so a person sees what is
-// missing before a use fails.
+// A person sees what is missing before a use fails.
 func TestAPluginListsTheProgramsItRequiresThatAreMissingWithHowToInstallThem(test *testing.T) {
 	folder := test.TempDir()
 	install(test, folder, "lamp", `{"name": "lamp", "command": ["lamp"], "speaks": "coddy", "requires": [
@@ -227,7 +222,6 @@ func TestAPluginListsTheProgramsItRequiresThatAreMissingWithHowToInstallThem(tes
 	}
 }
 
-// A language server's install is that of the program it requires, for the servers' panel.
 func TestALanguageServerInstallsAsTheProgramItRequires(test *testing.T) {
 	manifest := Manifest{Name: "lamp", Command: []string{"lamp-server"}, Speaks: SpeaksLanguageServer,
 		Requires: []Requirement{{Program: "lamp-server", Install: map[string][]string{runtime.GOOS: {"sh -c true"}},
@@ -239,8 +233,7 @@ func TestALanguageServerInstallsAsTheProgramItRequires(test *testing.T) {
 	}
 }
 
-// The card shows one warning icon whose note says what is wrong, so the note must name each
-// problem, and be empty once all is well.
+// The card's single warning note must name each problem, and be empty once all is well.
 func TestAPluginsWarningNamesWhatItMissesAndHowToGetIt(test *testing.T) {
 	plugin := &Plugin{Manifest: Manifest{Name: "lamp", Requires: []Requirement{
 		{Program: "no-such-wick-here", Install: map[string][]string{runtime.GOOS: {"sh -c true"}}},
@@ -267,7 +260,6 @@ func TestAPluginsWarningNamesWhatItMissesAndHowToGetIt(test *testing.T) {
 	}
 }
 
-// The settings grey a plugin that cannot work now, so ready must mean on and complete.
 func TestAPluginIsReadyOnlyWhenOnAndMissingNothing(test *testing.T) {
 	plugin := &Plugin{Manifest: Manifest{Name: "lamp", Requires: []Requirement{{Program: "no-such-wick-here"}}}}
 	plugin.CheckRequirements()
@@ -286,8 +278,7 @@ func TestAPluginIsReadyOnlyWhenOnAndMissingNothing(test *testing.T) {
 	}
 }
 
-// A distribution's own commands come before the system's, so Fedora is offered dnf and Arch
-// pacman, and any Linux still has the system's list to fall back on.
+// Any Linux still has the system's list to fall back on.
 func TestADistributionsCommandsComeBeforeTheSystems(test *testing.T) {
 	install := map[string][]string{
 		"fedora": {"sudo dnf install lamp"},

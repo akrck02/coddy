@@ -2,6 +2,5 @@ package plugins
 
 import "os"
 
-// MakeFolder makes the folder plugins are installed in, Coddy's own, when it is not there yet:
-// before the first plugin is installed, the settings may still open it.
+// MakeFolder makes the plugins folder, so the settings can open it before any plugin is installed.
 func MakeFolder(folder string) error { return os.MkdirAll(folder, 0o755) }

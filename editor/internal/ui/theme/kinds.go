@@ -16,8 +16,7 @@ type Kind struct {
 	Role highlight.Role
 }
 
-// otherKinds are the kinds of file that are not a language, by extension: languages are in the
-// language table.
+// otherKinds are the kinds of file that are not a language, by extension.
 var otherKinds = map[string]Kind{
 	".svg": {"file-image", highlight.Constant}, ".pdf": {"file-text", highlight.Property}, ".csv": {"file-spreadsheet", highlight.String},
 	".png": {"file-image", highlight.Keyword}, ".jpg": {"file-image", highlight.Keyword}, ".jpeg": {"file-image", highlight.Keyword},

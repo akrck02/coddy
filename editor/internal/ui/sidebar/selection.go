@@ -24,8 +24,8 @@ func (sidebar *Sidebar) RevealFile(window Window, reference codebase.FileReferen
 	sidebar.selectRow(FileRow, reference.Project, reference.Path)
 }
 
-// RevealFolder opens a project's folders down to one and selects it: the row of a chain of lone
-// folders it is in, if it is one of the chain's, or the project's row for "".
+// RevealFolder opens a project's folders down to one and selects its row (a lone-folder chain's,
+// or the project's for "").
 func (sidebar *Sidebar) RevealFolder(window Window, project int, folder string) {
 	if project < 0 || project >= len(window.Projects()) {
 		return
@@ -52,8 +52,7 @@ func (sidebar *Sidebar) RevealFolder(window Window, project int, folder string) 
 	sidebar.selectRow(kind, project, row)
 }
 
-// selectRow selects the row of a kind, project and path, a project's whatever its path, and
-// brings it into sight; it tells whether there was one.
+// selectRow selects and reveals the row of a kind, project and path, and tells whether there was one.
 func (sidebar *Sidebar) selectRow(kind RowKind, project int, path string) bool {
 	for index, row := range sidebar.Rows {
 		if row.Kind == kind && row.Project == project && (kind == ProjectRow || row.Path == path) {
@@ -65,8 +64,7 @@ func (sidebar *Sidebar) selectRow(kind RowKind, project int, path string) bool {
 	return false
 }
 
-// activate does what Enter or a click does on a row: open a file, open or close a folder and show
-// what it holds.
+// activate does what Enter or a click does on a row: open a file, or toggle and show a folder.
 func (sidebar *Sidebar) activate(window Window, index int) {
 	if index < 0 || index >= len(sidebar.Rows) {
 		return
@@ -85,8 +83,7 @@ func (sidebar *Sidebar) activate(window Window, index int) {
 	}
 }
 
-// MoveSelection moves the selected row by a number of rows, down for more than 0, and stops at
-// the first and the last.
+// MoveSelection moves the selection by rows, down for more than 0, stopping at the ends.
 func (sidebar *Sidebar) MoveSelection(window Window, rows int) {
 	sidebar.Selected += rows
 	sidebar.selectionMoved(window)
@@ -113,8 +110,7 @@ func (sidebar *Sidebar) CollapseSelected(window Window) {
 	sidebar.selectionMoved(window)
 }
 
-// OpenSelected opens the selected row: enters a project, opens a folder, or shows a file, moving
-// the keyboard to it when asked.
+// OpenSelected enters a project, opens a folder or shows a file, moving the keyboard to it when asked.
 func (sidebar *Sidebar) OpenSelected(window Window, moveToFile bool) {
 	if sidebar.Rows[sidebar.Selected].Kind == ProjectRow && moveToFile {
 		sidebar.Enter(window, sidebar.Rows[sidebar.Selected].Project)
@@ -155,8 +151,7 @@ func folderPath(row Row) string {
 	return row.Path
 }
 
-// followPointer scrolls the rows with the wheel and the bar, and answers a click on a row: on its
-// enter button, on its check, or anywhere else on it.
+// followPointer scrolls the rows and answers a click on a row, its enter button or its check.
 func (sidebar *Sidebar) followPointer(context *ui.Context, window Window) {
 	onBar := sidebar.list.Follow(context, window.Keys(), context.Theme.ScrollStep)
 	x, y := context.Pointer()
@@ -190,8 +185,7 @@ func (sidebar *Sidebar) followPointer(context *ui.Context, window Window) {
 	}
 }
 
-// enterButtonWidth is the room the button that enters a project takes at the right of its row,
-// shown while the pointer is on the row.
+// enterButtonWidth is the room of a hovered project's enter button, in pixels.
 const enterButtonWidth float32 = 26
 
 // onEnter tells whether a click at x on a row fell on the button that enters its project.

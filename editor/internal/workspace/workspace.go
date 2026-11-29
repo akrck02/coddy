@@ -1,7 +1,5 @@
-// Package workspace is what the reader has open: the folders, the projects found in them, the base
-// each project is compared against, and the documents already read. It knows nothing of windows,
-// so it can be tested alone; reading a project or a file is the caller's job, on its own goroutine,
-// and its result is handed back here.
+// Package workspace is what the reader has open: folders, projects, bases and documents read. It
+// knows nothing of windows; the caller reads projects and files and hands the results back here.
 package workspace
 
 import (
@@ -15,18 +13,15 @@ import (
 
 // Workspace is what is open. Its fields and methods are only touched from one goroutine.
 type Workspace struct {
-	// Folders are the folders opened, and Projects the repositories found in them, by name
 	Folders  []string
 	Projects []*codebase.Project
-	// Base is what every project without a base of its own is compared against ("" for its
-	// default branch); WorkingTree tells whether the changes not committed yet count
+	// Base is compared against by every project without its own ("" for its default branch).
 	Base        string
 	WorkingTree bool
-	// Marked are the version controls a repository can be read through, each known by the marker
-	// a repository of its holds (".git", ".hg"); a folder is read by the first whose marker it holds
+	// Marked are the version controls to try, in order; a folder is read by the first whose marker it holds.
 	Marked    []Marked
-	bases     map[string]string // a base chosen for one project, by its path
-	heads     map[string]string // a pull request's head commit read in one project, by its path
+	bases     map[string]string // by project path
+	heads     map[string]string // a pull request's head commit, by project path
 	documents documentCache
 }
 
@@ -41,8 +36,7 @@ func New(base string, workingTree bool) Workspace {
 	return Workspace{Base: base, WorkingTree: workingTree, bases: map[string]string{}, heads: map[string]string{}, documents: newDocumentCache(DefaultDocumentMegabytes * bytesPerMegabyte)}
 }
 
-// AddFolders remembers folders and adds the repositories inside them not open yet, in the order
-// of their names. The documents read are forgotten. Each new project is still to be read.
+// AddFolders adds the repositories inside folders not open yet, unread, and forgets the documents.
 func (workspace *Workspace) AddFolders(folders []string) {
 	known := map[string]bool{}
 	for _, project := range workspace.Projects {
@@ -64,20 +58,18 @@ func (workspace *Workspace) AddFolders(folders []string) {
 	workspace.documents.forgetAll()
 }
 
-// DocumentMegabytes is how much memory, in megabytes, the documents kept may take.
+// DocumentMegabytes is how much memory the documents kept may take.
 func (workspace *Workspace) DocumentMegabytes() int {
 	return workspace.documents.budget / bytesPerMegabyte
 }
 
-// SetDocumentMegabytes changes how much memory, in megabytes, the documents kept may take, and
-// forgets the least recently opened at once until they fit. A budget is kept between
-// DocumentMegabytesLeast and DocumentMegabytesMost, in whole steps; none (0, no preference) is
-// the default.
+// SetDocumentMegabytes sets the documents' budget, rounded to a step within its bounds (0 is the
+// default), and forgets the least recently opened until they fit.
 func (workspace *Workspace) SetDocumentMegabytes(megabytes int) {
 	workspace.documents.setBudget(budgetOf(megabytes) * bytesPerMegabyte)
 }
 
-// budgetOf is a budget asked, in megabytes, as one a person may choose.
+// budgetOf rounds a budget asked to one a person may choose.
 func budgetOf(megabytes int) int {
 	if megabytes <= 0 {
 		return DefaultDocumentMegabytes
@@ -98,20 +90,18 @@ func (workspace *Workspace) Clear() {
 	workspace.documents.forgetAll()
 }
 
-// Unread puts an empty project in the place of the one at index, as it is read again, and gives
-// back its path.
+// Unread empties the project at index, to be read again, and returns its path.
 func (workspace *Workspace) Unread(index int) string {
 	project := workspace.Projects[index]
 	workspace.Projects[index] = &codebase.Project{Name: project.Name, Path: project.Path, Control: project.Control, Root: project.Root}
 	return project.Path
 }
 
-// Loaded puts a project just read in the place of the one at its path, and forgets that
-// project's documents, read from what it was before.
+// Loaded replaces the project at its path with one just read, and forgets its documents.
 func (workspace *Workspace) Loaded(loaded *codebase.Project) {
 	for position, current := range workspace.Projects {
 		if current.Path == loaded.Path {
-			loaded.Root = current.Root // where it was found is the workspace's, not the reading's
+			loaded.Root = current.Root // the workspace knows where it was found, not the reading
 			workspace.Projects[position] = loaded
 		}
 	}

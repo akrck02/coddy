@@ -11,8 +11,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 )
 
-// testWindow is a window with its projects and nothing else: it remembers what it was asked to
-// show, as the real one would show it.
+// testWindow is a window with its projects and nothing else, remembering what it was asked to show.
 type testWindow struct {
 	projects []*codebase.Project
 	opened   []codebase.FileReference
@@ -86,7 +85,6 @@ func harbour() *codebase.Project {
 	return &codebase.Project{Name: "harbour", Path: "/projects/harbour", Loaded: true, Files: []string{"pier.go"}}
 }
 
-// labels are the rows' labels, in order.
 func labels(rows []Row) []string {
 	words := make([]string, len(rows))
 	for index, row := range rows {

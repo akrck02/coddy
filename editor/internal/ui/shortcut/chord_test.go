@@ -38,7 +38,6 @@ func TestATextThatNamesNoKeysIsNotAChord(test *testing.T) {
 	}
 }
 
-// A letter alone, or with Shift only, is typed into a field by mistake: it is never a safe chord.
 func TestOnlyChordsThatTypeNothingAreSafe(test *testing.T) {
 	cases := map[string]bool{"F": false, "Shift+F": false, "1": false, "Command+F": true, "Alt+V": true,
 		"F7": true, "Shift+F7": true, "Shift twice": true, "Down": true}

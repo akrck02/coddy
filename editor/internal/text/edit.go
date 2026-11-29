@@ -59,8 +59,7 @@ func (buffer *Buffer) replaceSelection(text string, kind editKind) bool {
 	return buffer.change(start, end, text, kind)
 }
 
-// change replaces the text between two positions, leaves the caret after what was put in, and
-// keeps the edit to undo it. It tells whether anything changed.
+// change replaces the text between two positions, keeping the edit to undo; true when it changed.
 func (buffer *Buffer) change(start, end Position, inserted string, kind editKind) bool {
 	inserted = strings.ReplaceAll(inserted, "\r\n", "\n")
 	removed := buffer.between(start, end)
@@ -77,9 +76,8 @@ func (buffer *Buffer) change(start, end Position, inserted string, kind editKind
 	return true
 }
 
-// replace swaps the text between two positions for another, with "\n" between its lines, and
-// returns where the new text ends and the line endings taken out. The new line breaks are breaks,
-// or the text's usual ending when nil. It is the only place the lines change.
+// replace swaps the text between two positions, giving where the new text ends and the line endings
+// removed; nil breaks use the usual ending. It is the only place the lines change.
 func (buffer *Buffer) replace(start, end Position, text string, breaks []string) (Position, []string) {
 	before := buffer.lines[start.Line][:start.Column]
 	after := buffer.lines[end.Line][end.Column:]

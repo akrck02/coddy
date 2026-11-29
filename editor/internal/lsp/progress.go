@@ -13,26 +13,23 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// Progress is what a server says it is doing, to show the person: its phase, on what, how far,
-// since when, and its last messages.
+// Progress is what a server says it is doing, to show the person.
 type Progress struct {
-	Phase   string    // "starting", "importing", "indexing", or the server's own word; "ready" when done
-	Detail  string    // what it works on, as it says: a project, a file
-	Percent int       // how far, from 0 to 100; -1 when it does not say
-	Done    int       // projects imported, of Total; 0 of 0 when it does not say
-	Total   int       //
-	Since   time.Time // when the phase began
-	Started time.Time // when the server was started
-	Log     []Message // its last messages, oldest first
-	// Projects are the workspace folders it reads, with what it says of each
+	Phase    string    // "starting", "importing", "indexing", or the server's own word; "ready" when done
+	Detail   string    // what it works on, as it says: a project, a file
+	Percent  int       // how far, from 0 to 100; -1 when it does not say
+	Done     int       // projects imported, of Total; 0 of 0 when it does not say
+	Total    int       //
+	Since    time.Time // when the phase began
+	Started  time.Time // when the server was started
+	Log      []Message // its last messages, oldest first
 	Projects []ProjectProgress
 }
 
-// ProjectProgress is how far a server is with one project: "waiting", "importing", "imported",
-// "reading" or "read", and how long it took, or takes so far.
+// ProjectProgress is how far a server is with one project, and how long it took so far.
 type ProjectProgress struct {
 	Path  string
-	State string
+	State string // "waiting", "importing", "imported", "reading" or "read"
 	Took  time.Duration
 }
 
@@ -64,8 +61,7 @@ type progressNote struct {
 	} `json:"value"`
 }
 
-// noteProgress follows the work a server reports ($/progress): a begin starts it, a report moves
-// it on, an end ends it. While some runs (Gradle's import, indexing) the server may answer with nothing.
+// noteProgress follows the work a server reports by $/progress: begin, report and end.
 func (client *Client) noteProgress(params json.RawMessage) {
 	var progress progressNote
 	if json.Unmarshal(params, &progress) != nil {
@@ -115,8 +111,7 @@ func percentIn(words string) (int, bool) {
 	return percent, err == nil && percent >= 0 && percent <= 100
 }
 
-// noteStatus keeps what jdtls says of itself (language/status): "Starting", "Importing Gradle
-// project(s)", "45% Starting Java Language Server", until it says it is ready.
+// noteStatus keeps what jdtls says of itself (language/status), such as "45% Starting".
 func (client *Client) noteStatus(params json.RawMessage) {
 	var status struct {
 		Type    string `json:"type"`
@@ -136,8 +131,7 @@ func (client *Client) noteStatus(params json.RawMessage) {
 	client.changed()
 }
 
-// noteImport keeps the projects kotlin-lsp imports (intellij/importLog: "Importing with Gradle:
-// <folder>"), to say which and how many.
+// noteImport keeps the projects kotlin-lsp says it imports (intellij/importLog).
 func (client *Client) noteImport(params json.RawMessage) {
 	var logged struct {
 		Message string `json:"message"`
@@ -158,7 +152,7 @@ func (client *Client) noteImport(params json.RawMessage) {
 	client.changed()
 }
 
-// noteLog keeps a message a server logged or showed (window/logMessage, window/showMessage).
+// noteLog keeps a message a server logged or showed.
 func (client *Client) noteLog(params json.RawMessage) {
 	var logged struct {
 		Type    int    `json:"type"`
@@ -189,8 +183,7 @@ func (client *Client) changed() {
 // Changes tells when what the server says of itself changed, to show it.
 func (client *Client) Changes() <-chan struct{} { return client.changes }
 
-// Version grows each time what the server says of itself (Progress) changes: what was made of it
-// stays true while the version stays the same, but for the time it has been at its work.
+// Version grows each time Progress changes, so a reader can keep what it drew until it does.
 func (client *Client) Version() uint64 { return client.version.Load() }
 
 // Progress is what the server is doing now.
@@ -219,9 +212,8 @@ func (client *Client) Progress() Progress {
 	return progress
 }
 
-// projectStates says how far the server is with each of its folders. A server that tells which
-// project it imports (kotlin-lsp) is followed project by project; of another, all are read
-// together.
+// projectStates says how far the server is with each folder: one by one for a server that names
+// the project it imports, all together otherwise.
 func (client *Client) projectStates(now time.Time) []ProjectProgress {
 	busy, ready := len(client.working) > 0, client.isReady()
 	done := now
@@ -267,7 +259,7 @@ func later(first, second time.Time) time.Time {
 	return first
 }
 
-// latestWork is the work begun last, of what the server reports running; nil for none.
+// latestWork is the running work begun last; nil for none.
 func (client *Client) latestWork() *work {
 	var latest *work
 	for _, running := range client.working {
@@ -302,7 +294,7 @@ func (client *Client) Busy() bool {
 // idleCheck is how often a request waiting for a busy server looks again.
 const idleCheck = 200 * time.Millisecond
 
-// waitIdle waits for the server to end the work it reports, the request's context, or the server.
+// waitIdle waits for the server to end the work it reports.
 func (client *Client) waitIdle(requestContext context.Context) error {
 	ticker := time.NewTicker(idleCheck)
 	defer ticker.Stop()
@@ -321,10 +313,8 @@ func (client *Client) waitIdle(requestContext context.Context) error {
 // askTries is how many times a request answered with nothing by a busy server is asked again.
 const askTries = 3
 
-// ask sends a request at once: a server still reading answers what it has read already (jdtls on
-// the big workspace answers minutes before it says it is ready). An answer with nothing before the server is
-// ready is asked again once it is; one from a server that was busy, once it is idle: kotlin-lsp,
-// still importing, answers every request empty.
+// ask sends a request at once, since a server still reading answers what it has read. An empty
+// answer is asked again once the server is ready, or idle: kotlin-lsp answers empty while importing.
 func (client *Client) ask(requestContext context.Context, method string, params any, empty func(json.RawMessage) bool) (json.RawMessage, error) {
 	client.noteAsked()
 	defer client.noteAsked()
@@ -359,8 +349,7 @@ func (client *Client) noteAsked() {
 	client.lock.Unlock()
 }
 
-// QuietSince is when the server was last asked something, answered, or ended the work it
-// reported; when it started, if none of that happened since.
+// QuietSince is when the server was last asked, answered or ended its work; at least its start.
 func (client *Client) QuietSince() time.Time {
 	client.lock.Lock()
 	defer client.lock.Unlock()
@@ -373,12 +362,10 @@ func (client *Client) QuietSince() time.Time {
 	return quiet
 }
 
-// workGrace is how long a server ready after its first work (Ready.AfterWork) may take to begin
-// it: kotlin-lsp began importing 10 to 24 s after it was initialized on the big workspace.
+// workGrace is how long a Ready.AfterWork server may take to begin work: kotlin-lsp took up to 24 s.
 const workGrace = 45 * time.Second
 
-// readyWithoutWork makes a server ready after its first work ready anyway when, workGrace after it
-// started, it has begun none: it has nothing to import.
+// readyWithoutWork makes a Ready.AfterWork server ready when it begins no work within workGrace.
 func (client *Client) readyWithoutWork() {
 	timer := time.NewTimer(workGrace)
 	defer timer.Stop()

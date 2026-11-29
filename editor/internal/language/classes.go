@@ -1,7 +1,6 @@
 package language
 
-// ClassKind is what a class file declares under its own name, as an IDE marks it: a class, an
-// interface, a Kotlin object… A language that has classes reads it (language/jvm for Java and Kotlin).
+// ClassKind is what a class file declares under its own name: a class, an interface, an object…
 type ClassKind int
 
 const (

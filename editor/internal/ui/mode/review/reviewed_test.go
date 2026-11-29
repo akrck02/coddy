@@ -8,8 +8,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
 )
 
-// The marks are kept as they were before the reader was split into modes: by repository, then by
-// file, the fingerprint the file was viewed at.
+// The marks file maps repository → file → the fingerprint the file was viewed at.
 func TestMarksSavedBeforeTheSplitAreRead(test *testing.T) {
 	path := filepath.Join(test.TempDir(), "reviewed.json")
 	saved := `{"/work/lighthouse":{"src/lamp.go":"base1:blob1","notes.txt":"base1:blob2"}}`

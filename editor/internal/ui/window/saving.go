@@ -9,9 +9,8 @@ import (
 	platform "github.com/akrck02/go-ui/window"
 )
 
-// questions are the two dialogs about edits: what to do with edits not saved before they would be
-// lost (then is what was asked for, run once they are saved or discarded), and what to do when the
-// file changed on disk since it was read.
+// questions are the two dialogs about edits: unsaved edits that would be lost (then runs once
+// they are safe), and a file changed on disk since it was read.
 type questions struct {
 	unsavedOpen  bool
 	then         func()
@@ -82,8 +81,7 @@ func (application *Window) keepMine() {
 	}
 }
 
-// takeTheirs drops the edits and reads the file again as it is on disk, then does what was
-// waiting for the edits to be safe.
+// takeTheirs drops the edits and reads the file again from disk, then does what was waiting.
 func (application *Window) takeTheirs() {
 	view := &application.viewer
 	view.Edit = nil

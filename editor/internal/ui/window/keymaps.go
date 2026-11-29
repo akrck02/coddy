@@ -62,10 +62,8 @@ func (application *Window) keymapsFolder() string {
 	return shortcut.Folder()
 }
 
-// buildCommandTable makes the actions of the keys, with Coddy's own keys and with the keys of
-// the profile chosen: once at the start, and when the profile or a key changes. The order is the
-// order keys are tried: the mode's own first, then the panes' and dialogs', then the window's, so
-// an inner place's key comes before the window's same key.
+// buildCommandTable makes the commands with Coddy's keys and the chosen profile's, when the
+// profile or a key changes: the mode's own first, then the panes', then the window's.
 func (application *Window) buildCommandTable() {
 	var builtIn []command
 	for _, group := range [][]command{application.modesOwnCommands(), application.paneCommands(),
@@ -95,9 +93,8 @@ func (application *Window) buildCommandTable() {
 	}
 }
 
-// Binding is the action of an ID with the keys of the profile chosen, for a button or a menu item
-// to say its key and do what the key does. It applies wherever the keyboard is: a click says where.
-// An ID is written in the code, so one that names no action is a mistake the screen's tests find.
+// Binding is the action of an ID with the chosen profile's keys, applying wherever the keyboard
+// is. An ID that names no action is a mistake the screen's tests find.
 func (application *Window) Binding(id string) shortcut.Binding {
 	found, known := application.catalog.Find(id)
 	if !known {
@@ -129,7 +126,7 @@ func (application *Window) KeySections() []settings.KeySection {
 		}
 		sections[each.topic].Rows = append(sections[each.topic].Rows, row)
 	}
-	// the mouse is no action: listed so the editing section tells the whole story, it cannot change
+	// the mouse is no action, but listed so the section is whole; it cannot change
 	sections[topicCaret].Rows = append(sections[topicCaret].Rows, settings.KeyRow{Icon: "text-select", Description: "Select a word", Keys: []string{"Double click"}})
 	return sections
 }
@@ -255,9 +252,8 @@ func shareKeyboard(first, second command) bool {
 	return samePlace && (first.owner == "" || second.owner == "" || first.owner == second.owner)
 }
 
-// SetKey makes a chord the key of a command, in the place of its key at slot, in the profile
-// chosen, and saves it; a command that ran the chord, where this one works, loses it. Coddy's own
-// keys do not change, and a chord that could be typed by mistake is refused.
+// SetKey makes a chord a command's key at slot, in the chosen profile, and saves it; another
+// command loses the chord where both work. A chord that could be typed by mistake is refused.
 func (application *Window) SetKey(id string, slot int, press shortcut.Press) error {
 	index := application.profileIndex(application.keyProfile)
 	if index < 0 {
@@ -307,8 +303,7 @@ func (application *Window) saveKeyProfile(profile shortcut.Profile) error {
 	return nil
 }
 
-// writtenKeys are a command's keys as a profile writes them, one for each of Coddy's: those the
-// profile wrote already, or the command's keys now.
+// writtenKeys are a command's keys as a profile writes them: the profile's own, else the current.
 func writtenKeys(written []string, keys []shortcut.Press) []string {
 	if len(written) > 0 {
 		return written

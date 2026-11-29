@@ -1,8 +1,5 @@
-// Package git reads git repositories through the git command, and only reads them: every command
-// it runs is on a short list of commands that never change a repository, and runs without the
-// optional locks (the index refresh that `git status` and `git diff` would otherwise write back).
-// The one exception is Fetch, which brings a pull request's commits from the remote: it adds
-// objects and refs under .git, and changes neither the files, the branches nor the remote.
+// Package git reads git repositories through the git command and never changes them. The one
+// exception is Fetch, which adds a pull request's objects and refs under .git, and nothing else.
 package git
 
 import (
@@ -15,8 +12,7 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// readOnlyCommands are the only git commands this package runs. None of them writes to a
-// repository in the forms used here: no fetch, no checkout, no commit, no hash-object -w.
+// readOnlyCommands are the only git commands run, none writing in the forms used here.
 var readOnlyCommands = map[string]bool{
 	"cat-file":     true,
 	"diff":         true,
@@ -29,9 +25,7 @@ var readOnlyCommands = map[string]bool{
 	"symbolic-ref": true,
 }
 
-// safetyOptions keep git from writing or from starting other programs while it reads: no optional
-// locks (so the index is not refreshed and written back), no file system monitor daemon, no
-// external diff or text conversion programs, no pager and no colours.
+// safetyOptions keep git from writing back its index or starting other programs while it reads.
 var safetyOptions = []string{
 	"--no-optional-locks",
 	"--no-pager",
@@ -41,7 +35,6 @@ var safetyOptions = []string{
 	"-c", "diff.external=",
 }
 
-// run runs a read-only git command in a repository and returns what it printed.
 func run(repository string, arguments ...string) ([]byte, error) {
 	return runStoppable(context.Background(), repository, arguments...)
 }
@@ -54,8 +47,7 @@ func runStoppable(stop context.Context, repository string, arguments ...string) 
 	return execute(stop, repository, arguments...)
 }
 
-// execute runs a git command in a repository, with the safety options, and returns what it
-// printed. Only runStoppable and Fetch call it.
+// execute runs any git command with the safety options; only runStoppable and Fetch call it.
 func execute(stop context.Context, repository string, arguments ...string) ([]byte, error) {
 	if err := stop.Err(); err != nil {
 		return nil, err

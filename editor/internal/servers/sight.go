@@ -12,13 +12,12 @@ import (
 	"github.com/akrck02/coddy/editor/internal/lsp"
 )
 
-// restartPause is how long the projects in sight must stay the same before a server that does not
-// follow workspace folders is started again for them: a few clicks of the filter restart it once.
+// restartPause is how long the projects in sight must stay the same before a restart, so a few
+// clicks of the filter restart a server once.
 const restartPause = 2 * time.Second
 
-// followSight keeps a server for the whole window reading the projects in sight: a server that
-// follows workspace folders is told of those that came and went; one that does not is started
-// again for them, once the projects are read and the set has stayed the same a moment.
+// followSight keeps a server for the whole window reading the projects in sight, by telling it or
+// by restarting it when it does not follow workspace folders.
 func (fleet *Fleet) followSight(client *lsp.Client, server lsp.Server, key string) {
 	wanted := fleet.foldersFor(server)
 	if client.FollowsFolders() {
@@ -32,7 +31,7 @@ func (fleet *Fleet) followSight(client *lsp.Client, server lsp.Server, key strin
 		return
 	}
 	if !client.Ready() {
-		return // never in the middle of an import, which a restart throws away: once it is done
+		return // a restart would throw an import away
 	}
 	fleet.restarting[key] = set
 	fleet.work.Run("restart "+key, func(stop context.Context) func() {
@@ -64,7 +63,7 @@ func (fleet *Fleet) tellSight(client *lsp.Client, server lsp.Server, wanted []st
 	}
 }
 
-// addFolder tells a server for the whole window of one more project, once what it holds is noted.
+// addFolder tells a server of one more project, once it is snapshotted.
 func (fleet *Fleet) addFolder(client *lsp.Client, server, project string) {
 	fleet.adding[project] = true
 	options := fleet.optionsOf([]string{project})
@@ -78,8 +77,7 @@ func (fleet *Fleet) addFolder(client *lsp.Client, server, project string) {
 	})
 }
 
-// restart stops a server that does not follow workspace folders, so the next frame that needs it
-// starts it for the projects in sight. Its index stays in its data folder.
+// restart stops a server so the next frame starts it for the projects in sight.
 func (fleet *Fleet) restart(server lsp.Server, key string, client *lsp.Client) {
 	delete(fleet.restarting, key)
 	wanted := fleet.foldersFor(server)
@@ -94,9 +92,8 @@ func (fleet *Fleet) restart(server lsp.Server, key string, client *lsp.Client) {
 	fleet.stop(key, client)
 }
 
-// foldersFor are the workspace folders of a server that runs for the whole window: every project
-// in sight with a file of its languages (every project, for one that reads all), and the project
-// of the file open. A server with roots gets its root instead.
+// foldersFor are the workspace folders of a server for the whole window: the projects in sight with
+// a file of its languages, and the open file's project; nil for a server with roots.
 func (fleet *Fleet) foldersFor(server lsp.Server) []string {
 	if !server.OnePerWindow {
 		return nil
@@ -117,8 +114,7 @@ func (fleet *Fleet) foldersFor(server lsp.Server) []string {
 	return folders
 }
 
-// importable tells whether a server can read a project: one that imports Gradle builds leaves out
-// those it would fail to import each time it starts (Gradle.CannotImport), noting why.
+// importable tells whether a server can read a project, leaving out builds it would fail to import.
 func (fleet *Fleet) importable(server lsp.Server, project string) bool {
 	if !server.Import.OwnGradle || server.Import.Gradle == nil {
 		return true

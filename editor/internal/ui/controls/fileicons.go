@@ -33,8 +33,7 @@ func FolderIcon(name string, open bool, look theme.Look) theme.Icon {
 	return icon
 }
 
-// pictureDensity is how many pixels of an icon's picture a layout pixel holds: two, so that it
-// stays sharp on a screen of twice the density, as Go Renderer draws its strokes.
+// pictureDensity is the picture's pixels per layout pixel: two, sharp on a screen of twice the density.
 const pictureDensity = 2
 
 // DrawIcon draws an icon in a square of a size, at x and y: its picture, or Lucide's icon when it

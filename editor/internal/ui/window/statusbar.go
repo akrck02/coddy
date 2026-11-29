@@ -38,8 +38,7 @@ func (application *Window) buildStatusBar(context *ui.Context) {
 // how far the mode's work has gone; their tooltips say it in words.
 func (application *Window) buildCounts(context *ui.Context, small ui.TextStyle) {
 	counted := func(icon, text, words string, more func()) {
-		// a place the pointer can rest on, which a tooltip needs: one after a plain box would
-		// name the control before it, the menu's button
+		// a place the pointer can rest on, for the tooltip: a plain box's would name the menu's button
 		context.Clickable(words, ui.Layout{Gap: 5, AlignY: ui.Center}, ui.Looks{}, func() {
 			context.IconSized(icon, 13, context.Theme.InkQuiet)
 			if more != nil {

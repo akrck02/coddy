@@ -18,8 +18,7 @@ type HoverCard struct {
 // markdownLink is a Markdown link, of which the card keeps the words.
 var markdownLink = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
 
-// HoverLines are the lines of a hover's Markdown worth showing in a small card: no code fences,
-// rules or emphasis marks, links as their words, and no blank line twice.
+// HoverLines are a hover's Markdown lines for a small card: no fences, rules or emphasis, links as words.
 func HoverLines(markdown string) []string {
 	var lines []string
 	for _, line := range strings.Split(markdown, "\n") {

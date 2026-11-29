@@ -1,7 +1,7 @@
 package navigation
 
-// Spot is a place the person was, to go back to: a file, by its path on disk as projects may be
-// opened, closed and sorted again meanwhile, and a line of it, from 1.
+// Spot is a place the person was, to go back to: a file by its path on disk, as projects change
+// meanwhile, and its line, from 1.
 type Spot struct {
 	Path string
 	Line int
@@ -10,12 +10,10 @@ type Spot struct {
 // trailLength is how many places back the trail keeps.
 const trailLength = 100
 
-// Trail is where following names has been: the places to go back to, and forward again.
-// A step of -1 goes back, of 1 forward.
+// Trail is where following names has been, to go back (step -1) and forward again (step 1).
 type Trail struct{ back, forward []Spot }
 
-// Leave keeps the spot the person leaves to go back to, when it is a place of a file, and forgets
-// the way forward, as a browser does.
+// Leave keeps the spot left, when in a file, and forgets the way forward, as a browser does.
 func (trail *Trail) Leave(from Spot) {
 	if from.Line > 0 {
 		trail.back = append(trail.back, from)
@@ -43,8 +41,7 @@ func (trail *Trail) Drop(step int) {
 	}
 }
 
-// Take makes the step: the spot it leads to is left behind, and the place the person was, when
-// a file was open, is kept to come back to the other way.
+// Take makes the step, keeping the place the person was, when a file was open, for the way back.
 func (trail *Trail) Take(step int, current Spot, open bool) {
 	trail.Drop(step)
 	if !open {

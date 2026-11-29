@@ -17,12 +17,10 @@ import (
 const (
 	// startSeconds is how long a plugin's program has to answer initialize
 	startSeconds = 10
-	// actionSeconds is how long an action may take: printing a long file with a browser takes a
-	// while
+	// actionSeconds is long: printing a long file with a browser takes a while
 	actionSeconds = 120
 )
 
-// The states of a plugin, as the settings show them.
 const (
 	stateOff = "Off"
 	stateOn  = "On"
@@ -35,37 +33,31 @@ const (
 type Plugin struct {
 	Manifest
 	Folder string
-	// Badge is the picture that stands for it in the settings, resolved as it is read.
-	Badge Badge
-	// BuiltIn is compiled into Coddy (BuiltIn): it has no folder and no program.
+	Badge  Badge
+	// BuiltIn is compiled into Coddy: it has no folder and no program.
 	BuiltIn bool
-	// On is whether the person turned it on; only its frame goroutine changes it, with Turn
+	// On is changed only on the frame goroutine, with Turn.
 	On bool
-	// State is what the settings show of it: off, on, or failed with its error's code. It is
-	// made when it changes, not at each frame.
+	// State is off, on, or failed with its error's code, made when it changes.
 	State string
-	// Verified is one of Coddy's own plugins, marked with a check in the settings.
+	// Verified is one of Coddy's own plugins.
 	Verified bool
-	// Missing are the programs it requires that are not on this computer, found by
-	// CheckRequirements, which also makes the two fields after it.
+	// Missing, Installable and Warning are made by CheckRequirements.
 	Missing []Missing
-	// Installable tells whether Coddy can install one of the programs missing itself.
+	// Installable tells whether Coddy can install one of the missing programs itself.
 	Installable bool
-	// Warning is what the settings warn of the plugin: its last error, the programs it misses;
-	// "" when all is well.
-	Warning string
-	// Installing is true while Coddy installs the programs it misses.
+	// Warning is its last error or the programs it misses; "" when all is well.
+	Warning    string
 	Installing bool
-	// Values are the value of each of its settings, by id: what the person set, or else the
-	// default. They are made when they are read and when one is chosen, never in a frame, and
-	// replaced whole, under lock, as the program may be starting with them off the frame.
+	// Values are each setting's value by id, replaced whole under lock: the program may be
+	// starting with them off the frame.
 	Values map[string]any
 	// failed is the code of its last error, nil while it works
 	failed *failure.Code
-	// settingsFile keeps the values the person chose, chosen, by setting id
+	// settingsFile keeps chosen, the values the person set
 	settingsFile string
 	chosen       map[string]any
-	// secrets keeps its secret settings: the system's keyring when nil
+	// secrets is the system's keyring when nil
 	secrets Keyring
 
 	lock    sync.Mutex
@@ -83,8 +75,7 @@ func (plugin *Plugin) Turn(on bool) {
 	plugin.Warning = plugin.warningWords()
 }
 
-// Tell keeps the outcome of the plugin's last use for its state: an error's code, or none once it
-// works again. It runs on the frame goroutine, with what Run gave back.
+// Tell keeps the outcome of the plugin's last use for its state, on the frame goroutine.
 func (plugin *Plugin) Tell(err error) {
 	if errors.Is(err, jsonrpc.RequestFailed) {
 		err = nil // the plugin answered that it could not: it works
@@ -94,7 +85,6 @@ func (plugin *Plugin) Tell(err error) {
 	plugin.Warning = plugin.warningWords()
 }
 
-// stateWords is the plugin's state as the settings show it.
 func (plugin *Plugin) stateWords() string {
 	switch {
 	case !plugin.On:
@@ -105,12 +95,11 @@ func (plugin *Plugin) stateWords() string {
 	return stateOn
 }
 
-// Failed tells whether the plugin's last use failed, and it is still on: its State then says the
-// error's code.
+// Failed tells whether the plugin is on and its last use failed.
 func (plugin *Plugin) Failed() bool { return plugin.On && plugin.failed != nil }
 
-// Run asks the plugin to run one of its actions, starting its program first if it is not running.
-// It waits for the answer, so it runs off the frame; stop gives up on it.
+// Run asks the plugin to run an action, starting its program if needed. It waits for the answer,
+// so it runs off the frame.
 func (plugin *Plugin) Run(stop context.Context, params sdk.ActionParams) (sdk.ActionResult, error) {
 	var result sdk.ActionResult
 	conn, err := plugin.running(stop)
@@ -123,8 +112,7 @@ func (plugin *Plugin) Run(stop context.Context, params sdk.ActionParams) (sdk.Ac
 	return result, plugin.problem(params.Action, err)
 }
 
-// ask calls a method of the plugin and waits readSeconds at most for its answer, starting its
-// program if it is not running.
+// ask calls a method of the plugin, waiting readSeconds at most.
 func (plugin *Plugin) ask(stop context.Context, method string, params, result any) error {
 	conn, err := plugin.running(stop)
 	if err != nil {
@@ -135,8 +123,7 @@ func (plugin *Plugin) ask(stop context.Context, method string, params, result an
 	return plugin.problem(method, conn.Call(asking, method, params, result))
 }
 
-// problem is the error of a call to the plugin, with the code of what went wrong. A plugin that
-// stopped answering, or did not answer in time, is stopped, to start afresh the next time.
+// problem codes a call's error, and stops a plugin that crashed or timed out to start afresh.
 func (plugin *Plugin) problem(method string, err error) error {
 	switch {
 	case err == nil:
@@ -148,11 +135,10 @@ func (plugin *Plugin) problem(method string, err error) error {
 		plugin.Stop()
 		return failure.Wrap(Crashed, plugin.Name+": "+method, err)
 	}
-	return err // the plugin's own answer: what it could not do, which it says itself
+	return err // the plugin's own answer of what it could not do
 }
 
-// running is the connection to the plugin's program, started and initialized when it is not
-// running yet.
+// running is the connection to the plugin's program, started and initialized if needed.
 func (plugin *Plugin) running(stop context.Context) (*jsonrpc.Conn, error) {
 	plugin.lock.Lock()
 	defer plugin.lock.Unlock()
@@ -186,7 +172,6 @@ func (plugin *Plugin) running(stop context.Context) (*jsonrpc.Conn, error) {
 	return conn, nil
 }
 
-// start runs the plugin's program in its folder, its standard input and output the connection.
 func (plugin *Plugin) start() (*jsonrpc.Conn, error) {
 	if len(plugin.Command) == 0 {
 		return nil, failure.Wrap(NotStarted, plugin.Name+" has no command", nil)
@@ -197,7 +182,7 @@ func (plugin *Plugin) start() (*jsonrpc.Conn, error) {
 	}
 	process := exec.Command(program, plugin.Command[1:]...)
 	process.Dir = plugin.Folder
-	process.Stderr = os.Stderr // the plugin's logs, beside Coddy's
+	process.Stderr = os.Stderr
 	input, err := process.StdinPipe()
 	if err != nil {
 		return nil, failure.Wrap(NotStarted, plugin.Name, err)
@@ -219,14 +204,12 @@ func (plugin *Plugin) start() (*jsonrpc.Conn, error) {
 	return conn, nil
 }
 
-// Stop ends the plugin's program, if it runs.
 func (plugin *Plugin) Stop() {
 	plugin.lock.Lock()
 	defer plugin.lock.Unlock()
 	plugin.stopLocked()
 }
 
-// stopLocked is Stop with the lock held.
 func (plugin *Plugin) stopLocked() {
 	if plugin.process == nil {
 		return
@@ -235,7 +218,6 @@ func (plugin *Plugin) stopLocked() {
 	plugin.process, plugin.conn = nil, nil
 }
 
-// fileExists says whether a file is there.
 func fileExists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil

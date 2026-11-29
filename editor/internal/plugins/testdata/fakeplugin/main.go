@@ -1,8 +1,5 @@
 // The fake plugin answers as a plugin does, for the tests: each action does one thing a real
-// plugin may, by its id. It is a version control too (see versioncontrol.go), a review source
-// (review.go) and a mode with a screen of its own (screen.go). With the argument "other-version"
-// it answers initialize with another version of the protocol, and nothing more. The action
-// "greeting" notes the value of its setting "greeting", as initialize gave it.
+// plugin may. With the argument "other-version" it answers initialize with another protocol version.
 package main
 
 import (
@@ -29,7 +26,6 @@ func main() {
 	}
 }
 
-// settings are the values initialize gave
 var settings map[string]any
 
 func keep(given map[string]any) { settings = given }
@@ -54,7 +50,6 @@ func run(params sdk.ActionParams) (sdk.ActionResult, error) {
 	return sdk.ActionResult{}, jsonrpc.UnknownMethod
 }
 
-// answerAnotherVersion reads the first request, initialize, and answers it with version 2.
 func answerAnotherVersion() {
 	reader := bufio.NewReader(os.Stdin)
 	length := 0

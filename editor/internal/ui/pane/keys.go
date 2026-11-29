@@ -1,5 +1,4 @@
-// Package pane holds what every pane of the reader shares: the keys of the frame, and a list of rows
-// that scrolls from the keyboard as well as by hand.
+// Package pane holds what every pane of the reader shares: the frame's keys, and a scrolling list.
 package pane
 
 import (
@@ -73,9 +72,8 @@ func (keys Keys) TypedText() string {
 	return keys.state.TypedText()
 }
 
-// Tap keeps the frame's input for a program's own keys and painted views. Go UI's window hands
-// its driver the input state before the interface runs, and that is the only place a program
-// built with window.Run can see the keys itself.
+// Tap keeps the frame's input for a program's own keys: Go UI hands its driver the input before
+// the interface runs, the only place a window.Run program can see the keys.
 type Tap struct {
 	state *input.State
 }
@@ -89,6 +87,5 @@ func (tap *Tap) Show(drawing *draw2d.List) {}
 // Keys answers for the input of the frame kept.
 func (tap *Tap) Keys() Keys { return KeysOf(tap.state) }
 
-// State is the frame's input kept, nil before the first frame: a program sets what it holds
-// through it, as a test gives it a clipboard of its own.
+// State is the frame's input kept, nil before the first frame, such as for a test's own clipboard.
 func (tap *Tap) State() *input.State { return tap.state }

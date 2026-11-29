@@ -2,12 +2,10 @@ package codebase
 
 import "github.com/akrck02/coddy/editor/internal/versioncontrol"
 
-// Row is a row of a diff as shown: a line of code, or a fold standing for unchanged lines hidden
-// between two changes.
+// Row is a row of a diff as shown: a line of code, or a fold of hidden unchanged lines.
 type Row struct {
 	Line versioncontrol.DiffLine
-	// Folded, when above 0, makes this row a fold of that many unchanged lines, starting at
-	// FoldStart in the diff.
+	// Folded, when above 0, makes this row a fold of that many lines from FoldStart.
 	Folded    int
 	FoldStart int
 }
@@ -15,8 +13,8 @@ type Row struct {
 // IsFold tells whether the row stands for hidden lines.
 func (row Row) IsFold() bool { return row.Folded > 0 }
 
-// DiffRows shows a diff with the unchanged lines more than context lines away from a change folded
-// away, except the folds opened (by where they start in the diff). A negative context shows all.
+// DiffRows folds unchanged lines further than context from a change, but the folds opened (by
+// their start in the diff). A negative context shows all.
 func DiffRows(diff []versioncontrol.DiffLine, context int, opened map[int]bool) []Row {
 	rows := make([]Row, 0, len(diff))
 	if context < 0 {
@@ -28,7 +26,6 @@ func DiffRows(diff []versioncontrol.DiffLine, context int, opened map[int]bool) 
 	return foldRows(diff, nearChanges(diff, context), opened)
 }
 
-// foldRows folds away the lines of a diff not near, except the folds opened.
 func foldRows(diff []versioncontrol.DiffLine, near []bool, opened map[int]bool) []Row {
 	rows := make([]Row, 0, len(diff))
 	for index := 0; index < len(diff); {
@@ -52,7 +49,6 @@ func foldRows(diff []versioncontrol.DiffLine, near []bool, opened map[int]bool) 
 	return rows
 }
 
-// nearChanges marks the lines that are changes or within context lines of one.
 func nearChanges(diff []versioncontrol.DiffLine, context int) []bool {
 	near := make([]bool, len(diff))
 	lastChange := -1 << 30
@@ -76,10 +72,8 @@ func nearChanges(diff []versioncontrol.DiffLine, context int) []bool {
 	return near
 }
 
-// FocusRows shows a file of count lines, each unchanged, with the lines more than context lines
-// away from a line in focus (by number, from 1) folded away, except the folds opened (by where they
-// start, a line from 0). A negative context shows all. It gives the file as an unchanged diff too,
-// which the folds count in.
+// FocusRows is DiffRows for an unchanged file of count lines, folding around the lines in focus
+// (from 1); it also gives the diff the folds count in.
 func FocusRows(count int, focus map[int]bool, context int, opened map[int]bool) ([]Row, []versioncontrol.DiffLine) {
 	diff := make([]versioncontrol.DiffLine, count)
 	near := make([]bool, count)

@@ -1,8 +1,6 @@
-// Package pluginmode is a mode a plugin adds: its screen, drawn by the plugin's program with go-ui,
-// takes the viewer's place. Coddy asks the plugin for a frame only when the pointer did something
-// over the screen or the plugin's last frame asked for another, and paints the last frame it got
-// at every frame of its own, so a still screen costs the plugin nothing and a slow plugin shows its
-// last picture.
+// Package pluginmode is a mode a plugin adds: its screen, drawn by the plugin, takes the viewer's
+// place. A frame is asked for only on pointer input or when the plugin asks for another, so a
+// still screen costs the plugin nothing and a slow plugin shows its last picture.
 package pluginmode
 
 import (
@@ -36,10 +34,9 @@ type Mode struct {
 	area draw2d.Rectangle
 	// sentWidth and sentHeight are the size the last frame was asked for
 	sentWidth, sentHeight float32
-	// waiting are the inputs still to send, in order: moves are merged, a press or a release is
-	// kept apart so a click made while the plugin draws is not lost
+	// waiting are the inputs still to send; presses and releases are kept apart so no click is lost
 	waiting []remote.Input
-	// last is the input sent or waiting last, to see what changed
+	// last is the input sent or waiting last
 	last remote.Input
 	// asking tells whether a frame is being asked for now
 	asking bool
@@ -75,7 +72,7 @@ func (pluginMode *Mode) Decorate(sidebar.Row) sidebar.Decoration { return sideba
 func (pluginMode *Mode) Covers() bool { return true }
 
 // BuildOverViewer paints the plugin's last frame where the viewer is, and asks for a new one when
-// the pointer did something over it, its size changed, or the plugin asked for another.
+// the pointer acted on it, its size changed, or the plugin asked for another.
 func (pluginMode *Mode) BuildOverViewer(context *ui.Context) bool {
 	pluginMode.noteInput(context)
 	if pluginMode.area.Width != pluginMode.sentWidth || pluginMode.area.Height != pluginMode.sentHeight {
@@ -111,8 +108,7 @@ func (pluginMode *Mode) noteInput(context *ui.Context) {
 	}
 }
 
-// wait queues an input to send: kept apart when apart is true, else merged with the last one
-// waiting.
+// wait queues an input to send, merged with the last one waiting unless apart.
 func (pluginMode *Mode) wait(given remote.Input, apart bool) {
 	pluginMode.last = given
 	if count := len(pluginMode.waiting); count > 0 && !apart {
@@ -123,8 +119,7 @@ func (pluginMode *Mode) wait(given remote.Input, apart bool) {
 	pluginMode.waiting = append(pluginMode.waiting, given)
 }
 
-// askNext asks the plugin for the frame of the next input waiting, off the frame, unless it is
-// drawing one already.
+// askNext asks the plugin, in the background, for the frame of the next input waiting.
 func (pluginMode *Mode) askNext() {
 	if pluginMode.asking || len(pluginMode.waiting) == 0 || pluginMode.area.Width == 0 {
 		return
@@ -160,7 +155,6 @@ func (pluginMode *Mode) take(result screen.Result, err error) {
 	}
 }
 
-// folders are the folders of the projects open, for the plugin.
 func (pluginMode *Mode) folders() []string {
 	var folders []string
 	for _, project := range pluginMode.window.Projects() {
@@ -174,7 +168,7 @@ func (pluginMode *Mode) open(place screen.Place) {
 	for index, project := range pluginMode.window.Projects() {
 		relative, err := filepath.Rel(project.Path, place.Path)
 		if err != nil || strings.HasPrefix(relative, "..") {
-			continue // not in this project
+			continue
 		}
 		pluginMode.window.RevealLine(codebase.FileReference{Project: index, Path: filepath.ToSlash(relative)}, place.Line)
 		return

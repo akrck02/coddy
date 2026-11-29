@@ -7,8 +7,7 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// view is how the uses are shown: as a list, file by file in the sidebar and marked in each file,
-// or as one of the two graphs over the viewer.
+// view is how the uses are shown: as a list, or as one of the two graphs over the viewer.
 type view int
 
 const (
@@ -90,9 +89,8 @@ func (uses *Mode) BuildInsteadOfAFile(context *ui.Context) bool {
 	return true
 }
 
-// buildNote says how the search goes in the room left before the views' buttons, cut with "…"
-// when it is longer, its whole in a tooltip: it grows with each server's progress and pushed the
-// buttons out of the window.
+// buildNote says how the search goes, cut with "…" to the room before the views' buttons so it
+// cannot push them out, its whole in a tooltip.
 func (uses *Mode) buildNote(context *ui.Context) {
 	if uses.note == "" {
 		context.Spacer()

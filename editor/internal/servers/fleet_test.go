@@ -17,7 +17,6 @@ func (host *quietHost) InSight(*codebase.Project) bool          { return true }
 func (host *quietHost) LoadOptions(string) codebase.LoadOptions { return codebase.LoadOptions{} }
 func (host *quietHost) Toast(words string)                      { host.toasts = append(host.toasts, words) }
 
-// A file of a language no server of the table reads starts nothing, and a question about it says so.
 func TestAFileNoServerReadsStartsNothing(test *testing.T) {
 	table := []lsp.Server{{Name: "lampls", Command: "no-such-lamp-server-here", Languages: []string{"go"}}}
 	fleet := New(Settings{Table: table}, &quietHost{}, work.New(true, func() {}), func() {})
@@ -30,7 +29,6 @@ func TestAFileNoServerReadsStartsNothing(test *testing.T) {
 	}
 }
 
-// A server that is not on the computer is noted missing, told once, and not tried again.
 func TestAMissingServerIsToldOnceAndNotTriedAgain(test *testing.T) {
 	table := []lsp.Server{{Name: "lampls", Command: "no-such-lamp-server-here", Languages: []string{"go"}, Install: "brew install lampls"}}
 	host := &quietHost{}

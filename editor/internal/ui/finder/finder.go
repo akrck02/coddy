@@ -33,13 +33,11 @@ type Window interface {
 	Projects() []*codebase.Project
 	// Candidates are every file the names search can find.
 	Candidates() []Candidate
-	// Searchable tells whether the content search looks in a project: one read, shown and in
-	// the project entered, if any.
+	// Searchable tells whether the content search looks in a project: read, shown and entered, if any.
 	Searchable(project int) bool
 	// WorkingTree tells whether the changes not committed yet count.
 	WorkingTree() bool
-	// Synchronous tells whether work runs at once, for a capture or a test: the search does not
-	// wait for the typing to pause.
+	// Synchronous tells whether work runs at once, for a capture or a test, without a typing pause.
 	Synchronous() bool
 	// Run, Cancel and Read are the window's background work: see its work.
 	Run(key string, do func(stop context.Context) func())
@@ -49,8 +47,7 @@ type Window interface {
 	OpenAt(file codebase.FileReference, line int)
 }
 
-// Finder is the finder: type part of a file's name, or a text it holds, from any project,
-// and open it with Enter, at the line found.
+// Finder finds a file by part of its name or a text it holds, in any project, and opens it at the line.
 type Finder struct {
 	Open      bool
 	focusNext bool
@@ -63,22 +60,18 @@ type Finder struct {
 	selected  int
 	list      pane.Scroller
 
-	// the content search runs as a job of the window, under a key: a newer search, typed while one
-	// runs, replaces it
+	// a newer content search, typed while one runs, replaces it
 	Hits      []ContentHit
 	searching bool
 	truncated bool
 
-	// the places a language server gave (the uses of a name, the files it wrote), all of them, and
-	// what they are ("uses of Keeper"); Hits are those the query keeps
+	// Name says what references are, the places a server gave ("uses of Keeper"); Hits are those kept
 	Name       string
 	references []ContentHit
-	// Home is the project listed first among uses, the one of the name asked; Note says how the
-	// list is still being made ("checking 40 of 120 places in 6 projects")
+	// Home is the project listed first among uses; Note says how the list is still being made
 	Home int
 	Note string
-	// Project is the only project the content search reads, -1 for every one; projectName is
-	// its name, for the field
+	// Project is the only project the content search reads, -1 for every one
 	Project     int
 	projectName string
 }
@@ -90,8 +83,7 @@ type ContentHit struct {
 	status  versioncontrol.Status
 	versioncontrol.Hit
 	length int // how many characters were found, for a use of a name; 0 is the query's length
-	// where names the file and the line, and text is the line with its tabs as spaces: made with
-	// the hit, as its row is painted every frame
+	// where and text are made with the hit, as its row is painted every frame
 	where, text string
 }
 
@@ -124,8 +116,8 @@ func (finder *Finder) Show(scope Scope) {
 	finder.ShowIn(scope, -1, "")
 }
 
-// ShowIn opens the finder on a scope, with nothing typed; its content search reads only the
-// project at a place in the window, named name, or every project for -1.
+// ShowIn opens the finder on a scope, with nothing typed, searching only the project at a place
+// (named name), or every project for -1.
 func (finder *Finder) ShowIn(scope Scope, project int, name string) {
 	finder.Project, finder.projectName = project, name
 	finder.Open = true
@@ -215,8 +207,7 @@ func (finder *Finder) buildPanel(context *ui.Context, window Window) {
 	}
 }
 
-// buildQuery is the field typed in, as a pill like the window's search field, with the switch
-// between names and content on its right. It tells whether Enter was pressed in it.
+// buildQuery is the field typed in, with the names/content switch on its right; it tells whether Enter was pressed.
 func (finder *Finder) buildQuery(context *ui.Context, window Window) bool {
 	palette := context.Theme
 	look := window.Look()

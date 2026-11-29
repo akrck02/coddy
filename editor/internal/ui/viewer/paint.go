@@ -26,8 +26,7 @@ func (view *Viewer) measure(context *ui.Context) {
 // gutterMarkWidth is the bar beside a line's number that says it was added or changed.
 const gutterMarkWidth float32 = 3
 
-// paint paints the visible rows as the presentation shown paints them, the folds among them, and
-// the marks along the scroll bar.
+// paint paints the visible rows, the folds among them and the marks along the scroll bar.
 func (view *Viewer) paint(context *ui.Context, window Window, drawing *draw2d.List) {
 	document := view.Document
 	if document == nil {
@@ -143,8 +142,7 @@ func (view *Viewer) foldWordsOf(label foldLabel) string {
 	return words
 }
 
-// paintMark paints a line's mark in the file view's gutter: a bar for a line added (green) or
-// changed (amber), a small wedge where lines were removed (red).
+// paintMark paints a gutter mark: a bar for a line added or changed, a wedge where lines went.
 func (view *Viewer) paintMark(drawing *draw2d.List, look theme.Look, mark codebase.Mark, x, top float32) {
 	switch mark {
 	case codebase.AddedMark:
@@ -158,15 +156,13 @@ func (view *Viewer) paintMark(drawing *draw2d.List, look theme.Look, mark codeba
 	}
 }
 
-// scrollMarkWidth is how wide a mark beside the scroll bar is, and scrollMarkHeight how short it
-// may be at least, in pixels, so a single line of a long file still shows.
+// A scroll bar's mark, in pixels: its width, and its least height, so a single line still shows.
 const (
 	scrollMarkWidth  float32 = 3
 	scrollMarkHeight float32 = 2
 )
 
-// paintScrollMarks marks where the changes or the uses are along the scroll bar, as a map of the
-// file: one mark per run of rows, worked out when the view was laid out.
+// paintScrollMarks marks the changes or uses along the scroll bar, one mark per laid-out run.
 func (view *Viewer) paintScrollMarks(drawing *draw2d.List, look theme.Look) {
 	marks := view.scrollMarks
 	if marks.rows == 0 {

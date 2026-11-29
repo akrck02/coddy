@@ -9,16 +9,15 @@ import (
 	"github.com/akrck02/coddy/editor/internal/text"
 )
 
-// OpenFile is the file a person has open, as its server is told it. Path is "" while the file
-// open is none a server can be told of: not on disk, or not editable.
+// OpenFile is the file a person has open. Path is "" when no server can be told of it.
 type OpenFile struct {
-	Project  string // the folder of the project of the file open, "" for none
-	Path     string // the file on disk
+	Project  string // the project's folder, "" for none
+	Path     string
 	Document *codebase.Document
 	Buffer   *text.Buffer // what edits it, nil while it is not edited
 }
 
-// Text is the text of the file open, edits included: built whole, so only when it is sent.
+// Text is the text of the file open, edits included; it is built whole, so call it only to send it.
 func (open OpenFile) Text() string {
 	if open.Buffer == nil {
 		return open.Document.Text
@@ -26,8 +25,7 @@ func (open OpenFile) Text() string {
 	return open.Buffer.Text()
 }
 
-// told is the text of a file a server was told: its path, the document read and the buffer
-// editing it, at a version of the buffer, and the version it was told at.
+// told is the text of a file a server was told, and the version it was told at.
 type told struct {
 	path        string
 	document    *codebase.Document
@@ -36,7 +34,7 @@ type told struct {
 	version     int
 }
 
-// toldOf is what the file open is made of now, to tell whether its text changed since it was told.
+// toldOf is what the file open is made of now, to compare with what was told.
 func toldOf(open OpenFile) told {
 	now := told{path: open.Path, document: open.Document, buffer: open.Buffer}
 	if open.Buffer != nil {
@@ -45,7 +43,6 @@ func toldOf(open OpenFile) told {
 	return now
 }
 
-// sameText tells whether two told texts are of the same file, document, buffer and edit.
 func (now told) sameText(last told) bool {
 	return now.path == last.path && now.document == last.document && now.buffer == last.buffer &&
 		now.editVersion == last.editVersion
@@ -70,11 +67,8 @@ func (fleet *Fleet) usable(server lsp.Server) bool {
 	return !fleet.missing[server.Name] && fleet.failed[server.Name] == ""
 }
 
-// Serve starts the server of the file open if it is not running, and tells it the file's text,
-// edits included, whenever that changed: an edit, or the file read again from disk. It runs every
-// frame and costs nothing when nothing changed: the text is only built to be sent. The file told
-// before is closed on the server, so it keeps the open file only. It gives the server and the
-// version of the text it was told last.
+// Serve starts the server of the file open if needed and tells it the file's text when it changed,
+// giving the server and the version told. It runs every frame and costs nothing when nothing changed.
 func (fleet *Fleet) Serve(open OpenFile) (*lsp.Client, int) {
 	fleet.openProject = open.Project
 	if open.Path == "" {
@@ -87,8 +81,7 @@ func (fleet *Fleet) Serve(open OpenFile) (*lsp.Client, int) {
 	key := Key(server, root)
 	client := fleet.running[key]
 	if client == nil {
-		// not while the projects are read: a file shown a moment then would start a server for
-		// nothing, and one for the whole window would start without the projects still unread
+		// not while projects load: a server for the whole window would miss the unread ones
 		if !fleet.starting[key] && fleet.resting[key] == "" && !fleet.host.Loading() {
 			fleet.Start(server, root, key, open.Project)
 		}
@@ -100,8 +93,7 @@ func (fleet *Fleet) Serve(open OpenFile) (*lsp.Client, int) {
 	return client, fleet.tell(client, key, open)
 }
 
-// tell tells a running server the file open, when its text changed since it was told, and gives
-// the version it was told at.
+// tell sends a running server the file open when its text changed, and gives the version told.
 func (fleet *Fleet) tell(client *lsp.Client, key string, open OpenFile) int {
 	now, last := toldOf(open), fleet.told[key]
 	if now.sameText(last) {
@@ -121,9 +113,8 @@ func (fleet *Fleet) tell(client *lsp.Client, key string, open OpenFile) int {
 	return now.version
 }
 
-// Asked is the server of the file open, running, to ask it something, and the version of the text
-// it was told; or why there is none. A resting server starts again when waking, as for a question
-// asked; not for a pointer resting.
+// Asked is the running server of the file open and the version told, or why there is none. waking
+// starts a resting server again.
 func (fleet *Fleet) Asked(open OpenFile, waking bool) (*lsp.Client, int, string) {
 	server, root, found := lsp.Server{}, "", false
 	if open.Path != "" {
@@ -152,8 +143,8 @@ func (fleet *Fleet) Asked(open OpenFile, waking bool) (*lsp.Client, int, string)
 	return nil, 0, server.Name + " is starting: try again in a moment"
 }
 
-// ClientFor is the running server of a file of a project, starting it when it is not, and its
-// key; reads is false when no server reads the file, or its server is not installed or failed.
+// ClientFor is the running server of a file, starting it when it is not, and its key; reads is
+// false when no usable server reads the file.
 func (fleet *Fleet) ClientFor(project, path string) (client *lsp.Client, key string, reads bool) {
 	server, found := lsp.ServerFor(fleet.table, language.ServerLanguageOf(path))
 	if !found || !fleet.usable(server) {

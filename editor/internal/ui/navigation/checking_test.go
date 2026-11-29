@@ -26,8 +26,6 @@ func (host *shownHost) ShowUses(search *Search, note string, opening bool) {
 }
 func (host *shownHost) NoteUses(note string) { host.noted = note }
 
-// The note of a search changes with each word of a server's progress: saying it again must not lay
-// out the uses, the sidebar and the marks again, which made the uses mode crawl.
 func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 	host := &shownHost{}
 	uses := NewUses(host, nil)
@@ -49,8 +47,6 @@ func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 	}
 }
 
-// A server asked again for the uses once it has read the projects may fail: the uses found stay,
-// and the note says the list may lack some, instead of the search ending as if it were whole.
 func TestAServerThatFailsWhenAskedAgainIsToldInTheNote(test *testing.T) {
 	host := &shownHost{}
 	uses := NewUses(host, nil)

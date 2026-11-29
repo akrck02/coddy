@@ -6,12 +6,9 @@ import (
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
-// presentation is one way the view shows a file: whole, as its changes, or as the uses of a name.
-// The view picks one when its mode or its file changes (presentationFor), never while painting,
-// so a frame only asks the one chosen. A new way of showing a file is one more of these.
+// presentation is one way to show a file, chosen when the mode or file changes, not while painting.
 type presentation interface {
-	// layOut works out the rows to show and the runs ] and [ step to, once the file's counts and
-	// marks are known.
+	// layOut works out the rows to show and the runs ] and [ step to.
 	layOut(view *Viewer)
 	// showsRows tells whether it shows rows of a diff, folds among them, rather than the file's lines.
 	showsRows() bool
@@ -109,8 +106,7 @@ type barMark struct {
 	kind         barMarkKind
 }
 
-// barMarks are the runs of marked rows along the scroll bar, out of rows rows. They are worked out
-// when the view is laid out, so a frame paints one mark per run, however long the file.
+// barMarks are the runs of marked rows along the scroll bar, so a frame paints one mark per run.
 type barMarks struct {
 	rows int
 	runs []barMark
@@ -128,7 +124,6 @@ func (marks *barMarks) add(row int, kind barMarkKind) {
 	marks.runs = append(marks.runs, barMark{first: row, count: 1, kind: kind})
 }
 
-// colourOf is the colour of a mark of a kind.
 func colourOf(kind barMarkKind, look theme.Look) draw2d.Color {
 	switch kind {
 	case createdBarMark:

@@ -6,8 +6,7 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// Listing is what the sidebar asks the mode that is on: what to call the list, which files to
-// list, and what each row shows besides its name.
+// Listing is what the sidebar asks the mode on: the list's name, its files, and each row's extras.
 type Listing interface {
 	Name() string      // the sidebar's title
 	ChangesOnly() bool // lists only the files the development changed
@@ -25,14 +24,12 @@ type Presser interface {
 	Press(file codebase.FileReference, moveOn bool)
 }
 
-// DeletedHider is a listing that leaves out the files the development deleted: a mode for reading
-// and editing what is there, where a file that is gone is only in the way.
+// DeletedHider is a listing that leaves out the files the development deleted.
 type DeletedHider interface {
 	HidesDeleted() bool
 }
 
-// Chooser is a listing that lists files of its own, not the projects': the files of a search, say.
-// A project with none of them is left out, and the projects come in the order it gives.
+// Chooser is a listing with files of its own, such as a search's; projects with none are left out.
 type Chooser interface {
 	// ListedFiles are the files of a project to list, when the listing chooses them (own).
 	ListedFiles(project int) (paths []string, own bool)
@@ -40,8 +37,7 @@ type Chooser interface {
 	ProjectOrder() []int
 }
 
-// listingPowers are what a listing can do besides listing, each nil when it cannot: found once,
-// when the listing is set, not at each row.
+// listingPowers are what a listing can do besides listing, nil when it cannot, found once per listing.
 type listingPowers struct {
 	headed  Headed
 	presser Presser
@@ -94,8 +90,7 @@ func (ink Ink) colour(palette ui.Theme) draw2d.Color {
 type Word struct {
 	Text string
 	Ink  Ink
-	// Status tells that the word says how files changed, as a count of changed files does: it is
-	// hidden with the rest of git's status
+	// Status tells that the word says how files changed, so it hides with git's status
 	Status bool
 }
 
@@ -114,8 +109,7 @@ type Decoration struct {
 	Dot      bool      // a folder holding changes
 }
 
-// withoutStatus is a decoration with what tells how files changed left out: the tint, the dot and
-// the words of status.
+// withoutStatus is a decoration without what tells how files changed: tint, dot and status words.
 func (decoration Decoration) withoutStatus() Decoration {
 	decoration.Tinted, decoration.Dot = false, false
 	var words []Word

@@ -10,8 +10,6 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// A PNG keeps its own pixels whatever size it is drawn at, and one that cannot be read is told by
-// its code, as an SVG is.
 func TestAPNGIsDrawnAsItIsAndABrokenOneIsTold(test *testing.T) {
 	folder := test.TempDir()
 	path := filepath.Join(folder, "icon.png")

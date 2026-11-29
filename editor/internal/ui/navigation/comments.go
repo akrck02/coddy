@@ -17,12 +17,10 @@ type commented struct {
 	coloured []highlight.Line
 }
 
-// references are what comes before a name in a comment that links to it, as a use does: Javadoc's
-// {@link Name} and @see, KDoc's [Name].
+// references are what comes before a name in a comment that links to it: {@link Name}, @see, [Name].
 var references = []string{"{@link ", "{@linkplain ", "@see ", "@throws ", "@exception ", "["}
 
-// mentionOnly tells whether a place is in a comment that only mentions the name, in words: a
-// server may answer where a word of a comment is declared, but a word is not a use.
+// mentionOnly tells whether a place is a word in a comment, not a link: a server may still declare it.
 func (reader commentReader) mentionOnly(place candidate) bool {
 	file := reader.read(place.path)
 	if place.at.Line >= len(file.text) || place.at.Line >= len(file.coloured) {

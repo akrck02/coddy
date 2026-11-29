@@ -1,8 +1,7 @@
 package jvm
 
-// Gradle helps the language servers that import Gradle builds (jdtls, kotlin-lsp): a Gradle home
-// of their own, its daemons stopped once they have imported, and the model of each project kept
-// so the next start need not import it. It is what lsp.Gradle asks for.
+// Gradle is the lsp.Gradle help for servers that import Gradle builds: a Gradle home of their own,
+// and each project's model kept so the next start need not import it.
 var Gradle = gradleHelp{}
 
 type gradleHelp struct{}

@@ -6,8 +6,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// Control is git as a version control, with every power: its history, its counts of lines, its
-// content ids, its search and its fetch of a pull request.
+// Control is git as a version control, with every optional power.
 var Control = control{}
 
 // Marker is what a git repository holds at its root.

@@ -19,8 +19,7 @@ const daemonStopWait = 5 * time.Second
 // daemonStopCheck is how often the daemons told to stop are looked at.
 const daemonStopCheck = 100 * time.Millisecond
 
-// StopDaemons stops the Gradle daemons of a server's Gradle home still running, waiting for them,
-// and tells how many it stopped.
+// StopDaemons stops the daemons of a server's Gradle home, waits for them, and tells how many it stopped.
 func StopDaemons(dataFolder string) int {
 	daemons := runningDaemons(dataFolder)
 	for _, process := range daemons {
@@ -40,8 +39,7 @@ func StopDaemons(dataFolder string) int {
 // Daemons tells how many Gradle daemons of a server's own Gradle home run now.
 func Daemons(dataFolder string) int { return len(runningDaemons(dataFolder)) }
 
-// runningDaemons are the Gradle daemons of a server's Gradle home still running. Each logs to a
-// file named by its process; a process of that number that is no Gradle daemon is left out.
+// runningDaemons are the running daemons of a server's Gradle home, found by their log files' names.
 func runningDaemons(dataFolder string) []int {
 	logs, _ := filepath.Glob(filepath.Join(homeOf(dataFolder), "daemon", "*", "daemon-*.out.log")) // the pattern is fixed and valid
 	var daemons []int

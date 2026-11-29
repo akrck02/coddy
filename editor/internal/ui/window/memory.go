@@ -1,7 +1,6 @@
 package window
 
-// DocumentMegabytes is how much memory, in megabytes, the files read may keep, to start with it
-// the next time.
+// DocumentMegabytes is how much memory the files read may keep, to start with it the next time.
 func (application *Window) DocumentMegabytes() int { return application.workspace.DocumentMegabytes() }
 
 // ChooseDocumentMegabytes changes how much memory the files read may keep; a smaller budget

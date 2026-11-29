@@ -15,8 +15,7 @@ const (
 	themePreviewHeight = 120
 	// previewSidebarWidth is the sidebar's width in a theme's small window
 	previewSidebarWidth = 52
-	// previewLineHeight and previewWordHeight are a line of code in a small window, and the bar
-	// standing for its words
+	// previewLineHeight and previewWordHeight are a line of code in a small window, and its words' bar
 	previewLineHeight = 13
 	previewWordHeight = 5
 )
@@ -27,8 +26,7 @@ type previewWord struct {
 	width float32
 }
 
-// previewCode is the code drawn in every theme's small window, a line a row: enough of each role
-// to see how a theme colours code.
+// previewCode is the code drawn in every theme's small window, enough of each role to see its colours.
 var previewCode = [][]previewWord{
 	{{highlight.Comment, 96}},
 	{{highlight.Keyword, 24}, {highlight.Function, 40}, {highlight.Plain, 16}},
@@ -38,8 +36,7 @@ var previewCode = [][]previewWord{
 	{{highlight.Plain, 10}},
 }
 
-// buildAppearance is the appearance section: every theme as a small window painted in it, the one
-// painting the window marked; choosing one paints the window at once.
+// buildAppearance is the appearance section: every theme as a small window painted in it.
 func buildAppearance(context *ui.Context, window Window) {
 	context.Text("Theme", ui.TextStyle{Weight: draw2d.Bold})
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 16, Wrap: true}, func() {
@@ -53,8 +50,7 @@ func buildAppearance(context *ui.Context, window Window) {
 	buildIconThemes(context, window)
 }
 
-// buildThemeCard is a theme's card: its small window, and its name under it, ringed in the accent
-// while it paints the window. It tells whether the card was clicked.
+// buildThemeCard is a theme's card, ringed while chosen; it tells whether the card was clicked.
 func buildThemeCard(context *ui.Context, shown theme.Theme, chosen bool) bool {
 	layout := ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(themeCardWidth), Padding: ui.Pad(8), Gap: 8}
 	return context.Clickable(shown.Name, layout, cardLooks(context.Theme, chosen), func() {
@@ -76,8 +72,8 @@ func cardLooks(palette ui.Theme, chosen bool) ui.Looks {
 	return ui.Looks{Normal: normal, Hovered: hovered, Pressed: hovered}
 }
 
-// buildCardName is a card's name under its picture, with a check while it is the one chosen. A
-// name too long for the card ends in "…" (the box clips), as Catppuccin's Monochrome ones would.
+// buildCardName is a card's name under its picture, with a check while chosen; a name too long
+// for the card ends in "…".
 func buildCardName(context *ui.Context, name string, chosen bool) {
 	layout := ui.Layout{Width: ui.Grow(), Padding: ui.PadXY(4, 0), Gap: 6, AlignY: ui.Center}
 	context.Frame(layout, ui.Look{Clip: true}, func() {
@@ -89,8 +85,7 @@ func buildCardName(context *ui.Context, name string, chosen bool) {
 	})
 }
 
-// buildThemePreview draws the window small in a theme's colours: the sidebar with a file chosen
-// and one changed, and the editor with a few lines of coloured code.
+// buildThemePreview draws the window small in a theme's colours.
 func buildThemePreview(context *ui.Context, look theme.Look) {
 	window := ui.Look{Fill: look.Editor, Radius: 6, Border: look.Theme.Line, BorderWidth: 1}
 	context.Frame(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(themePreviewHeight)}, window, func() {
@@ -118,8 +113,7 @@ func previewBar(context *ui.Context, width float32, colour draw2d.Color) {
 	context.Frame(bar, ui.Look{Fill: colour, Radius: previewWordHeight / 2}, nil)
 }
 
-// buildNote is a small note under a part of the settings, its words broken into lines at the
-// page's width; a word too long for a line, as a deep folder can be, ends in "…".
+// buildNote is a small note under a part of the settings; a word too long for a line ends in "…".
 func buildNote(context *ui.Context, note string) {
 	style := ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft}
 	space := context.Measurer().MeasureText(" ", style.Size, style.Weight, 0).Width

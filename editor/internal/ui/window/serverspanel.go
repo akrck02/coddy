@@ -50,8 +50,7 @@ func (application *Window) buildServers(context *ui.Context) {
 	}
 }
 
-// buildServerList shows a card for every server the window knows of: running, starting, resting,
-// missing or failed.
+// buildServerList shows a card for every server the window knows of, whatever its state.
 func (application *Window) buildServerList(context *ui.Context) {
 	views := application.servers.Views()
 	for _, view := range views {

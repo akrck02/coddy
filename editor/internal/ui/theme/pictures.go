@@ -10,9 +10,8 @@ import (
 	"github.com/akrck02/go-renderer/svg"
 )
 
-// Pictures are an icon theme's pictures, or a plugin's: each SVG read the first time it is drawn,
-// and drawn once for each size, so that later frames only look them up. A PNG has pixels of its
-// own: it is read once, and the same picture serves every size.
+// Pictures are an icon theme's pictures, or a plugin's: each SVG drawn once per size, and each PNG
+// read once for every size, so that later frames only look them up.
 type Pictures struct {
 	drawings map[string]*svg.Drawing // nil for an SVG that cannot be read
 	pictures map[pictureSize]*draw2d.Image

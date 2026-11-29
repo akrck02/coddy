@@ -22,15 +22,13 @@ func sameKeys(first, second shortcut.Press) bool {
 		first.Alt == second.Alt && first.Twice == second.Twice
 }
 
-// shadows tells whether a command that comes first may take a key from one that comes after on
-// purpose: a pane's, a dialog's or the editor's key comes before the window's same key, which
-// still works everywhere else (Tab indents while editing, and moves between the panes otherwise).
+// shadows tells whether a command may take a key from a later one on purpose: an inner place's
+// key comes before the window's same key, which still works elsewhere.
 func shadows(first, second command) bool {
 	return first.place != anywhere && second.place == anywhere
 }
 
-// Every key runs one action where it is pressed: no action takes a key another one needs there,
-// except an inner place's key before the window's.
+// An inner place's key may come before the window's same key.
 func TestNoTwoCommandsShareAKeyInOnePlace(test *testing.T) {
 	commands := newReader(Settings{Synchronous: true}).allCommands()
 	for firstIndex, first := range commands {
@@ -56,8 +54,7 @@ func TestNoTwoCommandsShareAKeyInOnePlace(test *testing.T) {
 	}
 }
 
-// Coddy's own keys are written as text, as a profile writes them: a text mistyped would name no
-// keys and run nothing, so each must read as a key.
+// A mistyped text would name no keys and run nothing.
 func TestEveryKeyDeclaredNamesAKey(test *testing.T) {
 	application, _ := readerOfUses(test)
 	for _, each := range application.allCommands() {
@@ -103,8 +100,7 @@ func TestTheHelpListsEveryCommand(test *testing.T) {
 	}
 }
 
-// While editing, a key that types a character types it: no command of the file being edited
-// takes one, and every command of the whole window keeps a key that types nothing.
+// Every command of the whole window keeps a key that types nothing.
 func TestNoCommandTakesAKeyThatTypesWhileEditing(test *testing.T) {
 	for _, command := range newReader(Settings{Synchronous: true}).allCommands() {
 		working := 0
@@ -170,8 +166,7 @@ func TestTheCodeScrolledAwayFromTheCaretStaysWhereItWasScrolled(test *testing.T)
 	}
 }
 
-// No shortcut is a letter, a number or a sign alone, or with Shift only: such a key is typed into a
-// field or a file by mistake, and on other keyboards it is another letter.
+// Such a key is typed into a field by mistake, and is another letter on other keyboards.
 func TestNoShortcutIsALetterNumberOrSignAlone(test *testing.T) {
 	application, _ := readerOfUses(test)
 	for _, each := range application.allCommands() {

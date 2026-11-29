@@ -16,23 +16,20 @@ func (workspace *Workspace) BaseFor(path string) string {
 	return workspace.Base
 }
 
-// SetBase compares one project against base, from its next reading, as it is on disk or in its
-// last commit again.
+// SetBase compares one project against base from its next reading, no longer a pull request's head.
 func (workspace *Workspace) SetBase(path, base string) {
 	workspace.bases[path] = base
 	delete(workspace.heads, path)
 }
 
-// SetReview compares one project's head commit (a pull request's) against base, from its next
-// reading, forgetting the documents read before.
+// SetReview compares a pull request's head against base from the next reading, and forgets the documents.
 func (workspace *Workspace) SetReview(path, head, base string) {
 	workspace.bases[path] = base
 	workspace.heads[path] = head
 	workspace.documents.forgetAll()
 }
 
-// SetBaseForAll compares every project against base, forgetting the bases of single projects and
-// the documents read against the old one.
+// SetBaseForAll compares every project against base, forgetting single projects' bases and the documents.
 func (workspace *Workspace) SetBaseForAll(base string) {
 	workspace.Base = base
 	clear(workspace.bases)
@@ -40,16 +37,14 @@ func (workspace *Workspace) SetBaseForAll(base string) {
 	workspace.documents.forgetAll()
 }
 
-// ToggleWorkingTree counts the changes not committed yet, or the commits only, and forgets the
-// documents read the other way. It gives back whether they count now.
+// ToggleWorkingTree switches counting uncommitted changes, forgets the documents, and returns the new state.
 func (workspace *Workspace) ToggleWorkingTree() bool {
 	workspace.WorkingTree = !workspace.WorkingTree
 	workspace.documents.forgetAll()
 	return workspace.WorkingTree
 }
 
-// LoadOptions are how a project is read: against its base, with the changes not committed yet or
-// not, through its version control.
+// LoadOptions are how a project is read.
 func (workspace *Workspace) LoadOptions(path string) codebase.LoadOptions {
 	options := codebase.LoadOptions{Base: workspace.BaseFor(path), WorkingTree: workspace.WorkingTree, Head: workspace.heads[path]}
 	for _, project := range workspace.Projects {

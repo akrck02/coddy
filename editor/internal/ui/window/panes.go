@@ -25,8 +25,7 @@ var (
 	_ sidebar.LeftOuter   = (*Window)(nil)
 )
 
-// What the panes ask of the window they sit in. Each pane declares, as an interface, the little it
-// needs; Window answers all of them.
+// What the panes ask of the window: each pane declares the little it needs as an interface.
 
 // Look is how the window is painted now, light or dark.
 func (application *Window) Look() theme.Look { return application.look }
@@ -167,8 +166,7 @@ func (application *Window) Loading() bool { return application.loading > 0 }
 // ReadingKinds tells whether class kinds are being read.
 func (application *Window) ReadingKinds() bool { return len(application.kindsWanted) > 0 }
 
-// FileButton is the viewer header's button for a file: the one of the mode that is on, and none
-// when that mode has no button.
+// FileButton is the viewer header's button for a file, from the mode on; none when it has none.
 func (application *Window) FileButton(file codebase.FileReference) (viewer.Button, bool) {
 	if owner := application.powers.button; owner != nil {
 		return owner.FileButton(file)
@@ -211,8 +209,7 @@ func (application *Window) Reveal(file codebase.FileReference) {
 	application.sidebar.RevealFile(application, file)
 }
 
-// ExploreFolder shows, in the viewer's place, a hint to choose a file of a folder chosen in the
-// sidebar, "" a project's top.
+// ExploreFolder shows a hint in the viewer to choose a file of a folder; "" is a project's top.
 func (application *Window) ExploreFolder(project int, folder string) {
 	if project < len(application.workspace.Projects) {
 		application.folder.show(project, application.workspace.Projects[project].Name, folder)
@@ -261,8 +258,7 @@ func (application *Window) toggleSidebar() {
 	application.focusBefore = application.focus
 }
 
-// unfoldForTheKeyboard brings the folded sidebar back when the keyboard has just gone to it (Tab,
-// ⌘F, Esc after editing…): what takes the keys is in sight.
+// unfoldForTheKeyboard brings the folded sidebar back when the keyboard has just gone to it.
 func (application *Window) unfoldForTheKeyboard() {
 	if application.sidebarFolded && application.focus == sidebarPane && application.focusBefore != sidebarPane {
 		application.sidebarFolded = false

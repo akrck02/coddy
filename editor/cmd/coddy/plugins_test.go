@@ -6,7 +6,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/plugins"
 )
 
-// A plugin on that misses a program it requires is off: its server would only fail to start.
+// A plugin's server that misses a program would only fail to start.
 func TestOnlyTheLanguageServersOfThePluginsOnAndMissingNothingRun(test *testing.T) {
 	declaring := func(name string) *plugins.Plugin {
 		return &plugins.Plugin{Manifest: plugins.Manifest{Name: name, Command: []string{name + "-server"}, Speaks: plugins.SpeaksLanguageServer,
@@ -26,7 +26,6 @@ func TestOnlyTheLanguageServersOfThePluginsOnAndMissingNothingRun(test *testing.
 	}
 }
 
-// Only the plugins turned off are kept, so a plugin installed later starts on.
 func TestOnlyThePluginsOffAreRememberedForTheNextTime(test *testing.T) {
 	first, second, third := &plugins.Plugin{}, &plugins.Plugin{}, &plugins.Plugin{}
 	first.Name, second.Name, third.Name = "export-pdf", "python-lsp", "spell"

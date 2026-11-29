@@ -34,8 +34,7 @@ func (files *Mode) Start(window mode.Window) { files.window = window }
 // ChangesOnly is false: every file is listed, unless g asks for the changed ones.
 func (files *Mode) ChangesOnly() bool { return false }
 
-// HidesDeleted is true: a file the development deleted is not there to read or edit; the review
-// mode lists it, to read what was removed.
+// HidesDeleted is true: a deleted file is not there to read; the review mode lists it.
 func (files *Mode) HidesDeleted() bool { return true }
 
 // ShowsChanges is false: a file opens whole, its changes marked beside the lines.

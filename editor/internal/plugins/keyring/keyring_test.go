@@ -12,9 +12,8 @@ import (
 	"testing"
 )
 
-// fakeSecretTool puts on the PATH a secret-tool that writes down its arguments and what it read,
-// and keeps one secret, for the account "keeper"; it fails, saying why, for the account "locked".
-// It gives the file of what it wrote down.
+// fakeSecretTool puts on the PATH a secret-tool that keeps one secret for "keeper", fails for
+// "locked", and writes down its arguments and input in the file it gives.
 func fakeSecretTool(test *testing.T) (written string) {
 	test.Helper()
 	if runtime.GOOS != "linux" {
@@ -38,8 +37,7 @@ esac
 	return written
 }
 
-// readWritten is what the fake secret-tool wrote down: its arguments on the first line, then what
-// it read on its standard input.
+// readWritten is the fake's arguments on the first line, then its standard input.
 func readWritten(test *testing.T, written string) string {
 	test.Helper()
 	content, err := os.ReadFile(written)
@@ -49,8 +47,7 @@ func readWritten(test *testing.T, written string) string {
 	return string(content)
 }
 
-// A secret on the command line can be read by any program of the computer, so secret-tool is
-// given it on its standard input.
+// Any program can read the command line.
 func TestOnLinuxASecretIsGivenToSecretToolOnItsInputNeverInItsArguments(test *testing.T) {
 	written := fakeSecretTool(test)
 	if err := Write("lighthouse", "keeper", "lamp oil"); err != nil {
@@ -86,7 +83,7 @@ func TestOnLinuxASecretIsForgottenWithSecretToolsClear(test *testing.T) {
 	}
 }
 
-// security takes the secret only on its command line, or else asks for it in a terminal.
+// security takes the secret only on its command line, or asks for it in a terminal.
 func TestOnMacOSTheLoginKeychainIsAskedWithSecurity(test *testing.T) {
 	cases := []struct {
 		asked int
@@ -126,7 +123,6 @@ func TestASystemWithoutAKeyringProgramHasNoKeyring(test *testing.T) {
 	}
 }
 
-// exitWith is the error of a program that ended with a status.
 func exitWith(test *testing.T, status int) error {
 	test.Helper()
 	err := exec.Command("sh", "-c", "exit "+strconv.Itoa(status)).Run()

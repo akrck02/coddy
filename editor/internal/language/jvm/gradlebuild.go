@@ -7,8 +7,7 @@ import (
 	"strings"
 )
 
-// GradleBuilds reads Gradle builds: the settings, for the project's name, and each build, for its
-// group, what it publishes and its dependencies.
+// GradleBuilds reads Gradle builds: the project's name, group, what it publishes and its dependencies.
 var GradleBuilds builds.Reader = gradle{}
 
 type gradle struct{}
@@ -24,14 +23,12 @@ var (
 	gradleOther = regexp.MustCompile(`(?m)^\s*(?:api|implementation|compileOnly|runtimeOnly)\s*\(?\s*(libs\.[\w.]+|[a-z]\w*\([^)]*\))`)
 )
 
-// gradleFiles are Gradle's settings and build files, in Groovy and in Kotlin.
 var gradleFiles = []string{"settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts"}
 
 // Files are Gradle's settings and build files, in Groovy and in Kotlin.
 func (gradle) Files() []string { return gradleFiles }
 
-// Read reads the project's name from its settings (its folder's name when they say none) and its
-// group from its builds; with a group, the project publishes group:name.
+// Read reads the project's name (its folder's when the settings say none) and group; it publishes group:name.
 func (gradle) Read(build *builds.Build, folder string, files []builds.File) {
 	group, name := "", filepath.Base(folder)
 	for _, file := range files {

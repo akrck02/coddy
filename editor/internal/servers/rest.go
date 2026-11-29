@@ -6,9 +6,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/lsp"
 )
 
-// A server not asked anything for a while rests: it is stopped, giving back its memory, and starts
-// again on the next question, from its index, in seconds. Opening a file or pointing at a name does
-// not wake it; following a name or asking its uses does.
+// A server unasked for a while rests: it is stopped to give back its memory, and the next question
+// starts it again from its index. Opening a file or pointing at a name does not wake it.
 
 // DefaultRest is how long a server may go unasked before it rests, unless Fleet.Rest says another.
 const DefaultRest = 15 * time.Minute
@@ -31,9 +30,8 @@ func (fleet *Fleet) watchRest() {
 	})
 }
 
-// restIdle stops the servers that were not asked anything for a while, once they have read the
-// projects and report no work: one stopped while it imports throws its import away, and kotlin-lsp
-// its index too (a cold index of six minutes after each import cut short, in the big workspace).
+// restIdle stops the servers unasked for a while, once ready and idle: one stopped while it imports
+// throws its import away, and kotlin-lsp its index too.
 func (fleet *Fleet) restIdle(now time.Time) {
 	for key, client := range fleet.running {
 		if !client.Ready() || now.Sub(client.QuietSince()) < fleet.Rest {
@@ -43,8 +41,7 @@ func (fleet *Fleet) restIdle(now time.Time) {
 	}
 }
 
-// Pause stops a server until it is asked something again: gone unasked, or stopped from the
-// servers panel. It rests, and the next question wakes it.
+// Pause stops a server until it is asked something again.
 func (fleet *Fleet) Pause(key string, client *lsp.Client) {
 	delete(fleet.running, key) // so its end is not taken for a crash
 	delete(fleet.told, key)

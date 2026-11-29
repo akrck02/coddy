@@ -6,9 +6,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/lsp"
 )
 
-// Advance asks the servers about the next places of the search, a batch per server not already
-// asked, starting the servers it needs; it runs every frame and is cheap when nothing waits. A
-// file's server that was reading when asked is asked again once it is done.
+// Advance asks each idle server about its next batch of places, starting servers as needed; it runs
+// every frame, and a server that was reading is asked again once done.
 func (uses *Uses) Advance() {
 	search := uses.search
 	if search == nil {
@@ -44,8 +43,8 @@ func (uses *Uses) Advance() {
 	uses.note(search)
 }
 
-// checkPlaces asks a server where the name at each of some places is declared, in the
-// background; a place whose answer is the declaration searched is a use.
+// checkPlaces asks a server in the background where the name at each place is declared; a place
+// declared by the searched declaration is a use.
 func (uses *Uses) checkPlaces(search *Search, key string, client *lsp.Client, places []candidate) {
 	uses.work.Run("uses "+key, func(stop context.Context) func() {
 		answers := make([][]lsp.Location, len(places))
@@ -68,8 +67,7 @@ func (uses *Uses) checkPlaces(search *Search, key string, client *lsp.Client, pl
 	})
 }
 
-// askDeclaration asks a server where the name at a place is declared, telling it the file when it
-// does not have it open, and closing it after.
+// askDeclaration asks a server where the name at a place is declared, opening the file for it if needed.
 func askDeclaration(stop context.Context, client *lsp.Client, place candidate) []lsp.Location {
 	requestContext, cancel := context.WithTimeout(stop, RequestWait)
 	defer cancel()
@@ -112,8 +110,7 @@ func (uses *Uses) askAgain(search *Search) {
 	})
 }
 
-// answeredAgain keeps the uses the server gave when asked again, or tells in the note why it gave
-// none: the uses found before stay, but the person knows the list may lack some.
+// answeredAgain keeps the uses a server gave when asked again, or notes why it gave none.
 func (uses *Uses) answeredAgain(search *Search, locations []lsp.Location, err error) {
 	if uses.search != search {
 		return // a newer search
@@ -125,17 +122,14 @@ func (uses *Uses) answeredAgain(search *Search, locations []lsp.Location, err er
 	uses.show(search, false)
 }
 
-// show shows the uses found so far, with the note on how the search goes; opening tells that the
-// search has just begun.
+// show shows the uses found so far and the search's note; opening tells it has just begun.
 func (uses *Uses) show(search *Search, opening bool) {
 	search.noted, search.shownUses = search.note(), search.shown()
 	uses.host.ShowUses(search, search.noted, opening)
 }
 
-// note says again how the search goes, when that changed.
-// Only a change of the uses lays them out again: the note alone changes with each word of a
-// server's progress, and laying out hundreds of uses, the sidebar and the marks for it each frame
-// made the uses mode crawl while kotlin-lsp imported.
+// note says again how the search goes, when that changed, without laying the uses out again:
+// the note changes with each word of a server's progress.
 func (uses *Uses) note(search *Search) {
 	if search.shown() != search.shownUses {
 		uses.show(search, false)

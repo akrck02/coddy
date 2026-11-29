@@ -7,8 +7,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/action"
 )
 
-// An action asked for by its name does what its key does: whatever comes to ask for actions by
-// name (a command line, a tool for a language model, a remote window) does the same as the keys.
+// Whatever asks for actions by name (a command line, a language model's tool) gets what the keys do.
 func TestAnActionAskedForByItsNameDoesWhatItsKeyDoes(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, Open: "lighthouse/src/lamp.go", ReadOnly: true})
 	window := newWindow(test, application)

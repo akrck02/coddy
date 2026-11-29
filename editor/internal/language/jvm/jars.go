@@ -11,15 +11,14 @@ import (
 	"github.com/akrck02/coddy/editor/internal/language"
 )
 
-// Jars finds the source of a class a server points into a jar (jdtls's jdt://, kotlin-lsp's
-// jar:), when a project open holds it: in a workspace of many repositories each is often a
-// dependency of the others as a jar, and its source is what the person reads.
+// Jars finds, among the open projects, the source of a class a server points into a jar: in a
+// workspace of many repositories, each is often the others' dependency as a jar.
 var Jars = jars{}
 
 type jars struct{}
 
-// SourceOf is the file of a class's source among the projects, and the line (from 0) and
-// character where the name is declared in it: the jar's lines need not be the source's.
+// SourceOf is the source file of a class among the projects, and the line (from 0) and character
+// where the name is declared: the jar's lines need not be the source's.
 func (jars) SourceOf(projects []*codebase.Project, packageName, class, name string, jarLine int) (path string, line, column int, found bool) {
 	source, found := sourceOfClass(projects, strings.ReplaceAll(packageName, ".", "/"), class)
 	if !found {
@@ -33,9 +32,8 @@ func (jars) SourceOf(projects []*codebase.Project, packageName, class, name stri
 	return source, line, column, true
 }
 
-// sourceOfClass is the source of a class in a folder of packages: Class.java, Class.kt, Name.kt
-// for the class NameKt Kotlin makes of a file's functions, or else a Kotlin file of the folder that
-// declares the class, as one Kotlin file may hold several.
+// sourceOfClass is the source of a class in a folder of packages: Class.java, Class.kt, Name.kt for
+// NameKt, or else any Kotlin file there that declares it.
 func sourceOfClass(projects []*codebase.Project, folder, class string) (string, bool) {
 	kotlin := kotlinExtension()
 	var names []string
@@ -81,8 +79,7 @@ func memberDeclaration(name string) *regexp.Regexp {
 	return regexp.MustCompile(`\b(fun|val|var)\s+(<[^>]*>\s*)?([\w<>?, ]+\.)?` + regexp.QuoteMeta(name) + `\b`)
 }
 
-// sourceOf is the file on disk of a project open whose path ends with a class's path: the main
-// sources first, then any other.
+// sourceOf is the open project file whose path ends with a class's path, main sources first.
 func sourceOf(projects []*codebase.Project, classPath string) (string, bool) {
 	var other string
 	for _, project := range projects {
@@ -102,9 +99,8 @@ func sourceOf(projects []*codebase.Project, classPath string) (string, bool) {
 	return other, other != ""
 }
 
-// declarationLine is the line, from 0, where a name is declared in a Java or Kotlin source: a
-// type declared with it, else a Kotlin function or property, else the jar's line when it holds the
-// name, else the first line past the imports that holds it, else the jar's line.
+// declarationLine is the line, from 0, where a name is declared in a Java or Kotlin source, falling
+// back to the jar's line or the first line past the imports that holds it.
 func declarationLine(lines []string, name string, jarLine int) int {
 	for _, declared := range []*regexp.Regexp{typeDeclaration(name), memberDeclaration(name)} {
 		for number, line := range lines {
@@ -141,8 +137,7 @@ func wordColumn(line, name string) int {
 	return len([]rune(line[:at[0]]))
 }
 
-// kotlinExtension is the extension of Kotlin's files, the language whose rules (a class per
-// file's functions, several classes in a file) sourceOfClass follows besides the plain one.
+// kotlinExtension is the extension of Kotlin's files.
 func kotlinExtension() string {
 	kotlin, _ := language.Named(language.Kotlin) // the table holds Kotlin, as its test checks
 	return kotlin.Extensions[0]

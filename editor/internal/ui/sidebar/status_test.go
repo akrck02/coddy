@@ -2,8 +2,7 @@ package sidebar
 
 import "testing"
 
-// statusListing decorates as a mode of every file does: tinted names, dotted folders and a count
-// of changed files, beside a word that is not status.
+// statusListing decorates as a mode of every file does, beside a word that is not status.
 type statusListing struct{ changesOnly bool }
 
 func (statusListing) Name() string              { return "Files" }

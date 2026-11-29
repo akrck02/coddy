@@ -5,8 +5,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 )
 
-// Actions are the finder's keys while it is open: the arrows and the page keys move through what
-// it found, and Tab switches between the names of the files and the text in them.
+// Bindings are the finder's keys while it is open: arrows and page keys move, Tab switches scope.
 func (finder *Finder) Bindings() []shortcut.Binding {
 	open := func() bool { return finder.Open }
 	move := func(rows int) func() {

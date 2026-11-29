@@ -1,7 +1,5 @@
-// Package versioncontrol is what Coddy asks of a project's version control, and the words it
-// asks in: what happened to a file (Status, Change), what is compared (Comparison), a file's diff
-// (FileDiff) and a line found (Hit). Git, in versioncontrol/git, is the built-in one; a plugin can
-// give another. Powers only some have (counting lines, searching) are interfaces of their own.
+// Package versioncontrol is what Coddy asks of a project's version control, and the words it asks
+// in. Git, in versioncontrol/git, is the built-in one; a plugin can give another.
 package versioncontrol
 
 import (
@@ -43,28 +41,25 @@ func (status Status) Letter() string {
 
 // Change is a file a development added, changed, deleted or renamed.
 type Change struct {
-	Status  Status
-	Path    string // where the file is now (where it was, for a deleted file)
-	OldPath string // where it was at the base: differs from Path for a rename or a copy
-	// Untracked is a new file git does not know about yet: it is only on disk.
-	Untracked bool
+	Status    Status
+	Path      string // where it was, for a deleted file
+	OldPath   string // differs from Path for a rename or a copy
+	Untracked bool   // only on disk
 }
 
 // Comparison says what a development's changes are measured between.
 type Comparison struct {
 	MergeBase string
-	// WorkingTree compares the base with the files on disk, so changes not committed yet count;
-	// otherwise the base is compared with the last commit (HEAD).
+	// WorkingTree compares the base with the disk instead of the last commit.
 	WorkingTree bool
-	// Head, when not empty, is the commit compared with the base instead of the disk or the last
-	// commit: the head of a pull request, which is not checked out.
+	// Head, when set, is a pull request's head, compared instead of the disk or the last commit.
 	Head string
 }
 
 // LastCommit is the revision of the last commit checked out.
 const LastCommit = "HEAD"
 
-// Last is the commit the base is compared with when the disk is not: Head, or the last commit.
+// Last is the commit compared when the disk is not: Head, or the last commit.
 func (comparison Comparison) Last() string {
 	if comparison.Head != "" {
 		return comparison.Head
@@ -75,7 +70,7 @@ func (comparison Comparison) Last() string {
 // OnDisk tells whether the base is compared with the files on disk.
 func (comparison Comparison) OnDisk() bool { return comparison.WorkingTree && comparison.Head == "" }
 
-// StatusOf is the status a letter of git's stands for ("A", "M", "D", "R"…); any other is Modified.
+// StatusOf is the status of a git letter ("A", "M", "D", "R"…); any other is Modified.
 func StatusOf(letter byte) Status {
 	switch letter {
 	case 'A':
@@ -92,8 +87,7 @@ func StatusOf(letter byte) Status {
 	return Modified
 }
 
-// ReadOnDisk reads a project's file as it is on disk now: the side of a comparison made with the
-// disk, whatever the version control.
+// ReadOnDisk reads a project's file as it is on disk now, whatever the version control.
 func ReadOnDisk(folder, path string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(folder, filepath.FromSlash(path)))
 }

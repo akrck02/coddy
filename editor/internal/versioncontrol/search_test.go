@@ -8,8 +8,7 @@ import (
 	"testing"
 )
 
-// filesOnDisk is a version control that knows only its files, as a plain folder's does: it
-// cannot search, so Search reads the files itself.
+// filesOnDisk is a version control that cannot search, so Search reads the files itself.
 type filesOnDisk []string
 
 func (filesOnDisk) Branch(string) (string, error)      { return "", nil }
@@ -21,7 +20,6 @@ func (filesOnDisk) Changes(context.Context, string, Comparison) ([]Change, error
 func (filesOnDisk) ReadAt(folder, _, path string) ([]byte, error)                 { return ReadOnDisk(folder, path) }
 func (filesOnDisk) Diff(string, Comparison, Change) (FileDiff, error)             { return FileDiff{}, nil }
 
-// folderWith writes files into a new folder, and gives the folder and their names.
 func folderWith(test *testing.T, files map[string]string) (string, filesOnDisk) {
 	test.Helper()
 	folder := test.TempDir()
@@ -40,8 +38,7 @@ func folderWith(test *testing.T, files map[string]string) (string, filesOnDisk) 
 	return folder, names
 }
 
-// A folder no version control can search, such as one with no git, still has its text found:
-// line by line, ignoring case unless the text has a capital, and never inside a binary file.
+// The search ignores case unless the text has a capital, and skips binary files.
 func TestTheContentSearchFindsTextInAPlainFolder(test *testing.T) {
 	folder, files := folderWith(test, map[string]string{
 		"notes.txt":       "the harbour\nno match here\nThe Lamp is lit, the lamp again\n",
@@ -65,8 +62,7 @@ func TestTheContentSearchFindsTextInAPlainFolder(test *testing.T) {
 	}
 }
 
-// A capital in the text makes the search mind case; the options keep a few lines of each file,
-// and only the files asked for.
+// A capital makes the search mind case; options keep a few lines per file, and only the files asked for.
 func TestASearchWithoutAVersionControlKeepsToItsOptions(test *testing.T) {
 	folder, files := folderWith(test, map[string]string{
 		"a.go":   "Lamp\nlamp\nLamp\nLamp\n",
@@ -83,7 +79,6 @@ func TestASearchWithoutAVersionControlKeepsToItsOptions(test *testing.T) {
 	}
 }
 
-// A search stops when it is cancelled, and says so.
 func TestACancelledSearchWithoutAVersionControlStops(test *testing.T) {
 	folder, files := folderWith(test, map[string]string{"a.txt": "lamp\n"})
 	stop, cancel := context.WithCancel(context.Background())

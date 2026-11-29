@@ -11,7 +11,6 @@ import (
 )
 
 // source is where the finder looks for what is typed, and how its rows look: one kind per Scope.
-// A new kind is a file of its own and a line in sources.
 type source interface {
 	// field is the icon and the words shown in the empty field typed in.
 	field(finder *Finder) (icon, placeholder string)
@@ -118,8 +117,7 @@ func (contentSource) nothingFound(finder *Finder) string {
 	return "No line holds it"
 }
 
-// tooShort tells whether a query is too short to search the content for: it would match nearly
-// every line.
+// tooShort tells whether a query is too short to search the content for: it would match nearly every line.
 func tooShort(query string) bool {
 	return utf8.RuneCountInString(strings.TrimSpace(query)) < contentMinLength
 }

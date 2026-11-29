@@ -79,8 +79,7 @@ func (sidebar *Sidebar) addEnteredProject(window Window) {
 	}
 }
 
-// addEveryProject lists each project not hidden, with its content when expanded, and says how many
-// are hidden.
+// addEveryProject lists each project not hidden, with its content when expanded, and the hidden count.
 func (sidebar *Sidebar) addEveryProject(window Window) {
 	hidden := 0
 	for _, index := range sidebar.projectOrder(window) {
@@ -187,8 +186,7 @@ func (sidebar *Sidebar) hidesDeleted() bool {
 	return hider != nil && hider.HidesDeleted()
 }
 
-// LeavesOut tells whether a changed file is left out of the list whatever the filters: a file the
-// development deleted, in a mode that hides them.
+// LeavesOut tells whether a changed file is always left out: a deleted one, in a mode that hides them.
 func (sidebar *Sidebar) LeavesOut(project *codebase.Project, path string) bool {
 	if !sidebar.hidesDeleted() {
 		return false
@@ -197,7 +195,7 @@ func (sidebar *Sidebar) LeavesOut(project *codebase.Project, path string) bool {
 	return changed && change.Status == versioncontrol.Deleted
 }
 
-// withoutDeleted are the paths of the files the development did not delete, in a new slice.
+// withoutDeleted are the paths the development did not delete, in a new slice.
 func withoutDeleted(project *codebase.Project, paths []string) []string {
 	kept := make([]string, 0, len(paths))
 	for _, path := range paths {
@@ -231,8 +229,7 @@ func anyExpanded(rows []Row) bool {
 	return false
 }
 
-// decorateRows works out what the mode adds to each row, as the rows are made, or as git's status
-// is hidden or shown.
+// decorateRows works out what the mode adds to each row, when the rows or git's status visibility change.
 func (sidebar *Sidebar) decorateRows() {
 	sidebar.decorations = sidebar.decorations[:0]
 	for _, row := range sidebar.Rows {

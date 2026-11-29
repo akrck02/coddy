@@ -14,8 +14,7 @@ const chosenFolderIconSize float32 = 40
 // chosenFolderHint is the line under the search icon: the title names the folder already
 const chosenFolderHint = "Choose a file, or find one with ⇧⇧"
 
-// chosenFolder is a folder chosen in the sidebar, shown in the file's place. The sidebar lists
-// what it holds already, so the place only says what to do next; the title names the folder.
+// chosenFolder is a folder chosen in the sidebar, shown in the file's place as a hint of what to do.
 type chosenFolder struct {
 	shown   bool
 	project int    // the folder's project, its place in the window's projects
@@ -42,8 +41,7 @@ func (folder *chosenFolder) build(context *ui.Context) {
 	})
 }
 
-// buildTitle names the folder as a breadcrumb that only informs: its project, then each folder
-// down to it, the last one in ink. A path too long for the bar is cut at its end.
+// buildTitle names the folder as a breadcrumb that only informs, cut at its end when too long.
 func (folder *chosenFolder) buildTitle(context *ui.Context) {
 	context.Frame(ui.Layout{Width: ui.Grow(), Gap: 6, AlignY: ui.Center}, ui.Look{Clip: true}, func() {
 		last := len(folder.crumbs) - 1

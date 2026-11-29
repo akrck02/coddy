@@ -20,8 +20,7 @@ func (application *Window) here() (navigation.Spot, bool) {
 	return navigation.Spot{Path: path, Line: view.LineInSight()}, true
 }
 
-// readyServer is the running server of the file open, to ask it about the file; otherwise it says
-// why there is none.
+// readyServer is the running server of the file open, or says why there is none.
 func (application *Window) readyServer() (navigation.Asking, bool) {
 	asked, why := application.runningServer(true)
 	if why != "" {
@@ -30,8 +29,7 @@ func (application *Window) readyServer() (navigation.Asking, bool) {
 	return asked, why == ""
 }
 
-// runningServer is readyServer without a word: why there is no server, if there is none. A
-// resting server starts again when waking, as for a question asked; not for a pointer resting.
+// runningServer is readyServer silently; waking restarts a resting server, as a question does.
 func (application *Window) runningServer(waking bool) (navigation.Asking, string) {
 	open := application.servedFile()
 	client, version, why := application.servers.Asked(open, waking)
@@ -47,9 +45,8 @@ func (application *Window) positionOf(place viewer.Place) lsp.Position {
 	return lsp.Position{Line: place.Line, Character: lsp.UTF16Column(line, place.Column)}
 }
 
-// GoToDefinition asks the server of the file open where the name at a place is declared, and
-// opens it there, keeping where the person was to go back to. Asked on the declaration itself, it
-// searches the name's uses instead, as IntelliJ's ⌘B does.
+// GoToDefinition opens where the name at a place is declared, keeping the spot to go back to.
+// Asked on the declaration itself, it searches the name's uses, as IntelliJ's ⌘B does.
 func (application *Window) GoToDefinition(place viewer.Place) {
 	asked, ready := application.readyServer()
 	if !ready {
@@ -100,8 +97,7 @@ func (application *Window) definitionAsked() {
 	application.GoToDefinition(place)
 }
 
-// goToLocation opens a location a server gave, when it is in a project open, and keeps the spot
-// the person left on the trail.
+// goToLocation opens a server's location when it is in a project open, keeping the spot left.
 func (application *Window) goToLocation(from navigation.Spot, location lsp.Location) {
 	path := lsp.PathOf(location.URI)
 	reference, found := navigation.ReferenceOf(application.workspace.Projects, path)
@@ -131,8 +127,7 @@ func (application *Window) LineOf(path string, line int) string {
 	return lines[line]
 }
 
-// stepTrail goes back (step -1) to where the person was before following a name, or forward
-// again (step 1), once the edits not saved of the file open are kept or dropped.
+// stepTrail goes back (-1) or forward (1) on the trail, once unsaved edits are kept or dropped.
 func (application *Window) stepTrail(step int) {
 	target, found := application.trail.Next(step)
 	if !found {
@@ -151,8 +146,7 @@ func (application *Window) stepTrail(step int) {
 	})
 }
 
-// leavingFor does what goes to another file once the edits not saved of the one open are kept or
-// dropped, as the person answers; a person who cancels stays, and nothing is done.
+// leavingFor runs going once unsaved edits are kept or dropped; a cancel does nothing.
 func (application *Window) leavingFor(reference codebase.FileReference, going func()) {
 	if application.viewer.Reference != reference {
 		application.keepingEdits(going)

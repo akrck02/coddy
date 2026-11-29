@@ -132,8 +132,7 @@ func TestAMissingServerIsNamed(test *testing.T) {
 	}
 }
 
-// writingServer is the fake server for Go, for the whole window, writing .classpath in each project
-// as jdtls does.
+// writingServer is the fake Go server for the whole window, writing .classpath in each project.
 func writingServer(test *testing.T) []lsp.Server {
 	return []lsp.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
 		Environment: []string{"FAKE_LSP_WRITES=.classpath"}}}
@@ -279,8 +278,7 @@ func TestAServerWaitsForAnotherToHaveImportedTheProjects(test *testing.T) {
 	}
 }
 
-// Telling the server the file open runs every frame: while the file does not change it must cost
-// the same for a file of any size, never a copy of its text.
+// It runs every frame, so it must cost the same for a file of any size.
 func TestServingTheOpenFileCopiesNothingWhileItIsUnchanged(test *testing.T) {
 	log := filepath.Join(test.TempDir(), "log")
 	application := readerWithServers(test, "lighthouse/src/lamp.go", fakeGo(test, log))

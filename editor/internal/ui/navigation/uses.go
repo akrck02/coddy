@@ -18,13 +18,11 @@ const (
 	usesCheckLimit = 300
 	// usesBatch is how many places one job asks a server about, so the list grows as it goes
 	usesBatch = 20
-	// checkWait is how long one place's question may take: it is asked only once its server has
-	// read the projects, as one importing them for minutes would let it run out, answering nothing
+	// checkWait is how long one place's question may take; it is asked only once its server has read the projects
 	checkWait = 30 * time.Second
 )
 
-// Uses searches the uses of names across the projects open, one search at a time: a newer
-// search leaves the answers of the one before unheard.
+// Uses searches the uses of names across the projects open, one search at a time.
 type Uses struct {
 	// Sources finds the source of a class in a jar, language/jvm's; nil leaves places in jars.
 	Sources PackedSources
@@ -39,8 +37,7 @@ func NewUses(host Host, queue *work.Queue) Uses { return Uses{host: host, work: 
 // Last is the last search made, nil before the first.
 func (uses *Uses) Last() *Search { return uses.search }
 
-// Grep searches every project for a name as a whole word at once, as many as are read together,
-// by folder.
+// Grep searches every project for a name as a whole word, as many at once as are read together.
 func Grep(stop context.Context, queue *work.Queue, projects []*codebase.Project, name string, options versioncontrol.SearchOptions) map[string][]versioncontrol.Hit {
 	found := make([][]versioncontrol.Hit, len(projects))
 	var group sync.WaitGroup
@@ -64,8 +61,7 @@ func Grep(stop context.Context, queue *work.Queue, projects []*codebase.Project,
 	return byProject
 }
 
-// Begin lists the uses the file's server gave, and starts checking the other places that hold
-// the name, when its declaration is known.
+// Begin lists the uses the file's server gave, and checks the other places once the declaration is known.
 func (uses *Uses) Begin(question Question, answer Answer) {
 	search := &Search{Question: question, busy: answer.Busy}
 	search.found, search.checking, search.projects = map[string]lsp.Location{}, map[string]bool{}, map[string]bool{}
@@ -85,8 +81,7 @@ func (uses *Uses) Begin(question Question, answer Answer) {
 	uses.Advance()
 }
 
-// addCandidates keeps the places that hold the name and the server did not give, the nearest
-// first: the name's own project, then the projects with changes, then the others.
+// addCandidates keeps the places holding the name the server did not give, nearest projects first.
 func (uses *Uses) addCandidates(search *Search, hits map[string][]versioncontrol.Hit) {
 	places := candidatesOf(search, hits)
 	rank := projectRanks(uses.host.Projects(), search.Home)

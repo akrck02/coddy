@@ -10,23 +10,21 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// prerequisitesWidth is the width of the sheet of a plugin's prerequisites, in pixels: room for
-// an install command on one line
+// prerequisitesWidth is the width of the prerequisites sheet, in pixels: room for one command line
 const prerequisitesWidth = 520
 
 // stepNumberSize is the side of the round number of each step, in pixels
 const stepNumberSize = 24
 
-// prerequisites is the sheet that tells what a plugin needs before it works, while it shows: the
-// plugin, and what to say of each program it misses, its words split once as the sheet opens.
+// prerequisites is the sheet that tells what a plugin needs before it works, while it shows.
 type prerequisites struct {
 	plugin *plugins.Plugin
 	intro  []string
 	steps  []prerequisite
 }
 
-// prerequisite is one program a plugin misses: its step's number, its name, what to do, and the
-// command that installs it, "" when Coddy runs it or the plugin gives none, with its words to wrap.
+// prerequisite is one program a plugin misses; command is "" when Coddy runs it or the plugin
+// gives none.
 type prerequisite struct {
 	number       string
 	program      string
@@ -54,8 +52,8 @@ func introOf(plugin *plugins.Plugin) string {
 	return plugin.Name + " starts working once these programs are installed."
 }
 
-// prerequisiteOf says what to do about one missing program: let Coddy install it, run its command
-// in a terminal, or find it, when the plugin says not how.
+// prerequisiteOf says what to do about one missing program: let Coddy install it, run its command,
+// or find it.
 func prerequisiteOf(missing plugins.Missing) prerequisite {
 	switch {
 	case missing.Runnable:
@@ -68,8 +66,8 @@ func prerequisiteOf(missing plugins.Missing) prerequisite {
 		advice: strings.Fields("The plugin does not say how to install it here. Install it as its own site explains, so that it is on your PATH.")}
 }
 
-// handInstallAdvice says why a command is run by hand, in a terminal: it asks for a password,
-// which a window has nowhere to type, or the program it runs is not on this computer.
+// handInstallAdvice says why a command is run by hand: it asks for a password, which a window has
+// nowhere to type, or the program it runs is missing.
 func handInstallAdvice(program, command string) string {
 	if programs.AsksForPassword(command) {
 		return "Copy the command and run it in a terminal: it asks for your password."
@@ -79,8 +77,7 @@ func handInstallAdvice(program, command string) string {
 		" first, or get " + program + " another way."
 }
 
-// buildPrerequisites is the sheet of a plugin's prerequisites, when one is open: a heading with
-// the plugin's badge, each program it misses as a numbered step, and Install when Coddy can do it.
+// buildPrerequisites is the sheet of a plugin's prerequisites, each missing program a numbered step.
 func (screen *Screen) buildPrerequisites(context *ui.Context, window Window) {
 	sheet := screen.prerequisites
 	if sheet == nil {
@@ -100,8 +97,7 @@ func (screen *Screen) buildPrerequisites(context *ui.Context, window Window) {
 	}
 }
 
-// buildPrerequisitesHeading is the top of the sheet: the plugin's badge, "Almost ready", and what
-// it waits for.
+// buildPrerequisitesHeading is the top of the sheet: the plugin's badge and what it waits for.
 func buildPrerequisitesHeading(context *ui.Context, window Window, sheet *prerequisites) {
 	palette := context.Theme
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 14, AlignY: ui.Center, Padding: ui.Padding{Bottom: 4}}, func() {
@@ -113,8 +109,7 @@ func buildPrerequisitesHeading(context *ui.Context, window Window, sheet *prereq
 	})
 }
 
-// buildPrerequisite is one missing program as a step on a card of its own: its number, its name
-// with a "Not installed" tag, what to do, and the command to copy.
+// buildPrerequisite is one missing program as a step on a card of its own.
 func buildPrerequisite(context *ui.Context, window Window, step prerequisite) {
 	palette := context.Theme
 	context.Push(step.program)
@@ -151,8 +146,7 @@ func buildTag(context *ui.Context, word string, colour draw2d.Color) {
 	})
 }
 
-// buildCommand is the command that installs a program, to run in a terminal: after a prompt, in
-// a code font on a sunken strip, wrapping when it is long, with a button that copies it.
+// buildCommand is the command that installs a program, with a button that copies it.
 func buildCommand(context *ui.Context, step prerequisite) {
 	palette := context.Theme
 	code := ui.TextStyle{Weight: draw2d.Mono}
@@ -166,8 +160,7 @@ func buildCommand(context *ui.Context, step prerequisite) {
 	})
 }
 
-// buildPrerequisitesFooter is the sheet's last row, while Coddy can install something: Install,
-// or what it is doing while it installs. The sheet's own cross closes it.
+// buildPrerequisitesFooter is the sheet's last row while Coddy can install something.
 func buildPrerequisitesFooter(context *ui.Context, window Window, plugin *plugins.Plugin) {
 	if !plugin.Installable && !plugin.Installing {
 		return

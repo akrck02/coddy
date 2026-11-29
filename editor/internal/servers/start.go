@@ -23,11 +23,9 @@ const startWait = 2 * time.Minute
 // crashLimit is how many times a server may stop on its own before the reader stops starting it.
 const crashLimit = 3
 
-// Start starts a server in the background for a project, once what its projects hold is noted;
-// once it answers, the next frame tells it the file. One that waits for another is queued.
+// Start starts a server in the background for a project; one that waits for another is queued.
 func (fleet *Fleet) Start(server lsp.Server, root, key, project string) {
 	if other := fleet.importingBefore(server); fleet.stopping[key] || other != "" {
-		// started on a later frame, once the one before has ended or the other is ready
 		fleet.queued[server.Name] = other // "" while the one before ends: the status shows no wait
 		fleet.touched()
 		return
@@ -67,8 +65,7 @@ func (fleet *Fleet) Start(server lsp.Server, root, key, project string) {
 	})
 }
 
-// roomFor says why a server that asks for free space on its data folder's disk cannot start there;
-// "" when it can.
+// roomFor says why a server lacks the free disk space it asks for; "" when it has it.
 func (fleet *Fleet) roomFor(server lsp.Server, data string) string {
 	if server.Index.NeedsFree == 0 || data == "" {
 		return ""
@@ -94,7 +91,7 @@ func bytesOf(size int64) string {
 	}
 }
 
-// optionsOf are how each of some projects is read, worked out on the interface's goroutine for a job.
+// optionsOf are how each project is read, worked out on the interface's goroutine for a job.
 func (fleet *Fleet) optionsOf(projects []string) map[string]codebase.LoadOptions {
 	options := map[string]codebase.LoadOptions{}
 	for _, path := range projects {
@@ -123,8 +120,7 @@ func (fleet *Fleet) keepSnapshots(snapshots map[string]*codebase.Snapshot) {
 	}
 }
 
-// started keeps a server that started, and watches it, or says why it did not; it tells whether
-// the server runs.
+// started keeps and watches a server that started, or says why it did not; true when it runs.
 func (fleet *Fleet) started(server lsp.Server, key string, client *lsp.Client, err error) bool {
 	delete(fleet.starting, key)
 	fleet.touched()
@@ -148,8 +144,7 @@ func (fleet *Fleet) started(server lsp.Server, key string, client *lsp.Client, e
 	return false
 }
 
-// ended forgets a server that stopped on its own, so the next file that needs it starts it again;
-// one that keeps stopping is left stopped.
+// ended forgets a server that stopped on its own; one that keeps stopping is left stopped.
 func (fleet *Fleet) ended(name, key string, client *lsp.Client) {
 	if fleet.stopped || fleet.running[key] != client {
 		return // the window stopped it
@@ -166,8 +161,7 @@ func (fleet *Fleet) ended(name, key string, client *lsp.Client) {
 	fleet.host.Toast(name + " stopped; it starts again when a file needs it")
 }
 
-// importingBefore is a server this one waits for that is starting, or importing the projects,
-// "" for none.
+// importingBefore is a server this one waits for that is still starting or importing; "" for none.
 func (fleet *Fleet) importingBefore(server lsp.Server) string {
 	for key := range fleet.starting {
 		if slices.Contains(server.Import.After, strings.Fields(key)[0]) {
@@ -182,8 +176,7 @@ func (fleet *Fleet) importingBefore(server lsp.Server) string {
 	return ""
 }
 
-// dataFolder is where a server that asks for one keeps its index: in the folder the settings
-// name (another disk, say), else in the reader's own folder; never in a repository.
+// dataFolder is where a server keeps its index: the settings' folder, or the reader's own.
 func (fleet *Fleet) dataFolder(server lsp.Server) string {
 	if server.DataFlag == "" {
 		return ""
@@ -199,7 +192,7 @@ func (fleet *Fleet) dataFolder(server lsp.Server) string {
 	return filepath.Join(folder, server.Name)
 }
 
-// stop stops a server in the background, and notes it stopping until its process has ended.
+// stop stops a server in the background, noting it stopping until its process has ended.
 func (fleet *Fleet) stop(key string, client *lsp.Client) {
 	fleet.stopping[key] = true
 	go client.Stop()

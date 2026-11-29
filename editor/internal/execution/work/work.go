@@ -1,38 +1,27 @@
-// Package work runs jobs off the goroutine that builds the interface and brings each result back
-// to it: the one way the reader does anything slow (reading repositories, asking servers,
-// searching) without stopping a frame.
+// Package work runs slow jobs off the interface's goroutine and brings each result back to it.
 package work
 
 import "context"
 
-// readerLimit is how many repositories are read at once, so a workspace of many projects on a
-// slow disk does not start dozens of git processes together.
+// readerLimit is how many repositories are read at once, so many projects do not start dozens of git processes.
 const readerLimit = 6
 
-// Queue runs jobs off the goroutine that builds the interface and brings each result back to it,
-// waking the window. A job given a key replaces the job under that key still running: the older
-// one's context is cancelled and its result dropped. Only the interface's goroutine calls Run and
-// Take.
+// Queue runs jobs in the background and applies their results on the interface's goroutine. A
+// job replaces the running one of the same key, cancelling it and dropping its result.
 type Queue struct {
-	// synchronous runs every job at once, on the caller's goroutine: for a capture or a test,
-	// where there is one frame to show the result in
-	synchronous bool
+	synchronous bool // for a capture or a test: one frame to show the result in
 	results     chan func()
 	running     map[string]*job
 	readers     chan struct{}
-	// wake asks the window for a frame, to take a result that came back
-	wake func()
+	wake        func()
 }
 
-// job is one job running under a key.
 type job struct {
 	cancel   context.CancelFunc
-	replaced bool // a newer job took its key; read and written on the interface's goroutine only
+	replaced bool // only touched on the interface's goroutine
 }
 
-// New makes a queue that wakes the window with wake when a result comes back. A synchronous queue
-// runs every job at once, on the caller's goroutine: for a capture or a test, where there is one
-// frame to show the result in.
+// New makes a queue that calls wake when a result comes back; a synchronous one runs each job at once.
 func New(synchronous bool, wake func()) *Queue {
 	return &Queue{
 		synchronous: synchronous,
@@ -46,16 +35,13 @@ func New(synchronous bool, wake func()) *Queue {
 // Synchronous tells whether the queue runs each job at once, for a capture or a test.
 func (work *Queue) Synchronous() bool { return work.synchronous }
 
-// Run starts a job. The job returns what to do with its result on the interface's goroutine; it
-// should stop early, returning nil, once its context is cancelled: a newer job took its key. An
-// empty key replaces nothing.
+// Run starts a job, which returns what to apply on the interface's goroutine, or nil once
+// cancelled. An empty key replaces nothing.
 func (work *Queue) Run(key string, do func(stop context.Context) func()) {
 	work.RunSettling(key, do, nil)
 }
 
-// RunSettling is Run, with settle called on the interface's goroutine once the job is over,
-// whether its result was applied, dropped for a newer job, or there was none: for counting the
-// jobs still running.
+// RunSettling is Run, calling settle once the job is over, however it ended.
 func (work *Queue) RunSettling(key string, do func(stop context.Context) func(), settle func()) {
 	stop, cancel := context.WithCancel(context.Background())
 	current := &job{cancel: cancel}
@@ -72,7 +58,7 @@ func (work *Queue) RunSettling(key string, do func(stop context.Context) func(),
 				settle()
 			}
 			if current.replaced || apply == nil {
-				return // a newer job of the same key took over, or this one found nothing to do
+				return
 			}
 			apply()
 		}
@@ -89,8 +75,7 @@ func (work *Queue) RunSettling(key string, do func(stop context.Context) func(),
 	}()
 }
 
-// WhenDone runs then on the interface's goroutine once done is closed, waking the window: always
-// in the background, even for a capture or a test, as done may close long after.
+// WhenDone runs then on the interface's goroutine once done is closed, even on a synchronous queue.
 func (work *Queue) WhenDone(done <-chan struct{}, then func()) {
 	go func() {
 		<-done
@@ -120,8 +105,7 @@ func (work *Queue) Take() {
 	}
 }
 
-// Read runs a reading of a repository once one of the few readers is free; false when the job
-// was cancelled while waiting, and nothing was read.
+// Read runs reading once a reader is free; false when cancelled first.
 func (work *Queue) Read(stop context.Context, reading func()) bool {
 	select {
 	case work.readers <- struct{}{}:

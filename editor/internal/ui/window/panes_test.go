@@ -92,7 +92,6 @@ func TestTheFolderChosenInTheSystemsChooserIsOpened(test *testing.T) {
 	}
 }
 
-// Closing the chooser without a folder changes nothing.
 func TestClosingTheChooserOpensNothing(test *testing.T) {
 	folder := makeRepository(test)
 	chooser := &folderChooser{}

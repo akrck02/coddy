@@ -11,19 +11,15 @@ import (
 	"time"
 )
 
-// indexName is how the index of one set of workspace folders is named: by a hash, 32 hexadecimal
-// digits, as kotlin-lsp named them itself and the reader names those it places (indexFolder).
-// Nothing else in a data folder is ever removed, but its Index.Retired.
+// indexName matches an index folder, named by a 32-digit hexadecimal hash of its workspace folders.
+// Nothing else in a data folder is removed, but its Index.Retired.
 var indexName = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
-// indexRest is how long an index must have gone unwritten before it may be removed: one a server
-// of another window writes now is not touched.
+// indexRest is how long an index must go unwritten before removal, so another window's is safe.
 const indexRest = 10 * time.Minute
 
-// PruneIndexes removes, from a server's data folder, the indexes it built for sets of folders used
-// longest ago, keeping its Index.Keep most recent: a server that builds one index per set of
-// folders (kotlin-lsp, several gigabytes for the big workspace) would otherwise keep every one it ever built.
-// It gives the folders removed. The data folder is the reader's own, never a repository.
+// PruneIndexes removes a server's oldest indexes, keeping its Index.Keep most recent, and gives the
+// folders removed: kotlin-lsp builds one index of gigabytes per set of folders.
 func PruneIndexes(dataFolder string, server Server, now time.Time) ([]string, error) {
 	if dataFolder == "" || server.Index.Folder == "" || server.Index.Keep <= 0 {
 		return nil, nil
@@ -51,7 +47,6 @@ func PruneIndexes(dataFolder string, server Server, now time.Time) ([]string, er
 	return removed, nil
 }
 
-// index is an index of a data folder and when it was last written.
 type index struct {
 	path string
 	used time.Time
@@ -70,9 +65,7 @@ func indexesOf(folder string) []index {
 	return indexes
 }
 
-// indexFolder is where a server that is told where to keep its index (Index.Option) keeps the one
-// of the folders it starts with, in that order: a folder of its Indexes named by their hash; its
-// data folder when it has no Indexes.
+// indexFolder is where a server keeps the index of its starting folders, named by their hash.
 func indexFolder(dataFolder string, server Server, folders []string) string {
 	if server.Index.Folder == "" {
 		return dataFolder
@@ -81,7 +74,7 @@ func indexFolder(dataFolder string, server Server, folders []string) string {
 	return filepath.Join(dataFolder, server.Index.Folder, hex.EncodeToString(hash[:]))
 }
 
-// lastWritten is when anything in a folder, three levels down, was written last: an index's
+// lastWritten is when anything in a folder, six levels down at most, was written last: an index's
 // database files change while a server reads with it.
 func lastWritten(folder string) time.Time {
 	var last time.Time

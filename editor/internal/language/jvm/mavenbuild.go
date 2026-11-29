@@ -25,7 +25,6 @@ type pom struct {
 	} `xml:"dependencies>dependency"`
 }
 
-// mavenFiles is Maven's one build file.
 var mavenFiles = []string{"pom.xml"}
 
 // Files is Maven's one build file.
@@ -38,8 +37,7 @@ func (maven) Read(build *builds.Build, folder string, files []builds.File) {
 	}
 }
 
-// readPom reads a Maven build: what it publishes, its group from its parent's when it has none.
-// A pom that is not XML says nothing.
+// readPom reads what a pom publishes, its group from its parent's when it has none.
 func readPom(build *builds.Build, content []byte) {
 	var read pom
 	if xml.Unmarshal(content, &read) != nil {

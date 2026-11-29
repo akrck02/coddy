@@ -1,7 +1,5 @@
-// Package mode says what a mode of the reader is: one way of looking at the workspace, chosen
-// from the mode rail. The window holds the modes and asks them; the modes implement Mode and
-// reach the window through Window. Neither imports the other, so a mode is one package and one
-// line in main.
+// Package mode says what a mode of the reader is: one way of looking at the workspace. Modes
+// implement Mode and reach the window through Window, so neither imports the other.
 package mode
 
 import (
@@ -16,11 +14,8 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// Mode is one way of looking at the workspace. Every mode lists the same tree and opens the same
-// files; a mode answers which files are listed, how a changed file opens, and what each row
-// shows beside its name. What only some modes do is an interface of its own below (WithFileButton,
-// WithProgress, WithPage, WithBindings, Cover, UsesHolder): the window checks for each once, when
-// the mode is turned on, and does without it when it is missing.
+// Mode is one way of looking at the workspace: which files are listed, how a changed file opens
+// and what each row shows. What only some modes do is an interface of its own, checked once.
 type Mode interface {
 	sidebar.Listing
 	Icon() string
@@ -47,14 +42,12 @@ type WithProgress interface {
 
 // WithPage is a mode that shows a page of its own while no file is open.
 type WithPage interface {
-	// BuildInsteadOfAFile builds the page and tells whether it had anything to show; if not, the
-	// viewer shows how to start.
+	// BuildInsteadOfAFile builds the page and tells whether it had anything to show.
 	BuildInsteadOfAFile(context *ui.Context) bool
 }
 
-// WithBindings is a mode with actions and keys of its own, such as ⌘⇧V to mark a file viewed. They run
-// only while it is on, before the window's own, so a mode may give a key of the window a meaning
-// of its own; their IDs need be unique only among the mode's.
+// WithBindings is a mode with actions and keys of its own. They run only while it is on, before
+// the window's own; their IDs need be unique only among the mode's.
 type WithBindings interface {
 	Bindings() []shortcut.Binding
 }
@@ -85,8 +78,7 @@ type UsesHolder interface {
 // BuildOverViewer tells whether it did.
 type Cover interface {
 	BuildOverViewer(context *ui.Context) bool
-	// Covers tells whether the mode shows something of its own over the viewer now, the file
-	// out of sight.
+	// Covers tells whether the mode shows something over the viewer now.
 	Covers() bool
 }
 
@@ -115,8 +107,7 @@ type Window interface {
 	Relist()
 	// Keys are the frame's keys and pointer, for a mode that draws something of its own.
 	Keys() pane.Keys
-	// OwnBinding is one of the actions the mode declared (see WithBindings), by its ID, with the
-	// keys of the profile chosen, for a button to say its key and do what the key does.
+	// OwnBinding is one of the mode's declared actions, by its ID, with the chosen profile's keys.
 	OwnBinding(id string) shortcut.Binding
 	// Run starts background work under a key, replacing the work under that key still running;
 	// what it returns runs on the interface's goroutine.

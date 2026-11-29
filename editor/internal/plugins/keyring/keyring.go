@@ -1,6 +1,5 @@
-// Package keyring keeps secrets (tokens, passwords) in the system's keyring, through the
-// keyring's own program: secret-tool on Linux (the Secret Service of GNOME Keyring or KWallet),
-// security on macOS. It has no dependencies; a system without such a program has no keyring here.
+// Package keyring keeps secrets in the system's keyring through its own program: secret-tool on
+// Linux, security on macOS. A system without such a program has no keyring here.
 package keyring
 
 import (
@@ -16,14 +15,12 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// answerSeconds is how long the keyring's program may take: long enough for the person to type
-// the password of a locked keyring when it asks, short enough that a keyring that hangs is given up.
+// answerSeconds leaves time to type a locked keyring's password, and gives up one that hangs.
 const answerSeconds = 60
 
 // macNotFoundStatus is the exit status of security for a password it does not keep.
 const macNotFoundStatus = 44
 
-// The things the keyring is asked to do.
 const (
 	reading = iota
 	writing
@@ -33,8 +30,6 @@ const (
 // TODO(akrck02): Windows' Credential Manager has no program that reads a secret back; it needs
 // its API (CredReadW, through syscall), and until then Windows has no keyring here.
 
-// invocation is how the keyring's program is asked something: the program, its arguments, and
-// what it reads on its standard input.
 type invocation struct {
 	program   string
 	arguments []string
@@ -47,19 +42,17 @@ func Read(service, account string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// both programs end the secret with a line break when they print it to a terminal, and
-	// security does always
+	// security always ends the secret with a line break
 	return strings.TrimSuffix(output, "\n"), nil
 }
 
-// Write keeps a secret for an account of a service, in place of the one kept before.
+// Write keeps a secret for an account of a service, replacing any kept before.
 func Write(service, account, secret string) error {
 	_, err := run(runtime.GOOS, writing, service, account, secret)
 	return err
 }
 
-// Delete forgets the secret kept for an account of a service. Forgetting one never kept is not
-// an error: either way, none is kept.
+// Delete forgets the secret kept for an account of a service; one never kept is not an error.
 func Delete(service, account string) error {
 	_, err := run(runtime.GOOS, deleting, service, account, "")
 	if errors.Is(err, NotFound) {
@@ -68,7 +61,6 @@ func Delete(service, account string) error {
 	return err
 }
 
-// run asks the keyring's program of a system to do something, and gives what it printed.
 func run(system string, asked int, service, account, secret string) (string, error) {
 	invoked, known := invocationOf(system, asked, service, account, secret)
 	if !known {
@@ -90,8 +82,7 @@ func run(system string, asked int, service, account, secret string) (string, err
 	return output.String(), nil
 }
 
-// problemOf is the error of a keyring's program that ended with one: NotFound for a secret it
-// does not keep, Failed with what it wrote for anything else.
+// problemOf is NotFound for a secret the program does not keep, else Failed with what it wrote.
 func problemOf(system, errorOutput string, err error) error {
 	var exited *exec.ExitError
 	if errors.As(err, &exited) {
@@ -104,8 +95,7 @@ func problemOf(system, errorOutput string, err error) error {
 	return failure.Wrap(Failed, strings.TrimSpace(errorOutput), err)
 }
 
-// invocationOf is how a system's keyring program is asked to do something; known is false on a
-// system without a keyring Coddy knows.
+// invocationOf's known is false on a system without a keyring Coddy knows.
 func invocationOf(system string, asked int, service, account, secret string) (invoked invocation, known bool) {
 	switch system {
 	case "linux":
@@ -116,8 +106,7 @@ func invocationOf(system string, asked int, service, account, secret string) (in
 	return invocation{}, false
 }
 
-// secretTool asks libsecret's secret-tool. The secret goes on its standard input, never in its
-// arguments, which other programs of the computer can read.
+// secretTool passes the secret on standard input, as other programs can read arguments.
 func secretTool(asked int, service, account, secret string) invocation {
 	attributes := []string{"service", service, "account", account}
 	switch asked {
@@ -130,14 +119,13 @@ func secretTool(asked int, service, account, secret string) invocation {
 	return invocation{program: "secret-tool", arguments: append([]string{"lookup"}, attributes...)}
 }
 
-// security asks macOS's security, for a generic password of the person's login keychain.
 func security(asked int, service, account, secret string) invocation {
 	const program = "/usr/bin/security"
 	attributes := []string{"-s", service, "-a", account}
 	switch asked {
 	case writing:
-		// the secret is on the command line for an instant, where other programs of the computer
-		// could read it: security takes it no other way without asking for it interactively
+		// the secret is briefly readable on the command line: security takes it no other way
+		// without asking interactively
 		arguments := append(append([]string{"add-generic-password", "-U"}, attributes...), "-w", secret)
 		return invocation{program: program, arguments: arguments}
 	case deleting:

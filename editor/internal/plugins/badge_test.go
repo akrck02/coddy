@@ -6,8 +6,7 @@ import (
 	"testing"
 )
 
-// A plugin without an icon of its own keeps the same colour every time it is read, so people
-// learn it, and plugins side by side do not all share one.
+// People learn a plugin's colour, and plugins side by side do not all share one.
 func TestTheAutomaticBadgeIsTheSameColourEachTimeAndDiffersBetweenNames(test *testing.T) {
 	names := []string{"go", "java", "kotlin", "git", "lamp", "github"}
 	colours := map[[4]float32]bool{}

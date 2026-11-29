@@ -6,8 +6,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 )
 
-// caretMove is a way the keys move the caret while a file is edited: by a motion of the text,
-// or by pages when pages is not 0. With Shift, each one selects as it moves.
+// caretMove moves the caret by a motion of the text, or by pages when pages is not 0.
 type caretMove struct {
 	id, description, icon string
 	keys                  []string
@@ -15,8 +14,7 @@ type caretMove struct {
 	pages                 int
 }
 
-// caretMoves are the moves of the caret, as most editors have them: Alt goes by words, Command to
-// the ends.
+// caretMoves are the caret's moves, as most editors have them: Alt by words, Command to the ends.
 var caretMoves = []caretMove{
 	{id: "left", description: "a character left", icon: "arrow-left", keys: []string{"Left"}, motion: text.Left},
 	{id: "right", description: "a character right", icon: "arrow-right", keys: []string{"Right"}, motion: text.Right},
@@ -32,8 +30,7 @@ var caretMoves = []caretMove{
 	{id: "page-down", description: "a page down", icon: "chevrons-down", keys: []string{"PageDown"}, pages: 1},
 }
 
-// CaretBindings are the keys that move the caret while a file is edited, and with Shift select
-// as they move.
+// CaretBindings are the keys that move the caret while a file is edited, selecting with Shift.
 func (view *Viewer) CaretBindings(window Window) []shortcut.Binding {
 	var actions []shortcut.Binding
 	for _, move := range caretMoves {
@@ -86,7 +83,7 @@ func (view *Viewer) caretAction(window Window, move caretMove, selecting bool) s
 	return action
 }
 
-// repeating are the presses chords name, each run again while its key is held, as typing is.
+// repeating are the presses of chords, each run again while its key is held.
 func repeating(chords ...string) []shortcut.Press {
 	presses := make([]shortcut.Press, len(chords))
 	for index, chord := range chords {

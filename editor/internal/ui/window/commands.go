@@ -10,8 +10,7 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// place is where a command works: anywhere in the window, in the pane with the keyboard, in the
-// finder or the settings, or in a file being edited, where the keys that type a character type it.
+// place is where a command works: anywhere, in a pane, a dialog, or a file being edited.
 type place int
 
 const (
@@ -23,8 +22,7 @@ const (
 	inSettings
 )
 
-// command is an action and its keys as the window keeps them, and what the keys screen says of
-// it (its topic, where it works, the mode it is kept to).
+// command is an action and its keys as the window keeps them, with what the keys screen says of it.
 type command struct {
 	shortcut.Binding
 	// topic is the section of the keys screen it is listed in, beside its icon
@@ -36,8 +34,7 @@ type command struct {
 	inDialogs bool
 }
 
-// handleKeys runs the action the frame's keys ask for: the first one, in the order of the table,
-// whose key was pressed and that can act now, and tells whether one ran.
+// handleKeys runs the first command, in table order, whose key was pressed and that can act now.
 func (application *Window) handleKeys(context *ui.Context) bool {
 	if application.settingsScreen.Recording() {
 		return false // the keys pressed become a command's, in the settings
@@ -50,8 +47,7 @@ func (application *Window) handleKeys(context *ui.Context) bool {
 	return pressed
 }
 
-// applying is a command's action as the table runs it: only where the command works, and while
-// a dialog is open only when it works in dialogs.
+// applying is a command's action kept to where it works, and to dialogs only when it works in them.
 func (application *Window) applying(each command) command {
 	own := each.Applies
 	each.Applies = func() bool {
@@ -80,8 +76,7 @@ func (application *Window) isIn(where place) bool {
 	return true
 }
 
-// editing tells whether the keyboard is in a file being edited: the whole file, in the viewer, and
-// not read-only.
+// editing tells whether the keyboard is in a whole, editable file in the viewer.
 func (application *Window) editing() bool {
 	return !application.settings.ReadOnly && application.focus == viewerPane && application.viewer.Editable()
 }
@@ -104,8 +99,7 @@ func repeating(chords ...string) []shortcut.Press {
 	return presses
 }
 
-// paneCommands are the keys of the panes and dialogs that declare their own: the finder's, the
-// settings', and the editor's, in the place each works.
+// paneCommands are the keys the finder, the settings and the editor declare, each in its place.
 func (application *Window) paneCommands() []command {
 	var result []command
 	for _, binding := range application.finder.Bindings() {

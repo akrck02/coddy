@@ -57,8 +57,7 @@ func (buffer *Buffer) between(start, end Position) string {
 	return strings.Join(parts, "\n")
 }
 
-// Place puts the caret at a position, kept inside the text; extending keeps the anchor where it is,
-// so the selection grows or shrinks.
+// Place puts the caret at a position, kept inside the text; extending keeps the anchor.
 func (buffer *Buffer) Place(position Position, extending bool) {
 	buffer.caret = buffer.clamp(position)
 	if !extending {
@@ -150,8 +149,7 @@ func (buffer *Buffer) target(motion Motion) Position {
 	return buffer.End()
 }
 
-// verticalTarget is the position a line up or down, at the goal column; past the first or last
-// line it is the start or end of the text.
+// verticalTarget is the position a line up or down at the goal column, or the text's start or end.
 func (buffer *Buffer) verticalTarget(step int) Position {
 	line := buffer.caret.Line + step
 	if line < 0 {

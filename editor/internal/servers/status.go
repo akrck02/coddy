@@ -11,8 +11,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/lsp"
 )
 
-// watchProgress redraws the window when what a server says of itself changes, and each second
-// while it is not ready, for the clock; it ends with the server.
+// watchProgress redraws the window when a server's progress changes, and each second until it is ready.
 func (fleet *Fleet) watchProgress(client *lsp.Client) {
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
@@ -30,8 +29,7 @@ func (fleet *Fleet) watchProgress(client *lsp.Client) {
 	}
 }
 
-// Status is what the servers do, in a line: for each, sorted, what it is doing, on what, how far
-// and for how long, until it is ready; those resting, not installed, and those that failed.
+// Status is what each server is doing, in one line.
 func (fleet *Fleet) Status() string {
 	var texts []string
 	for _, part := range fleet.statusParts() {
@@ -75,8 +73,7 @@ func (fleet *Fleet) statusParts() []statusPart {
 	return slices.CompactFunc(parts, func(first, second statusPart) bool { return first.text == second.text })
 }
 
-// StatusOf says what one server is doing: "kotlin-lsp · importing harbour.api (7 of 22) ·
-// 3:12", "jdtls · indexing 45 % · 0:40", or "gopls ready".
+// StatusOf says what one server is doing: "jdtls · indexing 45 % · 0:40", or "gopls ready".
 func StatusOf(name string, progress lsp.Progress, now time.Time) string {
 	if progress.Phase == "ready" {
 		return name + " ready"

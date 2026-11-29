@@ -38,9 +38,6 @@ func TestKeysWithNoInputAnswerNo(test *testing.T) {
 	}
 }
 
-// A margin keeps room above the first row and below the last, so they do not touch the edges:
-// the rows start lower, the content is taller by both margins, and a point in the margin is on
-// no row.
 func TestAMarginKeepsRoomAboveTheFirstRowAndBelowTheLast(test *testing.T) {
 	list := Scroller{RowHeight: 20, Count: 10, Margin: 8}
 	list.Place(draw2d.Rectangle{X: 0, Y: 100, Width: 300, Height: 100})

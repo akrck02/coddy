@@ -86,8 +86,7 @@ func (view *Viewer) PlaceCaret(place Place) {
 	}
 }
 
-// PointOf is the middle of a place of the file view, where it was drawn last: what a test points
-// at, and where a card about a name goes.
+// PointOf is the middle of a place where it was drawn last: where tests point and cards go.
 func (view *Viewer) PointOf(place Place) (x, y float32) {
 	x = view.codeLeft + (float32(place.Column)+0.5)*view.charWidth - view.List.OffsetX
 	y = view.List.RowTop(place.Line) + view.List.RowHeight/2

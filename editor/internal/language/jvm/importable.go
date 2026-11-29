@@ -8,10 +8,8 @@ import (
 	"strings"
 )
 
-// Some builds cannot be imported, and a server that imports Gradle builds tries them again each
-// time it starts, failing the same way, minutes of daemons for nothing: on the big workspace, the Android apps
-// without the Android SDK, and the builds of Gradle 4, which runs on Java 8 to 10 only. The reader
-// leaves them out of such a server and says why; text search still reads them.
+// Builds a server would fail to import on every start, such as Android without its SDK or Gradle 4,
+// are left out of it; text search still reads them.
 
 // oldestGradle is the oldest Gradle a server imports: Gradle 4 runs on Java 8 to 10, and the
 // servers run Gradle with a newer one.
@@ -20,8 +18,7 @@ const oldestGradle = 5
 // wrapperVersion finds the Gradle version a wrapper's properties name: gradle-4.10.3-bin.zip.
 var wrapperVersion = regexp.MustCompile(`gradle-(\d+)\.(\d+)(?:\.(\d+))?-(?:bin|all)\.zip`)
 
-// CannotImport says why a project's build cannot be imported by a server that imports Gradle
-// builds; "" when it can, or when it has no Gradle build.
+// CannotImport says why a project's Gradle build cannot be imported; "" when it can or has none.
 func CannotImport(project string) string {
 	if version, major, found := gradleVersion(project); found && major < oldestGradle {
 		return "its build needs Gradle " + version + ", which runs on Java 8 to 10 only"
@@ -50,8 +47,7 @@ func gradleVersion(project string) (version string, major int, found bool) {
 	return version, major, true
 }
 
-// usesAndroid tells whether a build file of the project, at its top or one folder down (app/),
-// applies an Android plugin.
+// usesAndroid tells whether a build file at the top or one folder down applies an Android plugin.
 func usesAndroid(project string) bool {
 	for _, pattern := range []string{"build.gradle*", "*/build.gradle*"} {
 		files, _ := filepath.Glob(filepath.Join(project, pattern))

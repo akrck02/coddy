@@ -13,7 +13,6 @@ import (
 	"time"
 )
 
-// gitRepository makes a repository holding one committed file.
 func gitRepository(test *testing.T) string {
 	test.Helper()
 	folder := test.TempDir()
@@ -31,7 +30,6 @@ func gitRepository(test *testing.T) string {
 	return folder
 }
 
-// Finding nothing is not a failure, but a folder git cannot search is: the two must not be confused.
 func TestASearchThatFindsNothingIsEmptyAndOneThatFailsSaysSo(test *testing.T) {
 	repository := gitRepository(test)
 	hits, err := Grep(context.Background(), repository, "beacon", versioncontrol.SearchOptions{})
@@ -46,7 +44,6 @@ func TestASearchThatFindsNothingIsEmptyAndOneThatFailsSaysSo(test *testing.T) {
 	}
 }
 
-// A search no longer wanted stops its git process instead of running to its end.
 func TestACancelledSearchStops(test *testing.T) {
 	stop, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -55,7 +52,6 @@ func TestACancelledSearchStops(test *testing.T) {
 	}
 }
 
-// Reading a big project takes these commands longest; a reading replaced by a newer one stops them.
 func TestTheLongestCommandsStopWhenTheirWorkIsCancelled(test *testing.T) {
 	repository := gitRepository(test)
 	stop, cancel := context.WithCancel(context.Background())
@@ -72,14 +68,14 @@ func TestTheLongestCommandsStopWhenTheirWorkIsCancelled(test *testing.T) {
 	}
 }
 
-// How long the fake git sleeps, and how soon a cancelled one must have stopped: far less.
+// How long the fake git sleeps, and how soon a cancelled one must have stopped.
 const (
 	fakeGitSeconds = 30
 	stoppedWithin  = 5 * time.Second
 	cancelAfter    = 100 * time.Millisecond
 )
 
-// sleepingGit puts first on the PATH a git that only sleeps, as a search of a huge repository does.
+// sleepingGit puts first on the PATH a git that only sleeps, like a huge repository's search.
 func sleepingGit(test *testing.T) {
 	folder := test.TempDir()
 	script := fmt.Sprintf("#!/bin/sh\nexec sleep %d\n", fakeGitSeconds)
@@ -89,7 +85,6 @@ func sleepingGit(test *testing.T) {
 	test.Setenv("PATH", folder+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
-// A search cancelled while git runs kills git, and gives back at once, not when git would end.
 func TestASearchCancelledWhileItRunsStopsItsGit(test *testing.T) {
 	if runtime.GOOS == "windows" {
 		test.Skip("the fake git is a shell script")
@@ -107,8 +102,7 @@ func TestASearchCancelledWhileItRunsStopsItsGit(test *testing.T) {
 	}
 }
 
-// A file deleted from the disk is not listed, even before the deletion is committed: the list is
-// what the working tree holds, and the sidebar must not show a folder that is gone.
+// The sidebar must not show a folder that is gone.
 func TestAFileDeletedButNotCommittedIsNotListed(test *testing.T) {
 	repository := gitRepository(test)
 	if err := os.WriteFile(filepath.Join(repository, "beam.txt"), []byte("new\n"), 0o644); err != nil {

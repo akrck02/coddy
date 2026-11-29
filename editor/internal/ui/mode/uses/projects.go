@@ -87,8 +87,7 @@ func (uses *Mode) layers(inSight []int) [][]int {
 	return layers
 }
 
-// keptProjectsScene is the projects graph, laid out again only when the builds were read again,
-// or the projects shown changed.
+// keptProjectsScene is the projects graph, laid out again only when the builds or the projects shown change.
 func (uses *Mode) keptProjectsScene() scene {
 	shown := uses.graphs.projectsShown[:0]
 	for _, project := range uses.window.Projects() {

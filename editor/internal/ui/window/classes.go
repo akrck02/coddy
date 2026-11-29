@@ -8,8 +8,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// classKind is what a class file declares under its own name, once read. A file not read
-// yet is asked for, to be read in the background with the others asked for in the same frame.
+// classKind is what a class file declares, once read; a file not read yet is asked for.
 func (application *Window) classKind(reference codebase.FileReference) language.ClassKind {
 	project := application.workspace.Projects[reference.Project]
 	if application.settings.ReadClassKind == nil || !language.IsClassFile(reference.Path) {

@@ -16,8 +16,7 @@ const (
 // iconSamples are the files an icon theme's card shows, after a folder: kinds most projects have.
 var iconSamples = []string{"main.go", "README.md", "package.json", "index.ts", "style.css", "photo.png", "Makefile"}
 
-// buildIconThemes is the part of the appearance that chooses the file icons: Lucide's, tinted by
-// the theme, and every icon theme found, each a card of some of its icons.
+// buildIconThemes is the part of the appearance that chooses the file icons: Lucide's, or an icon theme.
 func buildIconThemes(context *ui.Context, window Window) {
 	context.Text("File icons", ui.TextStyle{Weight: draw2d.Bold})
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 16, Wrap: true}, func() {
@@ -35,8 +34,7 @@ func buildIconThemes(context *ui.Context, window Window) {
 	buildNote(context, "Icon themes of Zed: those installed in Zed, and extension folders with icon_themes/ in "+window.IconThemesFolder()+".")
 }
 
-// buildIconThemeCard is an icon theme's card: a folder and some files drawn with it on the
-// editor's colour, and its name. It tells whether the card was clicked.
+// buildIconThemeCard is an icon theme's card; it tells whether the card was clicked.
 func buildIconThemeCard(context *ui.Context, window Window, name string, iconTheme *theme.IconTheme) bool {
 	look := window.Look()
 	look.Icons, look.Pictures = iconTheme, nil
@@ -68,8 +66,7 @@ func buildIconThemeCard(context *ui.Context, window Window, name string, iconThe
 	return clicked
 }
 
-// buildIconSample draws an icon in a card: its picture, or Lucide's icon when it has none or the
-// picture cannot be drawn.
+// buildIconSample draws an icon's picture in a card, or Lucide's icon when it cannot be drawn.
 func buildIconSample(context *ui.Context, icon theme.Icon, pictures *theme.Pictures) {
 	if icon.Picture != "" && pictures != nil {
 		if picture := pictures.Picture(icon.Picture, iconSampleSize*2); picture != nil {

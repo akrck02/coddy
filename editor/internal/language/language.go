@@ -1,46 +1,35 @@
-// Package language is what Coddy knows of each language: how its files are named, what a language
-// server calls it, how its icon looks, what a Markdown fence calls it and which highlighter reads
-// it. It is one table, so adding a language is adding one entry, and every part of the reader
-// (the sidebar, the highlighting, the servers, the Markdown) treats it the same way.
+// Package language is what Coddy knows of each language, in one table, so adding a language is
+// adding one entry that every part of the reader treats the same way.
 package language
 
 // Language is a language, or a kind of text file, as Coddy knows it.
 type Language struct {
-	// Name is how people write it: "Kotlin".
-	Name string
-	// Extensions are its files' extensions, in lower case with their dot; the first is the one a
-	// Markdown fence's code is coloured as. A longer one wins: ".gradle.kts" before ".kts".
+	Name string // "Kotlin"
+	// Extensions are lower case with their dot; the first colours a Markdown fence. The longest wins.
 	Extensions []string
-	// FileNames are its files' whole names in lower case, also matched before a file's first dot
-	// ("Dockerfile.prod").
+	// FileNames are whole names in lower case, also matched before a first dot ("Dockerfile.prod").
 	FileNames []string
 	// ServerLanguage is what the language server protocol calls it ("kotlin"); "" for none.
 	ServerLanguage string
-	// Lexer is the highlighter's name for it, given only where the highlighter does not know the
-	// extension by itself.
+	// Lexer is the highlighter's name for it, only where the highlighter does not know the extension.
 	Lexer string
 	// Fences are the words a Markdown fence names it by, besides its extension: "kotlin" for ".kt".
 	Fences []string
-	// Icon is Lucide's icon its files are listed with ("" for the plain file icon), and Tint the
-	// colour of the code it is drawn in, by its role in the code's theme ("keyword").
+	// Icon is a Lucide icon name ("" for the plain file); Tint is a theme role ("keyword").
 	Icon string
 	Tint string
-	// JVM tells whether it runs on the Java virtual machine: its files import names by package,
-	// and a name they use may be declared in a jar.
+	// JVM: its files import names by package, which may be declared in a jar.
 	JVM bool
-	// Classes tells whether each of its files declares a class named as the file ("Lamp.kt"
-	// declares Lamp), so the file can be listed as its class.
+	// Classes: each file declares a class named as the file ("Lamp.kt" declares Lamp).
 	Classes bool
 }
 
 // The Names of the languages the reader treats in a way of their own.
 const (
-	// Markdown can be shown formatted.
 	Markdown = "Markdown"
-	// Go, Java and Kotlin have the language servers the reader knows.
-	Go     = "Go"
-	Java   = "Java"
-	Kotlin = "Kotlin"
+	Go       = "Go"
+	Java     = "Java"
+	Kotlin   = "Kotlin"
 )
 
 // Languages are every language Coddy knows, in the order a server's language is named by.

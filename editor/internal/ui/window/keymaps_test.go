@@ -77,7 +77,6 @@ func TestCoddysOwnKeysComeBackWhenItsProfileIsChosen(test *testing.T) {
 	}
 }
 
-// A key given to one command is taken from the one that had it, so no key runs two.
 func TestAKeyGivenToACommandIsTakenFromTheOneThatHadIt(test *testing.T) {
 	application, _ := keysReader(test)
 	newWindow(test, application)
@@ -134,8 +133,7 @@ func TestANewProfileIsACopyOfTheOneChosenAndIsKept(test *testing.T) {
 	}
 }
 
-// Click, then press: the keys screen records the chord pressed as the command's key, and the
-// window runs none of its commands meanwhile.
+// The window runs none of its commands while the keys screen records the chord.
 func TestAKeyClickedOnTheKeysScreenTakesTheChordPressedNext(test *testing.T) {
 	application, chooser := keysReader(test)
 	window := newWindow(test, application)
@@ -188,8 +186,7 @@ func pressOf(test *testing.T, text string) shortcut.Press {
 	return press
 }
 
-// The editor's keys are actions like the window's: a profile changes them, and the key they had
-// does what it did no more.
+// The key the editor's action had no longer does what it did.
 func TestAProfileChangesAKeyOfTheEditorLikeAnyOther(test *testing.T) {
 	keymaps := test.TempDir()
 	if err := shortcut.Save(keymaps, shortcut.Profile{Name: "Harbour", Keys: map[string][]string{"delete-before": {"Alt+D"}}}); err != nil {

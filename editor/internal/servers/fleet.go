@@ -1,6 +1,5 @@
-// Package servers runs the language servers of a window: each starts the first time a file of its
-// language is opened, is told about the file open and its edits, rests when nobody asks it
-// anything, and stops with the window. The window gives what the servers need through Host.
+// Package servers runs the language servers of a window: each starts with the first file of its
+// language, rests when unasked, and stops with the window.
 package servers
 
 import (
@@ -15,36 +14,33 @@ import (
 
 // Host is what the servers need of the window that runs them.
 type Host interface {
-	// Loading tells whether projects are being read: a server waits for them before it starts.
+	// Loading tells whether projects are being read; servers wait for them.
 	Loading() bool
-	// Projects are the projects open, in the window's order.
 	Projects() []*codebase.Project
 	// InSight tells whether a project is shown, so a server for the whole window reads it.
 	InSight(project *codebase.Project) bool
-	// LoadOptions are how a project is read, to note what it holds before a server writes in it.
+	// LoadOptions are how a project is read, to snapshot it before a server writes in it.
 	LoadOptions(path string) codebase.LoadOptions
-	// Toast tells the person something for a moment.
 	Toast(words string)
 }
 
 // Settings are how a Fleet runs its servers.
 type Settings struct {
-	// Table is the servers to run, found on the PATH: those of the plugins on.
+	// Table is the servers of the plugins on.
 	Table []lsp.Server
 	// Wrote is the file that keeps what servers wrote in the repositories.
 	Wrote string
 	// Data is the folder the servers keep their indexes in, one folder each; "" is the reader's own.
 	Data string
-	// Gradle helps the servers that import Gradle builds (language/jvm's); nil gives them no help.
+	// Gradle helps the servers that import Gradle builds; nil gives them no help.
 	Gradle lsp.Gradle
 }
 
-// Fleet is the language servers a window runs, by key: the server's name, and its root when it has
-// one (see Key). Its methods run on the interface's goroutine; slow work goes to the queue.
+// Fleet is the language servers a window runs, by Key. Its methods run on the interface's
+// goroutine; slow work goes to the queue.
 type Fleet struct {
-	// Rest is how long a server may go unasked before it rests (rest.go); New sets DefaultRest.
-	Rest time.Duration
-	// FreeSpace is how many bytes are free on a folder's disk; New sets lsp.FreeSpace.
+	// Rest is how long a server may go unasked before it rests.
+	Rest      time.Duration
 	FreeSpace func(folder string) (uint64, error)
 
 	host     Host
@@ -54,54 +50,47 @@ type Fleet struct {
 	data     string
 	running  map[string]*lsp.Client
 	starting map[string]bool
-	told     map[string]told // the file each server was told last, by key: the one open
+	told     map[string]told // the file each server was told last, by key
 	version  int             // grows with each text told, for every file and server
 	missing  map[string]bool // servers not installed, by name
-	// installable are the missing servers whose install command can run here, by name;
-	// installing those being installed, and installFailed why an install did not work
+	// installable: missing servers whose install command can run here, by name
 	installable   map[string]bool
 	installing    map[string]bool
 	installFailed map[string]string
-	failed        map[string]string // servers that did not start, or kept stopping, by name, with why
+	failed        map[string]string // why each server did not start, or kept stopping, by name
 	crashes       map[string]int    // how many times each server stopped on its own
 	stopped       bool              // the window closed: a server that starts now stops at once
-	// snapshots are what each project held when a server started in it, by the project's folder;
-	// written is what servers wrote, kept across starts of the reader
+	// snapshots are what each project held when a server started in it, by folder
 	snapshots map[string]*codebase.Snapshot
 	written   *codebase.Written
 	adding    map[string]bool   // projects being added to a server for the whole window
-	roots     map[string]string // the root of each file asked, as finding it reads the disk
-	// openProject is the folder of the project of the file open, as the last Serve was told
+	roots     map[string]string // the root of each file asked, cached as finding it reads the disk
+	// openProject is the project folder of the open file, as the last Serve was told
 	openProject string
-	// inSight are, by server name, the projects in sight with a file it reads, worked out again
-	// when the projects change; restarting is the set a server is started again for, by key
+	// inSight are, by server name, the projects in sight with a file it reads; restarting is the
+	// set a server is started again for, by key
 	inSight    map[string][]string
 	restarting map[string]string
-	// resting are the servers stopped for going unasked, by key with their name (rest.go);
-	// watchingRest tells whether a check is due
+	// resting are the servers stopped for going unasked, by key with their name
 	resting      map[string]string
 	watchingRest bool
-	// usage is what each running server takes, by key, measured while asked (usage.go)
+	// usage is what each running server takes, by key, measured while asked
 	usage      map[string]usage
 	measuring  bool
 	measuredAt time.Time
-	// queued are the servers waiting for another to have imported the projects, by name, with
-	// the other's
+	// queued are the servers waiting for another's import, by name, with the other's
 	queued map[string]string
-	// stopping are the servers stopped that have not ended yet, by key: one starts again only once
-	// the other has, as jdtls saves its workspace in the data folder they share as it stops
+	// stopping are the servers stopped but not ended, by key: a new one waits, as jdtls saves its
+	// workspace in the shared data folder as it stops
 	stopping map[string]bool
-	// cannotImport says, by project folder, why a server that imports builds leaves it out ("" for
-	// none), worked out once per project as it reads the disk
+	// cannotImport says, by project folder, why an importing server leaves it out; cached
 	cannotImport map[string]string
-	// revision grows each time a map the views are made from changes (touched), and shown keeps
-	// the views made last with what they were made from (view.go)
+	// revision grows each time a map the views are made from changes (touched)
 	revision int
 	shown    shownViews
 }
 
-// New is a fleet with no server running yet. Its jobs run on a queue; wake redraws the window
-// when a server's progress changes.
+// New is a fleet with no server running yet; wake redraws the window when a server's progress changes.
 func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
 	return &Fleet{Rest: DefaultRest, FreeSpace: lsp.FreeSpace, host: host, work: queue, wake: wake, table: helped(settings.Table, settings.Gradle),
 		data: settings.Data, running: map[string]*lsp.Client{}, starting: map[string]bool{}, told: map[string]told{},
@@ -172,12 +161,10 @@ func (fleet *Fleet) Snapshot(project string) *codebase.Snapshot { return fleet.s
 // Written is what servers wrote in the repositories, kept across starts of the reader.
 func (fleet *Fleet) Written() *codebase.Written { return fleet.written }
 
-// CannotImport says why the servers that import builds leave a project out, by its folder; "" when
-// they read it, or it was not looked at yet.
+// CannotImport says why the servers that import builds leave a project out; "" when they do not.
 func (fleet *Fleet) CannotImport(project string) string { return fleet.cannotImport[project] }
 
-// ProjectsChanged forgets what is worked out from the projects: the files' roots, as a go.mod may
-// have come or gone, and the projects each server reads.
+// ProjectsChanged forgets what is worked out from the projects, as a go.mod may have come or gone.
 func (fleet *Fleet) ProjectsChanged() {
 	clear(fleet.roots)
 	clear(fleet.inSight)

@@ -16,8 +16,7 @@ type searchedProject struct {
 	control versioncontrol.VersionControl
 }
 
-// searchContent looks for a text in every project shown, a few at a time, after a short pause
-// so that typing a word does not start a search for each of its letters.
+// searchContent looks for a text in every project shown, a few at a time, after a typing pause.
 func (finder *Finder) searchContent(window Window, text string) {
 	if tooShort(text) {
 		window.Cancel(contentSearch)
@@ -41,8 +40,7 @@ func (finder *Finder) searchContent(window Window, text string) {
 	})
 }
 
-// searchableProjects lists the projects the window lets the finder search: every one, or only the
-// one at a place, when only is not -1.
+// searchableProjects lists the projects the finder may search: every one, or only one when only is not -1.
 func searchableProjects(window Window, only int) []searchedProject {
 	var projects []searchedProject
 	for index, project := range window.Projects() {
@@ -53,8 +51,7 @@ func searchableProjects(window Window, only int) []searchedProject {
 	return projects
 }
 
-// grepProjects searches every project at once, as many as the window lets read together, and
-// returns each one's hits in the same order.
+// grepProjects searches the projects as many at once as the window allows, hits in project order.
 func grepProjects(stop context.Context, window Window, projects []searchedProject, text string, options versioncontrol.SearchOptions) [][]versioncontrol.Hit {
 	found := make([][]versioncontrol.Hit, len(projects))
 	var group sync.WaitGroup
@@ -88,7 +85,7 @@ func (finder *Finder) takeHits(window Window, projects []searchedProject, found 
 			finder.Hits = append(finder.Hits, newContentHit(window, index, change, changed, hit, 0))
 		}
 	}
-	// the development's own files first: they are what is being reviewed
+	// the development's own files are what is being reviewed
 	sort.SliceStable(finder.Hits, func(first, second int) bool {
 		return finder.Hits[first].changed && !finder.Hits[second].changed
 	})

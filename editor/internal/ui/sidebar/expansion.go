@@ -7,8 +7,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
 )
 
-// expansionKey is a project's or a folder's place in a mode's listing, where it was opened or
-// closed by hand.
+// expansionKey is a project's or folder's place in a mode's listing, opened or closed by hand.
 type expansionKey struct {
 	listing     string
 	changesOnly bool
@@ -16,12 +15,12 @@ type expansionKey struct {
 	path        string
 }
 
-// expandedKey is where a project or a folder is opened or closed by hand in the listing on now.
+// expandedKey is a project's or folder's expansion key in the listing on now.
 func (sidebar *Sidebar) expandedKey(project int, path string) expansionKey {
 	return expansionKey{sidebar.listing.Name(), sidebar.listing.ChangesOnly(), project, path}
 }
 
-// isExpanded tells whether a project or a folder is open: as the filter, the hand or the default has it.
+// isExpanded tells whether a project or folder is open, by the filter, the hand or the default.
 func (sidebar *Sidebar) isExpanded(window Window, project int, path string, isProject bool) bool {
 	if sidebar.filtersFiles(window, project) {
 		return true // the files found: all in sight
@@ -69,9 +68,8 @@ func (sidebar *Sidebar) SetExpanded(row Row, open bool) {
 	sidebar.Stale = true
 }
 
-// expandTo opens a project and its folders around a path, a file's or a folder's, and gives the
-// deepest folder row the path is in or is: a row of a chain of lone folders names the whole chain.
-// A project nested in a plain folder opens the plain folder down to it first.
+// expandTo opens a project's folders around a path and returns the deepest folder row holding it;
+// a chain of lone folders is one row, and a plain folder nesting the project opens first.
 func (sidebar *Sidebar) expandTo(window Window, project int, path string) string {
 	sidebar.findNesting(window)
 	if model := window.Projects()[project]; sidebar.nesting[model.Root] {

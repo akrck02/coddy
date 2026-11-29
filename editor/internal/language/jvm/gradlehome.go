@@ -6,29 +6,20 @@ import (
 	"strconv"
 )
 
-// A server that imports Gradle builds leaves Gradle daemons behind, one per Gradle version, each
-// waiting three hours for another build. Given a Gradle home of its own, in its data folder, its
-// daemons are the reader's: they wait long enough to serve the whole import (jdtls goes through
-// the builds one by one, coming back to a Gradle version minutes later), the reader stops them
-// once the server has imported, and with the server, never touching those of the person's builds
-// or IDE. That home holds only what makes its daemons its own: the rest are links to the person's
-// Gradle home, so nothing Gradle downloads or makes, the Gradle versions, their generated API, the
-// jars it transforms, is made twice, and it goes on the person's disk.
+// A server's own Gradle home makes its daemons the reader's to stop, leaving the person's alone.
+// Only daemon/ is its own; the rest links to the person's Gradle home, so nothing is made twice.
 
-// idleMilliseconds is how long a daemon of a server's Gradle home waits for another build: longer
-// than an import of every project takes, so a daemon is started once per Gradle version. Two
-// minutes, as before, restarted daemons in the middle of jdtls's import on the big workspace.
+// idleMilliseconds is how long a daemon waits for another build: longer than a whole import, so
+// each Gradle version starts one daemon. Two minutes restarted them in the middle of jdtls's import.
 const idleMilliseconds = 30 * 60 * 1000
 
-// sharedFolders are the folders of a server's Gradle home that are the person's: all but daemon/.
-// Gradle locks what is in them file by file, across processes, as for builds run at once.
+// sharedFolders link to the person's Gradle home; Gradle locks them file by file across processes.
 var sharedFolders = []string{"caches", "wrapper", "jdks", "native"}
 
 // homeOf is the Gradle home of a server, in its data folder.
 func homeOf(dataFolder string) string { return filepath.Join(dataFolder, "gradle") }
 
-// PrepareHome makes a server's Gradle home and gives the environment that points the server at
-// it; nil when it could not be made, and the server uses the person's.
+// PrepareHome makes a server's Gradle home and gives the environment pointing at it; nil on failure.
 func PrepareHome(dataFolder string) []string {
 	home := homeOf(dataFolder)
 	if err := os.MkdirAll(home, 0o755); err != nil {
@@ -48,9 +39,8 @@ func PrepareHome(dataFolder string) []string {
 	return []string{"GRADLE_USER_HOME=" + home}
 }
 
-// linkToPersons makes a folder of a server's Gradle home a link to the person's, made there when
-// missing; a folder of its own there before, from a home of the old kind, is removed: all of it
-// can be made again.
+// linkToPersons makes a folder of a server's Gradle home a link to the person's, replacing a real
+// folder there, which Gradle can make again.
 func linkToPersons(home, persons, name string) {
 	own, theirs := filepath.Join(home, name), filepath.Join(persons, name)
 	if target, err := os.Readlink(own); err == nil && target == theirs {

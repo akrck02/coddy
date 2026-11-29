@@ -49,8 +49,7 @@ func TestAnIndexWrittenAMomentAgoIsKept(test *testing.T) {
 	}
 }
 
-// A server told where to keep its index keeps one per set of folders: started with fewer folders
-// than the model in its index names, kotlin-lsp hangs.
+// kotlin-lsp hangs when started with fewer folders than its index names.
 func TestEachSetOfFoldersHasAnIndexOfItsOwn(test *testing.T) {
 	server, _ := serverNamed("kotlin-lsp")
 	data := "/data"
@@ -70,7 +69,6 @@ func TestEachSetOfFoldersHasAnIndexOfItsOwn(test *testing.T) {
 	}
 }
 
-// The folder where an older reader kept a server's index is removed once unused a while.
 func TestARetiredIndexIsRemoved(test *testing.T) {
 	data, now := test.TempDir(), time.Now()
 	old := filepath.Join(data, "rocks", "v241")

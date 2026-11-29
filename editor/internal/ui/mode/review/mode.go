@@ -20,8 +20,7 @@ type Mode struct {
 	reviewed *Reviewed
 }
 
-// New makes the review mode, keeping the marks in a file at path; an empty path keeps nothing on
-// disk.
+// New makes the review mode, keeping the marks at path; an empty path keeps nothing on disk.
 func New(path string) *Mode { return &Mode{reviewed: OpenReviewed(path)} }
 
 // Name is the sidebar's title in this mode.
@@ -131,8 +130,8 @@ func (review *Mode) FileButton(file codebase.FileReference) (viewer.Button, bool
 	return viewer.Button{Icon: icon, Tip: mark.Tip(), On: viewed}, true
 }
 
-// Press marks a changed file as viewed, or not. Marking a file as viewed with moveOn opens the
-// next file not viewed yet, as a reviewer who is done with one wants the next.
+// Press marks a changed file as viewed, or not; marking it viewed with moveOn opens the next one
+// not viewed yet.
 func (review *Mode) Press(file codebase.FileReference, moveOn bool) {
 	projects := review.window.Projects()
 	if file.Project < 0 || file.Project >= len(projects) {
@@ -153,8 +152,7 @@ func (review *Mode) Press(file codebase.FileReference, moveOn bool) {
 	}
 }
 
-// openNextUnviewed opens the first changed file after this one that was not viewed yet, going
-// round to the start; false when there is none.
+// openNextUnviewed opens the next changed file not viewed yet, wrapping round; false if none.
 func (review *Mode) openNextUnviewed(after codebase.FileReference) bool {
 	order := review.window.ChangedFiles()
 	start := 0
@@ -174,7 +172,7 @@ func (review *Mode) openNextUnviewed(after codebase.FileReference) bool {
 	return false
 }
 
-// Commands are the review mode's keys.
+// Bindings are the review mode's keys.
 func (review *Mode) Bindings() []shortcut.Binding {
 	return []shortcut.Binding{{Action: action.Action{ID: "mark-viewed", Icon: "circle-check-big", Description: "Mark the file as viewed and open the next one not viewed",
 		Do: func() {
@@ -203,9 +201,7 @@ func (review *Mode) projectsWithChanges() int {
 	return count
 }
 
-// buildOverview is what the review mode shows before a file is open: each project the development
-// changed, where its branch stands against its base, how much it changed and how much of it has
-// been viewed, to choose where to start.
+// buildOverview lists each changed project, its branch, its changes and how much was viewed.
 func (review *Mode) buildOverview(context *ui.Context) {
 	palette := context.Theme
 	look := review.window.Look()
@@ -268,8 +264,7 @@ func buildCounts(context *ui.Context, project *codebase.Project) {
 	}
 }
 
-// buildProjectProgress is a bar of the files viewed in a project and their count, green once every
-// one is.
+// buildProjectProgress is a bar of the files viewed in a project, green once all are.
 func (review *Mode) buildProjectProgress(context *ui.Context, viewed, total int) {
 	palette := context.Theme
 	look := review.window.Look()

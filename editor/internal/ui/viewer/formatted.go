@@ -46,15 +46,13 @@ func (view *Viewer) buildFormatSwitch(context *ui.Context) {
 	}
 }
 
-// formattedMargin is the room around a formatted text, and formattedWidth the widest it gets, so
-// its lines stay easy to read.
+// formattedMargin is the room around a formatted text; formattedWidth its widest, to read easily.
 const (
 	formattedMargin = 32
 	formattedWidth  = 820
 )
 
-// shape is a piece of a formatted text: a run of words, or a filled box (code's background, a
-// quote's bar, a rule), placed from the text's top-left.
+// shape is a piece of a formatted text, a run of words or a filled box, placed from its top-left.
 type shape struct {
 	area      draw2d.Rectangle
 	text      string
@@ -77,9 +75,7 @@ type formatting struct {
 	height    float32
 }
 
-// sourceVersion is which text a layout was made of: the document read, the buffer editing it and
-// the buffer's version. Comparing these is enough to know the text is the same, without building
-// it whole every frame.
+// sourceVersion names the text a layout was made of, so comparing it needs no rebuilt text.
 type sourceVersion struct {
 	document    *codebase.Document
 	buffer      *text.Buffer

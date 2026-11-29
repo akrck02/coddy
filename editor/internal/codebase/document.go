@@ -12,10 +12,9 @@ import (
 )
 
 // largestShown is the largest file read into the viewer.
-const largestShown = 16 << 20
+const largestShown = 16 << 20 // bytes
 
-// Document is a file opened for reading: its text on both sides of the development, coloured, and
-// its diff when it changed.
+// Document is a file opened for reading: both sides of the development, coloured, and its diff.
 type Document struct {
 	Project string // the project's path
 	Path    string
@@ -25,21 +24,19 @@ type Document struct {
 	Language string
 	OldLines []highlight.Line          // as it was at the base (empty for a new file)
 	NewLines []highlight.Line          // as it is now (empty for a deleted file)
-	Diff     []versioncontrol.DiffLine // every line of both sides, in order, when it changed
+	Diff     []versioncontrol.DiffLine // every line of both sides, when it changed
 
 	Binary bool
-	// Error is why the file cannot be shown, with its code; nil when it can
-	Error error
+	Error  error // why the file cannot be shown
 
-	// Editable tells whether the file can be edited: read from disk, as UTF-8 text. Text is then
-	// the file as read, and Stamp what it was, so saving can tell whether it changed since.
+	// Editable: read from disk as UTF-8. Text is then the file as read, and Stamp lets a save
+	// notice it changed since.
 	Editable bool
 	Text     string
 	Stamp    Stamp
 }
 
-// OpenDocument reads a file of a project: as it is now, and, if the development changed it, as it
-// was at the base and how the two differ.
+// OpenDocument reads a file of a project as it is now and, if changed, at the base, with its diff.
 func OpenDocument(project *Project, path string, workingTree bool) *Document {
 	document := &Document{Project: project.Path, Path: path}
 	workingTree = project.Comparison(workingTree).OnDisk() // a pull request's head is not on disk
@@ -76,7 +73,7 @@ func OpenDocument(project *Project, path string, workingTree bool) *Document {
 	return document
 }
 
-// readBase reads the file as it was at the base, when the development changed it and it was there.
+// readBase reads the file at the base, when it changed and was there.
 func (document *Document) readBase(project *Project) []byte {
 	if !document.Changed || document.Change.Status == versioncontrol.Added {
 		return nil
@@ -88,7 +85,6 @@ func (document *Document) readBase(project *Project) []byte {
 	return content
 }
 
-// keepForEditing keeps the text read to edit it, when it was read from disk and is UTF-8.
 func (document *Document) keepForEditing(content []byte, fromDisk bool) {
 	deleted := document.Changed && document.Change.Status == versioncontrol.Deleted
 	if !fromDisk || deleted || !utf8.Valid(content) {
@@ -98,8 +94,7 @@ func (document *Document) keepForEditing(content []byte, fromDisk bool) {
 	document.Stamp = Stamp{Exists: true, Hash: sha256.Sum256(content)}
 }
 
-// readCurrent reads a file as the development has it: on disk, or in the last commit (or the
-// project's Head) when changes not committed yet are left out.
+// readCurrent reads a file on disk, or at the last commit (or Head) when the disk is left out.
 func readCurrent(project *Project, path string, workingTree bool, change versioncontrol.Change) ([]byte, error) {
 	if workingTree || change.Untracked {
 		return versioncontrol.ReadOnDisk(project.Path, path)
@@ -107,7 +102,7 @@ func readCurrent(project *Project, path string, workingTree bool, change version
 	return project.Control.ReadAt(project.Path, project.Comparison(false).Last(), path)
 }
 
-// diffLines is the file's diff: from the version control for a file on both sides, made here for a file only on one.
+// diffLines is the version control's diff, or one made here for a file on only one side.
 func (document *Document) diffLines(project *Project, workingTree bool) []versioncontrol.DiffLine {
 	switch {
 	case document.Change.Status == versioncontrol.Added || document.Change.Untracked:
@@ -148,8 +143,7 @@ func isBinary(content []byte) bool {
 	return bytes.IndexByte(start, 0) >= 0
 }
 
-// asText reads a file's bytes as text: UTF-8, or else Latin-1, which older Java property files and
-// sources are often written in and which any byte is valid in.
+// asText reads bytes as UTF-8, or else Latin-1, which older Java files use and any byte is valid in.
 func asText(content []byte) string {
 	if utf8.Valid(content) {
 		return string(content)
@@ -161,14 +155,13 @@ func asText(content []byte) string {
 	return string(runes)
 }
 
-// FileReference names a file of the workspace: its project, by its place in the list of projects under
-// review, and its path in that project.
+// FileReference names a file of the workspace: its project's index and its path in it.
 type FileReference struct {
 	Project int
 	Path    string
 }
 
-// LinesOfFile are the lines of a file on disk, without their endings; none when it cannot be read.
+// LinesOfFile are a file's lines without their endings; none when it cannot be read.
 func LinesOfFile(path string) []string {
 	content, err := os.ReadFile(path)
 	if err != nil {

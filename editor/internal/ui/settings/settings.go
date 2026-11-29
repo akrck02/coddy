@@ -1,5 +1,4 @@
-// Package settings is the reader's settings screen, in place of the sidebar and the file: its
-// sections listed on the left (the appearance, the keys), the one chosen on the right. What it
+// Package settings is the reader's settings screen, in place of the sidebar and the file; what it
 // shows and changes comes from the window, through Window.
 package settings
 
@@ -24,7 +23,7 @@ const (
 	Plugins                   // the plugins installed, each turned on or off
 )
 
-// sections are the settings' parts in the order they are listed: their name and icon.
+// sections are the settings' parts in the order they are listed.
 var sections = []struct {
 	section    Section
 	name, icon string
@@ -35,11 +34,9 @@ var sections = []struct {
 	{Plugins, "Plugins", "puzzle"},
 }
 
-// Window is what the settings show and change: the window's look and keys, its themes and icon
-// themes, its commands' keys and its plugins.
+// Window is what the settings show and change.
 type Window interface {
-	// Action is the window's action of an id, with the keys of the profile chosen, for a button
-	// to say its key and do what the key does.
+	// Binding is the window's action of an id, with the chosen profile's keys.
 	Binding(id string) shortcut.Binding
 	Look() theme.Look
 	Keys() pane.Keys
@@ -68,9 +65,8 @@ type Window interface {
 	NewKeyProfile(name string) error
 	RenameKeyProfile(name string) error
 	RemoveKeyProfile() error
-	// KeyConflict is the description of the action keys run already, where the action of an id
-	// works too, "" for none; SetKey makes them that action's key at slot, in the profile chosen,
-	// taking them from the other; ResetKeys gives an action Coddy's keys again
+	// KeyConflict describes the action the keys already run where the action of id works, "" for
+	// none; SetKey makes them id's key at slot, taking them from the other; ResetKeys gives Coddy's back
 	KeyConflict(id string, press shortcut.Press) string
 	SetKey(id string, slot int, press shortcut.Press) error
 	ResetKeys(id string) error
@@ -79,9 +75,8 @@ type Window interface {
 	DocumentMegabytes() int
 	ChooseDocumentMegabytes(megabytes int)
 	DocumentUse() (documents, bytes int)
-	// Plugins are the plugins installed, TurnPlugin turns one on or off, InstallMissing installs
-	// the programs one misses, in the background, OpenPluginsFolder shows the folder they are
-	// installed in, and PluginPictures keep the pictures of their badges, across frames
+	// Plugins are the plugins installed; InstallMissing installs the programs one misses, in the
+	// background, and PluginPictures keep their badges' pictures across frames
 	Plugins() []*plugins.Plugin
 	PluginPictures() *theme.Pictures
 	TurnPlugin(plugin *plugins.Plugin, on bool)
@@ -97,20 +92,17 @@ type Window interface {
 type Screen struct {
 	Open    bool
 	Section Section
-	// useWords are the memory section's words on what the files kept take, budgetName and
-	// budgetFiles on the budget chosen, each made when what it tells changes
+	// useWords, budgetName and budgetFiles are the memory section's words, made when they change
 	useWords    pane.Words[documentUse]
 	budgetName  pane.Words[int]
 	budgetFiles pane.Words[int]
-	// slidTo is the budget, in megabytes, the slider is being moved to and not let go of yet; 0
-	// while it is not moved
+	// slidTo is the budget, in megabytes, the slider is being dragged to; 0 while it is not moved
 	slidTo int
 	// pluginTab is the plugins' category shown, an index of pluginCategories: All at first
 	pluginTab int
 	// pluginsWidth is the width the cards of plugins had in the last frame, in pixels
 	pluginsWidth float32
-	// pluginCounts are the words of each category's count, made when the plugins listed change
-	// (countedPlugins is how many were counted)
+	// pluginCounts are each category's count, made when countedPlugins changes
 	pluginCounts   []string
 	countedPlugins int
 	// descriptions are the plugins' descriptions broken into lines, kept from frame to frame
@@ -121,16 +113,13 @@ type Screen struct {
 	prerequisites *prerequisites
 	// keys is what the keys section keeps between frames
 	keys keysEditor
-	// restartWaits is true once a plugin was turned on or off whose change waits for the next
-	// start, so the section says so
+	// restartWaits is true once a plugin's change waits for the next start
 	restartWaits bool
 }
 
 const (
-	// settingsListWidth is the width of the list of sections
-	settingsListWidth = 220
-	// settingsPadding is the room around the section shown
-	settingsPadding = 28
+	settingsListWidth = 220 // pixels
+	settingsPadding   = 28  // pixels, around the section shown
 )
 
 // Toggle opens the settings at a section, or closes them when they show it already.
@@ -142,8 +131,7 @@ func (screen *Screen) Toggle(section Section) {
 	screen.Open, screen.Section = true, section
 }
 
-// Build is the settings' screen, in place of the sidebar and the viewer: the list of its sections
-// on the left, the one chosen on the right.
+// Build is the settings' screen, in place of the sidebar and the viewer.
 func (screen *Screen) Build(context *ui.Context, window Window) {
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(settingsListWidth), Height: ui.Grow(), Padding: ui.Pad(12), Gap: 4}, func() {
 		context.Box(ui.Layout{Padding: ui.Padding{Left: 8, Top: 6, Bottom: 10}}, func() {
@@ -197,8 +185,7 @@ func (screen *Screen) buildSectionButton(context *ui.Context, window Window, sec
 	}
 }
 
-// buildSectionHead is the bar over the section shown: its name, and the button that closes the
-// settings.
+// buildSectionHead is the bar over the section shown: its name and the close button.
 func (screen *Screen) buildSectionHead(context *ui.Context, window Window) {
 	name := ""
 	for _, each := range sections {
@@ -214,8 +201,8 @@ func (screen *Screen) buildSectionHead(context *ui.Context, window Window) {
 	context.Frame(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(1)}, ui.Look{Fill: context.Theme.Line}, nil)
 }
 
-// Actions are the settings' keys: Esc closes them, as a dialog closes, unless a sheet is over
-// them or a key is being recorded, which Esc closes or cancels first.
+// Bindings are the settings' keys: Esc closes them, unless a sheet is over them or a key is being
+// recorded, which Esc closes or cancels first.
 func (screen *Screen) Bindings() []shortcut.Binding {
 	return []shortcut.Binding{{Action: action.Action{ID: "close-settings", Icon: "x", Description: "Close the settings",
 		Applies: func() bool {

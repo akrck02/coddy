@@ -12,8 +12,6 @@ import (
 // unhighlighted are the languages the highlighter does not know: their files stay plain text.
 var unhighlighted = map[string]bool{"Plain text": true, "Less": true, "Configuration": true}
 
-// Every part of the reader reads a language from the table, so a file of any extension of it is
-// highlighted, iconed and served alike.
 func TestEveryLanguageOfTheTableIsHighlightedIconedAndServedTheSameWay(test *testing.T) {
 	look := theme.Find(theme.BuiltIn(), theme.DefaultDark, true).Look
 	for _, known := range language.Languages {

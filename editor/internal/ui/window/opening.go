@@ -17,8 +17,7 @@ func walkFiles(folder *codebase.Folder, visit func(path string)) {
 	}
 }
 
-// openFile opens a file of a project in the viewer, reading it on another goroutine. Another
-// file asks first about the edits not saved of the one open.
+// openFile opens a file in the viewer, read on another goroutine, once unsaved edits are safe.
 func (application *Window) openFile(reference codebase.FileReference) {
 	if reference.Project < 0 || reference.Project >= len(application.workspace.Projects) {
 		return

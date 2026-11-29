@@ -13,7 +13,6 @@ import (
 	"github.com/akrck02/coddy/sdk"
 )
 
-// A plugin's settings are what the settings screen offers, so each must be one it can show.
 func TestAManifestsSettingsAreReadAndTheBadOnesRefused(test *testing.T) {
 	folder := test.TempDir()
 	install(test, folder, "fine", `{"name": "fine", "command": ["fine"], "speaks": "coddy", "settings": [
@@ -45,7 +44,7 @@ func TestAManifestsSettingsAreReadAndTheBadOnesRefused(test *testing.T) {
 	}
 }
 
-// settingsPlugin is a plugin of a folder of plugins with one setting of each type, read by Find.
+// settingsPlugin is a plugin with one setting of each type, read by Find.
 func settingsPlugin(test *testing.T, plugins string) *Plugin {
 	test.Helper()
 	install(test, plugins, "lamp", `{"name": "lamp", "command": ["lamp"], "speaks": "coddy", "settings": [
@@ -60,8 +59,7 @@ func settingsPlugin(test *testing.T, plugins string) *Plugin {
 	return found[0]
 }
 
-// fakeKeyring keeps secrets in memory, by service and account, as the system's keyring would;
-// with unavailable set it is a computer without a keyring.
+// fakeKeyring keeps secrets in memory; with unavailable set it is a computer without a keyring.
 type fakeKeyring struct {
 	secrets     map[string]string
 	unavailable bool
@@ -97,8 +95,7 @@ func (fake *fakeKeyring) Delete(service, account string) error {
 	return nil
 }
 
-// A value set is kept across starts, and one never set is the manifest's default; the file says
-// which servers the person uses, so only its owner can read it.
+// The file says which servers the person uses, so only its owner can read it.
 func TestASettingsValuesAreKeptAndReadBackWithTheirDefaults(test *testing.T) {
 	plugins := filepath.Join(test.TempDir(), "plugins")
 	plugin := settingsPlugin(test, plugins)
@@ -126,8 +123,7 @@ func TestASettingsValuesAreKeptAndReadBackWithTheirDefaults(test *testing.T) {
 	}
 }
 
-// A file can be copied, backed up or read by another program of the person's; a secret goes to
-// the keyring instead, under Coddy's service and the plugin's account.
+// A file can be copied, backed up or read by other programs; a keyring cannot.
 func TestASecretIsKeptInTheKeyringAndNeverInTheSettingsFile(test *testing.T) {
 	plugins := filepath.Join(test.TempDir(), "plugins")
 	plugin := settingsPlugin(test, plugins)
@@ -157,7 +153,7 @@ func TestASecretIsKeptInTheKeyringAndNeverInTheSettingsFile(test *testing.T) {
 	}
 }
 
-// There is no file to fall back to: a secret written in one would be read by anyone who has it.
+// There is no file to fall back to: anyone who has it could read the secret.
 func TestASecretOnAComputerWithoutAKeyringIsNotSaved(test *testing.T) {
 	plugins := filepath.Join(test.TempDir(), "plugins")
 	plugin := settingsPlugin(test, plugins)
@@ -173,7 +169,6 @@ func TestASecretOnAComputerWithoutAKeyringIsNotSaved(test *testing.T) {
 	}
 }
 
-// The secret is read as the program starts, off the frame, and given to it with the others.
 func TestASecretReachesThePluginFromTheKeyringAsItStarts(test *testing.T) {
 	plugin := fake(test)
 	plugin.Settings = []Setting{{ID: "greeting", Type: SettingSecret}}
@@ -187,7 +182,6 @@ func TestASecretReachesThePluginFromTheKeyringAsItStarts(test *testing.T) {
 	}
 }
 
-// The program reads its settings only as it starts, so a change must start it again.
 func TestAChangedValueReachesThePluginAtItsNextStart(test *testing.T) {
 	plugin := fake(test)
 	plugin.Settings = []Setting{{ID: "greeting", Type: SettingText, Default: "hello"}}

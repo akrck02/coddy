@@ -319,8 +319,6 @@ func TestEnteringAProjectListsOnlyItsTree(test *testing.T) {
 	}
 }
 
-// Inside a project, Collapse all folds its folders, as it folds the projects outside; then the
-// same button, Expand all, opens them again.
 func TestInsideAProjectTheFoldButtonFoldsAndOpensItsFolders(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, WorkingTree: true, Synchronous: true})
 	window := newWindow(test, application)
@@ -461,8 +459,7 @@ func TestTheFilesModeHasNothingOfTheReview(test *testing.T) {
 	}
 }
 
-// The circle of a file in the sidebar marks it without opening another file, so nothing else
-// makes the rows again: the mark itself must, or the counts keep their old number.
+// Marking from the sidebar rebuilds no rows, so the mark itself must update the counts.
 func TestMarkingAFileViewedUpdatesTheCountsAtOnce(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, WorkingTree: true, Synchronous: true,
 		Open: "lighthouse/src/lamp.go", Mode: "Review"})

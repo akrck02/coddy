@@ -13,14 +13,13 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// installOutputLines is how many of the last lines of a failed install are kept to say why
+// installOutputLines is how many last lines of a failed install are kept to say why
 const installOutputLines = 3
 
-// administrator is the command that runs another as the administrator, asking for a password
 const administrator = "sudo"
 
-// Find is where a program is: on the PATH, or in a folder where installers put programs that a
-// window opened from the desktop may not have on its PATH (Go's, Homebrew's).
+// Find is where a program is: on the PATH, or in an installer's folder (Go's, Homebrew's) a window
+// opened from the desktop may not have on its PATH.
 func Find(name string) (string, error) {
 	path, err := exec.LookPath(name)
 	if err == nil {
@@ -34,7 +33,6 @@ func Find(name string) (string, error) {
 	return "", failure.Wrap(NotFound, name, err)
 }
 
-// installFolders are the folders installers put programs in: go install's, and Homebrew's.
 func installFolders() []string {
 	var folders []string
 	if bin := os.Getenv("GOBIN"); bin != "" {
@@ -51,12 +49,10 @@ func installFolders() []string {
 	return append(folders, "/opt/homebrew/bin", "/usr/local/bin", "/home/linuxbrew/.linuxbrew/bin")
 }
 
-// aurHelpers build and install Arch's user packages (the AUR), and run pacman as the administrator
-// themselves: they ask for a password as sudo does, and a confirmation besides.
+// aurHelpers install Arch's user packages (the AUR) and ask for a password themselves, as sudo does.
 var aurHelpers = []string{"yay", "paru"}
 
-// AsksForPassword tells whether an install command runs as the administrator, and so asks for a
-// password: "sudo dnf install pandoc", or "yay -S jdtls", whose helper asks for it.
+// AsksForPassword tells whether an install command asks for a password: "sudo dnf install pandoc", "yay -S jdtls".
 func AsksForPassword(command string) bool {
 	words := strings.Fields(command)
 	return len(words) > 0 && (words[0] == administrator || slices.Contains(aurHelpers, words[0]))
@@ -75,8 +71,7 @@ func Installer(command string) string {
 	return words[0]
 }
 
-// Choose is the install command for this computer among those given: the first whose installer
-// is here (dnf on one Linux, apt on another), else the first, to be shown; "" when none is given.
+// Choose is the first command whose installer is on this computer, else the first, to be shown.
 func Choose(commands []string) string {
 	for _, command := range commands {
 		if _, err := Find(Installer(command)); err == nil {
@@ -89,9 +84,8 @@ func Choose(commands []string) string {
 	return commands[0]
 }
 
-// Runnable tells whether Coddy can run an install command itself: its installer is here, and it
-// asks for no password, which a window has no terminal to type in. One that does is shown to be
-// run by hand.
+// Runnable tells whether Coddy can run an install command itself: its installer is here and it
+// asks for no password, which a window has no terminal to type in.
 func Runnable(command string) bool {
 	if AsksForPassword(command) || Installer(command) == "" {
 		return false
@@ -100,9 +94,8 @@ func Runnable(command string) bool {
 	return err == nil
 }
 
-// Install runs an install command, without a shell, with environment added to Coddy's own
-// ("GOTOOLCHAIN=auto"). It gives InstallFailed with the end of what it wrote when it cannot run
-// or ends with an error.
+// Install runs an install command without a shell, adding environment ("GOTOOLCHAIN=auto"). A
+// failure is InstallFailed, with the end of its output.
 func Install(stop context.Context, command string, environment []string) error {
 	words := strings.Fields(command)
 	if len(words) == 0 {
@@ -121,7 +114,7 @@ func Install(stop context.Context, command string, environment []string) error {
 	return nil
 }
 
-// lastLines are the last lines of a text that are not empty, on one line.
+// lastLines are the last non-empty lines of a text, joined on one line.
 func lastLines(text string, count int) string {
 	var lines []string
 	for _, line := range strings.Split(strings.TrimSpace(text), "\n") {

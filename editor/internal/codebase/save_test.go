@@ -82,7 +82,6 @@ func TestSavingALinkWritesTheFileItPointsAt(test *testing.T) {
 	}
 }
 
-// A new file under a folder that links out of the project would be written outside it.
 func TestANewFileUnderALinkThatLeadsOutIsRefused(test *testing.T) {
 	project := &Project{Path: test.TempDir()}
 	elsewhere := test.TempDir()
@@ -97,8 +96,7 @@ func TestANewFileUnderALinkThatLeadsOutIsRefused(test *testing.T) {
 	}
 }
 
-// A save writes the file a link points at, never over the link: a link to nothing has no such
-// file, so the save is refused and the link left as it was.
+// A save writes a link's target, never over the link, and a link to nothing has no target.
 func TestASaveOverADanglingLinkIsRefusedAndTheLinkKept(test *testing.T) {
 	project := &Project{Path: test.TempDir()}
 	link := filepath.Join(project.Path, "lamp.txt")

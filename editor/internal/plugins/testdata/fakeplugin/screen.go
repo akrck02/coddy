@@ -8,14 +8,12 @@ import (
 	"github.com/akrck02/go-ui/uitest"
 )
 
-// fakeScreen is the fake's mode: a button, and a line that counts the frames drawn and the
-// clicks, so a test sees when Coddy asked for a frame and whether a click reached the button.
+// fakeScreen is a button and a line counting frames and clicks, for tests to see both.
 type fakeScreen struct {
 	frames, clicks int
 }
 
-// newFakeScreen measures with the fixed measurer Coddy's tests measure with, so no fonts are
-// needed.
+// newFakeScreen measures with Coddy's tests' fixed measurer, so no fonts are needed.
 func newFakeScreen() *screen.Screen {
 	counted := &fakeScreen{}
 	return screen.NewWithMeasurer(counted.build, uitest.FixedMeasurer{})

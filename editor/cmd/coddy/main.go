@@ -1,11 +1,9 @@
-// Coddy is a small, fast, read-only code reader for developments that change many
-// repositories at once: open a folder of projects and read what each one changed against its base
-// branch, file by file, with the changes coloured.
+// Coddy is a code reader for developments that change many repositories at once: it shows what
+// each one changed against its base branch.
 //
 //	coddy [-base origin/master] [-committed] [-light] [folder …]
 //
-// Each folder is a git repository, or a folder of repositories side by side. With none, the
-// folders opened last time are opened again.
+// Each folder is a repository or a folder of repositories; with none, last time's are opened.
 package main
 
 import (
@@ -62,9 +60,7 @@ func main() {
 	options.Fonts = systemFonts(*asked.codeFont)
 	reader, err := window.New(settingsOf(asked, options),
 		files.New(),
-		// the files marked as viewed are kept in the reader's own folder, never in the repositories
 		review.New(review.DefaultReviewedPath()),
-		// every use of a name, across the projects, and their graphs (⇧F12)
 		uses.New(jvmBuilds),
 	)
 	if err != nil {
@@ -73,7 +69,6 @@ func main() {
 	run(options, reader)
 }
 
-// commandLine is what the flags ask for, read once they are parsed.
 type commandLine struct {
 	base, open, find, codeFont               *string
 	committed, light, reviewing, allProjects *bool
@@ -82,7 +77,6 @@ type commandLine struct {
 	keepIndexes                              *int
 }
 
-// registerFlags declares the reader's own flags, beside the platform's.
 func registerFlags() commandLine {
 	asked := commandLine{
 		base:        flag.String("base", "", "compare every project against this branch, tag or commit (default: each one's main or master)"),
@@ -106,8 +100,7 @@ func registerFlags() commandLine {
 	return asked
 }
 
-// settingsOf is how the reader starts: the folders named, or else those open last time, and what
-// the flags ask for.
+// settingsOf is how the reader starts: the folders named, else last time's, and the flags.
 func settingsOf(asked commandLine, options platform.Options) window.Settings {
 	folders := absolutes(flag.Args())
 	if len(folders) == 0 {
@@ -129,37 +122,32 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		ChooseFolder:     platform.ChooseFolder,
 		IconThemes:       iconThemes(),
 		IconThemesFolder: theme.IconThemesFolder(),
-		// an icon that cannot be drawn is told once, and drawn as Lucide's
-		Tell:        func(problem error) { log.Printf("icon theme %v", problem) },
-		OnlyChanged: onlyChanged(*asked.allProjects),
-		Open:        *asked.open,
-		Find:        *asked.find,
-		Mode:        startMode(*asked.reviewing),
-		Synchronous: options.CapturePath != "",
-		ReadOnly:    readOnly(*asked.readOnly),
+		Tell:             func(problem error) { log.Printf("icon theme %v", problem) },
+		OnlyChanged:      onlyChanged(*asked.allProjects),
+		Open:             *asked.open,
+		Find:             *asked.find,
+		Mode:             startMode(*asked.reviewing),
+		Synchronous:      options.CapturePath != "",
+		ReadOnly:         readOnly(*asked.readOnly),
 		// a capture shows the sidebar, whatever was left last time
-		SidebarFolded: options.CapturePath == "" && remembered(sidebarPreference),
-		HidesStatus:   remembered(statusPreference),
-		Servers:       serversFor(options.CapturePath, *asked.serverMemory, *asked.keepIndexes, installed),
-		// what language servers wrote stays theirs after a restart
-		ServersWrote: codebase.DefaultWrittenPath(),
-		ServerData:   serverData(*asked.serverData),
-		// a missing or unknown budget keeps the default
+		SidebarFolded:     options.CapturePath == "" && remembered(sidebarPreference),
+		HidesStatus:       remembered(statusPreference),
+		Servers:           serversFor(options.CapturePath, *asked.serverMemory, *asked.keepIndexes, installed),
+		ServersWrote:      codebase.DefaultWrittenPath(),
+		ServerData:        serverData(*asked.serverData),
 		DocumentMegabytes: rememberedNumber(documentsPreference),
 		Plugins:           installed,
 		PluginsFolder:     plugins.DefaultFolder(),
-		// Java and Kotlin: their tree as IntelliJ lays it, their classes' badges, their builds,
-		// the help their servers need with Gradle, and the sources of the classes in jars
-		Layouts:       []codebase.Layout{jvm.Layout},
-		ReadClassKind: jvm.ReadKind,
-		BuildReaders:  jvmBuilds,
-		Gradle:        jvm.Gradle,
-		PackedSources: jvm.Jars,
+		Layouts:           []codebase.Layout{jvm.Layout},
+		ReadClassKind:     jvm.ReadKind,
+		BuildReaders:      jvmBuilds,
+		Gradle:            jvm.Gradle,
+		PackedSources:     jvm.Jars,
 	}
 }
 
-// pluginsFor are the plugins built in and those installed, each on unless turned off last time:
-// only the built-in ones for a capture, which should start no program.
+// pluginsFor are the built-in and installed plugins; only the built-in ones for a capture, which
+// should start no program.
 func pluginsFor(capturePath string) []*plugins.Plugin {
 	off := strings.Split(rememberedText(pluginsOffPreference), "\n")
 	if capturePath != "" {
@@ -168,8 +156,7 @@ func pluginsFor(capturePath string) []*plugins.Plugin {
 	return append(plugins.BuiltIn(off), plugins.Find(plugins.DefaultFolder(), off)...)
 }
 
-// pluginsOff are the names of the plugins turned off, to keep them off the next time: a plugin
-// installed later is on.
+// pluginsOff are the names of the plugins turned off, so one installed later starts on.
 func pluginsOff(installed []*plugins.Plugin) string {
 	var names []string
 	for _, plugin := range installed {
@@ -180,9 +167,8 @@ func pluginsOff(installed []*plugins.Plugin) string {
 	return strings.Join(names, "\n")
 }
 
-// serversFor are the language servers to run: none for a capture, which shows one frame and
-// should start no program; those of the plugins on otherwise, found on the PATH, with the memory
-// and the indexes the flags ask for.
+// serversFor are the ready plugins' language servers, with the memory and indexes the flags ask
+// for; none for a capture, which should start no program.
 func serversFor(capturePath, memory string, keep int, installed []*plugins.Plugin) []lsp.Server {
 	servers := []lsp.Server{}
 	if capturePath != "" {
@@ -204,8 +190,7 @@ func serversFor(capturePath, memory string, keep int, installed []*plugins.Plugi
 	return servers
 }
 
-// run shows the window until it is closed, and keeps the folders open and the projects shown for
-// the next time.
+// run shows the window until it is closed, then keeps the preferences for the next time.
 func run(options platform.Options, reader *window.Window) {
 	options.Driver = reader.Driver()
 	options.Hidden = func() {
@@ -229,9 +214,8 @@ func run(options platform.Options, reader *window.Window) {
 	}
 }
 
-// startAgain starts Coddy again, as it was started, once this one has closed its window and kept
-// its preferences. A new process rather than an exec of this one, so it works the same on every
-// system.
+// startAgain starts Coddy again with the same arguments: a new process rather than an exec, so it
+// works the same on every system.
 func startAgain() {
 	program, err := os.Executable()
 	if err != nil {
@@ -244,8 +228,7 @@ func startAgain() {
 	}
 }
 
-// onlyChanged tells whether to start showing only the projects with changes: only if the person
-// chose that last time, and -all does not ask for every project.
+// onlyChanged tells whether to start showing only the projects with changes, as chosen last time.
 func onlyChanged(allProjects bool) bool {
 	if allProjects {
 		return false
@@ -254,12 +237,11 @@ func onlyChanged(allProjects bool) bool {
 	return rememberedOnlyChanged(remembered)
 }
 
-// rememberedOnlyChanged reads the kept choice: every project unless "true" was kept, so a first
-// start shows the whole workspace.
+// rememberedOnlyChanged is false unless "true" was kept, so a first start shows every project.
 func rememberedOnlyChanged(remembered string) bool { return remembered == "true" }
 
-// themeName is the theme to start in: One Light when -light asks, else the one chosen last time;
-// "" leaves it to the reader (IntelliJ Dark in the dark).
+// themeName is the theme to start in: One Light for -light, else last time's; "" leaves it to the
+// reader.
 func themeName(light bool) string {
 	if light {
 		return theme.DefaultLight
@@ -268,8 +250,8 @@ func themeName(light bool) string {
 	return remembered
 }
 
-// themes are the reader's own themes and the person's, from the themes folder; a file that cannot
-// be read is told, and left out.
+// themes are the built-in themes and those of the themes folder; a file that cannot be read is
+// logged and left out.
 func themes() []theme.Theme {
 	found, problems := theme.Load(theme.Folder())
 	for _, problem := range problems {
@@ -278,8 +260,8 @@ func themes() []theme.Theme {
 	return found
 }
 
-// iconThemes are the person's icon themes: those in the reader's icon themes folder and those
-// installed in Zed; a file that cannot be read is told, and left out.
+// iconThemes are the icon themes of the reader's folder and of Zed's; a file that cannot be read
+// is logged and left out.
 func iconThemes() []theme.IconTheme {
 	found, problems := theme.LoadIconThemes(theme.IconThemesFolder(), theme.ZedExtensionsFolder())
 	for _, problem := range problems {
@@ -288,13 +270,12 @@ func iconThemes() []theme.IconTheme {
 	return found
 }
 
-// rememberedText is a preference kept as text, "" when none was kept.
 func rememberedText(name string) string {
 	remembered, _ := platform.Preference(name)
 	return remembered
 }
 
-// rememberedNumber is a number remembered as a preference; 0 when it is missing or not a number.
+// rememberedNumber is a preference kept as a number; 0 when it is missing or not a number.
 func rememberedNumber(name string) int {
 	number, err := strconv.Atoi(rememberedText(name))
 	if err != nil {
@@ -303,16 +284,15 @@ func rememberedNumber(name string) int {
 	return number
 }
 
-// keepPreference keeps a preference for the next time; one that cannot be kept is logged, as the
-// window works the same without it.
+// keepPreference keeps a preference; a failure is only logged, as the window works without it.
 func keepPreference(name, value string) {
 	if err := platform.KeepPreference(name, value); err != nil {
 		log.Printf("preference %s: %v", name, err)
 	}
 }
 
-// serverData is the folder the servers keep their indexes in: the one -server-data names, kept
-// for the next time, else the one named last time; "" is the reader's own folder.
+// serverData is the folder for the servers' indexes: -server-data's, kept, else last time's; ""
+// is the reader's own folder.
 func serverData(asked string) string {
 	if asked != "" {
 		absolute, err := filepath.Abs(asked)
@@ -325,22 +305,18 @@ func serverData(asked string) string {
 	return remembered
 }
 
-// remembered tells whether a yes-or-no preference was left on last time.
 func remembered(preference string) bool {
 	value, found := platform.Preference(preference)
 	return found && value == "true"
 }
 
-// readOnly tells whether to start read-only: when -read-only asks, or the person chose it last
-// time. Editing is on otherwise.
+// readOnly tells whether to start read-only: when -read-only asks, or it was chosen last time.
 func readOnly(asked bool) bool {
 	remembered, found := platform.Preference(readOnlyPreference)
 	return asked || (found && remembered == "true")
 }
 
-// systemFonts are the fonts the system reads its interface and its code in (Adwaita Sans and
-// Adwaita Mono on GNOME, SF and SF Mono on a Mac), with the code in the face asked for instead,
-// if any.
+// systemFonts are the system's interface and code fonts, the code in the face asked for, if any.
 func systemFonts(codeFont string) overlay.Fonts {
 	// without a system font the Go fonts stay, so the reader works anywhere
 	fonts, _ := overlay.SystemFonts()
@@ -348,8 +324,8 @@ func systemFonts(codeFont string) overlay.Fonts {
 	return fonts
 }
 
-// monospaced is the face the code is drawn in: the one asked for, else the system's, else Go
-// Mono, built in. go-renderer's own monospaced face is bold.
+// monospaced is the code's face: the one asked for, else the system's, else Go Mono
+// (go-renderer's own monospaced face is bold).
 func monospaced(asked string, system []byte) []byte {
 	if asked != "" {
 		content, err := os.ReadFile(asked)
@@ -364,8 +340,7 @@ func monospaced(asked string, system []byte) []byte {
 	return gomono.TTF
 }
 
-// absolutes are folders named on the command line as full paths, so "." is called by its own name
-// and is found again when the reader starts elsewhere.
+// absolutes makes the folders full paths, so "." is found again when the reader starts elsewhere.
 func absolutes(folders []string) []string {
 	full := make([]string, 0, len(folders))
 	for _, folder := range folders {
@@ -377,7 +352,6 @@ func absolutes(folders []string) []string {
 	return full
 }
 
-// existing keeps the folders that are still there.
 func existing(folders []string) []string {
 	var found []string
 	for _, folder := range folders {

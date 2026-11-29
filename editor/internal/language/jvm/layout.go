@@ -2,8 +2,7 @@ package jvm
 
 import "github.com/akrck02/coddy/editor/internal/codebase"
 
-// Layout lays a Gradle or Maven project out as IntelliJ shows it: modules, source roots and
-// packages (see BuildTree).
+// Layout lays a Gradle or Maven project out as IntelliJ shows it: modules, source roots and packages.
 var Layout codebase.Layout = layout{}
 
 type layout struct{}

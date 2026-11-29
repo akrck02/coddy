@@ -7,12 +7,10 @@ import (
 	"github.com/akrck02/coddy/editor/internal/lsp"
 )
 
-// RequestWait is how long a request waits for its answer: a server still reading the projects
-// (jdtls on the big workspace takes minutes) answers once it is done.
+// RequestWait is how long a request waits for its answer: jdtls may read a big workspace for minutes.
 const RequestWait = 3 * time.Minute
 
-// Asking is what a request about the file open needs: its server, its path, and its text as it is
-// now with the version it was told at.
+// Asking is what a request about the file open needs: its server, path, text and the text's version.
 type Asking struct {
 	Client  *lsp.Client
 	Path    string
@@ -20,14 +18,13 @@ type Asking struct {
 	Version int
 }
 
-// TellFirst sends the text of the file as it was when the request was made, on the request's own
-// goroutine, so the request never reaches the server before it; a text sent already is not sent again.
+// TellFirst sends the file's text as the request saw it, on the request's goroutine, so the server
+// has it before the request; a text sent already is not sent again.
 func (asked Asking) TellFirst() {
 	_ = asked.Client.Tell(asked.Path, asked.Text, asked.Version) // a server that stopped answers the request with its error
 }
 
-// OpenFor tells a server of a file it does not have open, for a question about it, and gives what
-// closes it again after.
+// OpenFor opens a file on a server for a question, and returns what closes it after.
 func OpenFor(client *lsp.Client, path string) func() {
 	if client.IsOpen(path) {
 		return func() {}

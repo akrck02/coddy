@@ -12,15 +12,13 @@ import (
 // pluginSettingsWidth is the width of the sheet of a plugin's settings, in pixels: room for a URL
 const pluginSettingsWidth = 480
 
-// spaceWidth and monoSpaceWidth are how wide a space is, in ems of its text: about a quarter of
-// a letter's height in a proportional font, and a whole letter's cell, six tenths, in a code one
+// spaceWidth and monoSpaceWidth are how wide a space is, in ems, in a proportional and a code font
 const (
 	spaceWidth     = 0.28
 	monoSpaceWidth = 0.6
 )
 
-// pluginSettings is the sheet of one plugin's settings while it shows: the plugin, the sheet's
-// title, made as it opens, and what its fields hold while they are changed, by setting id.
+// pluginSettings is the sheet of one plugin's settings while it shows, its fields by setting id.
 type pluginSettings struct {
 	plugin *plugins.Plugin
 	title  string
@@ -28,8 +26,7 @@ type pluginSettings struct {
 	drafts map[string]string
 	// choices are the index chosen of each choice
 	choices map[string]int
-	// descriptions are the words of each setting's description, split once as the sheet opens, so
-	// that they wrap to the sheet's width instead of running past its edge
+	// descriptions are each setting's description split into words once, to wrap to the sheet
 	descriptions map[string][]string
 }
 
@@ -50,9 +47,8 @@ func (screen *Screen) OpenPluginSettings(plugin *plugins.Plugin) {
 	screen.pluginSettings = sheet
 }
 
-// buildPluginSettings is the sheet of a plugin's settings, when one is open: each setting with its
-// title, what it is for and its control. Every change is saved as it is made, a text as its field
-// is left, so the sheet has nothing to apply.
+// buildPluginSettings is the sheet of a plugin's settings, when one is open; every change is saved
+// as it is made, so the sheet has nothing to apply.
 func (screen *Screen) buildPluginSettings(context *ui.Context, window Window) {
 	sheet := screen.pluginSettings
 	if sheet == nil {
@@ -77,8 +73,7 @@ func (screen *Screen) buildPluginSettings(context *ui.Context, window Window) {
 	}
 }
 
-// buildSetting is one setting: a switch for a boolean, with its title beside it, or else its
-// title over a field or a list of choices; under either, what it is for in soft ink.
+// buildSetting is one setting: a switch for a boolean, or else a field or a list of choices.
 func (sheet *pluginSettings) buildSetting(context *ui.Context, window Window, setting plugins.Setting) {
 	context.Push(setting.ID)
 	defer context.Pop()
@@ -96,8 +91,7 @@ func (sheet *pluginSettings) buildSetting(context *ui.Context, window Window, se
 	})
 }
 
-// buildDescription is what a setting is for, in soft ink, its words wrapping onto as many lines
-// as the sheet's width needs.
+// buildDescription is what a setting is for, in soft ink, wrapped to the sheet's width.
 func (sheet *pluginSettings) buildDescription(context *ui.Context, id string) {
 	words := sheet.descriptions[id]
 	if len(words) == 0 {
@@ -106,9 +100,8 @@ func (sheet *pluginSettings) buildDescription(context *ui.Context, id string) {
 	buildWrapped(context, words, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
 }
 
-// buildWrapped draws words as a paragraph that breaks onto as many lines as its box's width needs.
-// Go UI draws each text on one line, so a text that may be long is split into words once, as it
-// changes, and drawn here.
+// buildWrapped draws words as a paragraph wrapped to its box's width, as go-ui draws each text on
+// one line.
 func buildWrapped(context *ui.Context, words []string, style ui.TextStyle) {
 	size, space := style.Size, float32(spaceWidth)
 	if size == 0 {
@@ -124,8 +117,7 @@ func buildWrapped(context *ui.Context, words []string, style ui.TextStyle) {
 	})
 }
 
-// buildSettingTitle is a setting's title: for a boolean, a row with its switch at the right,
-// saved as it is flipped.
+// buildSettingTitle is a setting's title, with its switch at the right for a boolean.
 func (sheet *pluginSettings) buildSettingTitle(context *ui.Context, window Window, setting plugins.Setting) {
 	if setting.Type != plugins.SettingBoolean {
 		context.Text(titleOf(setting), ui.TextStyle{Weight: draw2d.Medium})
@@ -157,8 +149,8 @@ func (sheet *pluginSettings) buildChoice(context *ui.Context, window Window, set
 	}
 }
 
-// buildField is the field of a text or a secret, masked for a secret. What is typed is saved once
-// the field is left, not at each key: each save starts the plugin's program again.
+// buildField is the field of a text or a secret; it saves once left, not at each key, as each save
+// starts the plugin's program again.
 func (sheet *pluginSettings) buildField(context *ui.Context, window Window, setting plugins.Setting) {
 	draft := sheet.drafts[setting.ID]
 	options := ui.TextFieldOptions{Label: titleOf(setting), Secret: setting.Type == plugins.SettingSecret}
@@ -170,16 +162,15 @@ func (sheet *pluginSettings) buildField(context *ui.Context, window Window, sett
 	}
 }
 
-// saveDrafts saves the draft of every field, as the sheet closes: the one typed in last may not
-// have been left yet.
+// saveDrafts saves every field's draft as the sheet closes: the last one may not have been left yet.
 func (sheet *pluginSettings) saveDrafts(window Window) {
 	for id := range sheet.drafts {
 		sheet.saveDraft(window, id)
 	}
 }
 
-// saveDraft saves what a field holds when it differs from the value kept. A draft that could not
-// be saved goes back to the value kept, so it is not tried again at each frame.
+// saveDraft saves a field that differs from the value kept; one that fails goes back to it, so it
+// is not tried again each frame.
 func (sheet *pluginSettings) saveDraft(window Window, id string) {
 	kept, _ := sheet.plugin.Values[id].(string)
 	if sheet.drafts[id] == kept {

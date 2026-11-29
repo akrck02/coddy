@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// A plain folder, with no version control, opens with every file on disk and no change, less
-// the hidden files and the folders left out: the repositories inside it.
 func TestAPlainFolderListsItsFilesButNotTheHiddenOnesNorTheLeftOut(test *testing.T) {
 	folder := test.TempDir()
 	for _, file := range []string{"notes.txt", "songs/morning.md", ".cache/skipped.txt", ".hidden", "archive/harbour/main.go"} {

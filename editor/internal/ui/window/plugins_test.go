@@ -22,9 +22,8 @@ var (
 	fakePluginFailed error
 )
 
-// fakePlugin is the plugins package's fake plugin, built once, on and installed with three
-// actions (one that answers a note, one that makes a file, one that crashes) and the fake version
-// control, which reads the folders marked with .fakevc, and its review source.
+// fakePlugin is the plugins package's fake plugin, built once, on and installed, with three actions
+// (a note, a file, a crash), the fake version control (folders marked .fakevc) and its review source.
 func fakePlugin(test *testing.T) *plugins.Plugin {
 	test.Helper()
 	buildFakePlugin.Do(func() {
@@ -95,9 +94,8 @@ func TestAnIdleFrameWithAPluginOnMakesNoMoreThanWithout(test *testing.T) {
 	}
 }
 
-// makeFakeRepository writes, beside the git repository, a repository of the fake version control
-// whose base has lamp.txt with one line: now it has two, and new.txt is added. Only the folder that
-// holds both is returned.
+// makeFakeRepository writes, beside the git repository, a fake version control's repository whose
+// base has lamp.txt with one line; now it has two and new.txt is added. It returns the folder of both.
 func makeFakeRepository(test *testing.T, alsoCrash bool) string {
 	test.Helper()
 	folder := makeRepository(test)
@@ -161,7 +159,6 @@ func TestAVersionControlPluginThatCrashesShowsItsCodeInItsProjectAndNothingElse(
 	}
 }
 
-// The program starts again only when the person asked for it, from the settings' banner.
 func TestTheWindowAsksToStartAgainOnlyAfterARestart(test *testing.T) {
 	application := newReader(Settings{Synchronous: true})
 	if application.RestartAsked() {
@@ -173,8 +170,6 @@ func TestTheWindowAsksToStartAgainOnlyAfterARestart(test *testing.T) {
 	}
 }
 
-// A setting's description longer than its sheet is wide breaks onto more lines, so none of it runs
-// past the sheet's edge, where it could not be read.
 func TestASettingsLongDescriptionWrapsInsideItsSheet(test *testing.T) {
 	plugin := &plugins.Plugin{Manifest: plugins.Manifest{Name: "lamp", Settings: []plugins.Setting{{ID: "wick",
 		Title: "Wick", Type: plugins.SettingText, Description: strings.Repeat("A wick lit along the pier at night. ", 6)}}}}
@@ -214,8 +209,6 @@ func TestASettingsLongDescriptionWrapsInsideItsSheet(test *testing.T) {
 	}
 }
 
-// The whole card of a plugin is its power switch, while the buttons inside it keep their own
-// work: the gear opens its settings and leaves it on.
 func TestAClickOnAPluginsCardTurnsItOnAndOffButItsGearOnlyOpensItsSettings(test *testing.T) {
 	plugin := &plugins.Plugin{Manifest: plugins.Manifest{Name: "lamp", Settings: []plugins.Setting{{ID: "wick", Type: plugins.SettingText}}}}
 	plugin.Turn(true)
@@ -254,8 +247,7 @@ func TestAClickOnAPluginsCardTurnsItOnAndOffButItsGearOnlyOpensItsSettings(test 
 	}
 }
 
-// The warning of a plugin that misses a program opens its prerequisites: the program, and the
-// command to run in a terminal when Coddy cannot run it itself.
+// It shows the program, and the command to run in a terminal when Coddy cannot run it itself.
 func TestTheWarningOfAPluginMissingAProgramShowsHowToInstallIt(test *testing.T) {
 	plugin := &plugins.Plugin{Manifest: plugins.Manifest{Name: "lamp", Requires: []plugins.Requirement{{Program: "no-such-wick-here",
 		Install: map[string][]string{runtime.GOOS: {"sudo wick-installer add no-such-wick-here"}}}}}}

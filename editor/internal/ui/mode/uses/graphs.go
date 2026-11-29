@@ -8,8 +8,7 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// graphs are what the two graphs keep between frames: their canvases, and the projects' builds as
-// read last.
+// graphs are what the two graphs keep between frames.
 type graphs struct {
 	name, projects canvas
 	builds         []builds.Build
@@ -17,8 +16,7 @@ type graphs struct {
 	readFor        []*codebase.Project // the projects the builds were read for
 	reading        bool
 	opened         map[codebase.FileReference]*opened // the files of the name graph opened further
-	// nameKept is the name graph as laid out last; nil once the uses or the files opened further
-	// changed, so it is laid out again only then, not every frame
+	// nameKept is the name graph as laid out last; nil once what it shows changed
 	nameKept *scene
 	// projectsKept is the projects graph as laid out last, for the projects shown then
 	// (projectsKeptShown); projectsShown is room reused to tell which are shown now
@@ -48,9 +46,7 @@ const (
 )
 
 // nameScene lays out who uses the name: the name in the middle, the projects with uses on either
-// side, one under the other, nearest first, each holding its files with their counts; an arrow
-// goes from each file to the name, and to a file opened further from the files using it. A file
-// box's target is its first use.
+// side holding their files, an arrow from each file to the name; a file box's target is its first use.
 func (uses *Mode) nameScene() scene {
 	label := uses.name
 	centre := box{x: -(textWidth(label) + 32) / 2, y: -20, width: textWidth(label) + 32, height: 40, label: label,
@@ -161,8 +157,7 @@ func (uses *Mode) fileCount(file codebase.FileReference) string {
 	return countText(len(uses.byFile[file])-probable, probable)
 }
 
-// fileKind is how a file's box is drawn: lit when a server confirmed a use of it, plain when all
-// its uses are probable.
+// fileKind is lit when a server confirmed a use of the file, plain when all its uses are probable.
 func (uses *Mode) fileKind(file codebase.FileReference) boxKind {
 	for _, index := range uses.byFile[file] {
 		if !uses.uses[index].Probable {

@@ -23,8 +23,7 @@ func viewNamed(views []servers.View, name string) servers.View {
 	return servers.View{}
 }
 
-// A server installed from the panel lands where go install puts commands, off the PATH, and
-// starts there for the file open.
+// It lands where go install puts commands, off the PATH, and starts there for the file open.
 func TestAMissingServerIsInstalledFromThePanelAndStarts(test *testing.T) {
 	log := filepath.Join(test.TempDir(), "log")
 	server := fakeGo(test, log)[0]

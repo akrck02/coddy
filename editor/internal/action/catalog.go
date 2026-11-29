@@ -2,17 +2,13 @@ package action
 
 import "github.com/akrck02/go-renderer/failure"
 
-// Catalog is every action of a program, by ID, in the order they were added. It is what any
-// way of asking for an action runs it through: the keys, the buttons and the menu today, and a
-// command line, a tool for a language model or a remote window tomorrow, each by the action's
-// name, so they all do the same thing.
+// Catalog is every action of a program, by ID: what keys, buttons and menus run actions through.
 type Catalog struct {
 	actions []Action
 	byID    map[string]int
 }
 
-// Add puts actions in the catalog. One whose ID another already has is left out, and the error
-// says which (TakenID): the first keeps the name.
+// Add puts actions in the catalog; one whose ID is taken is left out, with TakenID.
 func (catalog *Catalog) Add(actions ...Action) error {
 	if catalog.byID == nil {
 		catalog.byID = map[string]int{}
@@ -43,8 +39,7 @@ func (catalog *Catalog) All() []Action {
 	return catalog.actions
 }
 
-// Run does the action of an ID: Unknown when no action has it, CannotActNow when it does not
-// apply.
+// Run does the action of an ID: Unknown when none has it, CannotActNow when it does not apply.
 func (catalog *Catalog) Run(id string) error {
 	found, known := catalog.Find(id)
 	if !known {

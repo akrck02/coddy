@@ -11,20 +11,15 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// repository is a folder found to be a project, the version control it is read through (nil for
-// git), and the plain folder it was found in, when that folder is a project too.
+// repository is a folder found to be a project, with the plain folder it was found in, if any.
 type repository struct {
 	path    string
 	control versioncontrol.VersionControl
 	root    string
 }
 
-// discover turns the folders a person opened into projects. A folder that is a repository is
-// itself. A folder that is not is a plain folder, read with no version control, and the
-// repositories inside it, down to repositoryDepth folders, are projects of their own that it
-// shows in its tree and does not list again; a folder that holds nothing but repositories gives
-// only them; a folder inside a project adds no plain folder. The
-// result has no project twice, and none open already.
+// discover turns opened folders into projects: a repository is itself; any other folder is a plain
+// project showing the repositories inside it, unless it holds nothing else. No project is given twice.
 func (workspace *Workspace) discover(folders []string) []repository {
 	seen := map[string]bool{}
 	var found []repository
@@ -35,7 +30,7 @@ func (workspace *Workspace) discover(folders []string) []repository {
 	for _, folder := range folders {
 		absolute, err := filepath.Abs(folder)
 		if err != nil {
-			continue // a folder with no absolute path cannot be read, so it holds no repository
+			continue // a folder with no absolute path cannot be read
 		}
 		before := len(found)
 		searched := 0
@@ -52,7 +47,7 @@ func (workspace *Workspace) discover(folders []string) []repository {
 		}
 		places := placesIn(absolute, inside)
 		if len(places) > 0 && !holdsMore(absolute, places) {
-			continue // a folder of repositories alone lists them, with no level above that adds nothing
+			continue // a folder of repositories alone lists only them
 		}
 		seen[absolute] = true
 		for index := before; index < len(found); index++ {
@@ -63,7 +58,7 @@ func (workspace *Workspace) discover(folders []string) []repository {
 	return found[known:]
 }
 
-// placesIn are the paths of repositories inside a folder, from the folder and with slashes.
+// placesIn are the repositories' paths relative to a folder, with slashes.
 func placesIn(folder string, repositories []repository) []string {
 	places := make([]string, 0, len(repositories))
 	for _, inside := range repositories {
@@ -74,8 +69,7 @@ func placesIn(folder string, repositories []repository) []string {
 	return places
 }
 
-// holdsMore tells whether a folder holds anything that is not hidden besides the repositories at
-// places inside it: a file, or a folder with no repository in it.
+// holdsMore tells whether a folder holds anything visible besides the repositories at places.
 func holdsMore(folder string, places []string) bool {
 	return holdsMoreAt(folder, "", places)
 }
@@ -105,7 +99,6 @@ func holdsMoreAt(folder, at string, places []string) bool {
 	return false
 }
 
-// insideAny tells whether a folder is one of the projects, or inside one.
 func insideAny(folder string, projects []repository) bool {
 	for _, project := range projects {
 		relative, err := filepath.Rel(project.path, folder)
@@ -117,17 +110,14 @@ func insideAny(folder string, projects []repository) bool {
 }
 
 const (
-	// repositoryDepth is how many folders down a folder opened is searched for repositories: a
-	// download unpacked as folder/folder/repository is still found.
+	// repositoryDepth finds a download unpacked as folder/folder/repository.
 	repositoryDepth = 3
-	// searchedFolderLimit is how many folders the search reads at most, so that opening a home
-	// folder by mistake does not read the whole disk.
+	// searchedFolderLimit keeps a home folder opened by mistake from reading the whole disk.
 	searchedFolderLimit = 2000
 )
 
-// repositoriesUnder finds the repositories in a folder, itself included, down to depth folders
-// below it, in the order of their names. A repository's own folders and hidden folders are not
-// searched; searched counts the folders read, up to searchedFolderLimit.
+// repositoriesUnder finds the repositories in a folder, itself included, by name, skipping hidden
+// folders and those inside a repository; searched counts the folders read.
 func (workspace *Workspace) repositoriesUnder(folder string, depth int, searched *int) []repository {
 	if control, isRepository := workspace.repositoryAt(folder); isRepository {
 		return []repository{{path: folder, control: control}}
@@ -143,8 +133,7 @@ func (workspace *Workspace) repositoriesUnder(folder string, depth int, searched
 	return found
 }
 
-// repositoryAt tells whether a folder is a repository, and which version control reads it: the
-// first whose marker it holds.
+// repositoryAt is the version control of the first marker a folder holds.
 func (workspace *Workspace) repositoryAt(folder string) (versioncontrol.VersionControl, bool) {
 	for _, marked := range workspace.Marked {
 		if _, err := os.Stat(filepath.Join(folder, marked.Marker)); err == nil {
@@ -154,13 +143,12 @@ func (workspace *Workspace) repositoryAt(folder string) (versioncontrol.VersionC
 	return nil, false
 }
 
-// isFolder tells whether a path is a folder that exists.
 func isFolder(path string) bool {
 	information, err := os.Stat(path)
 	return err == nil && information.IsDir()
 }
 
-// foldersInside lists the folders directly inside a folder that are not hidden, sorted by name.
+// foldersInside lists the visible folders directly inside a folder, sorted by name.
 func foldersInside(folder string) []string {
 	entries, err := os.ReadDir(folder)
 	if err != nil {

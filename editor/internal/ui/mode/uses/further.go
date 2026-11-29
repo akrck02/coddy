@@ -77,9 +77,8 @@ func (uses *Mode) fileLabel(file codebase.FileReference) string {
 	return label
 }
 
-// placeCallers lays out, beside a file box, the files that use the declaration it was opened on,
-// one box each with its count, an arrow from each to the file; below is how far down the outer
-// column is filled, and is moved on.
+// placeCallers lays out, beside a file box, the files that use the declaration it was opened on;
+// below is how far down the outer column is filled, and is moved on.
 func (uses *Mode) placeCallers(graph *scene, fileBox int, side int, below *float32) {
 	file := uses.uses[graph.boxes[fileBox].target].File
 	further := uses.graphs.opened[file]

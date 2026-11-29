@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// Each way a catalog fails says so by its own code, which a command line or a tool can check.
 func TestEachErrorHasItsCode(test *testing.T) {
 	var catalog Catalog
 	if err := catalog.Run("nothing"); !errors.Is(err, Unknown) {

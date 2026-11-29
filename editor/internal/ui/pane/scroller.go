@@ -7,23 +7,20 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// Scroller is a list of rows of one height painted by the program, which keeps its own scroll so
-// it can move it from the keyboard (go-ui's lists only scroll by hand). Input is read against
-// where the list was painted in the last frame, as go-ui's own controls do.
+// Scroller is a list of rows of one height with its own scroll, so the keyboard can move it
+// (go-ui's lists only scroll by hand); input is read against where it was painted last frame.
 type Scroller struct {
 	Offset    float32 // how far down the content is scrolled
 	OffsetX   float32 // how far right, for long lines
 	RowHeight float32
 	Count     int
 	Width     float32 // the content's width, for scrolling sideways; 0 = no sideways scroll
-	// Margin is the room above the first row and below the last, in pixels, so they do not touch
-	// the list's edges
+	// Margin is the room above the first row and below the last, in pixels
 	Margin float32
 
 	Area draw2d.Rectangle // where it was painted last
 
-	// a row to reveal once the list has been laid out (asked for before its size was known), as
-	// its index plus one, and whether near the top
+	// a reveal asked before the size was known, as index plus one, and whether near the top
 	pendingReveal  int
 	pendingNearTop bool
 
@@ -60,8 +57,7 @@ func (list *Scroller) RowTop(index int) float32 {
 	return list.Area.Y + list.Margin + float32(index)*list.RowHeight - list.Offset
 }
 
-// RowOf is the row at a height of the window, counted as if rows went on above the first and
-// below the last: negative in the top margin, Count or more below the last row.
+// RowOf is the row at a height, as if rows went on: negative in the top margin, Count or more below.
 func (list *Scroller) RowOf(y float32) int {
 	return int(math.Floor(float64((y - list.Area.Y - list.Margin + list.Offset) / list.RowHeight)))
 }
@@ -122,8 +118,7 @@ func (list *Scroller) Reveal(index int) {
 	list.Clamp()
 }
 
-// RevealNearTop scrolls a row to a third of the way down the view, with what comes before it in
-// sight: where a jump to a change lands.
+// RevealNearTop scrolls a row a third of the way down the view, where a jump to a change lands.
 func (list *Scroller) RevealNearTop(index int) {
 	if list.unplaced(index, true) {
 		return
@@ -132,8 +127,8 @@ func (list *Scroller) RevealNearTop(index int) {
 	list.Clamp()
 }
 
-// Follow moves the list with the wheel when the pointer is over it, and with its thumb when that is
-// dragged. It tells whether the pointer is on the scroll bar, so a click there selects nothing.
+// Follow moves the list with the wheel and with its dragged thumb, and tells whether the pointer is
+// on the scroll bar, so a click there selects nothing.
 func (list *Scroller) Follow(context *ui.Context, keys Keys, step float32) (onBar bool) {
 	x, y := context.Pointer()
 	// the wheel with Command zooms, where a pane zooms, and scrolls nothing
@@ -196,8 +191,7 @@ func (list *Scroller) PaintBar(drawing *draw2d.List, colour draw2d.Color) {
 	}
 }
 
-// Within keeps the index of a chosen row among count rows: the first when it is before them or
-// there are none, the last when it is past them. A list steps by adding to its index, then this.
+// Within keeps an index among count rows: the first when before them or none, the last when past.
 func Within(index, count int) int {
 	return min(max(index, 0), max(count-1, 0))
 }

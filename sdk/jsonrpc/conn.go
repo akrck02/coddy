@@ -1,7 +1,5 @@
-// Package jsonrpc is a JSON-RPC 2.0 connection over a program's standard input and output, each
-// message framed with a Content-Length header as the Language Server Protocol frames them. Coddy
-// talks to its language servers and to its plugins through it, and a plugin answers Coddy
-// through it, so both sides of every connection read and write the same way.
+// Package jsonrpc is a JSON-RPC 2.0 connection with messages framed by a Content-Length header,
+// as the Language Server Protocol frames them; Coddy and its plugins both use it.
 package jsonrpc
 
 import (
@@ -17,13 +15,11 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// Handler answers what the other side sends on its own: a request, which wants a result back, or
-// a notification, whose result is dropped. A request runs on a goroutine of its own. An error
-// with the code UnknownMethod or BadMessage is replied with JSON-RPC's own code for it.
+// Handler answers the other side's requests, each on its own goroutine, and notifications, whose
+// result is dropped. UnknownMethod and BadMessage are replied with JSON-RPC's codes for them.
 type Handler func(method string, params json.RawMessage) (result any, err error)
 
-// Conn is a JSON-RPC 2.0 connection to another program: requests that wait for their reply,
-// notifications, and the other side's own requests handed to a Handler.
+// Conn is a JSON-RPC 2.0 connection to another program.
 type Conn struct {
 	writer    io.Writer
 	writeLock sync.Mutex
@@ -38,8 +34,7 @@ type Conn struct {
 	done    chan struct{}
 }
 
-// message is any JSON-RPC message: a request has a method and an id, a notification a method and
-// no id, a reply an id and a result or an error.
+// message is a request (method and id), a notification (method only) or a reply (id only).
 type message struct {
 	JSONRPC string           `json:"jsonrpc"`
 	ID      *json.RawMessage `json:"id,omitempty"`
@@ -49,14 +44,12 @@ type message struct {
 	Error   *replyError      `json:"error,omitempty"`
 }
 
-// replyError is the error of a reply.
 type replyError struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
 }
 
-// NewConn starts a connection over the other side's output (reader) and input (writer), reading
-// its messages until it ends.
+// NewConn starts a connection that reads the other side's output and writes its input.
 func NewConn(reader io.Reader, writer io.Writer, handler Handler) *Conn {
 	conn := &Conn{writer: writer, pending: map[int64]chan message{}, handler: handler, done: make(chan struct{})}
 	go conn.read(bufio.NewReader(reader))
@@ -73,8 +66,8 @@ func (conn *Conn) Err() error {
 	return conn.err
 }
 
-// Call sends a request and waits for its reply, decoding its result into result (nil drops it).
-// It stops early when requestContext is done or the connection ends.
+// Call sends a request and decodes its reply into result (nil drops it); it stops early when
+// requestContext is done or the connection ends.
 func (conn *Conn) Call(requestContext context.Context, method string, params, result any) error {
 	reply := make(chan message, 1)
 	conn.lock.Lock()
@@ -93,7 +86,7 @@ func (conn *Conn) Call(requestContext context.Context, method string, params, re
 	}
 	select {
 	case <-requestContext.Done():
-		_ = conn.Notify("$/cancelRequest", map[string]int64{"id": id}) // given up either way: a closed connection has none to stop
+		_ = conn.Notify("$/cancelRequest", map[string]int64{"id": id}) // given up either way
 		return requestContext.Err()
 	case <-conn.done:
 		return failure.Wrap(Stopped, method, conn.Err())
@@ -102,7 +95,6 @@ func (conn *Conn) Call(requestContext context.Context, method string, params, re
 	}
 }
 
-// decodeReply gives a reply's error, or decodes its result.
 func decodeReply(method string, answer message, result any) error {
 	if answer.Error != nil {
 		return failure.Wrap(RequestFailed, method+": "+answer.Error.Message, nil)
@@ -116,20 +108,17 @@ func decodeReply(method string, answer message, result any) error {
 	return nil
 }
 
-// forget drops a request that was answered or given up.
 func (conn *Conn) forget(id int64) {
 	conn.lock.Lock()
 	delete(conn.pending, id)
 	conn.lock.Unlock()
 }
 
-// Notify sends a notification: a message that wants no reply.
+// Notify sends a message that wants no reply.
 func (conn *Conn) Notify(method string, params any) error {
 	return conn.send(message{Method: method}, params)
 }
 
-// send writes a message, with its params turned to JSON, as the protocol frames it: a header
-// giving its length, then the JSON.
 func (conn *Conn) send(outgoing message, params any) error {
 	outgoing.JSONRPC = "2.0"
 	if params != nil {
@@ -142,7 +131,6 @@ func (conn *Conn) send(outgoing message, params any) error {
 	return conn.write(outgoing)
 }
 
-// write frames and writes a message.
 func (conn *Conn) write(outgoing message) error {
 	body, err := json.Marshal(outgoing)
 	if err != nil {
@@ -159,7 +147,6 @@ func (conn *Conn) write(outgoing message) error {
 	return nil
 }
 
-// read reads the other side's messages until it ends or sends one that cannot be read.
 func (conn *Conn) read(reader *bufio.Reader) {
 	for {
 		incoming, err := readMessage(reader)
@@ -171,8 +158,7 @@ func (conn *Conn) read(reader *bufio.Reader) {
 	}
 }
 
-// dispatch hands a reply to the request waiting for it, and the other side's own messages to the
-// handler: its notifications one after another, its requests each on its own goroutine.
+// dispatch hands a reply to its waiting request, and other messages to the handler.
 func (conn *Conn) dispatch(incoming message) {
 	if incoming.Method == "" {
 		if incoming.ID == nil {
@@ -194,7 +180,6 @@ func (conn *Conn) dispatch(incoming message) {
 	go conn.answer(incoming) // a request may take long, and must not hold up the others
 }
 
-// answer runs the handler on a message of the other side, and replies when it was a request.
 func (conn *Conn) answer(incoming message) {
 	var result any
 	var err error
@@ -202,7 +187,7 @@ func (conn *Conn) answer(incoming message) {
 		result, err = conn.handler(incoming.Method, incoming.Params)
 	}
 	if incoming.ID == nil {
-		return // a notification wants no reply
+		return
 	}
 	reply := message{JSONRPC: "2.0", ID: incoming.ID}
 	if err != nil {
@@ -212,19 +197,17 @@ func (conn *Conn) answer(incoming message) {
 	} else {
 		reply.Result = encoded
 	}
-	_ = conn.write(reply) // a reply that cannot go means the connection closed, which the reader finds and tells
+	_ = conn.write(reply) // fails only on a closed connection, which the reader reports
 }
 
 // JSON-RPC's codes for the error of a reply.
 const (
 	methodNotFoundCode = -32601
 	invalidParamsCode  = -32602
-	// failedCode is the first of the codes JSON-RPC leaves to servers: the request was understood
-	// and could not be done
+	// failedCode is the first code JSON-RPC leaves to servers: understood, but could not be done
 	failedCode = -32000
 )
 
-// replyCode is JSON-RPC's code for a handler's error.
 func replyCode(err error) int {
 	switch {
 	case errors.Is(err, UnknownMethod):
@@ -235,7 +218,6 @@ func replyCode(err error) int {
 	return failedCode
 }
 
-// end closes the connection for a reason, waking every request still waiting.
 func (conn *Conn) end(reason error) {
 	conn.lock.Lock()
 	defer conn.lock.Unlock()
@@ -246,8 +228,6 @@ func (conn *Conn) end(reason error) {
 	close(conn.done)
 }
 
-// readMessage reads one framed message: headers up to an empty line, then as many bytes of JSON
-// as Content-Length says.
 func readMessage(reader *bufio.Reader) (message, error) {
 	length := -1
 	for {
@@ -270,15 +250,13 @@ func readMessage(reader *bufio.Reader) (message, error) {
 	return readBody(reader, length)
 }
 
-// badMessageShown is how many bytes of a message that cannot be read its error shows.
+// badMessageShown is how many bytes of an unreadable message its error shows.
 const badMessageShown = 80
 
-// largestMessage is the most bytes a message may take, so a broken header cannot make the reader
-// take all its memory. The largest language servers send, a workspace's symbols or a big file's
-// tokens, are a few megabytes.
+// largestMessage keeps a broken header from taking all the memory; language servers send a few
+// megabytes at most.
 const largestMessage = 64 << 20
 
-// readBody reads a message's JSON.
 func readBody(reader *bufio.Reader, length int) (message, error) {
 	if length < 0 {
 		return message{}, failure.Wrap(BadMessage, "no Content-Length", nil)

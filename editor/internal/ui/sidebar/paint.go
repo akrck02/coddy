@@ -20,7 +20,7 @@ type painting struct {
 	metrics  draw2d.TextMetrics
 	pointerX float32
 	hovered  int
-	// classes reads what Java and Kotlin files declare, nil when the window does not
+	// classes is nil when the window reads no classes
 	classes ClassReader
 }
 
@@ -55,8 +55,7 @@ func (sidebar *Sidebar) paint(context *ui.Context, window Window, drawing *draw2
 	}
 }
 
-// startPainting gathers what every row of this frame needs: the look, the text's size and the
-// row under the pointer, if no dialog takes the pointer.
+// startPainting gathers what this frame's rows share; no row is hovered while a dialog takes the pointer.
 func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawing *draw2d.List) painting {
 	pointerX, pointerY := context.Pointer()
 	if sidebar.badges == nil {
@@ -138,8 +137,7 @@ func (sidebar *Sidebar) paintRowBackground(painter painting, index int, rowArea 
 // sidebarRowRadius is how round a row's background is, in pixels.
 const sidebarRowRadius = 5
 
-// paintFolderIcons draws a project's or a folder's chevron and icon, and returns where its name
-// starts and how heavy it is.
+// paintFolderIcons draws a project's or folder's chevron and icon, and returns its name's text.
 func paintFolderIcons(painter painting, row Row, text rowText, iconTop float32) rowText {
 	palette, iconTheme := painter.context.Theme, painter.look.Icons
 	chevron := theme.Icon{Name: "chevron-right", Ink: palette.InkQuiet, Opacity: 1}
@@ -167,8 +165,7 @@ func paintFolderIcons(painter painting, row Row, text rowText, iconTop float32) 
 	return text
 }
 
-// projectIcon is the name of a project's icon: a branch for a repository, a folder for a plain
-// folder, which has no branch.
+// projectIcon is a project's icon: a branch for a repository, a folder for a plain folder.
 func projectIcon(window Window, project int) string {
 	if projects := window.Projects(); project < len(projects) && projects[project].IsPlainFolder() {
 		return "folder"
@@ -176,11 +173,10 @@ func projectIcon(window Window, project int) string {
 	return "git-branch"
 }
 
-// paintFileIcons draws a file's mark and icon, and returns where its name starts, the name and
-// its ink.
+// paintFileIcons draws a file's mark and icon, and returns its name's text.
 func paintFileIcons(painter painting, row Row, decoration Decoration, text rowText, iconTop float32) rowText {
 	palette := painter.context.Theme
-	// when the mode marks files, the room a folder gives its chevron holds the mark
+	// a mode's mark takes the room of a folder's chevron
 	switch decoration.Mark {
 	case OpenMark:
 		painter.drawing.Icon("circle", text.x, iconTop, treeIconSize, palette.InkQuiet)
@@ -191,8 +187,7 @@ func paintFileIcons(painter painting, row Row, decoration Decoration, text rowTe
 	text.x += treeIconSize + 4
 	text.label = paintFileIcon(painter, row, text, iconTop)
 	text.x += treeIconSize + 7
-	// the name may say how the file changed, as Zed's project panel does; where every file
-	// listed changed, the colour is kept for its counts
+	// tinted as Zed's project panel does; where every file changed, colour is kept for the counts
 	if row.Status != versioncontrol.Unchanged && decoration.Tinted {
 		text.ink = controls.StatusColour(palette, row.Status)
 	}
@@ -207,9 +202,8 @@ func (painter painting) classKind(file codebase.FileReference) language.ClassKin
 	return painter.classes.ClassKind(file)
 }
 
-// paintFileIcon draws a file's icon and returns the name it is listed by. A Java or Kotlin class
-// is named without its extension and drawn by its kind, as IntelliJ draws it, once the file has
-// been read.
+// paintFileIcon draws a file's icon and returns its listed name: a read Java or Kotlin class drops
+// its extension and is drawn by its kind, as IntelliJ does.
 func paintFileIcon(painter painting, row Row, text rowText, iconTop float32) string {
 	quiet := text.ink == painter.context.Theme.InkQuiet
 	reference := codebase.FileReference{Project: row.Project, Path: row.Path}
@@ -225,8 +219,7 @@ func paintFileIcon(painter painting, row Row, text rowText, iconTop float32) str
 	return text.label
 }
 
-// paintEnterButton draws the button that enters the project under the pointer, and returns where
-// the row's right side now ends.
+// paintEnterButton draws the hovered project's enter button, and returns where the row's right ends.
 func (sidebar *Sidebar) paintEnterButton(painter painting, index int, rowArea draw2d.Rectangle, top float32) float32 {
 	button := draw2d.Rectangle{X: rowArea.Right() - 4 - enterButtonWidth, Y: top + 3, Width: enterButtonWidth, Height: RowHeight - 6}
 	if sidebar.onEnter(index, painter.pointerX) {
@@ -266,8 +259,7 @@ func (side *rightSide) text(words string, colour draw2d.Color) {
 	side.right -= 8
 }
 
-// paintRight paints what a row shows on its right, from right to left, and returns where it ends:
-// a file's status letter, a project still being read, and what the mode adds.
+// paintRight paints a row's right side, right to left, and returns where it ends.
 func (sidebar *Sidebar) paintRight(painter painting, row Row, index int, right, baseline, top float32) float32 {
 	palette := painter.context.Theme
 	side := &rightSide{painter: painter, right: right, baseline: baseline}
@@ -307,8 +299,7 @@ func (sidebar *Sidebar) decorate(row Row) Decoration {
 	return decoration.withoutStatus()
 }
 
-// ShowsStatus tells whether rows say how their files changed: unless it is hidden, and always in
-// a mode that lists only the changes, where they are what is read.
+// ShowsStatus tells whether rows say how files changed: unless hidden, and always when only changes are listed.
 func (sidebar *Sidebar) ShowsStatus() bool {
 	return !sidebar.HidesStatus || sidebar.listing.ChangesOnly()
 }

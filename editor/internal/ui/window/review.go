@@ -28,8 +28,7 @@ type reviewDialog struct {
 	labels  []string // each pull request in words, made when they are listed
 }
 
-// pullRequest is the pull request being reviewed: its project, and its comments as the viewer shows
-// them, by file and by line.
+// pullRequest is the pull request being reviewed: its project, and its comments by file and line.
 type pullRequest struct {
 	project  string
 	comments map[string]map[int]string
@@ -112,9 +111,8 @@ func (application *Window) buildReviewDialog(context *ui.Context) {
 	}
 }
 
-// chooseReview fetches a pull request's commits and its comments, off the frame, then compares its
-// head against its base in its project and shows it in a mode that shows the changes.
-// Only a project whose version control fetches pull requests (versioncontrol.Fetcher) can.
+// chooseReview fetches a pull request off the frame, then compares its head against its base and
+// shows it. Only a project whose version control is a versioncontrol.Fetcher can.
 func (application *Window) chooseReview(plugin *plugins.Plugin, path string, chosen sdk.Review) {
 	var fetcher versioncontrol.Fetcher
 	canFetch := false

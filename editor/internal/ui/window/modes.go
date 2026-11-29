@@ -29,8 +29,7 @@ func (application *Window) startModes(modes []mode.Mode, name string) {
 	application.buildCommandTable()
 }
 
-// setMode turns a mode on. The file open stays open, shown as the mode shows a file: on its
-// changes or whole.
+// setMode turns a mode on; the file open stays open, shown as the mode shows a file.
 func (application *Window) setMode(chosen mode.Mode) {
 	if application.mode == chosen {
 		return
@@ -51,8 +50,7 @@ func (application *Window) setMode(chosen mode.Mode) {
 	}
 }
 
-// modePowers are what the mode that is on can do besides what every mode does, each nil when it
-// cannot: found once, when the mode is turned on, not at each call or frame.
+// modePowers are what the mode on can do beyond every mode, nil when it cannot: found once it is on.
 type modePowers struct {
 	button   mode.WithFileButton
 	progress mode.WithProgress
@@ -100,8 +98,7 @@ func (application *Window) modeCommands() []command {
 		Do: func() { application.nextMode() }}, Keys: keys("Command+Shift+0")}})
 }
 
-// modesOwnCommands are the keys the modes declare, each kept to while its mode is on, its ID
-// named after the mode's so two modes may use the same.
+// modesOwnCommands are the keys the modes declare, each kept to its mode, its ID named after it.
 func (application *Window) modesOwnCommands() []command {
 	var result []command
 	for _, each := range application.modes {
@@ -144,13 +141,11 @@ func (application *Window) ownCommands() []command {
 	return own
 }
 
-// allCommands are every action of the keys, in the order they are tried: made once the modes
-// start, and again when a profile or a key changes, so reading the keys each frame builds nothing.
+// allCommands are every command in the order tried, made when the modes start or a key changes.
 func (application *Window) allCommands() []command { return application.commandTable }
 
-// progress is how far the mode on has gone in its work, for the status bar, with the words the
-// mode says it in; a mode with no work to count shows none. It is counted again only when the
-// sidebar's rows are made again, as what it counts changes only then.
+// progress is how far the mode on has gone in its work, for the status bar, and its words. It is
+// counted again only when the sidebar's rows are made again, as only then can it change.
 func (application *Window) progress() (done, total int, words string) {
 	counted := &application.counted
 	rebuilds := application.sidebar.Rebuilds()

@@ -1,13 +1,9 @@
-// Package sdk is what a plugin of Coddy is written with: the protocol between Coddy and its
-// plugins, and what a plugin written in Go needs to answer it.
+// Package sdk is the protocol between Coddy and its plugins, and what a plugin in Go needs to
+// answer it.
 //
-// A plugin is a folder with a plugin.json that names its program and says what it adds to Coddy.
-// A plugin that speaks coddy talks to Coddy over its program's standard input and output:
-// JSON-RPC 2.0 messages, each framed as language servers frame theirs, a "Content-Length: N"
-// header, an empty line and N bytes of JSON (the jsonrpc package, which Coddy uses on its side
-// too). Coddy asks, the plugin answers; a plugin in Go only has to give Serve
-// what it answers (Handlers): what each of its actions does, its version control, its review
-// source, and what it does with its settings when it starts:
+// A plugin that speaks coddy talks over its program's standard input and output: JSON-RPC 2.0
+// messages framed as language servers frame theirs (the jsonrpc package). Coddy asks, the plugin
+// answers; a plugin in Go only gives Serve its Handlers:
 //
 //	func main() {
 //		err := sdk.Serve(sdk.Handlers{RunAction: export})
@@ -22,27 +18,22 @@ package sdk
 // TODO(akrck02): initialize could carry Coddy's theme (its name, dark or light, its colours), for
 // plugins that make something to be seen; no plugin needs it yet.
 
-// ProtocolVersion is the version of the messages this package describes. Coddy sends its own in
-// initialize, and leaves off a plugin that answers another.
+// ProtocolVersion is the version of these messages; Coddy leaves off a plugin that answers another.
 const ProtocolVersion = 1
 
 // The methods Coddy calls.
 const (
-	// InitializeMethod is the first request, once the plugin's program starts:
-	// InitializeParams in, InitializeResult out.
+	// InitializeMethod is the first request: InitializeParams in, InitializeResult out.
 	InitializeMethod = "initialize"
-	// RunActionMethod runs one of the actions the plugin's manifest declares: ActionParams in,
-	// ActionResult out.
+	// RunActionMethod runs an action of the manifest: ActionParams in, ActionResult out.
 	RunActionMethod = "action/run"
 )
 
 // InitializeParams is what Coddy says of itself when the plugin starts.
 type InitializeParams struct {
 	ProtocolVersion int `json:"protocolVersion"`
-	// Settings are the values of the settings the plugin's manifest declares, by their ids: a
-	// string, or a boolean for a "boolean" setting. Every setting is there, with its default when
-	// the person set none. When the person changes one, Coddy stops the program, and the next
-	// use starts it with the new values: a plugin reads them only here.
+	// Settings are every setting's value by id (a string, or a bool for a "boolean" setting).
+	// A change restarts the program, so a plugin reads them only here.
 	Settings map[string]any `json:"settings,omitempty"`
 }
 
@@ -64,21 +55,19 @@ type ActionParams struct {
 
 // ActionResult is what an action did, for Coddy to show. Both fields are optional.
 type ActionResult struct {
-	// Note is shown to the person for a few seconds: what was done, or why nothing was.
+	// Note is shown to the person for a few seconds.
 	Note string `json:"note,omitempty"`
-	// Created is a file the action made, by its absolute path, which Coddy tells of and offers to
-	// open.
+	// Created is the absolute path of a file the action made, which Coddy offers to open.
 	Created string `json:"created,omitempty"`
 }
 
-// The methods Coddy calls on a plugin whose manifest contributes a version control, to read a
-// repository it marks. Each runs in the repository's folder; paths are relative to it, with
-// forward slashes.
+// The methods Coddy calls on a version control plugin. Each runs in the repository's folder;
+// paths are relative to it, with forward slashes.
 const (
 	// BranchMethod: FolderParams in, the name of what is checked out out.
 	BranchMethod = "versionControl/branch"
-	// DefaultBaseMethod: FolderParams in, the revision a development is compared against when the
-	// person chose none ("" for none) out.
+	// DefaultBaseMethod: FolderParams in, the revision to compare against when the person chose
+	// none ("" for none) out.
 	DefaultBaseMethod = "versionControl/defaultBase"
 	// FilesMethod: FolderParams in, every file it knows and every new one it does not ignore out.
 	FilesMethod = "versionControl/files"
@@ -90,8 +79,8 @@ const (
 	DiffMethod = "versionControl/diff"
 )
 
-// LastCommit is the revision Coddy asks for to read a file as the last commit has it, whatever
-// the version control calls it.
+// LastCommit is the revision Coddy asks for to read the last commit, whatever the version
+// control calls it.
 const LastCommit = "HEAD"
 
 // FolderParams names the repository asked about.
@@ -141,8 +130,7 @@ type VersionControl interface {
 	Diff(asked DiffParams) (string, error)
 }
 
-// The methods Coddy calls on a plugin whose manifest contributes a review source, to read the
-// pull requests of a project. Each runs in the project's folder.
+// The methods Coddy calls on a review source plugin. Each runs in the project's folder.
 const (
 	// ReviewListMethod: FolderParams in, the open pull requests, as []Review, out.
 	ReviewListMethod = "review/list"
@@ -169,8 +157,8 @@ type ReviewParams struct {
 	ID     string `json:"id"`
 }
 
-// ReviewComment is a comment on a line of a file of the pull request, as the pull request changes
-// it: File is relative to the project, Line counts from 1.
+// ReviewComment is a comment on a line of the pull request's version of a file: File is relative
+// to the project, Line counts from 1.
 type ReviewComment struct {
 	File   string `json:"file"`
 	Line   int    `json:"line"`

@@ -1,6 +1,5 @@
-// Package markdown reads Markdown into blocks of styled words, for showing a file formatted: the
-// headings, paragraphs, lists, quotes, code, rules and tables people write, not every corner of
-// CommonMark.
+// Package markdown reads the Markdown people usually write into blocks of styled words; it is not
+// full CommonMark.
 package markdown
 
 import (
@@ -15,9 +14,8 @@ type Span struct {
 	Link                       string // where a link goes; "" for words that are not one
 }
 
-// Inline reads a line's styles: `code`, **bold**, *italic*, ~~struck~~, [links](to), images as
-// their words, and \escapes. HTML tags are left out, as GitHub hides them, but an <img> shows its
-// alt words, as a Markdown image does.
+// Inline reads a line's styles: `code`, **bold**, *italic*, ~~struck~~, [links](to) and \escapes.
+// HTML tags are left out, as GitHub hides them, but an <img> shows its alt words.
 func Inline(text string) []Span {
 	return merged(inline(text, Span{}))
 }
@@ -50,8 +48,7 @@ func inline(text string, style Span) []Span {
 	return spans
 }
 
-// styled reads a styled run at the start of text: its spans and how many bytes it took, 0 when
-// text does not start with one.
+// styled reads a styled run at the start of text and the bytes it took; 0 when there is none.
 func styled(text string, style Span) ([]Span, int) {
 	switch {
 	case text[0] == '`':
@@ -74,7 +71,7 @@ func styled(text string, style Span) ([]Span, int) {
 	return nil, 0
 }
 
-// code is a `code` run: its text as it is, styles inside it not read.
+// code is a `code` run, read without styles.
 func code(text string, style Span) ([]Span, int) {
 	ticks := len(text) - len(strings.TrimLeft(text, "`"))
 	fence := text[:ticks]
@@ -133,8 +130,7 @@ func closing(text, marker string) int {
 	return -1
 }
 
-// link is a [words](where) run: the words, styled, going where it says. The words may hold an
-// image, as a badge that links somewhere does: [![Go](badge)](go.mod).
+// link is a [words](where) run; the words may hold an image, as a badge's do: [![Go](badge)](go.mod).
 func link(text string, style Span) ([]Span, int) {
 	close := closingBracket(text)
 	if close < 0 || !strings.HasPrefix(text[close:], "](") {
@@ -152,8 +148,7 @@ func link(text string, style Span) ([]Span, int) {
 	return inline(text[1:close], style), close + 2 + end + 1
 }
 
-// image is a ![words](picture) run: its words, as a link to the picture, or to where the link
-// around it goes, as a badge's does.
+// image is a ![words](picture) run: its words, linking to the picture or to the link around it.
 func image(text string, style Span) ([]Span, int) {
 	spans, used := link(text[1:], style)
 	if used == 0 {
@@ -167,8 +162,7 @@ func image(text string, style Span) ([]Span, int) {
 	return spans, used + 1
 }
 
-// closingBracket is where the [ that text starts with closes, past the brackets inside it; -1
-// when it does not close on its line.
+// closingBracket is where text's opening [ closes, past nested brackets; -1 when it does not.
 func closingBracket(text string) int {
 	depth := 0
 	for index := 0; index < len(text); index++ {
@@ -192,7 +186,6 @@ func closingBracket(text string) int {
 var (
 	// tagPattern is an HTML tag, opening or closing, or a comment
 	tagPattern = regexp.MustCompile(`^(?:<!--.*?-->|</?([A-Za-z][A-Za-z0-9-]*)(?:\s[^<>]*)?/?>)`)
-	// altPattern is an <img>'s alt words
 	altPattern = regexp.MustCompile(`\salt="([^"]*)"`)
 )
 
@@ -223,7 +216,6 @@ func autolink(text string, style Span) ([]Span, int) {
 	return []Span{withText(style, address)}, end + 1
 }
 
-// withText is a style with words in it.
 func withText(style Span, text string) Span {
 	style.Text = text
 	return style

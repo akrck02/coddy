@@ -1,31 +1,20 @@
 // Command fakeserver is a language server for the tests: it answers definition, references and
-// hover by looking at the words of the files, the way a real server would answer for simple code.
+// hover from the words of the files ("func", "type", "class"… before a name declare it).
 //
-//   - definition: where the word under the position is declared ("func", "type", "class",
-//     "interface", "const" or "var" before it), in any workspace folder.
-//   - references: every place the word appears as a whole word.
-//   - hover: "**word** from the fake server".
+// Environment variables make it act like the real servers:
 //
-// Environment variables make it do more, for the tests that need it:
-//
-//   - FAKE_LSP_LOG: a file it appends every method it receives to, one per line, and the answer
-//     to its own applyEdit request as "applyEdit applied=…".
-//   - FAKE_LSP_WRITES: a file name it writes at the top of each workspace folder, as jdtls writes
-//     .classpath.
-//   - FAKE_LSP_APPLY_EDIT: when set, it asks the client to apply an edit once initialized.
-//   - FAKE_LSP_ASKS: a section of settings it asks the client for once initialized, logging the answer.
+//   - FAKE_LSP_LOG: a file it appends each method received to, and "applyEdit applied=…".
+//   - FAKE_LSP_WRITES: a file name it writes in each workspace folder, as jdtls writes .classpath.
+//   - FAKE_LSP_APPLY_EDIT: asks the client to apply an edit once initialized.
+//   - FAKE_LSP_ASKS: a settings section it asks for once initialized, logging the answer.
 //   - FAKE_JVM_OPTIONS: logged at initialize, with its arguments and initializationOptions.
-//   - FAKE_LSP_READY: a language/status type it sends a moment after it is initialized, as jdtls
-//     sends ServiceReady once it has read the projects; it answers every request at once meanwhile.
-//   - FAKE_LSP_SLOW_EXIT: milliseconds it takes to end after exit, as jdtls saves its workspace;
-//     it logs "saved" just before it ends.
-//   - FAKE_LSP_BLANK: when set, it answers every request with nothing until it sends FAKE_LSP_READY.
-//   - FAKE_LSP_JARS: when set, a name declared in no workspace folder but imported
-//     ("import org.lighthouse.Lamp") is declared in a jar, answered as kotlin-lsp answers it.
-//   - FAKE_LSP_NO_FOLDERS: when set, it does not say it follows workspace folders, as kotlin-lsp.
-//   - FAKE_LSP_BUSY: milliseconds of work it reports with $/progress once initialized, answering
-//     every request with nothing meanwhile, as kotlin-lsp does while Gradle imports the projects:
-//     it logs "Importing with Gradle: <folder>" for each folder, and reports 50 % halfway.
+//   - FAKE_LSP_READY: a language/status type it sends a moment after initialize.
+//   - FAKE_LSP_SLOW_EXIT: milliseconds it takes to end after exit; it logs "saved" just before.
+//   - FAKE_LSP_BLANK: answers nothing until it sends FAKE_LSP_READY.
+//   - FAKE_LSP_JARS: an imported name declared in no folder is answered in a jar, as kotlin-lsp does.
+//   - FAKE_LSP_NO_FOLDERS: does not say it follows workspace folders, as kotlin-lsp.
+//   - FAKE_LSP_BUSY: milliseconds of $/progress work after initialize, answering nothing meanwhile
+//     and logging "Importing with Gradle: <folder>" for each folder, as kotlin-lsp does.
 package main
 
 import (
@@ -46,7 +35,7 @@ import (
 	"github.com/akrck02/coddy/sdk/jsonrpc"
 )
 
-// server is what the fake knows: the workspace folders and the documents open, as the client has them.
+// server is what the fake knows: the workspace folders and the open documents.
 type server struct {
 	lock      sync.Mutex
 	folders   []string
@@ -136,7 +125,6 @@ func (fake *server) work(milliseconds string) {
 	}()
 }
 
-// logLine appends a line to the log, when the test asked for one.
 // exit ends the fake, after the time it was asked to take.
 func (fake *server) exit() {
 	if slow := os.Getenv("FAKE_LSP_SLOW_EXIT"); slow != "" {
@@ -148,6 +136,7 @@ func (fake *server) exit() {
 	close(fake.stopped)
 }
 
+// logLine appends a line to the log, when the test asked for one.
 func logLine(line string) {
 	path := os.Getenv("FAKE_LSP_LOG")
 	if path == "" {
@@ -229,7 +218,7 @@ func (fake *server) addFolderList(folders []folder) {
 	}
 }
 
-// afterInitialized asks the client to apply an edit, when the test asked for it, and logs the answer.
+// afterInitialized does what the environment asks once the client has initialized it.
 func (fake *server) afterInitialized() {
 	if busy := os.Getenv("FAKE_LSP_BUSY"); busy != "" {
 		fake.work(busy)

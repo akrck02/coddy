@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// pair is two connections facing each other over pipes, each answering with its own handler.
+// pair is two connections facing each other over pipes.
 func pair(first, second Handler) (*Conn, *Conn) {
 	firstReads, secondWrites := io.Pipe()
 	secondReads, firstWrites := io.Pipe()

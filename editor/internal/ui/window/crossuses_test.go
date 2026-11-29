@@ -44,8 +44,7 @@ func usesListedIn(application *Window) string {
 	return strings.Join(listed, " ")
 }
 
-// Two repositories, each its own build as in the big workspace: harbour uses lighthouse's Lamp through a jar,
-// and a server of its own, which knows nothing of lighthouse's sources.
+// harbour uses lighthouse's Lamp through a jar, with a server of its own that knows nothing of lighthouse.
 func TestUsesAreFoundInOtherProjectsThroughTheirJars(test *testing.T) {
 	folder := test.TempDir()
 	javaRepository(test, filepath.Join(folder, "lighthouse"), map[string]string{

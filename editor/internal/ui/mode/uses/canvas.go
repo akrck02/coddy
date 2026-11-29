@@ -10,9 +10,8 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// A graph is drawn on a canvas: boxes and the arrows between them, laid out in the canvas's own
-// units, shown zoomed and moved. The wheel zooms around the pointer, dragging moves it, 0 fits it
-// in the window again, and a click on a box tells which.
+// A graph is drawn on a canvas: boxes and arrows laid out in the canvas's own units, shown zoomed
+// and moved.
 
 // boxKind is how a box is drawn.
 type boxKind int
@@ -64,9 +63,8 @@ const (
 	wheelZoom   = 1.12
 )
 
-// textSizes are the sizes a box's text is drawn at, whatever the zoom: the renderer draws each
-// letter once per size and keeps it, so a size for every step of the wheel drew every letter
-// again on each step, and sent the letters' picture to the graphics card again, megabytes a frame.
+// textSizes are the only sizes a box's text is drawn at: the renderer keeps each letter per size,
+// so a size per wheel step would draw every letter again.
 var textSizes = []float32{6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24}
 
 // textSize is the size a box's text is drawn at for a zoom: the largest of textSizes that is not
@@ -160,7 +158,7 @@ func (canvas *canvas) build(context *ui.Context, keys pane.Keys, look theme.Look
 	}
 	context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Grow()}, func(area draw2d.Rectangle, drawing *draw2d.List) {
 		if area.Width != canvas.area.Width || area.Height != canvas.area.Height {
-			canvas.fitted = false // a new size: fitted again next frame
+			canvas.fitted = false
 		}
 		canvas.area = area
 		drawing.PushClip(area)

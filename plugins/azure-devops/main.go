@@ -1,6 +1,5 @@
-// The azure-devops plugin lets Coddy review the pull requests of a repository of Azure DevOps: it
-// answers the review source messages of Coddy's sdk by reading Azure DevOps' REST API, with a
-// personal access token. It only reads: it never comments, votes or changes anything there.
+// The azure-devops plugin is a review source that reads Azure DevOps' REST API with a personal
+// access token. It only reads: it never comments, votes or changes anything there.
 package main
 
 import (
@@ -18,15 +17,12 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// requestSeconds is how long a request to Azure DevOps may take before it is given up: Coddy
-// waits for the answer.
+// requestSeconds is how long a request may take before it is given up: Coddy waits for it.
 const requestSeconds = 30
 
-// apiVersion is the version of Azure DevOps' REST API the plugin reads.
 const apiVersion = "7.1"
 
-// tokenVariable is the environment variable of a token, when the settings have none: the one
-// Azure's own command reads.
+// tokenVariable is the token's variable when the settings have none: the one Azure's CLI reads.
 const tokenVariable = "AZURE_DEVOPS_EXT_PAT"
 
 // branchPrefix starts the name Azure gives of a branch: refs/heads/main.
@@ -45,27 +41,22 @@ func main() {
 	}
 }
 
-// azure answers Coddy's questions about pull requests with Azure DevOps' REST API. token and
-// organizationURL are what the person set in its settings.
+// azure answers Coddy's questions about pull requests with Azure DevOps' REST API.
 type azure struct {
 	token, organizationURL string
 	client                 *http.Client
 }
 
-// newAzure is the plugin before its settings are given, its requests given up after
-// requestSeconds.
 func newAzure() *azure {
 	return &azure{client: &http.Client{Timeout: requestSeconds * time.Second}}
 }
 
-// configure keeps the settings Coddy gave as the plugin started.
 func (plugin *azure) configure(settings map[string]any) {
-	token, _ := settings["token"].(string) // anything else is no token: the environment's is used
+	token, _ := settings["token"].(string) // no token: the environment's is used
 	address, _ := settings["organizationUrl"].(string)
 	plugin.token, plugin.organizationURL = strings.TrimSpace(token), strings.TrimSpace(address)
 }
 
-// pullRequest is a pull request as Azure DevOps gives it.
 type pullRequest struct {
 	PullRequestID int    `json:"pullRequestId"`
 	Title         string `json:"title"`
@@ -74,13 +65,11 @@ type pullRequest struct {
 	TargetRefName string `json:"targetRefName"`
 }
 
-// person is someone as Azure DevOps names them.
 type person struct {
 	DisplayName string `json:"displayName"`
 }
 
-// List gives the active pull requests of the folder's repository. Each head is its source
-// branch, which Coddy fetches from the remote origin.
+// List gives the active pull requests of the folder's repository; each head is its source branch.
 func (plugin *azure) List(folder string) ([]sdk.Review, error) {
 	found, err := plugin.repositoryOf(folder)
 	if err != nil {
@@ -102,8 +91,7 @@ func (plugin *azure) List(folder string) ([]sdk.Review, error) {
 	return reviews, nil
 }
 
-// thread is a thread of comments of a pull request, as Azure DevOps gives it. Its context is
-// nil for a thread on the whole pull request.
+// thread is a thread of comments; its context is nil for one on the whole pull request.
 type thread struct {
 	IsDeleted     bool `json:"isDeleted"`
 	ThreadContext *struct {
@@ -124,8 +112,7 @@ type position struct {
 	Line int `json:"line"`
 }
 
-// line is the line a thread is on: on the file as the pull request has it, or else on the file
-// as it was, for a line removed; 0 when it has neither.
+// line is the thread's line in the new file, else in the old one for a removed line, else 0.
 func (each thread) line() int {
 	switch {
 	case each.ThreadContext.RightFileStart != nil:
@@ -136,8 +123,8 @@ func (each thread) line() int {
 	return 0
 }
 
-// Comments gives the comments people wrote on the files of a pull request: not those on the
-// whole pull request, not those deleted, not those Azure writes itself.
+// Comments gives the comments people wrote on a pull request's files: none on the whole pull
+// request, deleted, or written by Azure itself.
 func (plugin *azure) Comments(asked sdk.ReviewParams) ([]sdk.ReviewComment, error) {
 	if _, err := strconv.Atoi(asked.ID); err != nil {
 		return nil, failure.Wrap(RequestFailed, "not a pull request's number: "+asked.ID, err)
@@ -169,7 +156,6 @@ func (plugin *azure) Comments(asked sdk.ReviewParams) ([]sdk.ReviewComment, erro
 	return comments, nil
 }
 
-// repositoryOf is where the repository of a folder is on Azure DevOps, read from its remote.
 func (plugin *azure) repositoryOf(folder string) (repository, error) {
 	remote, err := remoteOf(folder)
 	if err != nil {
@@ -178,8 +164,7 @@ func (plugin *azure) repositoryOf(folder string) (repository, error) {
 	return locate(remote, plugin.organizationURL)
 }
 
-// address is the URL of something of the repository's in the REST API, with a query of its own
-// ("" for none) before the API's version.
+// address is the REST API's URL of a path of the repository, with a query ("" for none).
 func (found repository) address(path, query string) string {
 	address := found.base + "/" + url.PathEscape(found.project) + "/_apis/git/repositories/" + url.PathEscape(found.name) + "/" + path + "?"
 	if query != "" {
@@ -188,7 +173,6 @@ func (found repository) address(path, query string) string {
 	return address + "api-version=" + apiVersion
 }
 
-// tokenOf is the token to read Azure DevOps with: the settings', or else the environment's.
 func (plugin *azure) tokenOf() (string, error) {
 	if plugin.token != "" {
 		return plugin.token, nil
@@ -199,13 +183,11 @@ func (plugin *azure) tokenOf() (string, error) {
 	return "", NoToken
 }
 
-// authorization is the header that gives Azure DevOps a personal access token: Basic, with an
-// empty user name.
+// authorization is Basic, with an empty user name, as Azure DevOps takes a personal access token.
 func authorization(token string) string {
 	return "Basic " + base64.StdEncoding.EncodeToString([]byte(":"+token))
 }
 
-// get asks the REST API for an address and reads its JSON into answer.
 func (plugin *azure) get(address string, answer any) error {
 	token, err := plugin.tokenOf()
 	if err != nil {
@@ -222,10 +204,10 @@ func (plugin *azure) get(address string, answer any) error {
 		return failure.Wrap(RequestFailed, "", err)
 	}
 	defer func() {
-		_ = response.Body.Close() // what was read is read: closing only frees the connection
+		_ = response.Body.Close() // closing only frees the connection
 	}()
 	switch {
-	case response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusNonAuthoritativeInfo:
+	case response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusNonAuthoritativeInfo: // 203: Azure's sign-in page
 		return Unauthorized
 	case response.StatusCode != http.StatusOK:
 		return failure.Wrap(RequestFailed, "status "+response.Status, nil)

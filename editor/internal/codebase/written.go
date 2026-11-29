@@ -13,13 +13,12 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// Snapshot is what a project held when a language server started in it: every file git saw, and
-// the text of each changed one. A file that changes after it, and that the reader did not save,
-// was written by the server.
+// Snapshot is what a project held when a language server started in it, so a file changed after
+// it and not saved by the reader is known to be the server's.
 type Snapshot struct {
 	Server  string
 	Files   map[string]bool
-	Changed map[string]string // the changed files, by the hash of their text
+	Changed map[string]string // path → hash of its text
 }
 
 // TakeSnapshot notes what a project holds before a server starts in it.
@@ -34,7 +33,7 @@ func TakeSnapshot(project *Project, server string) Snapshot {
 	return snapshot
 }
 
-// textOf is the part of a fingerprint that names the file's text, without the base.
+// textOf is a fingerprint without its base.
 func textOf(fingerprint string) string {
 	return fingerprint[strings.LastIndexByte(fingerprint, ':')+1:]
 }
@@ -44,21 +43,19 @@ type ServerFile struct {
 	Path   string
 	Server string
 	Text   string // the hash of its text when it was found
-	// Existed tells that the file was there before the server started and changed while it ran:
-	// it may be the person's, changed outside the reader.
+	// Existed: the file was there before the server started, so it may be the person's.
 	Existed bool `json:",omitempty"`
 }
 
-// Written keeps the files language servers wrote, by project, in a file of the reader's own, so a
-// file a server wrote stays the server's after the reader starts again.
+// Written records the files language servers wrote, on disk, so they stay the servers' after a restart.
 type Written struct {
 	path  string
 	mutex sync.Mutex
 	files map[string]map[string]ServerFile // project → file → what wrote it
 }
 
-// OpenWritten reads what servers wrote from a file; a missing or damaged file starts empty. An
-// empty path keeps nothing on disk (tests).
+// OpenWritten reads the record from a file; a missing or damaged file starts empty, and an empty
+// path keeps nothing on disk.
 func OpenWritten(path string) *Written {
 	written := &Written{path: path, files: map[string]map[string]ServerFile{}}
 	if path == "" {
@@ -73,7 +70,7 @@ func OpenWritten(path string) *Written {
 	return written
 }
 
-// DefaultWrittenPath is where what servers wrote is kept: in the user's configuration folder.
+// DefaultWrittenPath is the record's file, in the user's configuration folder.
 func DefaultWrittenPath() string {
 	folder, err := os.UserConfigDir()
 	if err != nil {
@@ -82,13 +79,8 @@ func DefaultWrittenPath() string {
 	return filepath.Join(folder, "coddy", "servers-wrote.json")
 }
 
-// SortOut takes what servers wrote out of a project just read: out of its changes, its counts and
-// its fingerprints, into ServerFiles. Only a file that differs from the last commit on disk, and
-// that the reader did not save, can be a server's: one recorded as the server's while it keeps the
-// text the server left (or while a server runs in the project), or one that changed since the
-// snapshot (nil when no server started in the project). Anything else stays the person's: a
-// commit, a pull or another base never hides a change. A project read without the changes not
-// committed yet holds no server's file.
+// SortOut moves the files servers wrote out of a project's changes into ServerFiles. Only an
+// uncommitted file the reader did not save can be a server's; anything else stays the person's.
 func (written *Written) SortOut(project *Project, snapshot *Snapshot, workingTree bool) error {
 	project.ServerFiles = nil
 	written.mutex.Lock()
@@ -102,7 +94,7 @@ func (written *Written) SortOut(project *Project, snapshot *Snapshot, workingTre
 	for _, change := range project.Changes {
 		fingerprint, hashed := project.Fingerprints[change.Path]
 		if !hashed || change.Status == versioncontrol.Deleted || !onDisk[change.Path] {
-			continue // a server adds and rewrites files; a file gone, or committed, is the person's
+			continue // a file gone, or committed, is the person's
 		}
 		if file, isServers := whoWrote(project, change.Path, textOf(fingerprint), known, snapshot); isServers {
 			found[change.Path] = file
@@ -120,8 +112,7 @@ func (written *Written) SortOut(project *Project, snapshot *Snapshot, workingTre
 	return written.keep()
 }
 
-// notCommitted are the files of a project that differ from its last commit on disk, or that its
-// version control does not know yet; none when it cannot tell, so nothing is taken for a server's.
+// notCommitted are the files differing from the last commit; none when unknown, so none is a server's.
 func notCommitted(project *Project) map[string]bool {
 	paths := map[string]bool{}
 	if project.Control == nil {
@@ -141,7 +132,7 @@ func notCommitted(project *Project) map[string]bool {
 // whoWrote tells whether a changed file is a server's, and how.
 func whoWrote(project *Project, path, text string, known map[string]ServerFile, snapshot *Snapshot) (ServerFile, bool) {
 	if SavedHere(filepath.Join(project.Path, filepath.FromSlash(path)), text) {
-		return ServerFile{}, false // the person saved it in the reader
+		return ServerFile{}, false
 	}
 	if file, recorded := known[path]; recorded && (file.Text == text || snapshot != nil) {
 		file.Text = text // a server running rewrites its own files
@@ -155,7 +146,7 @@ func whoWrote(project *Project, path, text string, known map[string]ServerFile, 
 	return ServerFile{Path: path, Server: snapshot.Server, Text: text, Existed: existed}, true
 }
 
-// sameFiles tells whether two records hold the same files, as the same texts by the same servers.
+// sameFiles tells whether two records are equal.
 func sameFiles(one, other map[string]ServerFile) bool {
 	if len(one) != len(other) {
 		return false
@@ -168,7 +159,6 @@ func sameFiles(one, other map[string]ServerFile) bool {
 	return true
 }
 
-// keep writes the record to its file.
 func (written *Written) keep() error {
 	if written.path == "" {
 		return nil

@@ -8,8 +8,7 @@ import (
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
-// classRoles are the code roles whose colour each kind of class is drawn in, as IntelliJ tints
-// its letters.
+// classRoles are the code roles each kind of class is tinted with, as IntelliJ tints its letters.
 var classRoles = map[language.ClassKind]highlight.Role{
 	language.ClassDeclaration:      highlight.Function,
 	language.InterfaceDeclaration:  highlight.String,
@@ -31,8 +30,7 @@ func paintClassBadge(drawing *draw2d.List, look theme.Look, kind language.ClassK
 	drawing.Text(kind.Letter(), x+size*0.5-letterSize*0.3, y+size*0.5+letterSize*0.36, letterSize, draw2d.Bold, colour)
 }
 
-// folderIcon is a folder's icon and its tint: by its role in a Java project, as IntelliJ marks
-// source roots blue, test roots green and resources apart.
+// folderIcon is a folder's icon and tint by its Java role: sources blue, tests green, resources apart.
 func folderIcon(row Row, look theme.Look) (string, draw2d.Color) {
 	quiet := look.Theme.InkQuiet
 	open := row.Expanded

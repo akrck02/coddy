@@ -6,8 +6,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// layOut chooses the presentation of the mode and works out the rows it shows, and the marks
-// along the scroll bar, so painting a frame only reads them.
+// layOut works out the mode's presentation, rows and scroll marks, so painting only reads them.
 func (view *Viewer) layOut() {
 	view.rows, view.diff, view.Hunks, view.Inline, view.Marks = nil, nil, nil, nil, nil
 	view.scrollMarks = barMarks{}

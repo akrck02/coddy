@@ -8,14 +8,11 @@ import (
 	"time"
 )
 
-// A server that keeps a data folder notes there how long it took to read the projects, from its
-// start to ready with no work running: the next time, the reader says about how long is left.
-
-// readingFile is the file of the data folder that holds it, in seconds.
+// readingFile holds, in a server's data folder, how many seconds it last took to read the projects,
+// so the reader can say next time how long is left.
 const readingFile = "reading-took"
 
-// readingCheck is how often a starting server is looked at; it is done once ready on two looks in
-// a row, as between two pieces of work it may report none for a moment.
+// readingCheck is how often a starting server is looked at; it must be ready twice in a row.
 const readingCheck = 2 * time.Second
 
 // LastReading is how long a server took to read the projects the time before; 0 when unknown.

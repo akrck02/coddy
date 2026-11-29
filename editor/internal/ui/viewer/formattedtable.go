@@ -10,8 +10,7 @@ import (
 // tablePadding is the room inside a table's cells.
 const tablePadding = 10
 
-// table lays a table out: its columns as wide as their words, shrunk to fit, the head bold on a
-// shade, and a line between rows.
+// table lays a table out: columns as wide as their words, shrunk to fit, the head bold on a shade.
 func (layout *formatter) table(block markdown.Block, base wordStyle) {
 	widths := layout.columnWidths(block, base)
 	total := float32(0)
@@ -49,9 +48,7 @@ func (layout *formatter) tableRow(row [][]markdown.Span, widths []float32, style
 	return max(bottom, layout.y+layout.lineHeight(style)+tablePadding)
 }
 
-// columnWidths are each column's width: its widest cell's, shrunk when the table is wider than
-// the text. What a column loses is taken from the room beyond its longest word first, so a word is
-// cut only when the words alone do not fit.
+// columnWidths fits the columns in the text, cutting a word only when the words alone do not fit.
 func (layout *formatter) columnWidths(block markdown.Block, base wordStyle) []float32 {
 	var widths, least []float32
 	for _, row := range block.Rows {
@@ -81,9 +78,7 @@ func (layout *formatter) cellWidth(cell []markdown.Span, base wordStyle) float32
 	return width
 }
 
-// longestWord is how wide a cell's widest word is: the least its column can be without cutting it.
-// Code counts by its words too, since it goes on to the next line at its spaces when its column is
-// narrower than it.
+// longestWord is a cell's widest word, the least its column can be; code counts by its words too.
 func (layout *formatter) longestWord(cell []markdown.Span, base wordStyle) float32 {
 	longest := float32(0)
 	for _, span := range cell {
@@ -95,8 +90,7 @@ func (layout *formatter) longestWord(cell []markdown.Span, base wordStyle) float
 	return longest
 }
 
-// shrunk fits widths in room: each loses a share of what it has beyond its least, or, when the
-// leasts alone do not fit, each is shrunk in proportion.
+// shrunk fits widths in room: first from what each has beyond its least, then in proportion.
 func shrunk(widths, least []float32, room float32) []float32 {
 	total, leastTotal := float32(0), float32(0)
 	for column := range widths {

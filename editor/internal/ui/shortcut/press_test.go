@@ -16,7 +16,6 @@ func pressing(keys ...input.Key) pane.Keys {
 	return pane.KeysOf(state)
 }
 
-// A key with a modifier is another key: F7 does not run what ⇧F7 does, nor ⇧F7 what F7 does.
 func TestAPressMatchesOnlyWithExactlyItsModifiers(test *testing.T) {
 	cases := []struct {
 		chord string

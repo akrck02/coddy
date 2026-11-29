@@ -6,18 +6,18 @@ import (
 	"github.com/akrck02/coddy/editor/internal/execution/programs"
 )
 
-// Missing is a program a plugin requires that is not on this computer, with how to install it.
+// Missing is a program a plugin requires that is not on this computer.
 type Missing struct {
 	Requirement
 	// Command installs it here, "" when the plugin gives none for this system.
 	Command string
-	// Runnable tells whether Coddy can run Command itself: its installer is here, and it asks
-	// for no password. Otherwise the person runs it in a terminal.
+	// Runnable tells whether Coddy can run Command itself: its installer is here, and it asks for
+	// no password.
 	Runnable bool
 }
 
-// CheckRequirements looks for the programs the plugin requires, and keeps those missing. It runs
-// when the plugin is read and after an install, never in a frame: each looks through the PATH.
+// CheckRequirements keeps the required programs that are missing. It looks through the PATH, so
+// it never runs in a frame.
 func (plugin *Plugin) CheckRequirements() {
 	plugin.Missing = plugin.Missing[:0]
 	plugin.Installable = false
@@ -33,8 +33,6 @@ func (plugin *Plugin) CheckRequirements() {
 	plugin.Warning = plugin.warningWords()
 }
 
-// warningWords are what the settings warn of a plugin, made when its state changes: its last
-// error, and each program it misses with how to get it; "" when all is well.
 func (plugin *Plugin) warningWords() string {
 	var warnings []string
 	if plugin.Failed() {
@@ -53,6 +51,5 @@ func (plugin *Plugin) warningWords() string {
 	return strings.Join(warnings, " · ")
 }
 
-// Ready tells whether the plugin works now: it is on, and nothing it requires is missing. The
-// settings draw the others greyed, as resting.
+// Ready tells whether the plugin is on and nothing it requires is missing.
 func (plugin *Plugin) Ready() bool { return plugin.On && len(plugin.Missing) == 0 }

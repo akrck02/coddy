@@ -6,10 +6,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/codebase"
 )
 
-// findNesting works out which plain folders hold the projects found in them in their trees: each
-// one listed, unless the listing shows changes only, chooses its files or is filtered. Such a list
-// is about changes and names, not places, so the projects are then listed at the top, each on
-// its own.
+// findNesting finds the plain folders whose trees hold projects found in them; a list of changes,
+// chosen files or a filter lists those projects at the top instead, as it is not about places.
 func (sidebar *Sidebar) findNesting(window Window) {
 	clear(sidebar.nesting)
 	if sidebar.powers.chooser != nil || sidebar.listsChangesOnly() || sidebar.Filter != "" {
@@ -25,8 +23,7 @@ func (sidebar *Sidebar) findNesting(window Window) {
 	}
 }
 
-// nestedAt is the place in the window of the project found in a plain folder at a path inside
-// it, or -1 when none is open there.
+// nestedAt is the window's index of the project nested at a place in a plain folder, or -1.
 func (sidebar *Sidebar) nestedAt(window Window, root *codebase.Project, place string) int {
 	path := filepath.Join(root.Path, filepath.FromSlash(place))
 	for index, project := range window.Projects() {

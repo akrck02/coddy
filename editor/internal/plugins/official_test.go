@@ -8,11 +8,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/lsp"
 )
 
-// officialFolder is where Coddy's own plugins are, from this package's folder
 var officialFolder = filepath.Join("..", "..", "..", "plugins")
 
-// The official plugins give the servers Coddy ran from a table of its own before they moved out of
-// its core: installed, Go, Java and Kotlin read as they did.
 func TestTheOfficialLanguagePluginsRunTheirServersAsCoddyDidBefore(test *testing.T) {
 	want := map[string]lsp.Server{
 		"go": {Name: "gopls", Command: "gopls", Arguments: []string{}, Languages: []string{"go"}, RootMarkers: []string{"go.mod"},
@@ -57,8 +54,6 @@ func TestGitIsBuiltInAndOnUnlessTurnedOff(test *testing.T) {
 	}
 }
 
-// Coddy's own plugins, official and examples, say that Coddy made them, as git built in does: the
-// settings show it on their cards.
 func TestCoddysOwnPluginsSayCoddyMadeThem(test *testing.T) {
 	folders, err := filepath.Glob(filepath.Join(officialFolder, "*", manifestName))
 	if err != nil || len(folders) == 0 {
@@ -75,8 +70,7 @@ func TestCoddysOwnPluginsSayCoddyMadeThem(test *testing.T) {
 	}
 }
 
-// The check in the settings promises a plugin is Coddy's own, so it is not given for the author's
-// word alone.
+// The author's word alone could be copied by anyone.
 func TestOnlyCoddysOwnPluginsAreVerified(test *testing.T) {
 	cases := []struct {
 		plugin *Plugin

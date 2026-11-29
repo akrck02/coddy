@@ -17,9 +17,8 @@ func (client *Client) Process() int {
 // DataFolder is the folder the server keeps its index in; "" when it has none.
 func (client *Client) DataFolder() string { return client.data }
 
-// MemoryOf is how many bytes of memory a process and those it started take, as the system counts
-// what each holds in memory now; 0 when it cannot tell. A server started through a script (jdtls's)
-// runs its JVM as a process of that script, and imports Gradle builds in daemons it starts.
+// MemoryOf is how many bytes a process and its descendants hold in memory; 0 when unknown. jdtls's
+// JVM and Gradle daemons are descendants of the process started.
 func MemoryOf(process int) int64 {
 	output, err := exec.Command("ps", "-A", "-o", "pid=,ppid=,rss=").Output()
 	if err != nil || process == 0 {

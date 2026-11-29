@@ -48,8 +48,7 @@ func TestAThemeWithOnlyItsTextAndEditorIsMadeWhole(test *testing.T) {
 	}
 }
 
-// A theme for an editor that blurs the desktop behind its window gives its window's ground
-// see-through; the reader lays it over the editor's ground, so the window is not painted in it bare.
+// Some themes give a see-through ground, for editors that blur the desktop behind the window.
 func TestASeeThroughGroundIsLaidOverTheEditor(test *testing.T) {
 	themes, err := Read([]byte(`{"name": "Glass", "themes": [{"name": "Glass", "appearance": "dark",
 		"style": {"text": "#e0e0e0ff", "editor.background": "#000000ff", "background": "#ffffff33"}}]}`))
@@ -92,8 +91,7 @@ func TestAFileThatIsNotAThemeIsToldAndLeftOut(test *testing.T) {
 	}
 }
 
-// Zed's own theme files, when a test is given them (CODDY_ZED_THEMES, a folder of them), are read
-// whole: every theme of every file.
+// It runs only when CODDY_ZED_THEMES names a folder of Zed's theme files.
 func TestZedsThemeFilesAreRead(test *testing.T) {
 	folder := os.Getenv("CODDY_ZED_THEMES")
 	if folder == "" {

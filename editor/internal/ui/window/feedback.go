@@ -12,8 +12,7 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// What the reader tells of the servers' work besides their state: the projects a server leaves
-// out and why, about how long reading the projects has left, by how long it took the time before.
+// What the reader tells of the servers' work besides their state.
 
 // leftOutCount is how many projects of the window some server leaves out.
 func (application *Window) leftOutCount() int {
@@ -47,8 +46,7 @@ func timeLeft(view servers.View, now time.Time) string {
 	return leftWords(view.Client.LastReading(), now.Sub(view.Progress.Started))
 }
 
-// leftWords say about how long is left of what took last the time before, elapsed in: "~45 s",
-// "~3 min"; "" when it was never timed or is nearly done.
+// leftWords say about how long is left, by the time before: "~45 s"; "" when untimed or nearly done.
 func leftWords(last, elapsed time.Duration) string {
 	left := last - elapsed
 	switch {
@@ -68,8 +66,7 @@ func lastTime(view servers.View) string {
 	return "last time " + servers.Clock(view.Client.LastReading())
 }
 
-// shortStatus is a working server in a few words, for the status bar: "Kotlin · importing 9/16",
-// "Java · indexing 45 %".
+// shortStatus is a working server in a few words, for the status bar: "Java · indexing 45 %".
 func (application *Window) shortStatus(view servers.View) string {
 	words := application.languageOf(view.Name) + " · " + strings.ToLower(strings.SplitN(view.Headline, " · ", 2)[0])
 	done, total := servers.ProjectsDone(view.Progress)
@@ -85,8 +82,7 @@ func (application *Window) shortStatus(view servers.View) string {
 // ShowServers shows the servers panel.
 func (application *Window) ShowServers() { application.serversOpen = true }
 
-// buildNotes are the notes the pointer resting on something shows: a name's hover card, or why a
-// project is left out of the servers.
+// buildNotes are the notes of the pointer resting: a hover card, or why a project is left out.
 func (application *Window) buildNotes(context *ui.Context) {
 	application.buildHover(context)
 	application.buildLeftOutNote(context)
@@ -95,8 +91,7 @@ func (application *Window) buildNotes(context *ui.Context) {
 // leftOutNoteWidth is the width of the note that says why a project is left out of the servers.
 const leftOutNoteWidth = 320
 
-// buildLeftOutNote says, while the pointer rests on a project's mark of being left out of the
-// servers in the sidebar, why it is.
+// buildLeftOutNote says why a project is left out while the pointer rests on its sidebar mark.
 func (application *Window) buildLeftOutNote(context *ui.Context) {
 	if application.sidebarFolded || application.ModalOpen() {
 		return
@@ -134,11 +129,8 @@ func waitingWords(client *lsp.Client, now time.Time) string {
 	return words
 }
 
-// The notes and cards over the window are a few lines of words, broken to fit their width.
-
-// wrapLines breaks lines too wide for a width into lines that fit, between words or after a comma
-// or an opening bracket, as a signature breaks best; a word wider than the width alone is cut.
-// measure gives how wide a text is drawn.
+// wrapLines breaks lines wider than width between words, or after a comma or opening bracket;
+// a word wider than width alone is cut. measure gives how wide a text is drawn.
 func wrapLines(lines []string, width float32, measure func(string) float32) []string {
 	var wrapped []string
 	for _, line := range lines {

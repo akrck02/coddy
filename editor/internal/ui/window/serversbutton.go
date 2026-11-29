@@ -73,10 +73,8 @@ func modeTitle(mode serversMode) (string, string) {
 	return "Text only", "no server answers, so uses are found by their text, marked ?"
 }
 
-// buildServersButton is the status bar's button for the language servers: a bolt, crossed out
-// while only the text answers, with a ring of how far the servers are while they read the
-// projects, green once they are ready, and a warning's dot when one cannot run. A click shows
-// each server and its state.
+// buildServersButton is the status bar's button for the language servers: a bolt, crossed out while
+// only the text answers, ringed with their progress, green once ready, dotted when one cannot run.
 func (application *Window) buildServersButton(context *ui.Context) {
 	views := application.servers.Views()
 	mode, fraction, broken := modeOf(views)
@@ -170,8 +168,7 @@ func (application *Window) buildModeMark(context *ui.Context, mode serversMode, 
 	})
 }
 
-// markRing keeps the paths of the mark's ring: the whole one, and the part of the fraction drawn
-// last, made again only when the servers' progress moves.
+// markRing keeps the paths of the mark's ring, made again only when the servers' progress moves.
 type markRing struct {
 	whole, last *draw2d.Path
 	fraction    float32
@@ -235,8 +232,7 @@ func (application *Window) buildServersList(context *ui.Context, views []servers
 	})
 }
 
-// buildServerLine is a server in the list: its dot, language and own name, and under them what it
-// does.
+// buildServerLine is a server in the list: its dot, language and name, and what it does under them.
 func (application *Window) buildServerLine(context *ui.Context, view servers.View, quiet ui.TextStyle) {
 	palette := context.Theme
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 2}, func() {

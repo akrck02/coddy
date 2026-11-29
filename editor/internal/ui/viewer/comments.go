@@ -8,9 +8,7 @@ const commentGap = 3
 // TODO(akrck02): a comment longer than the room left is cut at the view's edge; a card on hover
 // could show it whole, with its replies.
 
-// paintComment paints the comments on a line of the file as it is now (number from 1, 0 for a
-// line removed): a mark in the gutter, at gutterX, and their words after the line's code, quiet.
-// The words were made when the comments came, so painting allocates nothing.
+// paintComment paints the comments of line number (from 1, 0 for a removed line) beside its code.
 func (view *Viewer) paintComment(painter painting, number, columns int, gutterX, baseline float32) {
 	words, found := view.Comments[number]
 	if !found || number == 0 {

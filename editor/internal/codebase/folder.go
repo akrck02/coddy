@@ -11,33 +11,28 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// FolderControl reads a folder no version control knows: every file on disk, and no change. It
-// lets a person open any folder, as other editors do. LeftOut are folders inside it, by their
-// paths with slashes, whose files it does not list: the repositories it holds, each a project of
-// its own.
+// FolderControl reads a folder no version control knows: every file on disk, and no change.
+// LeftOut are the repositories inside it, by path with slashes, whose files it does not list.
 type FolderControl struct {
 	LeftOut []string
 }
 
-// folderFileLimit is how many files a plain folder lists at most: opening a home folder by
-// mistake should not walk every file on the disk.
+// folderFileLimit keeps a home folder opened by mistake from walking the whole disk.
 const folderFileLimit = 50000
 
-// folderBase stands for the base of a plain folder, which has none: with a base, the project is
-// read without the no-base error, and with no version control it shows no change anyway.
+// folderBase stands for a plain folder's base, which it lacks, to avoid the no-base error.
 const folderBase = "disk"
 
 func (*FolderControl) Branch(string) (string, error) { return "", nil }
 
 func (*FolderControl) DefaultBase(string) (string, error) { return folderBase, nil }
 
-// Files are the files under the folder, by their paths with slashes, leaving out hidden files and
-// folders and those left out; at most folderFileLimit of them.
+// Files are the files under the folder, with slashes, leaving out hidden ones and LeftOut.
 func (control *FolderControl) Files(stop context.Context, folder string) ([]string, error) {
 	var files []string
 	err := filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
-			return nil // a folder that cannot be read is left out, as a hidden one is
+			return nil // an unreadable folder is left out, as a hidden one is
 		}
 		if stop.Err() != nil || len(files) >= folderFileLimit {
 			return filepath.SkipAll

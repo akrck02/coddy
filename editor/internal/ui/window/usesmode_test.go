@@ -186,7 +186,6 @@ func TestAUseNoServerConfirmsIsShownAsProbable(test *testing.T) {
 	}
 }
 
-// A long note on the search is cut before the views' buttons: it pushed them out of the window.
 func TestALongNoteLeavesTheViewsButtonsInSight(test *testing.T) {
 	application, window := readerOfUses(test)
 	holder, held := application.usesHolder()

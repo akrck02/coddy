@@ -15,8 +15,7 @@ type formatter struct {
 	palette ui.Theme
 	look    theme.Look
 	width   float32
-	// codeSize and charWidth are the code's size and the width of its characters, as the file's
-	// code is painted
+	// codeSize and charWidth are as the file's code is painted
 	codeSize, charWidth float32
 	y                   float32
 	shapes              []shape
@@ -112,8 +111,7 @@ func (layout *formatter) quote(block markdown.Block, style wordStyle) {
 	layout.box(draw2d.Rectangle{Y: top, Width: 3, Height: layout.y - top}, layout.palette.Line, 1.5)
 }
 
-// code lays a block of code out on its background, coloured as its language reads, its lines as
-// they are.
+// code lays a block of code out on its background, coloured as its language reads.
 func (layout *formatter) code(block markdown.Block) {
 	const padding, lineHeight = 12, 20
 	lines := codeLines(block)
@@ -138,9 +136,7 @@ func (layout *formatter) code(block markdown.Block) {
 // codePadding is the room on each side of a code span's words, inside its shade
 const codePadding = 4
 
-// flow lays words out from left to right between two edges, going on to the next line where they
-// do not fit, and tells where the last line ends. A word wider than the room between the edges is
-// cut, so nothing reaches past them.
+// flow lays words out between two edges, cutting any wider than the room; it returns the last line's end.
 func (layout *formatter) flow(spans []markdown.Span, left, right, top float32, base wordStyle) float32 {
 	lineHeight := layout.lineHeight(base)
 	x, y := left, top
@@ -169,9 +165,7 @@ func (layout *formatter) flow(spans []markdown.Span, left, right, top float32, b
 // noShade is a code span with no shade drawn yet on the line.
 const noShade = -1
 
-// codeShade shades a word of code at x: a shade of its own for the first word of a span on a
-// line, the shade before it stretched for the next ones, so code cut at its spaces reads as one
-// run, not as a chip a word. It returns where the word is written, and the shade's place.
+// codeShade shades a word of code, stretching its span's shade on the line; it returns x and the shade.
 func (layout *formatter) codeShade(word string, style wordStyle, x, y, lineHeight float32, shade int) (float32, int) {
 	trimmed := layout.measure(strings.TrimRight(word, " "), style)
 	if shade == noShade {
@@ -184,8 +178,7 @@ func (layout *formatter) codeShade(word string, style wordStyle, x, y, lineHeigh
 	return x, shade
 }
 
-// words are the pieces a span may go on to the next line between: its words, or a code span
-// whole while it fits in the room.
+// words are the pieces a span may wrap between: its words, or a code span whole while it fits.
 func (layout *formatter) words(span markdown.Span, style wordStyle, room float32) []string {
 	if style.code && layout.wordWidth(span.Text, style) <= room {
 		return []string{span.Text} // code is cut only when it is longer than a line
@@ -265,8 +258,7 @@ func (layout *formatter) box(area draw2d.Rectangle, colour draw2d.Color, radius 
 	layout.shapes = append(layout.shapes, shape{area: area, colour: colour, radius: radius})
 }
 
-// cutAt is a text cut to some characters, ending in "…" when it was longer; a line of code past
-// its block's edge is cut rather than run over the page.
+// cutAt cuts a text to some characters, ending in "…" when it was longer.
 func cutAt(text string, characters int) string {
 	runes := []rune(text)
 	if len(runes) <= characters {

@@ -88,10 +88,8 @@ func fromFolder(folder, path string) string {
 	return filepath.Join(folder, path)
 }
 
-// FilePicture is the picture a file is drawn with, found as Zed finds it: by its whole name; then
-// by each end of it after a dot, the longest first ("tide.spec.ts": "spec.ts", then "ts"); then
-// by what comes before its first dot ("Dockerfile.prod": "Dockerfile"); then the default. Names
-// are matched as they are written. It is "" when the theme has no picture for the file.
+// FilePicture is a file's picture, found as Zed finds it: by whole name, by each end after a dot
+// (longest first), by what comes before the first dot, then the default; "" when there is none.
 func (set IconTheme) FilePicture(name string) string {
 	if kind, found := set.kindOf(name); found {
 		return set.pictures[kind]

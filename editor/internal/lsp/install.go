@@ -5,8 +5,7 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// Find is where a server's command is: on the PATH, or where installers put programs (see
-// programs.Find).
+// Find is where a server's command is: on the PATH, or where installers put programs.
 func Find(server Server) (string, error) {
 	path, err := programs.Find(server.Command)
 	if err != nil {

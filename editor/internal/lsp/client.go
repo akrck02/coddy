@@ -23,7 +23,7 @@ type Client struct {
 	conn    *jsonrpc.Conn
 	command *exec.Cmd
 	exited  chan struct{} // closed once its process has ended
-	data    string        // its data folder
+	data    string
 
 	lock      sync.Mutex
 	telling   sync.Mutex     // held while a document's text is sent, so texts go out in order
@@ -32,8 +32,7 @@ type Client struct {
 	readyOnce sync.Once
 	working   map[string]*work // the work the server reports running, by its token
 	folders   map[string]bool
-	// what it says of itself: jdtls's status, the projects kotlin-lsp imported and the one it
-	// imports, its messages; changes signals each change
+	// what the server says of itself; changes signals each change
 	started     time.Time
 	status      string
 	statusSince time.Time
@@ -44,20 +43,15 @@ type Client struct {
 	idleAt      time.Time // when the work it reported last ended
 	askedAt     time.Time // when it was last asked something, or answered
 	changes     chan struct{}
-	// version grows each time what the server says of itself changes, so a reader can keep what it
-	// made of it and tell when to make it again by comparing a number
+	// version grows with each change to what the server says, so a reader can tell when to redraw
 	version atomic.Uint64
-	// followsFolders tells whether the server says it follows workspace folders added and removed
-	// while it runs; one that does not reads those it started with.
+	// followsFolders: the server follows workspace folders changed while it runs
 	followsFolders bool
-	// lastReading is how long the server took to read the projects the time before, to say how
-	// long it may take now; released, the Gradle daemons it stopped last, and when
+	// lastReading is how long the previous reading took; released counts the Gradle daemons stopped last
 	lastReading time.Duration
 	released    int
 	releasedAt  time.Time
-	// for a server that is given the models of its projects (Models): the folder standing in for
-	// each project read from its model, and the fingerprint of the build files of each project it
-	// imports with Gradle, to keep its model once imported (models.go)
+	// for a server given its projects' models (models.go): stand-in folders and build fingerprints
 	standIns  map[string]string
 	toImport  map[string]string
 	modelsAt  time.Time // when the models were last kept
@@ -100,8 +94,7 @@ func Start(requestContext context.Context, server Server, root string, folders [
 	return client, nil
 }
 
-// watch starts, once a server is initialized, what follows it while it runs: its readiness, its
-// Gradle daemons, the models of the projects it imports, how long it takes to read them.
+// watch starts the goroutines that follow an initialized server while it runs.
 func (client *Client) watch() {
 	server := client.Server
 	if server.ownsGradle(client.data) {
@@ -119,8 +112,7 @@ func (client *Client) watch() {
 	}
 }
 
-// commandOf is the command that runs a server: its arguments, its data folder, its memory and its
-// Gradle home.
+// commandOf is the command that runs a server, with its data folder, memory and Gradle home.
 func commandOf(path string, server Server, dataFolder string) *exec.Cmd {
 	arguments := append([]string(nil), server.Arguments...)
 	if server.DataFlag != "" && dataFolder != "" {
@@ -150,7 +142,7 @@ func firstOf(root string, folders []string) string {
 	return root
 }
 
-// initialize says who the reader is and what it can do, and waits for the server to be ready.
+// initialize says who the reader is and what it can do.
 func (client *Client) initialize(requestContext context.Context, root string, folders []string) error {
 	if root != "" {
 		folders = []string{root}
@@ -187,10 +179,8 @@ func (client *Client) initialize(requestContext context.Context, root string, fo
 	return client.conn.Notify("initialized", struct{}{})
 }
 
-// initializationOptions are the server's own options, with its settings when it has some, and its
-// workspace folders for a server that reads them there. Its index is the projects', whether each
-// is read from its model or imported: a stand-in takes its project's place among the folders, and
-// one project's build changing does not make another index.
+// initializationOptions are the server's own options plus the settings, index folder, build tools
+// and workspace folders it takes there.
 func (client *Client) initializationOptions(folders []string) map[string]any {
 	server := client.Server
 	ownIndex := server.Index.Option != "" && client.data != ""
@@ -220,8 +210,7 @@ func (client *Client) initializationOptions(folders []string) map[string]any {
 	return options
 }
 
-// capabilities are what the reader asks of a server: definitions, references, hover as Markdown,
-// workspace folders that change, and progress to show while it reads.
+// capabilities are what the reader asks of a server.
 var capabilities = map[string]any{
 	"textDocument": map[string]any{
 		"synchronization": map[string]any{"didSave": false},
@@ -234,8 +223,7 @@ var capabilities = map[string]any{
 	"window":    map[string]any{"workDoneProgress": true},
 }
 
-// handle answers what the server asks on its own. It never applies an edit: the reader lets no
-// server change a file the person reads or edits.
+// handle answers the server's own requests. It never applies an edit: no server changes a file.
 func (client *Client) handle(method string, params json.RawMessage) (any, error) {
 	switch method {
 	case "workspace/applyEdit":
@@ -254,7 +242,7 @@ func (client *Client) handle(method string, params json.RawMessage) (any, error)
 				Section string `json:"section"`
 			} `json:"items"`
 		}
-		_ = json.Unmarshal(params, &asked)       // a question that cannot be read gets no answers: the defaults
+		_ = json.Unmarshal(params, &asked)       // an unreadable question gets the defaults
 		answers := make([]any, len(asked.Items)) // null: the server's defaults
 		for index, item := range asked.Items {
 			answers[index] = client.Server.setting(item.Section)
@@ -285,12 +273,10 @@ func (client *Client) isReady() bool {
 	}
 }
 
-// Ready tells whether the server has read the projects and reports no work running: it answers
-// requests in full.
+// Ready tells whether the server has read the projects and is not busy, so it answers in full.
 func (client *Client) Ready() bool { return client.isReady() && !client.Busy() }
 
-// waitReady waits for the server to have read the projects, as a request asked before would be
-// answered with nothing; it gives up with the request's context, or when the server stops.
+// waitReady waits for the server to read the projects, since it answers nothing before.
 func (client *Client) waitReady(requestContext context.Context) error {
 	select {
 	case <-client.ready:
@@ -325,8 +311,8 @@ func (client *Client) Stop() {
 	}
 }
 
-// stopWait is how long a server gets to stop on its own: jdtls saves its workspace as it stops
-// (2.4 s on the big workspace), and one killed before it is done imports every Gradle project again next time.
+// stopWait is how long a server gets to stop: jdtls saves its workspace then, and one killed early
+// imports every Gradle project again next time.
 const stopWait = 30 * time.Second
 
 // kill ends the server's process, if it still runs.

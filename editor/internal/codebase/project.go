@@ -1,5 +1,5 @@
-// Package codebase is the code of a project: its files, what changed since its base and through
-// which version control, a file read or saved, its diff and its tree. It knows nothing about the screen.
+// Package codebase is the code of a project: its files, its changes against a base, its diff and
+// its tree. It knows nothing about the screen.
 package codebase
 
 import (
@@ -20,31 +20,26 @@ type Project struct {
 	Path string
 
 	Branch string
-	// Base is the ref the development is compared against (origin/main, a tag, a commit), and
-	// MergeBase the commit where the branch left it.
+	// Base is the ref compared against (origin/main, a tag, a commit); MergeBase is where the branch left it.
 	Base      string
 	MergeBase string
 	Ahead     int // commits on the branch since it left the base
-	// Head, when not empty, is the commit read instead of the files on disk or the last commit:
-	// a pull request's, which is not checked out
+	// Head, when set, is a commit read instead of the disk: a pull request's, not checked out.
 	Head string
 
 	Changes []versioncontrol.Change // sorted by path
 	Files   []string                // every file, sorted
-	// Counts are the lines each changed file adds and removes, by its path now.
+	// Counts are the lines each changed file adds and removes, by its current path.
 	Counts map[string]versioncontrol.LineCounts
-	// Fingerprints name each changed file's text as the development has it, so a file marked as
-	// reviewed is seen again when it changes.
+	// Fingerprints name each changed file's text, so a reviewed file shows again when it changes.
 	Fingerprints map[string]string
 	// ServerFiles are the files language servers wrote, left out of Changes (SortOut)
 	ServerFiles []ServerFile
 
 	changeIndex map[string]int
 
-	// Control is the version control the project is read through.
 	Control versioncontrol.VersionControl
-	// Root is the path of the plain folder this project was found in, when that folder is a
-	// project of its own and shows it in its tree; "" otherwise.
+	// Root is the plain folder this project was found in, when that folder shows it in its tree; "" otherwise.
 	Root string
 
 	Loaded bool
@@ -68,23 +63,18 @@ func (project *Project) ChangeOf(path string) (versioncontrol.Change, bool) {
 
 // LoadOptions say how a project is read.
 type LoadOptions struct {
-	// Base, when not empty, is the ref to compare against instead of the project's default branch.
+	// Base, when set, replaces the project's default branch as the ref compared against.
 	Base string
 	// WorkingTree counts the changes not committed yet.
 	WorkingTree bool
-	// Control reads the project: git, a plugin's, or a plain folder's. Without one the project
-	// is not read (NoVersionControl).
+	// Control reads the project; without one it is not read (NoVersionControl).
 	Control versioncontrol.VersionControl
-	// Head, when not empty, is the commit compared with the base (a pull request's), instead of
-	// the files on disk or the last commit. Only a version control that fetches pull requests
-	// gives one.
+	// Head, when set, is a pull request's commit compared instead of the disk.
 	Head string
 }
 
-// LoadProject reads a project through its version control: its branch, its base, what changed
-// and every file. It only reads. Its longest commands stop once stop is cancelled, and what they
-// gave is then incomplete. What the version control cannot do (versioncontrol.History, Counter,
-// Fingerprinter) is done without: no commits ahead, no counts of lines.
+// LoadProject reads a project's branch, base, changes and files. Cancelling stop leaves it
+// incomplete; optional powers the version control lacks (History, Counter) are done without.
 func LoadProject(stop context.Context, path string, options LoadOptions) *Project {
 	project := &Project{Name: filepath.Base(path), Path: path, Control: options.Control, Head: options.Head, Loaded: true}
 	control := options.Control
@@ -115,8 +105,7 @@ func LoadProject(stop context.Context, path string, options LoadOptions) *Projec
 		return project
 	}
 	changes := project.loadChanges(stop, options.WorkingTree)
-	// a file deleted by the development is no longer in the working tree, but it is still worth
-	// finding in the tree to read what was removed
+	// deleted files stay in the tree, to read what was removed
 	for _, change := range changes {
 		files = append(files, change.Path)
 	}
@@ -124,9 +113,7 @@ func LoadProject(stop context.Context, path string, options LoadOptions) *Projec
 	return project
 }
 
-// chooseBase is the base asked for when the version control knows it, else its default base;
-// asking for one it does not know is told by BaseNotFound. A version control with no history
-// takes the base asked for as it is.
+// chooseBase is the base asked for if known (BaseNotFound if not), else the default base.
 func chooseBase(control versioncontrol.VersionControl, path, asked string) (string, error) {
 	history, hasHistory := control.(versioncontrol.History)
 	if asked != "" && (!hasHistory || history.HasRevision(path, asked)) {
@@ -142,8 +129,7 @@ func chooseBase(control versioncontrol.VersionControl, path, asked string) (stri
 	return base, nil
 }
 
-// mergeBase is where the development left its base: the base itself, for a version control with
-// no history.
+// mergeBase is where the development left its base; the base itself without a history.
 func mergeBase(control versioncontrol.VersionControl, path, head, base string) (string, error) {
 	if history, found := control.(versioncontrol.History); found {
 		return history.MergeBase(path, head, base)
@@ -151,9 +137,7 @@ func mergeBase(control versioncontrol.VersionControl, path, head, base string) (
 	return base, nil
 }
 
-// loadChanges reads what the development changed against its merge base and keeps it in the
-// project: the commits ahead, the files changed, their counts of lines and their fingerprints. It
-// returns the changes.
+// loadChanges keeps in the project its commits ahead, changes, counts and fingerprints.
 func (project *Project) loadChanges(stop context.Context, workingTree bool) []versioncontrol.Change {
 	path, control := project.Path, project.Control
 	comparison := project.Comparison(workingTree)
@@ -194,18 +178,15 @@ func (project *Project) TotalCounts() (added, removed int) {
 	return added, removed
 }
 
-// fingerprints names the text of each changed file: the content id the version control gives it
-// in the last commit, or a hash of the file on disk when changes not committed yet count. Each
-// starts with the base, so choosing another base starts the review again. New files the version
-// control does not know are counted here too, as wholly added.
+// fingerprints names each changed file's text, prefixed by the base so another base restarts the
+// review. It also counts untracked files' lines, as wholly added.
 func fingerprints(stop context.Context, project *Project, comparison versioncontrol.Comparison, changes []versioncontrol.Change) map[string]string {
 	repository, counts := project.Path, project.Counts
 	result := make(map[string]string, len(changes))
 	mergeBase, workingTree := comparison.MergeBase, comparison.OnDisk()
 	var blobs map[string]string
 	if !workingTree {
-		// a version control that cannot name the contents leaves the marks following only the base,
-		// not each file's text: still usable, and nothing better can be had from it
+		// without content ids, marks follow only the base: still usable
 		if fingerprinter, found := project.Control.(versioncontrol.Fingerprinter); found {
 			blobs, _ = fingerprinter.ContentIDs(stop, repository, comparison.Last())
 		}

@@ -4,10 +4,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/language"
 )
 
-// Tell tells the server a document's text as the reader has it, edits included, at a version
-// that grows with each new text (from 1): didOpen the first time, didChange afterwards. A text
-// older than the one sent already is dropped, so texts told from several goroutines never leave
-// the server on an old one.
+// Tell sends the server a document's text at a version that grows from 1 with each text. A text
+// older than one already sent is dropped, so goroutines racing never leave the server on an old one.
 func (client *Client) Tell(path, text string, version int) error {
 	uri := FileURI(path)
 	client.telling.Lock()

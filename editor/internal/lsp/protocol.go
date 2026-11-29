@@ -55,9 +55,8 @@ func PathOf(uri string) string {
 	return filepath.FromSlash(address.Path)
 }
 
-// ClassInJar reads a location in a jar: its package and the class, the outer one of an inner
-// class, ("org.lighthouse.lamp", "Lamp"). jdtls gives jdt://contents/<jar>/<package>/Lamp.java,
-// kotlin-lsp jar:///<jar>!/org/lighthouse/lamp/Lamp.class.
+// ClassInJar reads the package and outer class of a jdt://contents/ or jar:…!/ location, such as
+// ("org.lighthouse.lamp", "Lamp").
 func ClassInJar(uri string) (packageName, class string, found bool) {
 	var file string
 	if rest, isJdt := strings.CutPrefix(uri, "jdt://contents/"); isJdt {

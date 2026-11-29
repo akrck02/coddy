@@ -14,12 +14,10 @@ type usage struct {
 	daemons       int // the Gradle daemons of its own Gradle home running
 }
 
-// measureEvery is how often Measure measures the servers again.
 const measureEvery = 2 * time.Second
 
-// Measure measures the running servers in the background, at most every two seconds, and redraws
-// the window once it is due again: call it each frame while what they take is shown. An index,
-// which takes a while to measure, is measured only once per server.
+// Measure measures the running servers in the background, at most every measureEvery; call it each
+// frame while their usage is shown. An index, slow to measure, is measured once per server.
 func (fleet *Fleet) Measure(now time.Time) {
 	if fleet.measuring || now.Sub(fleet.measuredAt) < measureEvery {
 		return

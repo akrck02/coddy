@@ -129,8 +129,6 @@ func answer(test *testing.T, window *uitest.Window, button string) {
 	window.Frames(2)
 }
 
-// The review of proposal 3 found these: each test keeps one from coming back.
-
 func TestSavingAfterReadingAgainStillAsksAboutAChangeOnDisk(test *testing.T) {
 	application, window, path := editingKeeper(test)
 	typeText(window, "x")

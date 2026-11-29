@@ -24,8 +24,7 @@ func realServer(test *testing.T, name string) Server {
 	return server
 }
 
-// serverNamed is a server of the table, given Gradle's help when it asks for it, as the fleet
-// gives it.
+// serverNamed is a server of the table, given Gradle's help as the fleet gives it.
 func serverNamed(name string) (Server, bool) {
 	for _, server := range officialServers {
 		if server.Name == name {
@@ -79,12 +78,11 @@ func TestGoplsFollowsANameInThisRepository(test *testing.T) {
 	}
 }
 
-// jdtls follows a name across the files of a project. Across projects it needs a build that links
-// them (Gradle's, in the big workspace): two plain folders are two projects that know nothing of each other.
+// Across projects jdtls needs a build that links them, so this stays within one.
 func TestJdtlsFollowsANameAcrossFiles(test *testing.T) {
 	server := realServer(test, "jdtls")
 	folder := project(test, map[string]string{
-		// a Maven project, as an imported one is where jdtls would write .project and .classpath
+		// a Maven project: the kind where jdtls would write .project and .classpath
 		"pom.xml": "<project><modelVersion>4.0.0</modelVersion><groupId>lamp</groupId><artifactId>lamp</artifactId>" +
 			"<version>1</version><build><sourceDirectory>src</sourceDirectory></build></project>\n",
 		"src/lamp/Lamp.java":     "package lamp;\n\npublic class Lamp {\n    public static int beam() { return 2; }\n}\n",
@@ -110,7 +108,6 @@ func TestJdtlsFollowsANameAcrossFiles(test *testing.T) {
 	}
 }
 
-// kotlin-lsp follows a name across the files of a Gradle project, once it has imported it.
 func TestKotlinLspFollowsANameAcrossFiles(test *testing.T) {
 	server := realServer(test, "kotlin-lsp")
 	folder := project(test, map[string]string{
@@ -136,15 +133,12 @@ func TestKotlinLspFollowsANameAcrossFiles(test *testing.T) {
 		test.Errorf("beam is declared at %+v (%v), want Lamp.kt", declared, err)
 	}
 	test.Logf("kotlin-lsp wrote: %v", newFiles(before, filesIn(test, folder)))
-	// its index in the folder the reader gives it, one for every set of projects; not in the
-	// person's caches, where the reader removes nothing
+	// not in the person's caches, where the reader removes nothing
 	if indexes, _ := filepath.Glob(filepath.Join(data, server.Index.Folder, "*")); len(indexes) == 0 {
 		test.Errorf("kotlin-lsp built no index in its data folder's %s: it went elsewhere (%v)", server.Index.Folder, entriesOf(data))
 	}
 }
 
-// kotlin-lsp imports a project with Gradle the first time and keeps its model; the second time it
-// reads it from the model, with no Gradle daemon, and follows a name as well.
 func TestKotlinLspReadsAProjectFromItsModelTheSecondTime(test *testing.T) {
 	server := realServer(test, "kotlin-lsp")
 	folder := project(test, map[string]string{
@@ -177,8 +171,7 @@ func TestKotlinLspReadsAProjectFromItsModelTheSecondTime(test *testing.T) {
 	}
 }
 
-// startedAndFollowing starts a server for a project and checks it follows Keeper's use of beam to
-// Lamp.kt, once it is ready.
+// startedAndFollowing starts a server and checks it follows Keeper's use of beam to Lamp.kt.
 func startedAndFollowing(test *testing.T, server Server, folder, data string) *Client {
 	requestContext, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
@@ -196,8 +189,7 @@ func startedAndFollowing(test *testing.T, server Server, folder, data string) *C
 	return client
 }
 
-// theDaemonsStopped stops a server and checks it imported with its own Gradle home, whose daemons
-// stopped with it.
+// theDaemonsStopped stops a server and checks the daemons of its own Gradle home stopped too.
 func theDaemonsStopped(test *testing.T, client *Client, data string) {
 	client.Stop()
 	logs, _ := filepath.Glob(filepath.Join(data, "gradle", "daemon", "*", "daemon-*.out.log"))
@@ -239,8 +231,7 @@ func newFiles(before, after []string) []string {
 	return added
 }
 
-// jdtls imports every folder it starts with: given them only in the parameters, it imported the
-// first alone, and a file of another project read as a lone file, its imports unknown.
+// Given the folders only in the parameters, jdtls imported the first alone.
 func TestJdtlsImportsEveryProjectItStartsWith(test *testing.T) {
 	server := realServer(test, "jdtls")
 	lamp := project(test, map[string]string{"pom.xml": pomNamed("lamp"), "src/lamp/Lamp.java": "package lamp;\npublic class Lamp {}\n"})

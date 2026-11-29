@@ -14,8 +14,7 @@ import (
 
 // Window is what the sidebar needs from the window it sits in.
 type Window interface {
-	// Action is the window's action of an id, with the keys of the profile chosen, for a button
-	// to say its key and do what the key does.
+	// Binding is the window's action of an id, with the keys of the profile chosen.
 	Binding(id string) shortcut.Binding
 	Look() theme.Look
 	Keys() pane.Keys
@@ -24,8 +23,7 @@ type Window interface {
 	Projects() []*codebase.Project
 	// ProjectIndex is a project's place in Projects, by its path; -1 when it is not open.
 	ProjectIndex(path string) int
-	// Hidden tells whether a project is left out of the list: one with no changes, while only the
-	// projects with changes are shown.
+	// Hidden tells whether a project is left out: one with no changes, while only those are shown.
 	Hidden(project *codebase.Project) bool
 	ShowEveryProject()
 	OpenFile(file codebase.FileReference)
@@ -39,18 +37,15 @@ type Window interface {
 	FocusViewer()
 	FocusSidebar()
 	SidebarFocused() bool
-	// ListEveryFile turns to a mode that lists every file, to show one the development did not
-	// change.
+	// ListEveryFile turns to a mode that lists every file, to show one that did not change.
 	ListEveryFile()
 	// Loading tells whether projects are being read.
 	Loading() bool
 }
 
-// ClassReader is a window that reads what Java and Kotlin files declare, so their rows are drawn
-// by their kind of class, as IntelliJ draws them.
+// ClassReader is a window that reads what Java and Kotlin files declare, to draw them by kind.
 type ClassReader interface {
-	// ClassKind is what a file declares, once read; asking for one not read yet has it read in
-	// the background. ReadingKinds tells whether some are being read.
+	// ClassKind is what a file declares, read in the background the first time it is asked for.
 	ClassKind(file codebase.FileReference) language.ClassKind
 	ReadingKinds() bool
 }
@@ -63,56 +58,40 @@ type ServerFiles interface {
 
 // Sidebar is the tree pane: the rows listed, the one selected, and what was opened by hand.
 type Sidebar struct {
-	// Layouts are the kinds of project laid out otherwise than as their folders are on disk, such
-	// as language/jvm's, tried in order; a project none fits is laid out plain.
+	// Layouts are the project layouts tried in order, such as language/jvm's; none fits means plain.
 	Layouts []codebase.Layout
-	// listing is the mode that is on, which says what the sidebar lists and how: the window sets
-	// it with SetListing, which finds once what else it can do (powers)
+	// listing is the mode on; SetListing finds its powers once
 	listing Listing
 	powers  listingPowers
-	// expanded keeps the folders and projects opened or closed by hand, by key; the others follow
-	// the default (everything open when only the changes are listed, closed otherwise).
+	// expanded keeps what was opened or closed by hand; the rest is open only when changes alone are listed
 	expanded map[expansionKey]bool
-	// trees are each project's tree as listed, kept until the projects change; filters are the
-	// filters whose trees are kept, the oldest first (trees.go)
+	// trees are kept until the projects change; filters are those whose trees are kept, oldest first
 	trees map[treeKey]*codebase.Folder
-	// nesting are the paths of the plain folders whose trees hold the projects found in them, as
-	// the rows are made now (nesting.go)
+	// nesting are the plain folders whose trees hold the projects found in them
 	nesting map[string]bool
 	filters []string
 	Rows    []Row
-	// decorations are what the mode adds to each row, worked out when the rows are, as they only
-	// change with them; decoratedWithoutStatus is whether git's status was left out of them
+	// decorations change only with the rows; decoratedWithoutStatus says git's status was left out
 	decorations            []Decoration
 	decoratedWithoutStatus bool
-	// serverBadges are what each project row's badge says of the files servers wrote in it
-	serverBadges []string
-	// anyOpen tells whether a project or a folder listed is open, for the fold button
-	anyOpen bool
-	// rebuilds counts the times the rows were made: see Rebuilds
-	rebuilds int
-	// header is the listing's words beside the title, which change only with the rows
-	header string
-	// badges are where each project's badge of server files was painted last, by row
-	badges map[int][2]float32
-	// leftOut are where each project's mark of being left out of the servers was painted last
+	serverBadges           []string
+	anyOpen                bool
+	rebuilds               int
+	header                 string
+	// badges and leftOut are where each project's badge and left-out mark were painted last, by row
+	badges   map[int][2]float32
 	leftOut  map[int][2]float32
 	Stale    bool
 	Selected int
 	list     pane.Scroller
 	Width    float32
-	// entered is the project the sidebar was taken into, by its path: then only its tree is
-	// listed, from its top, as if it were the only project open. Empty lists every project.
+	// Entered is the path of the project the sidebar is in, listed alone; empty lists every project.
 	Entered string
-	// onlyChanged lists, in a mode that lists every file, only the files the development changed,
-	// with the folders opened and closed as that mode has them: the window's filter of changes,
-	// which also leaves out the projects with none.
+	// onlyChanged lists only changed files in a mode that lists every file, and hides projects with none
 	onlyChanged bool
-	// HidesStatus leaves out how files changed (tints, letters, dots and counts) in the modes
-	// that list every file, so git does not draw the eye while reading
+	// HidesStatus leaves out how files changed in the modes that list every file, so git does not draw the eye
 	HidesStatus bool
-	// Filter lists only the files whose path holds each of its words, and the projects named by
-	// them, whatever their case; FilterAsked gives its field the keyboard on the next frame.
+	// Filter lists only paths holding each of its words, any case; FilterAsked focuses its field next frame.
 	Filter      string
 	FilterAsked bool
 }
@@ -165,7 +144,5 @@ func (sidebar *Sidebar) Build(context *ui.Context, window Window) {
 	})
 }
 
-// Rebuilds counts the times the rows were made. They are made again whenever what the listing
-// shows changed (projects read, a file marked, a mode or a filter chosen), so what is worked out
-// from the same things can be kept until it grows.
+// Rebuilds counts the times the rows were made, so what is worked out from them can be kept until it grows.
 func (sidebar *Sidebar) Rebuilds() int { return sidebar.rebuilds }

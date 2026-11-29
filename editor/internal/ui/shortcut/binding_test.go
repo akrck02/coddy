@@ -31,7 +31,6 @@ func TestTheFirstBindingThatAppliesTakesTheKey(test *testing.T) {
 	}
 }
 
-// While a text has the keyboard, a key that types a character types it: an action on Space waits.
 func TestWhileTypingAKeyThatTypesRunsNoAction(test *testing.T) {
 	var ran string
 	bindings := []Binding{counting("page-down", &ran, Chord("Space")), counting("save", &ran, Chord("Command+S"))}

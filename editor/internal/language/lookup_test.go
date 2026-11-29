@@ -52,7 +52,6 @@ func TestFindingALanguageAllocatesNothing(test *testing.T) {
 	}
 }
 
-// Navigation reads the imports of JVM files, and the sidebar lists a class file by its class.
 func TestTheJVMFilesAndTheClassFilesAreKnownByTheTable(test *testing.T) {
 	jvm := map[string]bool{"Lamp.java": true, "Lamp.kt": true, "build.gradle.kts": true, "lamp.go": false, "build.gradle": false}
 	for path, want := range jvm {

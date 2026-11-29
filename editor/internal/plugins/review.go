@@ -6,14 +6,13 @@ import (
 	"github.com/akrck02/coddy/sdk"
 )
 
-// ReviewSourceContribution is a review source a plugin gives: where pull requests come from
-// ("GitHub").
+// ReviewSourceContribution is a review source a plugin gives ("GitHub").
 type ReviewSourceContribution struct {
 	Name string `json:"name"`
 }
 
-// Reviews are the open pull requests of the project in folder, as the plugin, which must
-// contribute a review source, lists them. It waits for the plugin, so it runs off the frame.
+// Reviews are the open pull requests of the project in folder. It waits for the plugin, so it
+// runs off the frame.
 func (plugin *Plugin) Reviews(stop context.Context, folder string) ([]sdk.Review, error) {
 	var reviews []sdk.Review
 	err := plugin.ask(stop, sdk.ReviewListMethod, sdk.FolderParams{Folder: folder}, &reviews)

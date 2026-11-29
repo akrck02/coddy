@@ -110,8 +110,6 @@ func TestTheUsesFoldTheLinesWithoutUsesAndLeaveWithThem(test *testing.T) {
 	}
 }
 
-// The scroll bar's marks are worked out when the view is laid out, one per run of rows, so a frame
-// paints as many marks as there are runs, not as there are lines.
 func TestTheScrollBarMarksEachRunOfChangesOnce(test *testing.T) {
 	cases := []struct {
 		name    string

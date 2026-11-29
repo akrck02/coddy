@@ -29,8 +29,7 @@ type Buffer struct {
 	history    history
 }
 
-// New starts editing a text. Its line endings are kept, each as it was: a file written with
-// "\r\n", or with both, is saved as it was read.
+// New starts editing a text, keeping each line ending as it was read.
 func New(content string) *Buffer {
 	buffer := &Buffer{lineEnding: "\n"}
 	buffer.lines, buffer.breaks = splitLines(content)
@@ -40,8 +39,7 @@ func New(content string) *Buffer {
 	return buffer
 }
 
-// splitLines cuts a text into lines of characters and the line endings between them. A text
-// ending in a line break ends with an empty line, so writing the lines back gives the same text.
+// splitLines cuts a text into lines and the line endings between them; a final break gives an empty line.
 func splitLines(content string) ([][]rune, []string) {
 	parts := strings.Split(content, "\n")
 	lines := make([][]rune, len(parts))

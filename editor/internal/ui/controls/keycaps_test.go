@@ -33,7 +33,6 @@ func TestAModifierIsDrawnAsTheSymbolOfItsSystem(test *testing.T) {
 	}
 }
 
-// Off a Mac, keyboards print words on their modifiers: Coddy's ⌘ is the key marked Ctrl there.
 func TestAModifierOffAMacIsWrittenAsItsKeyIsMarked(test *testing.T) {
 	cases := []struct{ part, system, name string }{
 		{"⌘", "linux", "Ctrl"}, {"⌃", "windows", "Ctrl"}, {"⌥", "linux", "Alt"}, {"F", "linux", "F"},

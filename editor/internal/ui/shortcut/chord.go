@@ -1,6 +1,5 @@
-// Package shortcut names combinations of keys, and keeps profiles of them: which keys run each of
-// Coddy's actions. Coddy's own profile is the keys its commands are given; a profile of the
-// person's changes some of them, and is kept as a file.
+// Package shortcut names combinations of keys, and keeps profiles of them: which keys run each
+// of Coddy's actions. A person's profile changes some of Coddy's keys, and is kept as a file.
 package shortcut
 
 import (
@@ -58,8 +57,7 @@ var movingKeys = []input.Key{input.KeyUp, input.KeyDown, input.KeyLeft, input.Ke
 	input.KeyPageUp, input.KeyPageDown, input.KeyEnter, input.KeySpace, input.KeyTab, input.KeyBackspace, input.KeyDelete, input.KeyEscape}
 
 // Safe tells whether a chord can run an action without being typed by mistake: it holds Command
-// or Alt, is a function key, Shift pressed twice, or a key that moves. A letter, a number or a
-// sign alone, or with Shift only, is typed into a field, and is another letter on other keyboards.
+// or Alt, is a function key, Shift pressed twice, or a key that moves.
 func Safe(press Press) bool {
 	functionKey := press.Key >= input.KeyF1 && press.Key <= input.KeyF12
 	return (press.Command || press.Alt || press.Twice || functionKey || slices.Contains(movingKeys, press.Key))
@@ -147,7 +145,6 @@ func keyNamed(name string) (input.Key, bool) {
 	return input.KeyUnknown, false
 }
 
-// nameOf is the name of a key in a chord's text.
 func nameOf(key input.Key) string {
 	if key == input.KeyShift {
 		return "Shift"
@@ -160,8 +157,7 @@ func nameOf(key input.Key) string {
 	return "?"
 }
 
-// Recorded is the chord pressed in this frame, for a key being changed: the first key pressed
-// that is not a modifier, with the modifiers held. It tells whether one was.
+// Recorded is the chord pressed in this frame: its first key that is not a modifier, with the modifiers held.
 func Recorded(keys pane.Keys) (Press, bool) {
 	for _, each := range namedKeys {
 		if !keys.Pressed(each.key) {

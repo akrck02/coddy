@@ -51,8 +51,7 @@ func TestTheBarShowsTheButtonsOfTheModeOn(test *testing.T) {
 	}
 }
 
-// Reading every project again is done less often than the rest: it is in the menu, beside
-// opening a folder, not a button of its own.
+// It is done less often than the rest, so it is in the menu, not a button of its own.
 func TestTheMenuReadsTheProjectsAgain(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true, WorkingTree: true})
 	window := newWindow(test, application)
@@ -70,8 +69,7 @@ func TestTheMenuReadsTheProjectsAgain(test *testing.T) {
 	}
 }
 
-// The rail and the sidebar reach the top of the window; the bar sits over the viewer alone, and
-// its search is the first of its buttons, on the right.
+// The rail and the sidebar reach the top; the search is the bar's first button, on the right.
 func TestTheBarSitsOverTheViewerAlone(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true})
 	window := newWindow(test, application)
@@ -102,8 +100,7 @@ func TestTheBarSitsOverTheViewerAlone(test *testing.T) {
 	}
 }
 
-// The search is a button like the mode's: with a file open, it stands with them, after the
-// file's own buttons and the line that ends them, not apart before the file's.
+// It stands after the file's own buttons and the line that ends them, not before them.
 func TestWithAFileOpenTheSearchStandsBesideTheModesButtons(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true})
 	window := newWindow(test, application)

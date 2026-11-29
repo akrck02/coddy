@@ -7,14 +7,12 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// listsChangesOnly tells whether the tree lists only the changed files: always in a mode of changes
-// only, and in the others when asked.
+// listsChangesOnly tells whether only changed files are listed: always in a changes mode, else when asked.
 func (sidebar *Sidebar) listsChangesOnly() bool {
 	return sidebar.listing.ChangesOnly() || sidebar.onlyChanged
 }
 
-// SetChangedFilter lists only the changed files, or every file again, in a mode that lists every
-// file; a mode of changes only lists them anyway.
+// SetChangedFilter lists only the changed files, or every file again, in a mode that lists every file.
 func (sidebar *Sidebar) SetChangedFilter(on bool) {
 	if sidebar.onlyChanged == on {
 		return
@@ -24,16 +22,14 @@ func (sidebar *Sidebar) SetChangedFilter(on bool) {
 	sidebar.list.Offset = 0
 }
 
-// buildChangedFilter is the button that shows only the changes: the projects with some, and in a
-// mode that lists every file, the changed files.
+// buildChangedFilter is the button that shows only the projects and files with changes.
 func (sidebar *Sidebar) buildChangedFilter(context *ui.Context, window Window) {
 	only := window.Binding("only-changes")
 	only.Description, only.Icon = "Only the changes: projects and files", "file-diff"
 	controls.ActionButton(context, only, sidebar.onlyChanged)
 }
 
-// filtersFiles tells whether the filter chooses which files of a project are listed: it does, unless
-// it is empty or names the project itself, which is then listed whole.
+// filtersFiles tells whether the filter picks a project's files: not when empty or naming the project.
 func (sidebar *Sidebar) filtersFiles(window Window, project int) bool {
 	return sidebar.Filter != "" && !matchesFilter(sidebar.Filter, window.Projects()[project].Name)
 }
@@ -76,8 +72,7 @@ func (sidebar *Sidebar) SetFilter(filter string) {
 	sidebar.Stale = true
 }
 
-// buildFilter is the field that filters the files listed by their path: Enter takes the keyboard to
-// the first file found, Esc leaves the field as it is.
+// buildFilter is the path filter's field: Enter takes the keyboard to the first file found.
 func (sidebar *Sidebar) buildFilter(context *ui.Context, window Window) {
 	palette := context.Theme
 	pill := ui.Look{Fill: palette.Sunken, Radius: 6}

@@ -1,5 +1,5 @@
-// Package review is the review mode: only the changed files, opened on their diffs, each marked as
-// viewed once read, the marks kept in a file of the reader's own.
+// Package review is the review mode: only the changed files, opened on their diffs, each marked
+// as viewed once read.
 package review
 
 import (
@@ -12,17 +12,16 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// Reviewed remembers the changed files a reviewer has marked as viewed, as GitHub's "Viewed" box
-// does: by the file's text, so a file that changes again after it was viewed is shown as not
-// viewed. It is kept in a file of the reader's own, never in the repositories.
+// Reviewed remembers the files marked as viewed by their text, so a file that changes again is
+// not viewed; it is kept in a file of the reader's own, never in the repositories.
 type Reviewed struct {
 	path   string
 	mutex  sync.Mutex
 	marked map[string]map[string]string // repository → file → the fingerprint it was viewed at
 }
 
-// OpenReviewed reads what was viewed from a file; a missing or unreadable file starts empty. An
-// empty path keeps nothing on disk (tests).
+// OpenReviewed reads what was viewed from a file; a missing or unreadable file starts empty, and
+// an empty path keeps nothing on disk.
 func OpenReviewed(path string) *Reviewed {
 	reviewed := &Reviewed{path: path, marked: map[string]map[string]string{}}
 	if path == "" {
@@ -37,7 +36,7 @@ func OpenReviewed(path string) *Reviewed {
 	return reviewed
 }
 
-// DefaultReviewedPath is where the viewed files are kept: in the user's configuration folder.
+// DefaultReviewedPath is where the viewed files are kept, in the user's configuration folder.
 func DefaultReviewedPath() string {
 	folder, err := os.UserConfigDir()
 	if err != nil {

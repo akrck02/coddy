@@ -9,8 +9,7 @@ import (
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
-// serverBadge is what a project's badge says of the files language servers wrote in it: each
-// server with how many, "jdtls · 4"; "" when they wrote none.
+// serverBadge says which language servers wrote files in a project and how many, "jdtls · 4"; "" for none.
 func serverBadge(project *codebase.Project) string {
 	counts := map[string]int{}
 	for _, file := range project.ServerFiles {
@@ -24,8 +23,8 @@ func serverBadge(project *codebase.Project) string {
 	return strings.Join(parts, "  ")
 }
 
-// paintServerBadge draws the quiet, dashed badge of what servers wrote in a project, keeps where it
-// is for a click, and moves the row's right side left of it.
+// paintServerBadge draws a project's dashed badge of server files, keeps where it is for a click,
+// and moves the row's right side left of it.
 func (sidebar *Sidebar) paintServerBadge(side *rightSide, row Row, index int, top float32) {
 	words := sidebar.serverBadges[index]
 	if words == "" {
@@ -70,11 +69,10 @@ type LeftOuter interface {
 	ShowServers()
 }
 
-// leftOutIcon is the side of the mark of a project left out of the servers.
+// leftOutIcon is the size of a left-out project's mark, in pixels.
 const leftOutIcon = 13
 
-// paintLeftOutMark draws the crossed-out bolt of a project the servers leave out, keeps where it
-// is for the pointer, and moves the row's right side left of it.
+// paintLeftOutMark draws the crossed-out bolt of a project the servers leave out, keeping its place.
 func (sidebar *Sidebar) paintLeftOutMark(side *rightSide, row Row, index int, top float32) {
 	window, marks := side.painter.window.(LeftOuter)
 	if !marks || window.LeftOut(row.Project) == "" {
@@ -92,8 +90,7 @@ func (sidebar *Sidebar) onLeftOutMark(index int, x float32) bool {
 	return shown && index < len(sidebar.Rows) && sidebar.Rows[index].Kind == ProjectRow && x >= span[0] && x <= span[1]
 }
 
-// PointedLeftOut is the project whose mark of being left out of the servers is under the pointer,
-// for the window to say why; false for none.
+// PointedLeftOut is the project whose left-out mark is under the pointer, for the window to say why.
 func (sidebar *Sidebar) PointedLeftOut(x, y float32) (project int, found bool) {
 	index := sidebar.list.RowAt(x, y)
 	if index < 0 || !sidebar.onLeftOutMark(index, x) {

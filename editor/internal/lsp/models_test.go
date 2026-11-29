@@ -9,7 +9,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/language/jvm"
 )
 
-// write puts files in a folder, making the folders they are in.
+// write puts files in a folder, making their parent folders.
 func write(test *testing.T, folder string, files map[string]string) {
 	for name, content := range files {
 		path := filepath.Join(folder, name)
@@ -22,8 +22,7 @@ func write(test *testing.T, folder string, files map[string]string) {
 	}
 }
 
-// A project whose build files did not change since its model was kept is given to the server as
-// its stand-in, read with the json importer; one with no model, or an old one, is imported.
+// A project with no model, or an outdated one, is imported instead.
 func TestAProjectIsReadFromItsModelWhileItsBuildIsUnchanged(test *testing.T) {
 	data, lamp, keeper := test.TempDir(), test.TempDir(), test.TempDir()
 	write(test, lamp, map[string]string{"build.gradle.kts": "plugins {}\n"})
@@ -59,7 +58,6 @@ func TestAProjectIsReadFromItsModelWhileItsBuildIsUnchanged(test *testing.T) {
 	}
 }
 
-// The projects read from their models count as done when the server says how far it is.
 func TestAProjectReadFromItsModelCountsAsDone(test *testing.T) {
 	client := &Client{folders: map[string]bool{"/lamp": true, "/keeper": true}, imported: map[string]time.Time{},
 		standIns: map[string]string{"/lamp": "/data/models/1"}, working: map[string]*work{}}
