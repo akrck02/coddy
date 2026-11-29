@@ -18,27 +18,3 @@ func paintDeclarationBadge(drawing *draw2d.List, look theme.Look, declared tree.
 	letterSize := size * 0.7
 	drawing.Text(declared.Letter, x+size*0.5-letterSize*0.3, y+size*0.5+letterSize*0.36, letterSize, draw2d.Bold, colour)
 }
-
-// folderIcon is a folder's icon and tint by its Java role: sources blue, tests green, resources apart.
-func folderIcon(row Row, look theme.Look) (string, draw2d.Color) {
-	quiet := look.Theme.InkQuiet
-	open := row.Expanded
-	switch row.Role {
-	case tree.ModuleFolder:
-		return "package", look.Syntax.RoleColour(highlight.Function)
-	case tree.SourceRoot:
-		return "folder-code", look.Syntax.RoleColour(highlight.Function)
-	case tree.TestRoot:
-		return "folder-code", look.Syntax.RoleColour(highlight.String)
-	case tree.ResourceRoot:
-		return "folder-cog", look.Syntax.RoleColour(highlight.Number)
-	case tree.TestResourceRoot:
-		return "folder-cog", look.Syntax.RoleColour(highlight.String)
-	case tree.PackageFolder:
-		return "folder-dot", quiet
-	}
-	if open {
-		return "folder-open", quiet
-	}
-	return "folder", quiet
-}

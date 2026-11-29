@@ -1,0 +1,65 @@
+package sidebar
+
+import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/workspace"
+	ui "github.com/akrck02/go-ui"
+)
+
+// followPointer scrolls the rows and answers a click on a row, its enter button or its check.
+func (sidebar *Sidebar) followPointer(context *ui.Context, window Window) {
+	onBar := sidebar.list.Follow(context, window.Keys(), context.Theme.ScrollStep)
+	x, y := context.Pointer()
+	index := sidebar.list.RowAt(x, y)
+	if index >= 0 && !onBar && !window.ModalOpen() {
+		context.SetPointer(ui.PointerHand)
+	}
+	if index < 0 || onBar || !window.Keys().Clicked() {
+		return
+	}
+	sidebar.Selected = index
+	window.FocusSidebar()
+	row := sidebar.Rows[index]
+	switch {
+	case sidebar.onBadge(index, x):
+		if shower, shows := window.(ServerFiles); shows {
+			shower.ShowServerFiles(row.Project)
+		}
+	case sidebar.onLeftOutMark(index, x):
+		if outer, leavesOut := window.(LeftOuter); leavesOut {
+			outer.ShowServers()
+		}
+	case sidebar.onEnter(index, x):
+		sidebar.Enter(window, row.Project)
+	case sidebar.onCheck(index, x):
+		if presser := sidebar.powers.presser; presser != nil {
+			presser.Press(workspace.FileReference{Project: row.Project, Path: row.Path}, false)
+		}
+	default:
+		sidebar.activate(window, index)
+	}
+}
+
+// enterButtonWidth is the room of a hovered project's enter button, in pixels.
+const enterButtonWidth float32 = 26
+
+// onEnter tells whether a click at x on a row fell on the button that enters its project.
+func (sidebar *Sidebar) onEnter(index int, x float32) bool {
+	right := sidebar.list.Area.Right() - 4 - pane.ScrollBarWidth/2 - 4
+	return sidebar.Rows[index].Kind == ProjectRow && x >= right-enterButtonWidth && x <= right
+}
+
+// onCheck tells whether a click at x on a row fell on its mark, when the mode marks files.
+func (sidebar *Sidebar) onCheck(index int, x float32) bool {
+	row := sidebar.Rows[index]
+	if row.Kind != FileRow || sidebar.listing.Decorate(row).Mark == NoMark {
+		return false
+	}
+	left := sidebar.rowLeft(row)
+	return x >= left-4 && x <= left+treeIconSize+4
+}
+
+// rowLeft is where a row's chevron (or the room for it) starts.
+func (sidebar *Sidebar) rowLeft(row Row) float32 {
+	return sidebar.list.Area.X + sidebarMargin + float32(row.Depth)*indentWidth
+}

@@ -1,11 +1,9 @@
 package sidebar
 
 import (
-	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
-	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -137,88 +135,6 @@ func (sidebar *Sidebar) paintRowBackground(painter painting, index int, rowArea 
 // sidebarRowRadius is how round a row's background is, in pixels.
 const sidebarRowRadius = 5
 
-// paintFolderIcons draws a project's or folder's chevron and icon, and returns its name's text.
-func paintFolderIcons(painter painting, row Row, text rowText, iconTop float32) rowText {
-	palette, iconTheme := painter.context.Theme, painter.look.Icons
-	chevron := theme.Icon{Name: "chevron-right", Ink: palette.InkQuiet, Opacity: 1}
-	if row.Expanded {
-		chevron.Name = "chevron-down"
-	}
-	if iconTheme != nil {
-		chevron.Picture = iconTheme.ChevronPicture(row.Expanded)
-	}
-	controls.DrawIcon(painter.drawing, painter.look, chevron, text.x, iconTop, treeIconSize)
-	text.x += treeIconSize + 4
-	name, ink := folderIcon(row, painter.look)
-	folder := theme.Icon{Name: name, Ink: ink, Opacity: 1}
-	switch {
-	case row.Kind == ProjectRow:
-		folder, text.weight = theme.Icon{Name: projectIcon(painter.window, row.Project), Ink: palette.InkQuiet, Opacity: 1}, draw2d.Medium
-	case iconTheme != nil: // an icon theme draws folders by their name, as Zed does: roles are Lucide's
-		folder.Picture = iconTheme.FolderPicture(row.Label, row.Expanded)
-	}
-	if row.Role == tree.ModuleFolder {
-		text.weight = draw2d.Medium
-	}
-	controls.DrawIcon(painter.drawing, painter.look, folder, text.x, iconTop, treeIconSize)
-	text.x += treeIconSize + 7
-	return text
-}
-
-// projectIcon is a project's icon: a branch for a repository, a folder for a plain folder.
-func projectIcon(window Window, project int) string {
-	if projects := window.Projects(); project < len(projects) && projects[project].IsPlainFolder() {
-		return "folder"
-	}
-	return "git-branch"
-}
-
-// paintFileIcons draws a file's mark and icon, and returns its name's text.
-func paintFileIcons(painter painting, row Row, decoration Decoration, text rowText, iconTop float32) rowText {
-	palette := painter.context.Theme
-	// a mode's mark takes the room of a folder's chevron
-	switch decoration.Mark {
-	case OpenMark:
-		painter.drawing.Icon("circle", text.x, iconTop, treeIconSize, palette.InkQuiet)
-	case DoneMark:
-		text.ink = palette.InkQuiet
-		painter.drawing.Icon("circle-check", text.x, iconTop, treeIconSize, palette.InkSoft)
-	}
-	text.x += treeIconSize + 4
-	text.label = paintFileIcon(painter, row, text, iconTop)
-	text.x += treeIconSize + 7
-	// tinted as Zed's project panel does; where every file changed, colour is kept for the counts
-	if row.Status != versioncontrol.Unchanged && decoration.Tinted {
-		text.ink = controls.StatusColour(palette, row.Status)
-	}
-	return text
-}
-
-// declaration is what a file declares under its own name; false when the window reads none.
-func (painter painting) declaration(file workspace.FileReference) (tree.Declaration, bool) {
-	if painter.declarations == nil {
-		return tree.Declaration{}, false
-	}
-	return painter.declarations.Declaration(file)
-}
-
-// paintFileIcon draws a file's icon and returns its listed name: a file read as one declaration is
-// listed by it, its badge in place of the icon.
-func paintFileIcon(painter painting, row Row, text rowText, iconTop float32) string {
-	quiet := text.ink == painter.context.Theme.InkQuiet
-	reference := workspace.FileReference{Project: row.Project, Path: row.Path}
-	if declared, found := painter.declaration(reference); found {
-		paintDeclarationBadge(painter.drawing, painter.look, declared, text.x, iconTop, treeIconSize, quiet)
-		return declared.Name
-	}
-	icon := controls.FileIcon(row.Label, painter.look)
-	if quiet {
-		icon = icon.Faded()
-	}
-	controls.DrawIcon(painter.drawing, painter.look, icon, text.x, iconTop, treeIconSize)
-	return text.label
-}
-
 // paintEnterButton draws the hovered project's enter button, and returns where the row's right ends.
 func (sidebar *Sidebar) paintEnterButton(painter painting, index int, rowArea draw2d.Rectangle, top float32) float32 {
 	button := draw2d.Rectangle{X: rowArea.Right() - 4 - enterButtonWidth, Y: top + 3, Width: enterButtonWidth, Height: RowHeight - 6}
@@ -240,90 +156,5 @@ func paintRowName(painter painting, row Row, text rowText, baseline float32) {
 	project := painter.window.Projects()[row.Project]
 	if project.Branch != "" {
 		painter.drawing.Text(project.Branch, text.x+labelWidth+8, baseline, palette.SmallTextSize, draw2d.Regular, palette.InkQuiet)
-	}
-}
-
-// rightSide draws small words on a row's right, from right to left.
-type rightSide struct {
-	painter  painting
-	right    float32
-	baseline float32
-}
-
-// text draws words in a colour left of what is already drawn.
-func (side *rightSide) text(words string, colour draw2d.Color) {
-	small := side.painter.context.Theme.SmallTextSize
-	width := side.painter.context.Measurer().MeasureText(words, small, draw2d.Mono, 1).Width
-	side.right -= width
-	side.painter.drawing.Text(words, side.right, side.baseline, small, draw2d.Mono, colour)
-	side.right -= 8
-}
-
-// paintRight paints a row's right side, right to left, and returns where it ends.
-func (sidebar *Sidebar) paintRight(painter painting, row Row, index int, right, baseline, top float32) float32 {
-	palette := painter.context.Theme
-	side := &rightSide{painter: painter, right: right, baseline: baseline}
-	switch row.Kind {
-	case FileRow:
-		if painter.window.Unsaved(workspace.FileReference{Project: row.Project, Path: row.Path}) {
-			side.text("●", palette.InkSoft)
-		}
-		if row.Status == versioncontrol.Unchanged || !sidebar.ShowsStatus() {
-			return side.right
-		}
-		side.text(row.Status.Letter(), controls.StatusColour(palette, row.Status))
-	case ProjectRow:
-		if !painter.window.Projects()[row.Project].Loaded {
-			side.text("…", palette.InkQuiet)
-			return side.right
-		}
-		sidebar.paintServerBadge(side, row, index, top)
-		sidebar.paintLeftOutMark(side, row, index, top)
-		if row.Changed == 0 {
-			return side.right
-		}
-	case FolderRow:
-	default:
-		return side.right
-	}
-	paintDecoration(side, sidebar.decorations[index], top)
-	return side.right
-}
-
-// decorate is what the mode adds to a row, without git's status where it is hidden.
-func (sidebar *Sidebar) decorate(row Row) Decoration {
-	decoration := sidebar.listing.Decorate(row)
-	if sidebar.ShowsStatus() {
-		return decoration
-	}
-	return decoration.withoutStatus()
-}
-
-// ShowsStatus tells whether rows say how files changed: unless hidden, and always when only changes are listed.
-func (sidebar *Sidebar) ShowsStatus() bool {
-	return !sidebar.HidesStatus || sidebar.listing.ChangesOnly()
-}
-
-// paintDecoration paints what the mode adds on a row's right: words, a bar of progress and a dot.
-func paintDecoration(side *rightSide, decoration Decoration, top float32) {
-	palette := side.painter.context.Theme
-	drawing := side.painter.drawing
-	for _, word := range decoration.Words {
-		side.text(word.Text, word.Ink.colour(palette))
-	}
-	if progress := decoration.Progress; progress != nil {
-		bar := draw2d.Rectangle{X: side.right - 28, Y: top + RowHeight/2 - 1.5, Width: 28, Height: 3}
-		drawing.Rectangle(bar, 1.5, side.painter.look.Hover.Mix(palette.Ink, 0.12), draw2d.Color{}, 0)
-		if progress.Total > 0 && progress.Done > 0 {
-			done := bar
-			done.Width = bar.Width * float32(progress.Done) / float32(progress.Total)
-			drawing.Rectangle(done, 1.5, progress.Ink.colour(palette), draw2d.Color{}, 0)
-		}
-		side.right -= 36
-	}
-	if decoration.Dot {
-		dot := draw2d.Rectangle{X: side.right - 6, Y: top + RowHeight/2 - 3, Width: 6, Height: 6}
-		drawing.Rectangle(dot, 3, palette.Warning.WithAlpha(0.8), draw2d.Color{}, 0)
-		side.right -= 14
 	}
 }

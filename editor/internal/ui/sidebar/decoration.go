@@ -1,59 +1,12 @@
 package sidebar
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
-
-// Listing is what the sidebar asks the mode on: the list's name, its files, and each row's extras.
-type Listing interface {
-	Name() string      // the sidebar's title
-	ChangesOnly() bool // lists only the files the development changed
-	Decorate(row Row) Decoration
-}
-
-// Headed is a listing with words beside the title, such as "3 of 7 viewed".
-type Headed interface {
-	Header() string
-}
-
-// Presser is a listing whose file rows have a mark to press, such as marking a file as viewed.
-type Presser interface {
-	// Press acts on a file's mark; moveOn goes on to the next file.
-	Press(file workspace.FileReference, moveOn bool)
-}
-
-// DeletedHider is a listing that leaves out the files the development deleted.
-type DeletedHider interface {
-	HidesDeleted() bool
-}
-
-// Chooser is a listing with files of its own, such as a search's; projects with none are left out.
-type Chooser interface {
-	// ListedFiles are the files of a project to list, when the listing chooses them (own).
-	ListedFiles(project int) (paths []string, own bool)
-	// ProjectOrder is the order of the projects, by index; nil keeps the window's.
-	ProjectOrder() []int
-}
-
-// listingPowers are what a listing can do besides listing, nil when it cannot, found once per listing.
-type listingPowers struct {
-	headed  Headed
-	presser Presser
-	hider   DeletedHider
-	chooser Chooser
-}
-
-// SetListing makes a listing the one the sidebar lists by, such as the mode turned on.
-func (sidebar *Sidebar) SetListing(listing Listing) {
-	sidebar.listing = listing
-	sidebar.powers = listingPowers{}
-	sidebar.powers.headed, _ = listing.(Headed)
-	sidebar.powers.presser, _ = listing.(Presser)
-	sidebar.powers.hider, _ = listing.(DeletedHider)
-	sidebar.powers.chooser, _ = listing.(Chooser)
-}
 
 // Mark is what a file row shows before its icon.
 type Mark int
@@ -120,4 +73,89 @@ func (decoration Decoration) withoutStatus() Decoration {
 	}
 	decoration.Words = words
 	return decoration
+}
+
+// rightSide draws small words on a row's right, from right to left.
+type rightSide struct {
+	painter  painting
+	right    float32
+	baseline float32
+}
+
+// text draws words in a colour left of what is already drawn.
+func (side *rightSide) text(words string, colour draw2d.Color) {
+	small := side.painter.context.Theme.SmallTextSize
+	width := side.painter.context.Measurer().MeasureText(words, small, draw2d.Mono, 1).Width
+	side.right -= width
+	side.painter.drawing.Text(words, side.right, side.baseline, small, draw2d.Mono, colour)
+	side.right -= 8
+}
+
+// paintRight paints a row's right side, right to left, and returns where it ends.
+func (sidebar *Sidebar) paintRight(painter painting, row Row, index int, right, baseline, top float32) float32 {
+	palette := painter.context.Theme
+	side := &rightSide{painter: painter, right: right, baseline: baseline}
+	switch row.Kind {
+	case FileRow:
+		if painter.window.Unsaved(workspace.FileReference{Project: row.Project, Path: row.Path}) {
+			side.text("●", palette.InkSoft)
+		}
+		if row.Status == versioncontrol.Unchanged || !sidebar.ShowsStatus() {
+			return side.right
+		}
+		side.text(row.Status.Letter(), controls.StatusColour(palette, row.Status))
+	case ProjectRow:
+		if !painter.window.Projects()[row.Project].Loaded {
+			side.text("…", palette.InkQuiet)
+			return side.right
+		}
+		sidebar.paintServerBadge(side, row, index, top)
+		sidebar.paintLeftOutMark(side, row, index, top)
+		if row.Changed == 0 {
+			return side.right
+		}
+	case FolderRow:
+	default:
+		return side.right
+	}
+	paintDecoration(side, sidebar.decorations[index], top)
+	return side.right
+}
+
+// decorate is what the mode adds to a row, without git's status where it is hidden.
+func (sidebar *Sidebar) decorate(row Row) Decoration {
+	decoration := sidebar.listing.Decorate(row)
+	if sidebar.ShowsStatus() {
+		return decoration
+	}
+	return decoration.withoutStatus()
+}
+
+// ShowsStatus tells whether rows say how files changed: unless hidden, and always when only changes are listed.
+func (sidebar *Sidebar) ShowsStatus() bool {
+	return !sidebar.HidesStatus || sidebar.listing.ChangesOnly()
+}
+
+// paintDecoration paints what the mode adds on a row's right: words, a bar of progress and a dot.
+func paintDecoration(side *rightSide, decoration Decoration, top float32) {
+	palette := side.painter.context.Theme
+	drawing := side.painter.drawing
+	for _, word := range decoration.Words {
+		side.text(word.Text, word.Ink.colour(palette))
+	}
+	if progress := decoration.Progress; progress != nil {
+		bar := draw2d.Rectangle{X: side.right - 28, Y: top + RowHeight/2 - 1.5, Width: 28, Height: 3}
+		drawing.Rectangle(bar, 1.5, side.painter.look.Hover.Mix(palette.Ink, 0.12), draw2d.Color{}, 0)
+		if progress.Total > 0 && progress.Done > 0 {
+			done := bar
+			done.Width = bar.Width * float32(progress.Done) / float32(progress.Total)
+			drawing.Rectangle(done, 1.5, progress.Ink.colour(palette), draw2d.Color{}, 0)
+		}
+		side.right -= 36
+	}
+	if decoration.Dot {
+		dot := draw2d.Rectangle{X: side.right - 6, Y: top + RowHeight/2 - 3, Width: 6, Height: 6}
+		drawing.Rectangle(dot, 3, palette.Warning.WithAlpha(0.8), draw2d.Color{}, 0)
+		side.right -= 14
+	}
 }
