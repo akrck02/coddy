@@ -4,6 +4,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // Listed are the uses a search found so far, as the finder lists them.
@@ -58,7 +59,7 @@ func ModeUseOf(host Host, location languageserver.Location) (mode.Use, bool) {
 // place is in a project open. A place over several lines ends where it starts.
 func placeOf(host Host, location languageserver.Location) (use mode.Use, text string, found bool) {
 	path := languageserver.PathOf(location.URI)
-	reference, found := ReferenceOf(host.Projects(), path)
+	reference, found := workspace.ReferenceOf(host.Projects(), path)
 	if !found {
 		return mode.Use{}, "", false
 	}

@@ -121,3 +121,24 @@ func newWithGit(base string, workingTree bool) Workspace {
 	opened.Marked = []Marked{{Marker: git.Marker, Control: git.Control}}
 	return opened
 }
+
+func TestAPathOnDiskIsReferredToByTheNearestProjectThatHoldsIt(test *testing.T) {
+	harbour := filepath.Join(test.TempDir(), "harbour")
+	projects := []*project.Project{{Path: harbour}, {Path: filepath.Join(harbour, "lighthouse")}}
+	cases := []struct {
+		path  string
+		want  FileReference
+		found bool
+	}{
+		{filepath.Join(harbour, "quay.go"), FileReference{Project: 0, Path: "quay.go"}, true},
+		{filepath.Join(harbour, "lighthouse", "lamp", "bulb.go"), FileReference{Project: 1, Path: "lamp/bulb.go"}, true},
+		{filepath.Join(harbour, "..beacon.go"), FileReference{Project: 0, Path: "..beacon.go"}, true},
+		{filepath.Join(filepath.Dir(harbour), "town.go"), FileReference{}, false},
+	}
+	for _, each := range cases {
+		reference, found := ReferenceOf(projects, each.path)
+		if reference != each.want || found != each.found {
+			test.Errorf("%s is %+v (%v), want %+v (%v)", each.path, reference, found, each.want, each.found)
+		}
+	}
+}

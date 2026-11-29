@@ -7,6 +7,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // here is the spot the person is at: the file open and the line to come back to.
@@ -99,7 +100,7 @@ func (application *Window) definitionAsked() {
 // goToLocation opens a server's location when it is in a project open, keeping the spot left.
 func (application *Window) goToLocation(from navigation.Spot, location languageserver.Location) {
 	path := languageserver.PathOf(location.URI)
-	reference, found := navigation.ReferenceOf(application.workspace.Projects, path)
+	reference, found := workspace.ReferenceOf(application.workspace.Projects, path)
 	if !found {
 		application.toast = "Outside the projects open: " + navigation.OutsideName(application.settings.Libraries, location.URI, path)
 		return
@@ -119,7 +120,7 @@ func (application *Window) stepTrail(step int) {
 	if !found {
 		return
 	}
-	reference, open := navigation.ReferenceOf(application.workspace.Projects, target.Path)
+	reference, open := workspace.ReferenceOf(application.workspace.Projects, target.Path)
 	if !open {
 		application.trail.Drop(step) // its project was closed
 		application.toast = "No longer open: " + target.Path

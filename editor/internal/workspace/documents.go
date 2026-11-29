@@ -3,6 +3,7 @@ package workspace
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -61,4 +62,23 @@ func (workspace *Workspace) ForgetDocuments() { workspace.documents.forgetAll() 
 type FileReference struct {
 	Project int
 	Path    string
+}
+
+// ReferenceOf is the file at a path on disk in the nearest project open, as projects may hold others.
+func ReferenceOf(projects []*project.Project, path string) (FileReference, bool) {
+	best, bestLength := -1, 0
+	for index, project := range projects {
+		relative, err := filepath.Rel(project.Path, path)
+		if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+			continue
+		}
+		if len(project.Path) > bestLength {
+			best, bestLength = index, len(project.Path)
+		}
+	}
+	if best < 0 {
+		return FileReference{}, false
+	}
+	relative, _ := filepath.Rel(projects[best].Path, path) // it was worked out above without an error
+	return FileReference{Project: best, Path: filepath.ToSlash(relative)}, true
 }

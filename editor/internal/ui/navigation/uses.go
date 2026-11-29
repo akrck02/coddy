@@ -5,6 +5,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/work"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 const (
@@ -43,7 +44,7 @@ func (uses *Uses) Begin(question Question, answer Answer) {
 	if len(answer.Declared) > 0 {
 		projects := uses.host.Projects()
 		search.declaration, _ = FromLibrary(uses.Libraries, projects, answer.Declared[0], search.Name)
-		_, search.known = ReferenceOf(projects, languageserver.PathOf(search.declaration.URI))
+		_, search.known = workspace.ReferenceOf(projects, languageserver.PathOf(search.declaration.URI))
 	}
 	if search.known {
 		uses.addCandidates(search, answer.Hits)

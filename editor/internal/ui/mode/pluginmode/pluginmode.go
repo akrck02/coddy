@@ -5,8 +5,6 @@ package pluginmode
 
 import (
 	"context"
-	"path/filepath"
-	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
@@ -165,13 +163,10 @@ func (pluginMode *Mode) folders() []string {
 
 // open opens a place the plugin chose, if it is in a project open.
 func (pluginMode *Mode) open(place screen.Place) {
-	for index, project := range pluginMode.window.Projects() {
-		relative, err := filepath.Rel(project.Path, place.Path)
-		if err != nil || strings.HasPrefix(relative, "..") {
-			continue
-		}
-		pluginMode.window.RevealLine(workspace.FileReference{Project: index, Path: filepath.ToSlash(relative)}, place.Line)
+	reference, found := workspace.ReferenceOf(pluginMode.window.Projects(), place.Path)
+	if !found {
+		pluginMode.window.Toast(place.Path + " is in no project open")
 		return
 	}
-	pluginMode.window.Toast(place.Path + " is in no project open")
+	pluginMode.window.RevealLine(reference, place.Line)
 }
