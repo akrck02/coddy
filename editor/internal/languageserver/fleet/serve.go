@@ -66,7 +66,7 @@ func (fleet *Fleet) usable(server languageserver.Server) bool {
 // Serve starts the server of the file open if needed and tells it the file's text when it changed,
 // giving the server and the version told. It runs every frame and costs nothing when nothing changed.
 func (fleet *Fleet) Serve(open OpenFile) (*languageserver.Client, int) {
-	fleet.openProject = open.Project
+	fleet.sight.open = open.Project
 	if open.Path == "" {
 		return nil, 0
 	}
@@ -78,7 +78,7 @@ func (fleet *Fleet) Serve(open OpenFile) (*languageserver.Client, int) {
 	client := running.client
 	if client == nil {
 		// not while projects load: a server for the whole window would miss the unread ones
-		if !running.starting && !running.resting && !fleet.host.Loading() {
+		if !running.starting && !running.resting && !fleet.loading() {
 			fleet.Start(server, place.root, key, open.Project)
 		}
 		return nil, 0
@@ -131,7 +131,7 @@ func (fleet *Fleet) Asked(open OpenFile, waking bool) (*languageserver.Client, i
 	switch {
 	case client != nil:
 		return client, version, ""
-	case fleet.host.Loading():
+	case fleet.loading():
 		return nil, 0, server.Name + " starts once the projects are read"
 	case fleet.at(place.key).resting:
 		return nil, 0, server.Name + " is resting: follow a name to wake it"
@@ -150,7 +150,7 @@ func (fleet *Fleet) ClientFor(project, path string) (client *languageserver.Clie
 	key = place.key
 	fleet.Wake(key)
 	client = fleet.at(key).client
-	if client == nil && !fleet.at(key).starting && !fleet.host.Loading() {
+	if client == nil && !fleet.at(key).starting && !fleet.loading() {
 		fleet.Start(server, place.root, key, project)
 	}
 	return client, key, true

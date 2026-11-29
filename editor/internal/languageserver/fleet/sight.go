@@ -12,6 +12,16 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project"
 )
 
+// sight is what a server for the whole window reads: the projects in sight with a file of its
+// languages, and the open file's project.
+type sight struct {
+	open string // the open file's project, as the last Serve was told
+	// projects are, by server name, the projects in sight with a file it reads, worked out once
+	// each time the projects change
+	projects map[string][]string
+	adding   map[string]bool // projects being added to a server
+}
+
 // restartPause is how long the projects in sight must stay the same before a restart, so a few
 // clicks of the filter restart a server once.
 const restartPause = 2 * time.Second
@@ -27,7 +37,7 @@ func (fleet *Fleet) followSight(client *languageserver.Client, server languagese
 	reading := client.Folders()
 	slices.Sort(wanted)
 	set := strings.Join(wanted, "\n")
-	if fleet.host.Loading() || slices.Equal(wanted, reading) || fleet.at(key).restart == set {
+	if fleet.loading() || slices.Equal(wanted, reading) || fleet.at(key).restart == set {
 		return
 	}
 	if !client.Ready() {
@@ -49,12 +59,12 @@ func (fleet *Fleet) followSight(client *languageserver.Client, server languagese
 // tellSight adds to a server the projects that came into sight, and takes away those that left.
 func (fleet *Fleet) tellSight(client *languageserver.Client, server languageserver.Server, wanted []string) {
 	for _, project := range wanted {
-		if !fleet.adding[project] && !client.HasFolder(project) {
+		if !fleet.sight.adding[project] && !client.HasFolder(project) {
 			fleet.addFolder(client, server.Name, project)
 		}
 	}
 	for _, project := range client.Folders() {
-		if !slices.Contains(wanted, project) && !fleet.adding[project] {
+		if !slices.Contains(wanted, project) && !fleet.sight.adding[project] {
 			fleet.work.Run("", func(context.Context) func() {
 				_ = client.RemoveFolder(project) // a server that stopped meanwhile reads nothing
 				return nil
@@ -65,13 +75,13 @@ func (fleet *Fleet) tellSight(client *languageserver.Client, server languageserv
 
 // addFolder tells a server of one more project, once it is snapshotted.
 func (fleet *Fleet) addFolder(client *languageserver.Client, server, project string) {
-	fleet.adding[project] = true
+	fleet.sight.adding[project] = true
 	options := fleet.optionsOf([]string{project})
 	fleet.work.Run("add "+project, func(context.Context) func() {
 		snapshots := takeSnapshots(server, options)
 		_ = client.AddFolder(project) // a server that stopped meanwhile is told again as it starts
 		return func() {
-			delete(fleet.adding, project)
+			delete(fleet.sight.adding, project)
 			fleet.keepSnapshots(snapshots)
 		}
 	})
@@ -88,7 +98,7 @@ func (fleet *Fleet) restart(server languageserver.Server, key string, client *la
 	}
 	running.forget()
 	fleet.touched()
-	fleet.host.Toast(server.Name + " starts again to read the " + strconv.Itoa(len(wanted)) + " projects in sight")
+	fleet.models.Toast(server.Name + " starts again to read the " + strconv.Itoa(len(wanted)) + " projects in sight")
 	fleet.stop(key, client)
 }
 
@@ -98,16 +108,16 @@ func (fleet *Fleet) foldersFor(server languageserver.Server) []string {
 	if !server.OnePerWindow {
 		return nil
 	}
-	folders, worked := fleet.inSight[server.Name]
+	folders, worked := fleet.sight.projects[server.Name]
 	if !worked {
-		for _, project := range fleet.host.Projects() {
-			if (server.ReadsAll || fleet.host.InSight(project)) && hasFileOf(project, server) && fleet.importable(server, project.Path) {
+		for _, project := range fleet.models.Workspace.Projects {
+			if (server.ReadsAll || fleet.models.InSight(project)) && hasFileOf(project, server) && fleet.importable(server, project.Path) {
 				folders = append(folders, project.Path)
 			}
 		}
-		fleet.inSight[server.Name] = folders
+		fleet.sight.projects[server.Name] = folders
 	}
-	open := fleet.openProject
+	open := fleet.sight.open
 	if open != "" && !slices.Contains(folders, open) && fleet.importable(server, open) {
 		folders = append(slices.Clip(folders), open)
 	}

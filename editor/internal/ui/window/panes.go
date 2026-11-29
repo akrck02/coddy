@@ -72,7 +72,7 @@ func (application *Window) IsOpened(file workspace.FileReference) bool {
 }
 
 // Loading tells whether projects are being read.
-func (application *Window) Loading() bool { return application.loading > 0 }
+func (application *Window) Loading() bool { return application.workspace.Reading() > 0 }
 
 // ReadingDeclarations tells whether what files declare is being read.
 func (application *Window) ReadingDeclarations() bool { return len(application.declarationsWanted) > 0 }

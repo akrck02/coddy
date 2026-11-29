@@ -27,7 +27,17 @@ type Workspace struct {
 	documents documentCache
 	// declared are what each project's files declare under their own names, by project path and file
 	declared map[string]map[string]tree.Declaration
+	reading  int // how many projects are being read
 }
+
+// StartReading notes that a project is being read; DoneReading, that a reading ended, however.
+func (workspace *Workspace) StartReading() { workspace.reading++ }
+
+// DoneReading notes that a reading ended, read or replaced by a newer one.
+func (workspace *Workspace) DoneReading() { workspace.reading-- }
+
+// Reading is how many projects are being read.
+func (workspace *Workspace) Reading() int { return workspace.reading }
 
 // Marked is a version control and the file or folder that marks its repositories.
 type Marked struct {

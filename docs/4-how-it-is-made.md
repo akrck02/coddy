@@ -66,7 +66,8 @@ the window imports no mode; the domain imports nothing of the interface; the lan
 imports nothing at all.
 
 Why so many floors? Because each one can be tested alone. `workspace` reads projects without a
-window. `fleet` runs language servers for a fake host. A pane draws for a test window that
+window. `fleet` runs language servers for a workspace of no projects: like a pane, it is handed
+what it reads when it is made (`fleet.Models`: the workspace, what is in sight, the toast). A pane draws for a test window that
 answers a handful of questions.
 
 ## 🖼️ How a frame is built

@@ -46,7 +46,7 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 				running.starting = false
 				standing.failed = why
 				fleet.touched()
-				fleet.host.Toast(server.Name + " did not start: " + why)
+				fleet.models.Toast(server.Name + " did not start: " + why)
 			}
 		}
 		snapshots := takeSnapshots(server.Name, options)
@@ -55,7 +55,7 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 		client, err := languageserver.Start(requestContext, server, root, folders, data, fleet.wake)
 		return func() {
 			if len(removed) > 0 {
-				fleet.host.Toast(server.Name + ": removed " + english.Count(len(removed), "old index") + " of projects no longer open")
+				fleet.models.Toast(server.Name + ": removed " + english.Count(len(removed), "old index") + " of projects no longer open")
 			}
 			if fleet.started(server, key, client, err) {
 				fleet.keepSnapshots(snapshots) // a server that never ran wrote nothing
@@ -75,10 +75,10 @@ func (fleet *Fleet) started(server languageserver.Server, key string, client *la
 			standing.missing = &missingServer{}
 		}
 		standing.missing.installable = install.Runnable(server.Install)
-		fleet.host.Toast(server.Name + " is not installed: " + server.Install)
+		fleet.models.Toast(server.Name + " is not installed: " + server.Install)
 	case err != nil:
 		standing.failed = err.Error() // not tried again until the reader starts again
-		fleet.host.Toast(server.Name + " did not start: " + err.Error())
+		fleet.models.Toast(server.Name + " did not start: " + err.Error())
 	case fleet.stopped:
 		go client.Stop()
 	default:
@@ -102,10 +102,10 @@ func (fleet *Fleet) ended(name, key string, client *languageserver.Client) {
 	standing.crashes++
 	if standing.crashes >= crashLimit {
 		standing.failed = "it stopped " + strconv.Itoa(crashLimit) + " times"
-		fleet.host.Toast(name + " stopped again: it is left stopped until the reader starts again")
+		fleet.models.Toast(name + " stopped again: it is left stopped until the reader starts again")
 		return
 	}
-	fleet.host.Toast(name + " stopped; it starts again when a file needs it")
+	fleet.models.Toast(name + " stopped; it starts again when a file needs it")
 }
 
 // dataFolder is where a server keeps its index: the settings' folder, or the reader's own.

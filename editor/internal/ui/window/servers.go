@@ -7,10 +7,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 )
 
-// The window is the servers' Host: what follows is what they ask of it.
-
-// InSight tells whether a project is shown in the sidebar, so a server for the whole window reads it.
-func (application *Window) InSight(project *project.Project) bool {
+// inSight tells whether a project is shown in the sidebar, so a server for the whole window reads it.
+func (application *Window) inSight(project *project.Project) bool {
 	return !application.Hidden(project)
 }
 

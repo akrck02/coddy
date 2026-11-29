@@ -11,7 +11,7 @@ import (
 func (fleet *Fleet) optionsOf(projects []string) map[string]project.LoadOptions {
 	options := map[string]project.LoadOptions{}
 	for _, path := range projects {
-		options[path] = fleet.host.LoadOptions(path)
+		options[path] = fleet.models.Workspace.LoadOptions(path)
 	}
 	return options
 }

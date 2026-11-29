@@ -68,7 +68,7 @@ func TestTheWaitForAnImportEndsWithTheServerOrWhenStopped(test *testing.T) {
 
 // A queue that runs each job at once (a test, a capture) starts no wait: it would hang the frame.
 func TestASynchronousQueueStartsNoWaitForImports(test *testing.T) {
-	fleet := New(Settings{}, &quietHost{}, work.New(true, func() {}), func() {})
+	fleet := New(Settings{}, quiet(), work.New(true, func() {}), func() {})
 	client := &languageserver.Client{Server: languageserver.Server{Import: languageserver.Import{OwnHome: true}}}
 	waitOf(test, func() bool {
 		fleet.afterImports("lampls", client, true)

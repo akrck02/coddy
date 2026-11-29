@@ -29,7 +29,7 @@ func TestTheTimeLeftIsToldByHowLongItTookTheTimeBefore(test *testing.T) {
 func TestTheStatusBarSaysAWorkingServerInAFewWords(test *testing.T) {
 	panel := New(pane.Models{}, fleet.New(fleet.Settings{Table: []languageserver.Server{
 		{Name: "kotlin-lsp", Command: "kotlin-lsp", Languages: []string{"kotlin"}},
-		{Name: "jdtls", Command: "jdtls", Languages: []string{"java"}}}}, nil, nil, nil))
+		{Name: "jdtls", Command: "jdtls", Languages: []string{"java"}}}}, fleet.Models{}, nil, nil))
 	importing := fleet.ViewOf(languageserver.Progress{Phase: "importing", Percent: -1, Done: 9, Total: 16})
 	importing.Name = "kotlin-lsp"
 	if words := panel.shortStatus(importing); words != "Kotlin · importing 9/16" {

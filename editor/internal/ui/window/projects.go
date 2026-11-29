@@ -44,9 +44,9 @@ func (application *Window) reloadAll() {
 // reload reads one project again, on another goroutine.
 func (application *Window) reload(index int) {
 	path := application.workspace.Unread(index)
-	options := application.LoadOptions(path)
-	application.loading++
-	settle := func() { application.loading-- } // also when a newer reading replaced this one
+	options := application.workspace.LoadOptions(path)
+	application.workspace.StartReading()
+	settle := application.workspace.DoneReading // also when a newer reading replaced this one
 	snapshot, written := application.servers.Snapshot(path), application.servers.Written()
 	application.work.RunSettling("project "+path, func(stop context.Context) func() {
 		var loaded *project.Project
@@ -66,11 +66,6 @@ func (application *Window) reload(index int) {
 			application.viewer.Reopen(path, application.openFile)
 		}
 	}, settle)
-}
-
-// LoadOptions are how a project is read: against its base, with the changes not committed yet or not.
-func (application *Window) LoadOptions(path string) project.LoadOptions {
-	return application.workspace.LoadOptions(path)
 }
 
 // projectsChanged rebuilds what is made from the projects: the finder's files, the order of the

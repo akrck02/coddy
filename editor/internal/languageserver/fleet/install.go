@@ -48,9 +48,9 @@ func (fleet *Fleet) installed(name string, err error) {
 	if err != nil {
 		server := fleet.standingOf(name)
 		server.missing = &missingServer{installable: server.missing != nil && server.missing.installable, installFailed: err.Error()}
-		fleet.host.Toast(name + " could not be installed")
+		fleet.models.Toast(name + " could not be installed")
 		return
 	}
 	fleet.standingOf(name).missing = nil
-	fleet.host.Toast(name + " installed: it starts with a file of its language")
+	fleet.models.Toast(name + " installed: it starts with a file of its language")
 }

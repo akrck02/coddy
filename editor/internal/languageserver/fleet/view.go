@@ -61,7 +61,7 @@ type shownViews struct {
 // The slice is kept, so callers must not change it.
 func (fleet *Fleet) Views() []View {
 	shown := &fleet.shown
-	versions, second, projects := fleet.runningVersions(), shown.workingSecond(), fleet.host.Projects()
+	versions, second, projects := fleet.runningVersions(), shown.workingSecond(), fleet.models.Workspace.Projects
 	if shown.made && shown.revision == fleet.revision && shown.versions == versions && shown.second == second &&
 		slices.Equal(shown.projects, projects) {
 		return shown.views
@@ -180,7 +180,7 @@ func (fleet *Fleet) leftOutOf(server languageserver.Server) []LeftOutProject {
 		return nil
 	}
 	var left []LeftOutProject
-	for _, project := range fleet.host.Projects() {
+	for _, project := range fleet.models.Workspace.Projects {
 		if why := fleet.cannotImport[project.Path]; why != "" && hasFileOf(project, server) {
 			left = append(left, LeftOutProject{Name: filepath.Base(project.Path), Why: why})
 		}

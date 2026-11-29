@@ -14,18 +14,18 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
 	"github.com/akrck02/coddy/editor/internal/work"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
-// Host is what the servers need of the window that runs them.
-type Host interface {
-	// Loading tells whether projects are being read; servers wait for them.
-	Loading() bool
-	Projects() []*project.Project
+// Models are what the fleet reads of the window, handed to it when it is made as the panes get
+// theirs, so the window passes no call through.
+type Models struct {
+	// Workspace holds the projects, how each is read (to snapshot it before a server writes in
+	// it), and whether projects are being read, which servers wait for.
+	Workspace *workspace.Workspace
 	// InSight tells whether a project is shown, so a server for the whole window reads it.
-	InSight(project *project.Project) bool
-	// LoadOptions are how a project is read, to snapshot it before a server writes in it.
-	LoadOptions(path string) project.LoadOptions
-	Toast(words string)
+	InSight func(project *project.Project) bool
+	Toast   func(words string)
 }
 
 // Settings are how a Fleet runs its servers.
@@ -47,25 +47,21 @@ type Fleet struct {
 	Rest      time.Duration
 	FreeSpace func(folder string) (uint64, error)
 
-	host  Host
-	work  *work.Queue
-	wake  func()
-	table []languageserver.Server
-	data  string
+	models Models
+	work   *work.Queue
+	wake   func()
+	table  []languageserver.Server
+	data   string
 	// places are where each server runs or ran, by Key; servers are how each one fares, by name
 	places  map[string]*place
 	servers map[string]*standing
 	version int  // grows with each text told, for every file and server
 	stopped bool // the window closed: a server that starts now stops at once
 	// snapshots are what each project held when a server started in it, by folder
-	snapshots map[string]*serverfiles.Snapshot
-	written   *serverfiles.Record
-	adding    map[string]bool        // projects being added to a server for the whole window
-	roots     map[string]serverPlace // where the server of each file asked runs, cached as finding it reads the disk
-	// openProject is the project folder of the open file, as the last Serve was told
-	openProject string
-	// inSight are, by server name, the projects in sight with a file it reads
-	inSight      map[string][]string
+	snapshots    map[string]*serverfiles.Snapshot
+	written      *serverfiles.Record
+	roots        map[string]serverPlace // where the server of each file asked runs, cached as finding it reads the disk
+	sight        sight
 	watchingRest bool
 	measuring    bool
 	measuredAt   time.Time
@@ -108,11 +104,11 @@ type standing struct {
 }
 
 // New is a fleet with no server running yet; wake redraws the window when a server's progress changes.
-func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
-	return &Fleet{Rest: DefaultRest, FreeSpace: machine.FreeSpace, host: host, work: queue, wake: wake, table: helped(settings.Table, settings.Import),
+func New(settings Settings, models Models, queue *work.Queue, wake func()) *Fleet {
+	return &Fleet{Rest: DefaultRest, FreeSpace: machine.FreeSpace, models: models, work: queue, wake: wake, table: helped(settings.Table, settings.Import),
 		data: settings.Data, places: map[string]*place{}, servers: map[string]*standing{},
 		snapshots: map[string]*serverfiles.Snapshot{}, written: serverfiles.Open(settings.Wrote),
-		adding: map[string]bool{}, roots: map[string]serverPlace{}, inSight: map[string][]string{},
+		roots: map[string]serverPlace{}, sight: sight{adding: map[string]bool{}, projects: map[string][]string{}},
 		cannotImport: map[string]string{}}
 }
 
@@ -221,7 +217,7 @@ func (fleet *Fleet) CannotImport(project string) string { return fleet.cannotImp
 // ProjectsChanged forgets what is worked out from the projects, as a go.mod may have come or gone.
 func (fleet *Fleet) ProjectsChanged() {
 	clear(fleet.roots)
-	clear(fleet.inSight)
+	clear(fleet.sight.projects)
 }
 
 // Stop stops every server, together, and waits for them.
@@ -240,3 +236,6 @@ func (fleet *Fleet) Stop() {
 	waiting.Wait()
 	fleet.touched()
 }
+
+// loading tells whether projects are being read: a server for the whole window would miss them.
+func (fleet *Fleet) loading() bool { return fleet.models.Workspace.Reading() > 0 }

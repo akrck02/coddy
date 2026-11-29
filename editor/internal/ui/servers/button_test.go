@@ -33,7 +33,7 @@ func TestTheServersButtonSaysTheReadersMode(test *testing.T) {
 
 // The bar is drawn every frame while a server works, so its words must cost nothing until they change.
 func TestTheWorkWordsAreMadeOnlyWhenWhatTheySayChanges(test *testing.T) {
-	servers := fleet.New(fleet.Settings{Table: []languageserver.Server{{Name: "kotlin-lsp", Languages: []string{"kotlin"}}}}, nil, nil, nil)
+	servers := fleet.New(fleet.Settings{Table: []languageserver.Server{{Name: "kotlin-lsp", Languages: []string{"kotlin"}}}}, fleet.Models{}, nil, nil)
 	panel := New(pane.Models{}, servers)
 	started := time.Date(2026, 11, 9, 10, 0, 0, 0, time.UTC)
 	working := fleet.View{Name: "kotlin-lsp", Client: &languageserver.Client{}, State: fleet.Working, Headline: "Importing · 9 of 16 projects",

@@ -132,7 +132,6 @@ type Window struct {
 	settings Settings
 	// workspace is what is open: the folders, their projects and bases, the documents read
 	workspace    workspace.Workspace
-	loading      int
 	candidates   []finder.Candidate
 	changedOrder []workspace.FileReference
 	work         *work.Queue
@@ -226,7 +225,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		Keys: &application.keys, Toast: &application.toast}
 	application.finder = finder.New(application.models)
 	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},
-		application, application.work, wake)
+		fleet.Models{Workspace: &application.workspace, InSight: application.inSight, Toast: application.toast.Say}, application.work, wake)
 	application.serversPanel = servers.New(application.models, application.servers)
 	application.overlays = overlaysOf(application)
 	application.uses = usesearch.NewUses(application, application.models)
