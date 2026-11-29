@@ -31,7 +31,7 @@ func Grep(stop context.Context, queue *work.Queue, projects []*project.Project, 
 // addCandidates keeps the places holding the name the server did not give, nearest projects first.
 func (uses *Uses) addCandidates(search *Search, hits map[string][]versioncontrol.Hit) {
 	places := candidatesOf(search, hits)
-	rank := projectRanks(uses.host.Projects(), search.Home)
+	rank := projectRanks(uses.workspace.Projects, search.Home)
 	sort.SliceStable(places, func(first, second int) bool {
 		one, other := places[first], places[second]
 		if rank[one.project] != rank[other.project] {
@@ -40,14 +40,14 @@ func (uses *Uses) addCandidates(search *Search, hits map[string][]versioncontrol
 		return one.path < other.path || one.path == other.path && one.at.Line < other.at.Line
 	})
 	if len(places) > usesCheckLimit {
-		search.left, places = len(places)-usesCheckLimit, places[:usesCheckLimit]
+		search.progress.left, places = len(places)-usesCheckLimit, places[:usesCheckLimit]
 	}
-	search.pending, search.total = places, len(places)
+	search.pending, search.progress.total = places, len(places)
 	projects := map[string]bool{}
 	for _, place := range places {
 		projects[place.project] = true
 	}
-	search.projects = len(projects)
+	search.progress.projects = len(projects)
 	markProbable(search, uses.Mentions)
 }
 

@@ -8,19 +8,19 @@ import (
 )
 
 // Listed are the uses a search found so far, as the finder lists them.
-func Listed(host Host, search *Search) []finder.Use {
-	var uses []finder.Use
+func (uses *Uses) Listed(search *Search) []finder.Use {
+	var listed []finder.Use
 	for _, location := range search.found {
-		if use, found := FinderUseOf(host, location); found {
-			uses = append(uses, use)
+		if use, found := uses.finderUseOf(location); found {
+			listed = append(listed, use)
 		}
 	}
-	return uses
+	return listed
 }
 
-// FinderUseOf is a place a server gave as a use listed in the finder, when it is in a project open.
-func FinderUseOf(host Host, location languageserver.Location) (finder.Use, bool) {
-	use, text, found := placeOf(host, location)
+// finderUseOf is a place a server gave as a use listed in the finder, when it is in a project open.
+func (uses *Uses) finderUseOf(location languageserver.Location) (finder.Use, bool) {
+	use, text, found := uses.placeOf(location)
 	if !found {
 		return finder.Use{}, false
 	}
@@ -30,10 +30,10 @@ func FinderUseOf(host Host, location languageserver.Location) (finder.Use, bool)
 }
 
 // ModeUses are a search's uses as the uses mode keeps them, the probable ones included.
-func ModeUses(host Host, search *Search) []mode.Use {
+func (uses *Uses) ModeUses(search *Search) []mode.Use {
 	var found []mode.Use
 	for _, location := range search.found {
-		if use, known := ModeUseOf(host, location); known {
+		if use, known := uses.ModeUseOf(location); known {
 			found = append(found, use)
 		}
 	}
@@ -41,7 +41,7 @@ func ModeUses(host Host, search *Search) []mode.Use {
 		if _, confirmed := search.found[key]; confirmed {
 			continue
 		}
-		if use, known := ModeUseOf(host, location); known {
+		if use, known := uses.ModeUseOf(location); known {
 			use.Probable = true
 			found = append(found, use)
 		}
@@ -50,21 +50,21 @@ func ModeUses(host Host, search *Search) []mode.Use {
 }
 
 // ModeUseOf is a place a server gave as a use of the uses mode, when it is in a project open.
-func ModeUseOf(host Host, location languageserver.Location) (mode.Use, bool) {
-	use, _, found := placeOf(host, location)
+func (uses *Uses) ModeUseOf(location languageserver.Location) (mode.Use, bool) {
+	use, _, found := uses.placeOf(location)
 	return use, found
 }
 
 // placeOf is a place a server gave, in characters of its line, and the line's text, when the
 // place is in a project open. A place over several lines ends where it starts.
-func placeOf(host Host, location languageserver.Location) (use mode.Use, text string, found bool) {
+func (uses *Uses) placeOf(location languageserver.Location) (use mode.Use, text string, found bool) {
 	path := languageserver.PathOf(location.URI)
-	reference, found := workspace.ReferenceOf(host.Projects(), path)
+	reference, found := workspace.ReferenceOf(uses.workspace.Projects, path)
 	if !found {
 		return mode.Use{}, "", false
 	}
 	start, end := location.Range.Start, location.Range.End
-	text = host.LineOf(path, start.Line)
+	text = uses.host.LineOf(path, start.Line)
 	column := languageserver.CharacterColumn(text, start.Character)
 	last := column
 	if end.Line == start.Line {

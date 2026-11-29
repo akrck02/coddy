@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
-	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/coddy/sdk/jsonrpc"
 )
 
@@ -15,7 +16,6 @@ type shownHost struct {
 	noted string
 }
 
-func (host *shownHost) Projects() []*project.Project        { return nil }
 func (host *shownHost) LineOf(path string, line int) string { return "" }
 func (host *shownHost) ClientFor(project, path string) (*languageserver.Client, string, bool) {
 	return nil, "", false
@@ -28,11 +28,12 @@ func (host *shownHost) NoteUses(note string) { host.noted = note }
 
 func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 	host := &shownHost{}
-	uses := NewUses(host, nil)
+	space := workspace.New("", false)
+	uses := NewUses(host, pane.Models{Workspace: &space})
 	search := &Search{declaration: languageserver.Location{URI: "file:///lighthouse/lamp.go"}, found: map[string]languageserver.Location{}}
 	uses.search = search
 	uses.show(search, true)
-	search.unchecked++ // the note says one more place no server reads; the uses are the same
+	search.progress.unchecked++ // the note says one more place no server reads; the uses are the same
 	uses.note(search)
 	if host.shown != 1 {
 		test.Errorf("a new note laid the uses out %d times more", host.shown-1)
@@ -44,7 +45,8 @@ func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 
 func TestAServerThatFailsWhenAskedAgainIsToldInTheNote(test *testing.T) {
 	host := &shownHost{}
-	uses := NewUses(host, nil)
+	space := workspace.New("", false)
+	uses := NewUses(host, pane.Models{Workspace: &space})
 	search := &Search{declaration: languageserver.Location{URI: "file:///lighthouse/lamp.go"}, found: map[string]languageserver.Location{"somewhere:9": {}}}
 	search.Asked.Client = &languageserver.Client{Server: languageserver.Server{Name: "gopls"}}
 	uses.search = search
@@ -60,7 +62,8 @@ func TestAServerThatFailsWhenAskedAgainIsToldInTheNote(test *testing.T) {
 // The note alone is said again cheaply, so a use a server confirms must lay the uses out itself.
 func TestAUseConfirmedIsLaidOutAtOnce(test *testing.T) {
 	host := &shownHost{}
-	uses := NewUses(host, nil)
+	space := workspace.New("", false)
+	uses := NewUses(host, pane.Models{Workspace: &space})
 	declared := languageserver.Location{URI: "file:///lighthouse/lamp.go"}
 	search := &Search{Question: Question{Name: "Lamp"}, declaration: declared, found: map[string]languageserver.Location{}}
 	uses.search = search

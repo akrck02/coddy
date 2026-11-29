@@ -5,6 +5,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
@@ -25,12 +26,17 @@ type Uses struct {
 	// Mentions finds the probable uses before their servers answer; nil shows none.
 	Mentions Mentions
 	host     Host
-	work     *work.Queue
-	search   *Search
+	// workspace holds the projects open, and work is the queue the checks run on
+	workspace *workspace.Workspace
+	work      *work.Queue
+	search    *Search
 }
 
-// NewUses is a searcher of uses that asks a window and runs its jobs on its queue.
-func NewUses(host Host, queue *work.Queue) Uses { return Uses{host: host, work: queue} }
+// NewUses is a searcher of uses that asks a window, across the projects of its models' workspace,
+// and runs its jobs on their queue.
+func NewUses(host Host, models pane.Models) Uses {
+	return Uses{host: host, workspace: models.Workspace, work: models.Work}
+}
 
 // Last is the last search made, nil before the first.
 func (uses *Uses) Last() *Search { return uses.search }
@@ -43,7 +49,7 @@ func (uses *Uses) Begin(question Question, answer Answer) {
 		search.found[placeKey(location)] = location
 	}
 	if len(answer.Declared) > 0 {
-		projects := uses.host.Projects()
+		projects := uses.workspace.Projects
 		declaration, _ := navigation.FromLibrary(uses.Libraries, projects, answer.Declared[0], search.Name)
 		if _, inProject := workspace.ReferenceOf(projects, languageserver.PathOf(declaration.URI)); inProject {
 			search.declaration = declaration

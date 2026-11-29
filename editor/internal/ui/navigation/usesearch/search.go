@@ -42,15 +42,11 @@ type Search struct {
 	declaration languageserver.Location
 	found       map[string]languageserver.Location // the uses, by path and line
 	// probable are the places not checked yet whose file names the declaration for sure
-	probable  map[string]languageserver.Location
-	pending   []candidate
-	checking  map[string]bool // the servers asked about some places now, by key
-	checked   int
-	total     int
-	projects  int    // how many projects the places are in
-	left      int    // places past the limit, not checked
-	unchecked int    // places no server reads
-	noted     string // the note shown last
+	probable map[string]languageserver.Location
+	pending  []candidate
+	checking map[string]bool // the servers asked about some places now, by key
+	progress progress
+	noted    string // the note shown last
 	// waitingFor is a server still reading the projects: asked now it would answer nothing
 	waitingFor *languageserver.Client
 }
@@ -77,20 +73,44 @@ func (search *Search) note() string {
 	if waiting := search.waitingFor; waiting != nil && waiting != asked {
 		words = append(words, "some wait for "+fleet.StatusOf(waiting.Server.Name, waiting.Progress(), time.Now()))
 	}
-	if search.checked < search.total-search.unchecked {
-		words = append(words, fmt.Sprintf("checking %d of %d places in %s", search.checked, search.total-search.unchecked,
-			english.Count(search.projects, "project")))
+	if checking := search.progress.checking(); checking != "" {
+		words = append(words, checking)
 	}
 	if probable := len(search.probable); probable > 0 {
 		words = append(words, english.Count(probable, "probable use")+" not confirmed yet, marked ?")
 	}
-	if search.left > 0 {
-		words = append(words, fmt.Sprintf("%d more places not checked", search.left))
-	}
-	if search.unchecked > 0 {
-		words = append(words, fmt.Sprintf("%d in files no server reads", search.unchecked))
-	}
+	words = append(words, search.progress.leftOut()...)
 	return strings.Join(words, " · ")
+}
+
+// progress is how far the check of the places other projects hold has gone.
+type progress struct {
+	// checked of total are the places their servers were asked about, of those kept to check
+	checked, total int
+	left           int // places past the limit, not checked
+	unchecked      int // places in files no server reads
+	projects       int // how many projects the places are in
+}
+
+// checking says how many places their servers have answered for so far, "" once all have.
+func (progress progress) checking() string {
+	readable := progress.total - progress.unchecked
+	if progress.checked >= readable {
+		return ""
+	}
+	return fmt.Sprintf("checking %d of %d places in %s", progress.checked, readable, english.Count(progress.projects, "project"))
+}
+
+// leftOut says which places are not checked at all: past the limit, or in files no server reads.
+func (progress progress) leftOut() []string {
+	var words []string
+	if progress.left > 0 {
+		words = append(words, fmt.Sprintf("%d more places not checked", progress.left))
+	}
+	if progress.unchecked > 0 {
+		words = append(words, fmt.Sprintf("%d in files no server reads", progress.unchecked))
+	}
+	return words
 }
 
 // placeKey names a place by its file, line and character.

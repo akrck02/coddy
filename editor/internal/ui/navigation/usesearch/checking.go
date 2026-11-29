@@ -27,7 +27,7 @@ func (uses *Uses) Advance() {
 		client, key, reads := uses.host.ClientFor(place.project, place.path)
 		switch {
 		case !reads:
-			search.unchecked++
+			search.progress.unchecked++
 		case client != nil && !client.Ready():
 			waiting, search.waitingFor = append(waiting, place), client
 		case client == nil || search.checking[key] || len(batches[key]) == usesBatch:
@@ -82,9 +82,9 @@ func askDeclaration(stop context.Context, client *languageserver.Client, place c
 // keepChecked keeps the places whose declaration is the one searched, and lists them.
 func (uses *Uses) keepChecked(search *Search, places []candidate, answers [][]languageserver.Location) {
 	declaration := languageserver.PathOf(search.declaration.URI)
-	projects := uses.host.Projects()
+	projects := uses.workspace.Projects
 	for index, place := range places {
-		search.checked++
+		search.progress.checked++
 		delete(search.probable, placeKey(placeLocation(place, search.Name)))
 		for _, answer := range answers[index] {
 			mapped, fromLibrary := navigation.FromLibrary(uses.Libraries, projects, answer, search.Name)

@@ -32,7 +32,7 @@ func (application *Window) ClientFor(project, path string) (*languageserver.Clie
 func (application *Window) ShowUses(search *usesearch.Search, note string, opening bool) {
 	holder, held := application.usesHolder()
 	if !held {
-		listed := usesearch.Listed(application, search)
+		listed := application.uses.Listed(search)
 		if opening {
 			application.finder.ShowUsesFrom(application, "uses of "+search.Name, search.Home, listed)
 		} else {
@@ -41,7 +41,7 @@ func (application *Window) ShowUses(search *usesearch.Search, note string, openi
 		application.finder.Note = note
 		return
 	}
-	holder.SetUses(search.Name, search.Home, usesearch.ModeUses(application, search), note)
+	holder.SetUses(search.Name, search.Home, application.uses.ModeUses(search), note)
 	if opening {
 		application.setMode(holder)
 	}
@@ -140,7 +140,7 @@ func (application *Window) usersFound(locations []languageserver.Location, path 
 		if languageserver.PathOf(location.URI) == path && location.Range.Start.Line == declared.Selection.Start.Line {
 			continue
 		}
-		if user, known := usesearch.ModeUseOf(application, location); known {
+		if user, known := application.uses.ModeUseOf(location); known {
 			users = append(users, user)
 		}
 	}

@@ -229,7 +229,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		application, application.work, wake)
 	application.serversPanel = servers.New(application.models, application.servers)
 	application.overlays = overlaysOf(application)
-	application.uses = usesearch.NewUses(application, application.work)
+	application.uses = usesearch.NewUses(application, application.models)
 	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
 	application.sidebar = newSidebar(settings, application.models)
 	application.startThemes(settings)
