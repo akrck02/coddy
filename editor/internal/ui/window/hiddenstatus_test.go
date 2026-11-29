@@ -16,12 +16,12 @@ func TestHidingGitsStatusHidesItInTheFileOpen(test *testing.T) {
 	if slices.Contains(window.Texts(), "Modified") {
 		test.Error("with the status hidden the file's title still says it was modified")
 	}
-	if marks := colouredRectangles(window.DrawList(), application.Look().Modified); marks > 0 {
+	if marks := colouredRectangles(window.DrawList(), application.appearance.Look().Modified); marks > 0 {
 		test.Errorf("with the status hidden %d marks of changed lines are painted", marks)
 	}
 	application.sidebar.HidesStatus = false
 	window.Frames(2)
-	if !slices.Contains(window.Texts(), "Modified") || colouredRectangles(window.DrawList(), application.Look().Modified) == 0 {
+	if !slices.Contains(window.Texts(), "Modified") || colouredRectangles(window.DrawList(), application.appearance.Look().Modified) == 0 {
 		test.Error("shown again, the status is not in the file's title and gutter")
 	}
 }

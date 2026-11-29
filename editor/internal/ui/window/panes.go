@@ -3,9 +3,7 @@ package window
 import (
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
-	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	ui "github.com/akrck02/go-ui"
@@ -23,12 +21,6 @@ var (
 )
 
 // What the panes ask of the window: each pane declares the little it needs as an interface.
-
-// Look is how the window is painted now, light or dark.
-func (application *Window) Look() theme.Look { return application.appearance.Look() }
-
-// Keys is what the keyboard and mouse did in this frame.
-func (application *Window) Keys() pane.Keys { return application.keys }
 
 // FocusViewer gives the keyboard to the file's view.
 func (application *Window) FocusViewer() { application.focus = viewerPane }

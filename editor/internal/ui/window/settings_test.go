@@ -34,7 +34,7 @@ func TestTheSettingsChooseTheThemeAndPaintTheWindowInIt(test *testing.T) {
 	if application.Preferences().Theme != "Dark Modern" {
 		test.Fatalf("after choosing Dark Modern the theme is %q", application.Preferences().Theme)
 	}
-	if application.Look().Editor != theme.Find(application.appearance.Themes(), "Dark Modern", true).Look.Editor {
+	if application.appearance.Look().Editor != theme.Find(application.appearance.Themes(), "Dark Modern", true).Look.Editor {
 		test.Error("the window is not painted in Dark Modern")
 	}
 	if err := window.Click("Keys"); err != nil {
