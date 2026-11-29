@@ -25,6 +25,7 @@ cmd/coddy                                               the program: flags, pref
 ui/mode/files · review · uses · pluginmode              the modes
 ui/window                                               the shell: layout, focus, keys, overlays
 ui/navigation                                           following names, across the panes
+ui/navigation/trail                                     the way back, and forward again
 ui/mode                                                 what a mode is, and what it may do
 ui/viewer · sidebar · finder · settings                 the panes
 ui/viewer/formatted                                     Markdown laid out, for the viewer

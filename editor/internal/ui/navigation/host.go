@@ -1,5 +1,5 @@
-// Package navigation follows names through the code: declarations, the trail back, hovers and uses
-// across the projects open. It asks the servers through its Host, and imports no pane.
+// Package navigation follows names through the code: declarations, hovers and uses across the
+// projects open; the way back is its part trail. It asks the servers through its Host, and imports no pane.
 package navigation
 
 import (

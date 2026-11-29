@@ -47,7 +47,8 @@ editor/                        a module of its own: Coddy, built on the sdk
       sidebar/                 the projects' tree, its filter and the rows' decorations
       finder/                  finding files by name, lines by content, and the uses of a name
       settings/                the settings screen
-      navigation/              following names: declarations, the trail back, uses across projects
+      navigation/              following names: declarations, hovers, uses across projects
+        trail/                 the places followed, to go back to and forward again
       mode/                    what a mode is, and what it asks of the window
         files/                 the files mode: read any file
         review/                the review mode: the changes, each marked as viewed

@@ -1,4 +1,6 @@
-package navigation
+// Package trail is where following names has been: the places to go back to, and forward again,
+// as a browser or an editor's jump list keeps them.
+package trail
 
 // Spot is a place the person was, to go back to: a file by its path on disk, as projects change
 // meanwhile, and its line, from 1.

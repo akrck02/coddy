@@ -5,17 +5,18 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation/trail"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // here is the spot the person is at: the file open and the line to come back to.
-func (application *Window) here() (navigation.Spot, bool) {
+func (application *Window) here() (trail.Spot, bool) {
 	view := &application.viewer
 	if !view.IsOpen() || view.Project == nil {
-		return navigation.Spot{}, false
+		return trail.Spot{}, false
 	}
-	return navigation.Spot{Path: view.Path(), Line: view.LineInSight()}, true
+	return trail.Spot{Path: view.Path(), Line: view.LineInSight()}, true
 }
 
 // readyServer is the running server of the file open, or says why there is none.
@@ -96,7 +97,7 @@ func (application *Window) definitionAsked() {
 }
 
 // goToLocation opens a server's location when it is in a project open, keeping the spot left.
-func (application *Window) goToLocation(from navigation.Spot, location languageserver.Location) {
+func (application *Window) goToLocation(from trail.Spot, location languageserver.Location) {
 	path := languageserver.PathOf(location.URI)
 	reference, found := workspace.ReferenceOf(application.workspace.Projects, path)
 	if !found {

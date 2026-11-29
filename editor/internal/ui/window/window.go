@@ -16,6 +16,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation/trail"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/servers"
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
@@ -207,7 +208,7 @@ type Window struct {
 	themeSet  bool
 	questions questions
 	servers   *fleet.Fleet
-	trail     navigation.Trail
+	trail     trail.Trail
 	hover     navigation.HoverCard
 	// pointer is where the pointer was in the last frame, for a card shown under it
 	pointerX, pointerY float32

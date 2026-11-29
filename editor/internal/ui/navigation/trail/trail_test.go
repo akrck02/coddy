@@ -1,4 +1,4 @@
-package navigation
+package trail
 
 import "testing"
 
