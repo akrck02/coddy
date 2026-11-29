@@ -10,9 +10,9 @@ import (
 	"strings"
 )
 
-// Grep finds the lines of a repository's text files that hold a text, ignoring case unless it
+// Search finds the lines of a repository's text files that hold a text, ignoring case unless it
 // has a capital. Finding nothing is no error.
-func Grep(stop context.Context, repository, text string, options versioncontrol.SearchOptions) ([]versioncontrol.Hit, error) {
+func (control) Search(stop context.Context, repository, text string, options versioncontrol.SearchOptions) ([]versioncontrol.Hit, error) {
 	arguments := []string{"grep", "-n", "-z", "--column", "-I", "--no-color", "-F", "--no-textconv"}
 	if !versioncontrol.HasCapital(text) {
 		arguments = append(arguments, "-i")

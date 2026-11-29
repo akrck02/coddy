@@ -7,17 +7,17 @@ import (
 	"strings"
 )
 
-// CurrentBranch is the name of the branch checked out, or a short commit when the head is detached.
-func CurrentBranch(repository string) string {
+// Branch is the name of the branch checked out, or a short commit when the head is detached.
+func (control) Branch(repository string) (string, error) {
 	branch, err := runText(repository, "rev-parse", "--abbrev-ref", "HEAD")
 	if err != nil {
-		return ""
+		return "", nil // a repository without commits has no branch to name yet, which is no failure
 	}
 	if branch == "HEAD" {
 		short, _ := runText(repository, "rev-parse", "--short", "HEAD")
-		return "detached at " + short
+		return "detached at " + short, nil
 	}
-	return branch
+	return branch, nil
 }
 
 // baseCandidates are the usual bases, best first: a remote's copy before a local branch, which may be stale.
@@ -26,34 +26,34 @@ var baseCandidates = []string{
 }
 
 // DefaultBase is the remote's default branch when known, or else the first baseCandidate that exists.
-func DefaultBase(repository string) string {
+func (control) DefaultBase(repository string) (string, error) {
 	if remoteHead, err := runText(repository, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"); err == nil && remoteHead != "" {
-		return remoteHead
+		return remoteHead, nil
 	}
 	for _, candidate := range baseCandidates {
-		if RefExists(repository, candidate) {
-			return candidate
+		if Control.HasRevision(repository, candidate) {
+			return candidate, nil
 		}
 	}
-	return ""
+	return "", nil
 }
 
-// RefExists tells whether a branch, tag or commit names a commit in this repository.
-func RefExists(repository, ref string) bool {
-	if ref == "" {
+// HasRevision tells whether a branch, tag or commit names a commit in this repository.
+func (control) HasRevision(repository, revision string) bool {
+	if revision == "" {
 		return false
 	}
-	_, err := runText(repository, "rev-parse", "--verify", "--quiet", "--end-of-options", ref+"^{commit}")
+	_, err := runText(repository, "rev-parse", "--verify", "--quiet", "--end-of-options", revision+"^{commit}")
 	return err == nil
 }
 
 // MergeBase is the commit where head left the base, so later changes on the base are not counted.
-func MergeBase(repository, head, base string) (string, error) {
+func (control) MergeBase(repository, head, base string) (string, error) {
 	return runText(repository, "merge-base", "--end-of-options", head, base)
 }
 
 // CommitsAhead counts the commits on head since mergeBase.
-func CommitsAhead(repository, mergeBase, head string) int {
+func (control) CommitsAhead(repository, mergeBase, head string) int {
 	text, err := runText(repository, "rev-list", "--count", mergeBase+".."+head)
 	if err != nil {
 		return 0
@@ -62,9 +62,9 @@ func CommitsAhead(repository, mergeBase, head string) int {
 	return count
 }
 
-// TrackedAndNewFiles lists the working tree's tracked files, but those deleted from disk, and the
+// Files lists the working tree's tracked files, but those deleted from disk, and the
 // untracked ones not ignored.
-func TrackedAndNewFiles(stop context.Context, repository string) ([]string, error) {
+func (control) Files(stop context.Context, repository string) ([]string, error) {
 	tracked, err := runStoppable(stop, repository, "ls-files", "-z", "--cached")
 	if err != nil {
 		return nil, err
@@ -85,8 +85,8 @@ func TrackedAndNewFiles(stop context.Context, repository string) ([]string, erro
 	return append(files, splitNull(untracked)...), nil
 }
 
-// ReadAtRevision reads a file as it was in a commit.
-func ReadAtRevision(repository, revision, path string) ([]byte, error) {
+// ReadAt reads a file as it was in a commit.
+func (control) ReadAt(repository, revision, path string) ([]byte, error) {
 	return run(repository, "cat-file", "blob", revision+":"+path)
 }
 

@@ -11,7 +11,7 @@ const remote = "origin"
 // Fetch brings head and base from origin and gives head's commit and the base as origin's branch.
 // It only adds objects and refs under .git; files and branches stay as they are.
 // TODO(akrck02): another remote than origin, for a fork's pull request.
-func Fetch(stop context.Context, repository, head, base string) (headCommit, baseRef string, err error) {
+func (control) Fetch(stop context.Context, repository, head, base string) (headCommit, baseRef string, err error) {
 	if _, err := execute(stop, repository, "fetch", "--no-tags", "--quiet", "--end-of-options", remote, head, base); err != nil {
 		return "", "", err
 	}

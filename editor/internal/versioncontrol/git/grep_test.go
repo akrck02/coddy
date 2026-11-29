@@ -32,14 +32,14 @@ func gitRepository(test *testing.T) string {
 
 func TestASearchThatFindsNothingIsEmptyAndOneThatFailsSaysSo(test *testing.T) {
 	repository := gitRepository(test)
-	hits, err := Grep(context.Background(), repository, "beacon", versioncontrol.SearchOptions{})
+	hits, err := Control.Search(context.Background(), repository, "beacon", versioncontrol.SearchOptions{})
 	if err != nil || len(hits) != 0 {
 		test.Errorf("searching for what is not there gave %v, %v", hits, err)
 	}
-	if _, err := Grep(context.Background(), test.TempDir(), "lamp", versioncontrol.SearchOptions{}); !errors.Is(err, CommandFailed) {
+	if _, err := Control.Search(context.Background(), test.TempDir(), "lamp", versioncontrol.SearchOptions{}); !errors.Is(err, CommandFailed) {
 		test.Errorf("searching a folder that is no repository gave %v", err)
 	}
-	if hits, err := Grep(context.Background(), repository, "lamp", versioncontrol.SearchOptions{}); err != nil || len(hits) != 1 {
+	if hits, err := Control.Search(context.Background(), repository, "lamp", versioncontrol.SearchOptions{}); err != nil || len(hits) != 1 {
 		test.Errorf("searching for the lamp gave %v, %v", hits, err)
 	}
 }
@@ -47,7 +47,7 @@ func TestASearchThatFindsNothingIsEmptyAndOneThatFailsSaysSo(test *testing.T) {
 func TestACancelledSearchStops(test *testing.T) {
 	stop, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := Grep(stop, gitRepository(test), "lamp", versioncontrol.SearchOptions{}); !errors.Is(err, context.Canceled) {
+	if _, err := Control.Search(stop, gitRepository(test), "lamp", versioncontrol.SearchOptions{}); !errors.Is(err, context.Canceled) {
 		test.Errorf("a cancelled search gave %v", err)
 	}
 }
@@ -57,10 +57,10 @@ func TestTheLongestCommandsStopWhenTheirWorkIsCancelled(test *testing.T) {
 	stop, cancel := context.WithCancel(context.Background())
 	cancel()
 	comparison := versioncontrol.Comparison{MergeBase: "HEAD", WorkingTree: true}
-	_, listing := TrackedAndNewFiles(stop, repository)
-	_, changes := Changes(stop, repository, comparison)
-	_, counting := CountLines(stop, repository, comparison)
-	_, blobs := BlobsAt(stop, repository, "HEAD")
+	_, listing := Control.Files(stop, repository)
+	_, changes := Control.Changes(stop, repository, comparison)
+	_, counting := Control.CountLines(stop, repository, comparison)
+	_, blobs := Control.ContentIDs(stop, repository, "HEAD")
 	for name, err := range map[string]error{"ls-files": listing, "diff": changes, "numstat": counting, "ls-tree": blobs} {
 		if !errors.Is(err, context.Canceled) {
 			test.Errorf("a cancelled %s gave %v", name, err)
@@ -93,7 +93,7 @@ func TestASearchCancelledWhileItRunsStopsItsGit(test *testing.T) {
 	stop, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(cancelAfter, cancel)
 	started := time.Now()
-	_, err := Grep(stop, test.TempDir(), "lamp", versioncontrol.SearchOptions{})
+	_, err := Control.Search(stop, test.TempDir(), "lamp", versioncontrol.SearchOptions{})
 	if !errors.Is(err, context.Canceled) {
 		test.Errorf("a search cancelled while it ran gave %v", err)
 	}
@@ -111,7 +111,7 @@ func TestAFileDeletedButNotCommittedIsNotListed(test *testing.T) {
 	if err := os.Remove(filepath.Join(repository, "lamp.txt")); err != nil {
 		test.Fatal(err)
 	}
-	files, err := TrackedAndNewFiles(context.Background(), repository)
+	files, err := Control.Files(context.Background(), repository)
 	if err != nil {
 		test.Fatal(err)
 	}

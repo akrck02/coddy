@@ -8,7 +8,7 @@ import (
 )
 
 // Changes lists the files a development changed since it left the base.
-func Changes(stop context.Context, repository string, comparison versioncontrol.Comparison) ([]versioncontrol.Change, error) {
+func (control) Changes(stop context.Context, repository string, comparison versioncontrol.Comparison) ([]versioncontrol.Change, error) {
 	arguments := []string{"diff", "--name-status", "-z", "-M", "--no-ext-diff", "--no-textconv", comparison.MergeBase}
 	if !comparison.OnDisk() {
 		arguments = append(arguments, comparison.Last())
@@ -61,7 +61,7 @@ func parseNameStatus(fields []string) []versioncontrol.Change {
 const everyLine = "--unified=1000000"
 
 // Diff compares one changed file with the base, keeping every line.
-func Diff(repository string, comparison versioncontrol.Comparison, change versioncontrol.Change) (versioncontrol.FileDiff, error) {
+func (control) Diff(repository string, comparison versioncontrol.Comparison, change versioncontrol.Change) (versioncontrol.FileDiff, error) {
 	arguments := []string{"diff", "--no-ext-diff", "--no-textconv", "--no-color", "-M", everyLine, comparison.MergeBase}
 	if !comparison.OnDisk() {
 		arguments = append(arguments, comparison.Last())
@@ -79,7 +79,7 @@ func Diff(repository string, comparison versioncontrol.Comparison, change versio
 
 // CountLines counts the lines each changed file adds and removes, by its current path; untracked
 // files are not counted here.
-func CountLines(stop context.Context, repository string, comparison versioncontrol.Comparison) (map[string]versioncontrol.LineCounts, error) {
+func (control) CountLines(stop context.Context, repository string, comparison versioncontrol.Comparison) (map[string]versioncontrol.LineCounts, error) {
 	arguments := []string{"diff", "--numstat", "-z", "-M", "--no-ext-diff", "--no-textconv", comparison.MergeBase}
 	if !comparison.OnDisk() {
 		arguments = append(arguments, comparison.Last())
@@ -119,8 +119,8 @@ func parseNumStat(fields []string) map[string]versioncontrol.LineCounts {
 	return counts
 }
 
-// BlobsAt lists the content id of every file in a commit, by path.
-func BlobsAt(stop context.Context, repository, revision string) (map[string]string, error) {
+// ContentIDs lists the content id of every file in a commit, by path.
+func (control) ContentIDs(stop context.Context, repository, revision string) (map[string]string, error) {
 	output, err := runStoppable(stop, repository, "ls-tree", "-r", "-z", "--full-tree", "--end-of-options", revision)
 	if err != nil {
 		return nil, err
