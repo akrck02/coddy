@@ -42,3 +42,18 @@ func TestAChangedFileOpensOnItsChangesWhenAsked(test *testing.T) {
 		test.Errorf("a changed file shows in mode %d with +%d −%d, want its diff with +1 −1", view.Mode, view.Added, view.Gone)
 	}
 }
+
+// A use is found in characters of the file as read, and drawn over a line whose tabs became
+// spaces: its mark must start where the name is drawn, past the tab's whole stop.
+func TestAUseAfterATabIsMarkedWhereTheNameIsDrawn(test *testing.T) {
+	view := New()
+	file := workspace.FileReference{Project: 0, Path: "lighthouse/lamp.go"}
+	text := "package lamp\n\nfunc Lamp() int {\n\treturn Beam()\n}\n"
+	view.Start(file, &project.Project{Name: "lighthouse"})
+	view.Uses = map[int][]Span{4: {{Start: 8, End: 12}}} // "Beam", after a tab and "return "
+	view.Show(&document.Document{Path: file.Path, Editable: true, Text: text, NewLines: highlight.Lines(file.Path, text)}, false)
+	drawn := view.useColumns[4]
+	if view.Mode != UsesView || len(drawn) != 1 || drawn[0] != (Span{Start: 11, End: 15}) {
+		test.Errorf("in mode %d the use is marked at %+v, want columns 11 to 15, where Beam is drawn", view.Mode, drawn)
+	}
+}

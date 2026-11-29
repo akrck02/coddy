@@ -1,6 +1,8 @@
 package viewer
 
 import (
+	"strings"
+
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -17,6 +19,24 @@ func (usesPresentation) layOut(view *Viewer) {
 	}
 	view.rows, view.diff = diff.FocusRows(len(view.lines()), focus, view.foldContext(), view.openedFolds)
 	view.Hunks = diff.FocusStarts(view.rows, focus)
+	view.useColumns = view.columnsOfUses()
+}
+
+// columnsOfUses turns the uses, in characters of their lines as read, into screen columns: a tab
+// takes up to TabWidth columns, which the coloured lines, their tabs turned into spaces, no longer tell.
+func (view *Viewer) columnsOfUses() map[int][]Span {
+	read := strings.Split(view.Document.Text, "\n")
+	columns := make(map[int][]Span, len(view.Uses))
+	for number, spans := range view.Uses {
+		text := lineAt(view.lines(), number).Text() // a file not read as text has only its coloured lines
+		if view.Document.Text != "" && number >= 1 && number <= len(read) {
+			text = strings.TrimSuffix(read[number-1], "\r")
+		}
+		for _, span := range spans {
+			columns[number] = append(columns[number], Span{Start: highlight.Column(text, span.Start), End: highlight.Column(text, span.End)})
+		}
+	}
+	return columns
 }
 
 func (usesPresentation) showsRows() bool { return true }
@@ -51,16 +71,14 @@ func (view *Viewer) paintUseLine(painter painting, index int, top, baseline floa
 	number := view.rows[index].Line.NewNumber
 	rowArea := draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.List.RowHeight}
 	numberInk := look.LineNumber
-	if spans := view.Uses[number]; len(spans) > 0 {
+	if spans := view.useColumns[number]; len(spans) > 0 {
 		drawing.Rectangle(rowArea, 0, look.Theme.PrimaryTint, draw2d.Color{}, 0)
 		drawing.Rectangle(draw2d.Rectangle{X: area.X, Y: top, Width: gutterMarkWidth, Height: view.List.RowHeight}, 0, look.Theme.Primary, draw2d.Color{}, 0)
 		numberInk = look.ActiveLineNumber
-		line := lineAt(view.lines(), number).Text()
 		drawing.PushClip(painter.codeArea)
 		for _, span := range spans {
-			start, end := highlight.Column(line, span.Start), highlight.Column(line, span.End)
-			x := painter.codeArea.X + float32(start)*view.charWidth - view.List.OffsetX
-			word := draw2d.Rectangle{X: x, Y: top + 2, Width: float32(end-start) * view.charWidth, Height: view.List.RowHeight - 4}
+			x := painter.codeArea.X + float32(span.Start)*view.charWidth - view.List.OffsetX
+			word := draw2d.Rectangle{X: x, Y: top + 2, Width: float32(span.End-span.Start) * view.charWidth, Height: view.List.RowHeight - 4}
 			drawing.Rectangle(word, 3, look.Theme.Selection, draw2d.Color{}, 0)
 		}
 		drawing.PopClip()

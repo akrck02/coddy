@@ -110,10 +110,12 @@ type Viewer struct {
 	rows []diff.Row                // the diff's rows as shown
 	diff []versioncontrol.DiffLine // the diff the rows show: the file's, or the file unchanged for its uses
 	// Uses are where the file uses a name searched, by line from 1; nil when no mode searches one
-	Uses  map[int][]Span
-	Hunks []int
-	Added int
-	Gone  int
+	Uses map[int][]Span
+	// useColumns are the Uses in screen columns, tabs counted to their stop: worked out at layout
+	useColumns map[int][]Span
+	Hunks      []int
+	Added      int
+	Gone       int
 	// Inline are the words that changed inside a replaced line, by row of the diff
 	Inline map[int]Span
 	// GoTo is a line to show once the file is read; MarkedLine is the line shown that way

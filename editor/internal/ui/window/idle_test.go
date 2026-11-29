@@ -13,7 +13,7 @@ import (
 const (
 	idleFilesFrameAllocations  = 31
 	idleReviewFrameAllocations = 49
-	idleUsesFrameAllocations   = 46
+	idleUsesFrameAllocations   = 43
 )
 
 // idleFrameAllocations is how many allocations a frame makes when nothing happens.

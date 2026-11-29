@@ -225,10 +225,9 @@ such needs is a package beside `jvm` and a few lines in `main`.
 A frame that does nothing new should cost almost nothing. The rule is: **work that only changes
 with data is done when the data changes, not each time it is drawn.**
 `editor/internal/ui/window/idle_test.go` holds the line: an idle frame may make at most 31 allocations in
-the files mode, 49 in the review mode and 46 in the uses mode, whatever the size of the file and the
+the files mode, 49 in the review mode and 43 in the uses mode, whatever the size of the file and the
 workspace. Nearly all of those are Go UI's own and the test window's screen reader. Coddy's own are
-the paintings it hands Go UI (one closure each), and in the uses mode the text of each line in sight
-that uses the name.
+the paintings it hands Go UI, one closure each.
 
 What is kept, and what makes it stale:
 
@@ -242,6 +241,7 @@ What is kept, and what makes it stale:
 | The documents read | `workspace` | the file's time or size on disk changed, checked when it is opened |
 | What each file declares (the tree's letters) | `workspace`, by project path | the project is read again |
 | The open file's place on disk | `viewer.Viewer.Path` | another file is opened |
+| Where each use of a name is drawn, in screen columns | `viewer` (`columnsOfUses`) | the uses or the file change |
 | The start of the mode's own action IDs | `window` (`OwnBinding`) | another mode is turned on |
 | Each file's server root and key | `fleet` | the projects change |
 | What each server was told | `fleet` | the open file's text changed |
