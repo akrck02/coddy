@@ -43,9 +43,7 @@ func (fleet *Fleet) Measure(now time.Time) {
 func measure(client *languageserver.Client, before usage) usage {
 	taken := before
 	taken.memory = languageserver.MemoryOf(client.Process())
-	if home := client.Server.Import.Help.Home; client.Server.Import.OwnHome && home != nil && client.DataFolder() != "" {
-		taken.daemons = home.Daemons(client.DataFolder())
-	}
+	taken.daemons = client.Daemons()
 	if !taken.indexKnown {
 		taken.index, taken.indexKnown = languageserver.IndexesSize(client.DataFolder(), client.Server), true
 	}
@@ -65,5 +63,5 @@ func (fleet *Fleet) Usage(key string) string {
 	return text
 }
 
-// Daemons is how many Gradle daemons of a server's own Gradle home run, by key, as last measured.
+// Daemons is how many daemons of a server's own build tool home run, by key, as last measured.
 func (fleet *Fleet) Daemons(key string) int { return fleet.usage[key].daemons }

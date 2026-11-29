@@ -48,3 +48,22 @@ func TestAServerReadyAfterWorkIsReadyOnceItsFirstWorkEnds(test *testing.T) {
 		test.Error("a server is not ready once its first work ended")
 	}
 }
+
+// countingHome is a build tool home with a fixed number of daemons running.
+type countingHome struct{ running int }
+
+func (countingHome) Prepare(string) []string            { return nil }
+func (home countingHome) StopDaemons(string) int        { return home.running }
+func (home countingHome) Daemons(dataFolder string) int { return home.running }
+
+func TestOnlyAServerWithAHomeOfItsOwnCountsItsDaemons(test *testing.T) {
+	helped := Server{Import: Import{OwnHome: true, Help: ImportHelp{Home: countingHome{running: 2}}}}
+	if daemons := (&Client{Server: helped, data: "/data"}).Daemons(); daemons != 2 {
+		test.Errorf("a server with its own home counts %d daemons, want 2", daemons)
+	}
+	shared := helped
+	shared.Import.OwnHome = false
+	if daemons := (&Client{Server: shared, data: "/data"}).Daemons(); daemons != 0 {
+		test.Errorf("a server sharing the person's home counts %d of their daemons, want 0", daemons)
+	}
+}

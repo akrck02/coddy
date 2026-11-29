@@ -65,6 +65,14 @@ func (client *Client) settled(now time.Time) bool {
 	return now.Sub(quiet) >= importSettle
 }
 
+// Daemons is how many daemons of the server's own build tool home run now; 0 when it has no home.
+func (client *Client) Daemons() int {
+	if !client.Server.ownsHome(client.data) {
+		return 0
+	}
+	return client.Server.Import.Help.Home.Daemons(client.data)
+}
+
 // Released are how many daemons the reader stopped after the last import, and when.
 func (client *Client) Released() (int, time.Time) {
 	client.lock.Lock()
