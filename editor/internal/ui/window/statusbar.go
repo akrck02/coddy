@@ -62,12 +62,12 @@ func (application *Window) buildCounts(context *ui.Context, small ui.TextStyle) 
 // buildProgress is a small bar of how far the mode's work has gone, green once it is done.
 func (application *Window) buildProgress(context *ui.Context, viewed, total int) {
 	palette := context.Theme
-	colour := palette.InkQuiet
+	colour, track := palette.InkQuiet, application.look.Hover.Mix(palette.Ink, 0.12)
 	if viewed == total {
 		colour = palette.Positive
 	}
 	context.Paint(ui.Layout{Width: ui.Fixed(56), Height: ui.Fixed(4)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
-		drawing.Rectangle(area, 2, application.look.Hover.Mix(palette.Ink, 0.12), draw2d.Color{}, 0)
+		drawing.Rectangle(area, 2, track, draw2d.Color{}, 0)
 		if viewed > 0 {
 			done := area
 			done.Width = area.Width * float32(viewed) / float32(total)

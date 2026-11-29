@@ -11,9 +11,9 @@ import (
 // screen reader and Go UI's closures. What only changes with data is made when it changes, and
 // the uses mode's server views are kept until it says something new, so these stay put.
 const (
-	idleFilesFrameAllocations  = 40
-	idleReviewFrameAllocations = 60
-	idleUsesFrameAllocations   = 55
+	idleFilesFrameAllocations  = 31
+	idleReviewFrameAllocations = 49
+	idleUsesFrameAllocations   = 46
 )
 
 // idleFrameAllocations is how many allocations a frame makes when nothing happens.

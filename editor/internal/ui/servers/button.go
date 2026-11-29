@@ -151,9 +151,8 @@ func (panel *Panel) buildModeMark(context *ui.Context, mode serversMode, fractio
 	case serversFull:
 		icon, colour = "zap", palette.Positive
 	}
-	ring := &panel.ring
+	ring, track, warning := &panel.ring, panel.window.Look().Hover.Mix(palette.Ink, 0.12), palette.Warning
 	context.Paint(ui.Layout{Width: ui.Fixed(markSize), Height: ui.Fixed(markSize)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
-		track := panel.window.Look().Hover.Mix(palette.Ink, 0.12)
 		if mode != textOnly {
 			drawing.Stroke(ring.part(1), area.X, area.Y, 1, 1.6, track)
 		}
@@ -163,7 +162,7 @@ func (panel *Panel) buildModeMark(context *ui.Context, mode serversMode, fractio
 		drawing.Icon(icon, area.X+4, area.Y+4, 12, colour)
 		if broken {
 			dot := draw2d.Rectangle{X: area.X + area.Width - 6, Y: area.Y, Width: 6, Height: 6}
-			drawing.Rectangle(dot, 3, palette.Warning, draw2d.Color{}, 0)
+			drawing.Rectangle(dot, 3, warning, draw2d.Color{}, 0)
 		}
 	})
 }

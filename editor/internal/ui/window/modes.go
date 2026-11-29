@@ -61,6 +61,7 @@ type modePowers struct {
 // turnOn makes a mode the one on, for the window and its sidebar, and finds what it can do.
 func (application *Window) turnOn(chosen mode.Mode) {
 	application.mode = chosen
+	application.ownPrefix = modeID(chosen) + "-"
 	application.sidebar.SetListing(chosen)
 	application.powers = modePowers{}
 	application.powers.button, _ = chosen.(mode.WithFileButton)

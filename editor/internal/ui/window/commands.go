@@ -370,7 +370,7 @@ func modeID(each mode.Mode) string {
 
 // OwnBinding is an action the mode on declared, with the keys of the profile chosen.
 func (application *Window) OwnBinding(id string) shortcut.Binding {
-	return application.Binding(modeID(application.mode) + "-" + id)
+	return application.Binding(application.ownPrefix + id)
 }
 
 // ownCommands are the keys of the mode on that are kept to it.

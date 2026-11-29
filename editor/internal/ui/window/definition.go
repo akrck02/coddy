@@ -2,7 +2,6 @@ package window
 
 import (
 	"context"
-	"path/filepath"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
@@ -16,8 +15,7 @@ func (application *Window) here() (navigation.Spot, bool) {
 	if !view.IsOpen() || view.Project == nil {
 		return navigation.Spot{}, false
 	}
-	path := filepath.Join(view.Project.Path, filepath.FromSlash(view.Reference.Path))
-	return navigation.Spot{Path: path, Line: view.LineInSight()}, true
+	return navigation.Spot{Path: view.Path(), Line: view.LineInSight()}, true
 }
 
 // readyServer is the running server of the file open, or says why there is none.

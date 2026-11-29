@@ -59,8 +59,8 @@ type Fleet struct {
 	// snapshots are what each project held when a server started in it, by folder
 	snapshots map[string]*Snapshot
 	written   *Written
-	adding    map[string]bool   // projects being added to a server for the whole window
-	roots     map[string]string // the root of each file asked, cached as finding it reads the disk
+	adding    map[string]bool        // projects being added to a server for the whole window
+	roots     map[string]serverPlace // where the server of each file asked runs, cached as finding it reads the disk
 	// openProject is the project folder of the open file, as the last Serve was told
 	openProject string
 	// inSight are, by server name, the projects in sight with a file it reads; restarting is the
@@ -92,7 +92,7 @@ func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
 		data: settings.Data, running: map[string]*languageserver.Client{}, starting: map[string]bool{}, told: map[string]told{},
 		missing: map[string]missingServer{}, failed: map[string]string{}, crashes: map[string]int{},
 		snapshots: map[string]*Snapshot{}, written: OpenWritten(settings.Wrote),
-		adding: map[string]bool{}, roots: map[string]string{}, inSight: map[string][]string{},
+		adding: map[string]bool{}, roots: map[string]serverPlace{}, inSight: map[string][]string{},
 		restarting: map[string]string{}, resting: map[string]string{}, usage: map[string]usage{},
 		queued: map[string]string{}, stopping: map[string]bool{}, cannotImport: map[string]string{}}
 }

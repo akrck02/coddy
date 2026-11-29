@@ -2,7 +2,6 @@ package window
 
 import (
 	"context"
-	"path/filepath"
 
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
@@ -104,7 +103,7 @@ func (application *Window) openByLabel(label string) {
 // LineOf is a line of a file, from 0, as the reader has it: edits included when it is the file open.
 func (application *Window) LineOf(path string, line int) string {
 	view := &application.viewer
-	if view.IsOpen() && view.Project != nil && filepath.Join(view.Project.Path, filepath.FromSlash(view.Reference.Path)) == path {
+	if view.IsOpen() && view.Project != nil && view.Path() == path {
 		return view.LineText(line)
 	}
 	lines := document.Lines(path)

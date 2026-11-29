@@ -1,8 +1,6 @@
 package window
 
 import (
-	"path/filepath"
-
 	"github.com/akrck02/coddy/editor/internal/format"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -26,7 +24,7 @@ func (application *Window) servedFile() fleet.OpenFile {
 	if view.Document == nil || !view.Document.Editable {
 		return open
 	}
-	open.Path = filepath.Join(view.Project.Path, filepath.FromSlash(view.Reference.Path))
+	open.Path = view.Path()
 	open.Document, open.Buffer = view.Document, view.Edit
 	return open
 }

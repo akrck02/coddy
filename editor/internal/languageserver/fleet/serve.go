@@ -48,18 +48,24 @@ func (now told) sameText(last told) bool {
 		now.editVersion == last.editVersion
 }
 
-// serverFor is the server for a file of a project, and its root, when one reads it.
-func (fleet *Fleet) serverFor(project, path string) (server languageserver.Server, root string, found bool) {
+// serverPlace is where a file's server runs: its root, and the Key it runs under there.
+type serverPlace struct {
+	root, key string
+}
+
+// serverFor is the server for a file of a project, and where it runs, when one reads it.
+func (fleet *Fleet) serverFor(project, path string) (server languageserver.Server, place serverPlace, found bool) {
 	server, found = languageserver.ServerFor(fleet.table, language.ServerLanguageOf(path))
 	if !found {
-		return languageserver.Server{}, "", false
+		return languageserver.Server{}, serverPlace{}, false
 	}
-	root, known := fleet.roots[path]
+	place, known := fleet.roots[path]
 	if !known {
-		root = server.RootOf(project, path)
-		fleet.roots[path] = root
+		place.root = server.RootOf(project, path)
+		place.key = Key(server, place.root)
+		fleet.roots[path] = place
 	}
-	return server, root, true
+	return server, place, true
 }
 
 // usable tells whether a server can run: it is installed and did not fail.
@@ -74,16 +80,16 @@ func (fleet *Fleet) Serve(open OpenFile) (*languageserver.Client, int) {
 	if open.Path == "" {
 		return nil, 0
 	}
-	server, root, found := fleet.serverFor(open.Project, open.Path)
+	server, place, found := fleet.serverFor(open.Project, open.Path)
 	if !found || !fleet.usable(server) {
 		return nil, 0
 	}
-	key := Key(server, root)
+	key := place.key
 	client := fleet.running[key]
 	if client == nil {
 		// not while projects load: a server for the whole window would miss the unread ones
 		if !fleet.starting[key] && fleet.resting[key] == "" && !fleet.host.Loading() {
-			fleet.Start(server, root, key, open.Project)
+			fleet.Start(server, place.root, key, open.Project)
 		}
 		return nil, 0
 	}
@@ -116,12 +122,12 @@ func (fleet *Fleet) tell(client *languageserver.Client, key string, open OpenFil
 // Asked is the running server of the file open and the version told, or why there is none. waking
 // starts a resting server again.
 func (fleet *Fleet) Asked(open OpenFile, waking bool) (*languageserver.Client, int, string) {
-	server, root, found := languageserver.Server{}, "", false
+	server, place, found := languageserver.Server{}, serverPlace{}, false
 	if open.Path != "" {
-		server, root, found = fleet.serverFor(open.Project, open.Path)
+		server, place, found = fleet.serverFor(open.Project, open.Path)
 	}
 	if found && waking {
-		fleet.Wake(Key(server, root))
+		fleet.Wake(place.key)
 	}
 	switch {
 	case !found:
@@ -137,7 +143,7 @@ func (fleet *Fleet) Asked(open OpenFile, waking bool) (*languageserver.Client, i
 		return client, version, ""
 	case fleet.host.Loading():
 		return nil, 0, server.Name + " starts once the projects are read"
-	case fleet.resting[Key(server, root)] != "":
+	case fleet.resting[place.key] != "":
 		return nil, 0, server.Name + " is resting: follow a name to wake it"
 	}
 	return nil, 0, server.Name + " is starting: try again in a moment"
@@ -150,12 +156,12 @@ func (fleet *Fleet) ClientFor(project, path string) (client *languageserver.Clie
 	if !found || !fleet.usable(server) {
 		return nil, "", false
 	}
-	server, root, _ := fleet.serverFor(project, path)
-	key = Key(server, root)
+	server, place, _ := fleet.serverFor(project, path)
+	key = place.key
 	fleet.Wake(key)
 	client = fleet.running[key]
 	if client == nil && !fleet.starting[key] && !fleet.host.Loading() {
-		fleet.Start(server, root, key, project)
+		fleet.Start(server, place.root, key, project)
 	}
 	return client, key, true
 }

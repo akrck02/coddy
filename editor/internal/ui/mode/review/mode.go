@@ -269,13 +269,13 @@ func buildCounts(context *ui.Context, project *project.Project) {
 // buildProjectProgress is a bar of the files viewed in a project, green once all are.
 func (review *Mode) buildProjectProgress(context *ui.Context, viewed, total int) {
 	palette := context.Theme
-	look := review.window.Look()
+	track := review.window.Look().Hover.Mix(palette.Ink, 0.12)
 	colour := palette.InkQuiet
 	if viewed == total {
 		colour = palette.Positive
 	}
 	context.Paint(ui.Layout{Width: ui.Fixed(64), Height: ui.Fixed(4)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
-		drawing.Rectangle(area, 2, look.Hover.Mix(palette.Ink, 0.12), draw2d.Color{}, 0)
+		drawing.Rectangle(area, 2, track, draw2d.Color{}, 0)
 		if viewed > 0 {
 			done := area
 			done.Width = area.Width * float32(viewed) / float32(max(total, 1))

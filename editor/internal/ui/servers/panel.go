@@ -331,9 +331,9 @@ func buildDot(context *ui.Context, state fleet.State, size float32) {
 
 // buildBar is how far a server is, as a thin bar across its card.
 func (panel *Panel) buildBar(context *ui.Context, fraction float32, colour draw2d.Color) {
-	palette := context.Theme
+	track := panel.window.Look().Hover.Mix(context.Theme.Ink, 0.12)
 	context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(4)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
-		drawing.Rectangle(area, 2, panel.window.Look().Hover.Mix(palette.Ink, 0.12), draw2d.Color{}, 0)
+		drawing.Rectangle(area, 2, track, draw2d.Color{}, 0)
 		if fraction > 0 {
 			done := area
 			done.Width = area.Width * min(fraction, 1)

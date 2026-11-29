@@ -4,6 +4,7 @@ package viewer
 
 import (
 	"context"
+	"path/filepath"
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/project/document"
@@ -90,6 +91,7 @@ const codeMargin float32 = 10
 type Viewer struct {
 	Reference workspace.FileReference
 	Project   *project.Project
+	path      string // the file's place on disk, worked out once it is opened
 	Document  *document.Document
 	Request   int // counts the files asked for, so a slow read that was overtaken is dropped
 	showing   bool
@@ -169,6 +171,9 @@ func New() Viewer {
 		ColourPause: colourPause, HoverPause: hoverPause, shown: wholeFile}
 }
 
+// Path is where the file open is on disk; "" when it belongs to no project.
+func (view *Viewer) Path() string { return view.path }
+
 // IsOpen tells whether a file is shown.
 func (view *Viewer) IsOpen() bool { return view.showing }
 
@@ -194,6 +199,10 @@ func (view *Viewer) Start(reference workspace.FileReference, project *project.Pr
 	view.Reference = reference
 	view.markdown = isMarkdownPath(reference.Path)
 	view.Project = project
+	view.path = ""
+	if project != nil {
+		view.path = filepath.Join(project.Path, filepath.FromSlash(reference.Path))
+	}
 	view.MarkedLine = 0
 	view.Document = nil
 	view.showing = true

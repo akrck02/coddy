@@ -186,6 +186,8 @@ type Window struct {
 	// modes are the ways of looking at the workspace, in the rail's order; mode is the one on
 	modes []mode.Mode
 	mode  mode.Mode
+	// ownPrefix starts the IDs of the actions the mode on declared ("review-"), made as it turns on
+	ownPrefix string
 	// powers are what the mode on can do besides what every mode does (turnOn); usesMode is the
 	// mode that shows the uses of a name, if any, found once when the modes start
 	powers   modePowers
