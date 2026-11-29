@@ -13,6 +13,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
@@ -130,7 +131,7 @@ func (uses *Mode) SetUsesNote(note string) { uses.note = note }
 // sortUses orders the uses: the name's own project first, then the projects with changes, then
 // the others; in each, by file and line.
 func (uses *Mode) sortUses() {
-	rank := uses.projectRanks()
+	rank := usesearch.Nearness(uses.models.Workspace.Projects, uses.home)
 	sort.SliceStable(uses.uses, func(first, second int) bool {
 		one, other := uses.uses[first], uses.uses[second]
 		if rank[one.File.Project] != rank[other.File.Project] {
@@ -141,22 +142,6 @@ func (uses *Mode) sortUses() {
 		}
 		return one.Line < other.Line || one.Line == other.Line && one.Start < other.Start
 	})
-}
-
-// projectRanks ranks each project: 0 for the name's own, 1 with changes, 2 for the others.
-func (uses *Mode) projectRanks() map[int]int {
-	ranks := map[int]int{}
-	for index, project := range uses.models.Workspace.Projects {
-		switch {
-		case index == uses.home:
-			ranks[index] = 0
-		case len(project.Changes) > 0:
-			ranks[index] = 1
-		default:
-			ranks[index] = 2
-		}
-	}
-	return ranks
 }
 
 // UsesIn are the uses of a file, by line, as spans of characters.
@@ -187,7 +172,7 @@ func (uses *Mode) ListedFiles(project int) ([]string, bool) {
 
 // ProjectOrder lists the projects as the uses go: the name's own, those with changes, the others.
 func (uses *Mode) ProjectOrder() []int {
-	rank := uses.projectRanks()
+	rank := usesearch.Nearness(uses.models.Workspace.Projects, uses.home)
 	order := make([]int, len(uses.models.Workspace.Projects))
 	for index := range order {
 		order[index] = index

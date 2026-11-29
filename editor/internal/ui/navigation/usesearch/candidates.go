@@ -31,7 +31,11 @@ func Grep(stop context.Context, queue *work.Queue, projects []*project.Project, 
 // addCandidates keeps the places holding the name the server did not give, nearest projects first.
 func (uses *Uses) addCandidates(search *Search, hits map[string][]versioncontrol.Hit) {
 	places := candidatesOf(search, hits)
-	rank := projectRanks(uses.workspace.Projects, search.Home)
+	projects := uses.workspace.Projects
+	nearness, rank := Nearness(projects, search.Home), make(map[string]int, len(projects))
+	for index, project := range projects {
+		rank[project.Path] = nearness[index]
+	}
 	sort.SliceStable(places, func(first, second int) bool {
 		one, other := places[first], places[second]
 		if rank[one.project] != rank[other.project] {
@@ -43,11 +47,11 @@ func (uses *Uses) addCandidates(search *Search, hits map[string][]versioncontrol
 		search.progress.left, places = len(places)-usesCheckLimit, places[:usesCheckLimit]
 	}
 	search.pending, search.progress.total = places, len(places)
-	projects := map[string]bool{}
+	holding := map[string]bool{}
 	for _, place := range places {
-		projects[place.project] = true
+		holding[place.project] = true
 	}
-	search.progress.projects = len(projects)
+	search.progress.projects = len(holding)
 	markProbable(search, uses.Mentions)
 }
 
@@ -68,17 +72,18 @@ func candidatesOf(search *Search, hits map[string][]versioncontrol.Hit) []candid
 	return places
 }
 
-// projectRanks orders the projects for checking: the home one, those with changes, the others.
-func projectRanks(projects []*project.Project, home int) map[string]int {
-	ranks := map[string]int{}
+// Nearness ranks each project, by index, by how near it is to the project at home, for the uses
+// of a name found there: home first (0), then the projects with changes (1), then the others (2).
+func Nearness(projects []*project.Project, home int) []int {
+	ranks := make([]int, len(projects))
 	for index, project := range projects {
 		switch {
 		case index == home:
-			ranks[project.Path] = 0
+			ranks[index] = 0
 		case len(project.Changes) > 0:
-			ranks[project.Path] = 1
+			ranks[index] = 1
 		default:
-			ranks[project.Path] = 2
+			ranks[index] = 2
 		}
 	}
 	return ranks
