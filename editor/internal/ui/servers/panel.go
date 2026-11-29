@@ -204,6 +204,10 @@ func (panel *Panel) buildDaemonsLine(context *ui.Context, view fleet.View) {
 		return
 	}
 	tool := view.Client.Server.Import.Help.Tool
+	subject := tool
+	if tool == "" {
+		subject = "Its build tool"
+	}
 	palette := context.Theme
 	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	running := panel.fleet.Daemons(view.Key)
@@ -212,12 +216,12 @@ func (panel *Panel) buildDaemonsLine(context *ui.Context, view fleet.View) {
 	case running > 0:
 		context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
 			context.IconSized("cog", 12, palette.InkSoft)
-			context.Text(fmt.Sprintf("%s: %s of its own running, stopped once it is done; yours are left alone", tool, format.Count(running, "daemon")), quiet)
+			context.Text(fmt.Sprintf("%s: %s of its own running, stopped once it is done; yours are left alone", subject, format.Count(running, "daemon")), quiet)
 		})
 	case released > 0:
 		context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
 			context.IconSized("check", 12, palette.Positive)
-			context.Text(fmt.Sprintf("%s stopped once done: %s released at %s", tool, format.Count(released, "daemon"), at.Format("15:04")), quiet)
+			context.Text(fmt.Sprintf("%s stopped once done: %s released at %s", subject, format.Count(released, "daemon"), at.Format("15:04")), quiet)
 		})
 	}
 }
@@ -245,22 +249,32 @@ func buildModelsLine(context *ui.Context, view fleet.View) {
 }
 
 // modelWords say how a server read its projects with a build tool, and whether their models could
-// not be kept: "16 projects from their models · 3 imported with Gradle, models kept at 15:04".
+// not be kept: "16 projects from their models · 3 imported with Gradle, models kept at 15:04". An
+// empty tool is not named: "3 imported".
 func modelWords(tool string, fromModel, imported int, keptAt time.Time, why string) (string, bool) {
 	var parts []string
 	if fromModel > 0 {
-		parts = append(parts, format.Count(fromModel, "project")+" from their models, no "+tool)
+		parts = append(parts, format.Count(fromModel, "project")+" from their models"+naming(", no ", tool))
 	}
+	importedWith := format.Count(imported, "project") + " imported" + naming(" with ", tool)
 	switch {
 	case imported == 0:
 	case why != "":
-		parts = append(parts, format.Count(imported, "project")+" imported with "+tool+"; their models could not be kept: "+why)
+		parts = append(parts, importedWith+"; their models could not be kept: "+why)
 	case keptAt.IsZero():
-		parts = append(parts, format.Count(imported, "project")+" imported with "+tool+"; their models are kept once it is done")
+		parts = append(parts, importedWith+"; their models are kept once it is done")
 	default:
-		parts = append(parts, format.Count(imported, "project")+" imported with "+tool+", models kept at "+keptAt.Format("15:04"))
+		parts = append(parts, importedWith+", models kept at "+keptAt.Format("15:04"))
 	}
 	return strings.Join(parts, " · "), why != ""
+}
+
+// naming is the words that name a build tool, the tool after before; "" when there is no tool to name.
+func naming(before, tool string) string {
+	if tool == "" {
+		return ""
+	}
+	return before + tool
 }
 
 // buildLeftOut lists the projects a server leaves out, each with why: their uses are found by

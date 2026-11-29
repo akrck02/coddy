@@ -61,3 +61,10 @@ func TestThePanelSaysHowTheProjectsWereRead(test *testing.T) {
 		}
 	}
 }
+
+func TestModelWordsNameNoToolWhenTheHelpNamesNone(test *testing.T) {
+	words, _ := modelWords("", 16, 3, time.Time{}, "")
+	if want := "16 projects from their models · 3 projects imported; their models are kept once it is done"; words != want {
+		test.Errorf("without a tool the models line says %q, want %q", words, want)
+	}
+}
