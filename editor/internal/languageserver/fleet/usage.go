@@ -2,6 +2,7 @@ package fleet
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
@@ -25,8 +26,10 @@ func (fleet *Fleet) Measure(now time.Time) {
 	}
 	fleet.measuring = true
 	clients, before := map[string]*languageserver.Client{}, map[string]usage{}
-	for key, client := range fleet.running {
-		clients[key], before[key] = client, fleet.usage[key]
+	for key, each := range fleet.places {
+		if each.client != nil {
+			clients[key], before[key] = each.client, each.usage
+		}
 	}
 	fleet.work.Run("measure servers", func(context.Context) func() {
 		measured := map[string]usage{}
@@ -34,7 +37,10 @@ func (fleet *Fleet) Measure(now time.Time) {
 			measured[key] = measure(client, before[key])
 		}
 		return func() {
-			fleet.usage, fleet.measuring, fleet.measuredAt = measured, false, time.Now()
+			for key, each := range fleet.places {
+				each.usage, each.measured = measured[key]
+			}
+			fleet.measuring, fleet.measuredAt = false, time.Now()
 			time.AfterFunc(measureEvery, fleet.wake) // a frame that no longer shows it asks nothing
 		}
 	})
@@ -53,8 +59,8 @@ func measure(client *languageserver.Client, before usage) usage {
 
 // Usage writes what a server takes, by key: "memory 1.2 GB · index 4.1 GB"; "" until it is measured.
 func (fleet *Fleet) Usage(key string) string {
-	taken, measured := fleet.usage[key]
-	if !measured {
+	taken := fleet.at(key).usage
+	if !fleet.at(key).measured {
 		return ""
 	}
 	text := "memory " + bytesOf(taken.memory)
@@ -65,4 +71,16 @@ func (fleet *Fleet) Usage(key string) string {
 }
 
 // Daemons is how many daemons of a server's own build tool home run, by key, as last measured.
-func (fleet *Fleet) Daemons(key string) int { return fleet.usage[key].daemons }
+func (fleet *Fleet) Daemons(key string) int { return fleet.at(key).usage.daemons }
+
+// bytesOf writes a size as a person reads it: "4.1 GB", "300 MB".
+func bytesOf(size int64) string {
+	switch {
+	case size >= 1<<30:
+		return strconv.FormatFloat(float64(size)/(1<<30), 'f', 1, 64) + " GB"
+	case size >= 1<<20:
+		return strconv.Itoa(int(size>>20)) + " MB"
+	default:
+		return strconv.Itoa(int(size>>10)) + " KB"
+	}
+}

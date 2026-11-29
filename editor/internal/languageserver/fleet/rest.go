@@ -17,7 +17,7 @@ const shortestRestCheck = 10 * time.Millisecond
 
 // watchRest checks, now and then while servers run, for those that may rest.
 func (fleet *Fleet) watchRest() {
-	if fleet.watchingRest || len(fleet.running) == 0 {
+	if fleet.watchingRest || fleet.RunningCount() == 0 {
 		return
 	}
 	fleet.watchingRest = true
@@ -33,25 +33,24 @@ func (fleet *Fleet) watchRest() {
 // restIdle stops the servers unasked for a while, once ready and idle: one stopped while it imports
 // throws its import away, and kotlin-lsp its index too.
 func (fleet *Fleet) restIdle(now time.Time) {
-	for key, client := range fleet.running {
-		if !client.Ready() || now.Sub(client.QuietSince()) < fleet.Rest {
-			continue
+	for key, each := range fleet.places {
+		if client := each.client; client != nil && client.Ready() && now.Sub(client.QuietSince()) >= fleet.Rest {
+			fleet.Pause(key, client)
 		}
-		fleet.Pause(key, client)
 	}
 }
 
 // Pause stops a server until it is asked something again.
 func (fleet *Fleet) Pause(key string, client *languageserver.Client) {
-	delete(fleet.running, key) // so its end is not taken for a crash
-	delete(fleet.told, key)
-	fleet.resting[key] = client.Server.Name
+	running := fleet.at(key)
+	running.forget() // so its end is not taken for a crash
+	running.resting = true
 	fleet.touched()
 	fleet.stop(key, client)
 }
 
 // Wake lets a resting server start again, as it is asked something.
 func (fleet *Fleet) Wake(key string) {
-	delete(fleet.resting, key)
+	fleet.at(key).resting = false
 	fleet.touched()
 }

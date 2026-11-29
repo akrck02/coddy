@@ -27,13 +27,13 @@ func (fleet *Fleet) followSight(client *languageserver.Client, server languagese
 	reading := client.Folders()
 	slices.Sort(wanted)
 	set := strings.Join(wanted, "\n")
-	if fleet.host.Loading() || slices.Equal(wanted, reading) || fleet.restarting[key] == set {
+	if fleet.host.Loading() || slices.Equal(wanted, reading) || fleet.at(key).restart == set {
 		return
 	}
 	if !client.Ready() {
 		return // a restart would throw an import away
 	}
-	fleet.restarting[key] = set
+	fleet.at(key).restart = set
 	fleet.work.Run("restart "+key, func(stop context.Context) func() {
 		if !fleet.work.Synchronous() {
 			select {
@@ -79,15 +79,15 @@ func (fleet *Fleet) addFolder(client *languageserver.Client, server, project str
 
 // restart stops a server so the next frame starts it for the projects in sight.
 func (fleet *Fleet) restart(server languageserver.Server, key string, client *languageserver.Client) {
-	delete(fleet.restarting, key)
+	running := fleet.at(key)
+	running.restart = ""
 	wanted := fleet.foldersFor(server)
 	slices.Sort(wanted)
-	if fleet.running[key] != client || slices.Equal(wanted, client.Folders()) {
+	if running.client != client || slices.Equal(wanted, client.Folders()) {
 		return // it stopped meanwhile, or the projects came back to those it reads
 	}
-	delete(fleet.running, key)
+	running.forget()
 	fleet.touched()
-	delete(fleet.told, key)
 	fleet.host.Toast(server.Name + " starts again to read the " + strconv.Itoa(len(wanted)) + " projects in sight")
 	fleet.stop(key, client)
 }
@@ -122,4 +122,18 @@ func hasFileOf(project *project.Project, server languageserver.Server) bool {
 		}
 	}
 	return false
+}
+
+// importable tells whether a server can read a project, leaving out builds it would fail to import.
+func (fleet *Fleet) importable(server languageserver.Server, project string) bool {
+	if !server.Import.OwnHome || server.Import.Help.Builds == nil {
+		return true
+	}
+	why, known := fleet.cannotImport[project]
+	if !known {
+		why = server.Import.Help.Builds.CannotImport(project)
+		fleet.cannotImport[project] = why
+		fleet.touched()
+	}
+	return why == ""
 }

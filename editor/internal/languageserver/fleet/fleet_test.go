@@ -57,7 +57,7 @@ func TestAServerAtWorkWakesTheWindowAsTheNextSecondStarts(test *testing.T) {
 		default:
 		}
 	})
-	fleet.running["lampls"] = &languageserver.Client{} // never ready: it is starting
+	fleet.at("lampls").client = &languageserver.Client{} // never ready: it is starting
 	if views := fleet.Views(); len(views) != 1 || views[0].State != Starting {
 		test.Fatalf("the views are %+v, want one server starting", views)
 	}

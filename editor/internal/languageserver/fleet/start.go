@@ -3,7 +3,9 @@ package fleet
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"time"
 
@@ -21,13 +23,14 @@ const crashLimit = 3
 
 // Start starts a server in the background for a project; one that waits for another is queued.
 func (fleet *Fleet) Start(server languageserver.Server, root, key, project string) {
-	if other := fleet.importingBefore(server); fleet.stopping[key] || other != "" {
-		fleet.queued[server.Name] = other // "" while the one before ends: the views show no wait
+	standing, running := fleet.standingOf(server.Name), fleet.at(key)
+	if other := fleet.importingBefore(server); running.stopping || other != "" {
+		standing.waitsOn = other // "" while the one before ends: the views show no wait
 		fleet.touched()
 		return
 	}
-	delete(fleet.queued, server.Name)
-	fleet.starting[key] = true
+	standing.waitsOn = ""
+	running.starting = true
 	fleet.touched()
 	folders := fleet.foldersFor(server)
 	projects := folders
@@ -40,8 +43,8 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 		removed, _ := languageserver.PruneIndexes(data, server, time.Now()) // an index it cannot remove stays
 		if why := fleet.roomFor(server, data); why != "" {
 			return func() {
-				delete(fleet.starting, key)
-				fleet.failed[server.Name] = why
+				running.starting = false
+				standing.failed = why
 				fleet.touched()
 				fleet.host.Toast(server.Name + " did not start: " + why)
 			}
@@ -63,21 +66,23 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 
 // started keeps and watches a server that started, or says why it did not; true when it runs.
 func (fleet *Fleet) started(server languageserver.Server, key string, client *languageserver.Client, err error) bool {
-	delete(fleet.starting, key)
+	running, standing := fleet.at(key), fleet.standingOf(server.Name)
+	running.starting = false
 	fleet.touched()
 	switch {
 	case errors.Is(err, languageserver.ServerNotFound):
-		missing := fleet.missing[server.Name]
-		missing.installable = install.Runnable(server.Install)
-		fleet.missing[server.Name] = missing
+		if standing.missing == nil {
+			standing.missing = &missingServer{}
+		}
+		standing.missing.installable = install.Runnable(server.Install)
 		fleet.host.Toast(server.Name + " is not installed: " + server.Install)
 	case err != nil:
-		fleet.failed[server.Name] = err.Error() // not tried again until the reader starts again
+		standing.failed = err.Error() // not tried again until the reader starts again
 		fleet.host.Toast(server.Name + " did not start: " + err.Error())
 	case fleet.stopped:
 		go client.Stop()
 	default:
-		fleet.running[key] = client
+		running.client = client
 		fleet.work.WhenDone(client.Done(), func() { fleet.ended(server.Name, key, client) })
 		fleet.watchRest()
 		return true
@@ -87,15 +92,15 @@ func (fleet *Fleet) started(server languageserver.Server, key string, client *la
 
 // ended forgets a server that stopped on its own; one that keeps stopping is left stopped.
 func (fleet *Fleet) ended(name, key string, client *languageserver.Client) {
-	if fleet.stopped || fleet.running[key] != client {
+	running, standing := fleet.at(key), fleet.standingOf(name)
+	if fleet.stopped || running.client != client {
 		return // the window stopped it
 	}
-	delete(fleet.running, key)
+	running.forget()
 	fleet.touched()
-	delete(fleet.told, key)
-	fleet.crashes[name]++
-	if fleet.crashes[name] >= crashLimit {
-		fleet.failed[name] = "it stopped " + strconv.Itoa(crashLimit) + " times"
+	standing.crashes++
+	if standing.crashes >= crashLimit {
+		standing.failed = "it stopped " + strconv.Itoa(crashLimit) + " times"
 		fleet.host.Toast(name + " stopped again: it is left stopped until the reader starts again")
 		return
 	}
@@ -119,7 +124,37 @@ func (fleet *Fleet) dataFolder(server languageserver.Server) string {
 
 // stop stops a server in the background, noting it stopping until its process has ended.
 func (fleet *Fleet) stop(key string, client *languageserver.Client) {
-	fleet.stopping[key] = true
+	running := fleet.at(key)
+	running.stopping = true
 	go client.Stop()
-	fleet.work.WhenDone(client.Exited(), func() { delete(fleet.stopping, key) })
+	fleet.work.WhenDone(client.Exited(), func() { running.stopping = false })
+}
+
+// importingBefore is a server this one waits for that is still starting or importing; "" for none.
+func (fleet *Fleet) importingBefore(server languageserver.Server) string {
+	for _, each := range fleet.places {
+		if each.starting && slices.Contains(server.Import.After, each.name) {
+			return each.name
+		}
+	}
+	for _, each := range fleet.places {
+		if each.client != nil && slices.Contains(server.Import.After, each.name) && !each.client.Ready() {
+			return each.name
+		}
+	}
+	return ""
+}
+
+// roomFor says why a server lacks the free disk space it asks for; "" when it has it.
+func (fleet *Fleet) roomFor(server languageserver.Server, data string) string {
+	if server.Index.NeedsFree == 0 || data == "" {
+		return ""
+	}
+	free, err := fleet.FreeSpace(data)
+	if err != nil || free >= server.Index.NeedsFree {
+		return "" // a disk it cannot measure is not kept from it
+	}
+	return fmt.Sprintf("it needs %s free on the disk of %s, which has %s (its index takes %s): "+
+		"free some, or keep its index on another disk with -server-data", bytesOf(int64(server.Index.NeedsFree)), data,
+		bytesOf(int64(free)), bytesOf(languageserver.IndexesSize(data, server)))
 }

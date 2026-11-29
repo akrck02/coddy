@@ -3,7 +3,9 @@
 package fleet
 
 import (
+	"maps"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -45,19 +47,16 @@ type Fleet struct {
 	Rest      time.Duration
 	FreeSpace func(folder string) (uint64, error)
 
-	host     Host
-	work     *work.Queue
-	wake     func()
-	table    []languageserver.Server
-	data     string
-	running  map[string]*languageserver.Client
-	starting map[string]bool
-	told     map[string]told          // the file each server was told last, by key
-	version  int                      // grows with each text told, for every file and server
-	missing  map[string]missingServer // servers not installed, by name
-	failed   map[string]string        // why each server did not start, or kept stopping, by name
-	crashes  map[string]int           // how many times each server stopped on its own
-	stopped  bool                     // the window closed: a server that starts now stops at once
+	host  Host
+	work  *work.Queue
+	wake  func()
+	table []languageserver.Server
+	data  string
+	// places are where each server runs or ran, by Key; servers are how each one fares, by name
+	places  map[string]*place
+	servers map[string]*standing
+	version int  // grows with each text told, for every file and server
+	stopped bool // the window closed: a server that starts now stops at once
 	// snapshots are what each project held when a server started in it, by folder
 	snapshots map[string]*serverfiles.Snapshot
 	written   *serverfiles.Record
@@ -65,38 +64,85 @@ type Fleet struct {
 	roots     map[string]serverPlace // where the server of each file asked runs, cached as finding it reads the disk
 	// openProject is the project folder of the open file, as the last Serve was told
 	openProject string
-	// inSight are, by server name, the projects in sight with a file it reads; restarting is the
-	// set a server is started again for, by key
-	inSight    map[string][]string
-	restarting map[string]string
-	// resting are the servers stopped for going unasked, by key with their name
-	resting      map[string]string
+	// inSight are, by server name, the projects in sight with a file it reads
+	inSight      map[string][]string
 	watchingRest bool
-	// usage is what each running server takes, by key, measured while asked
-	usage      map[string]usage
-	measuring  bool
-	measuredAt time.Time
-	// queued are the servers waiting for another's import, by name, with the other's
-	queued map[string]string
-	// stopping are the servers stopped but not ended, by key: a new one waits, as jdtls saves its
-	// workspace in the shared data folder as it stops
-	stopping map[string]bool
+	measuring    bool
+	measuredAt   time.Time
 	// cannotImport says, by project folder, why an importing server leaves it out; cached
 	cannotImport map[string]string
-	// revision grows each time a map the views are made from changes (touched)
+	// revision grows each time what the views are made from changes (touched)
 	revision int
 	shown    shownViews
+}
+
+// place is one server in one root, by Key, from its start to its stop and its rest.
+type place struct {
+	name     string
+	client   *languageserver.Client // nil while it does not run
+	starting bool
+	resting  bool // stopped for going unasked
+	// stopping: stopped but not ended; a new one waits, as jdtls saves its workspace in the shared
+	// data folder as it stops
+	stopping bool
+	told     told   // the file it was told last
+	restart  string // the set of projects it is started again for; "" for none
+	usage    usage  // what it takes, measured while asked
+	measured bool
+}
+
+// forget drops what a server that stopped running was told: the next one is told afresh.
+func (running *place) forget() {
+	running.client, running.told = nil, told{}
+}
+
+// standing is how one server, by name, fares: installed or not, failed, crashed, waiting.
+type standing struct {
+	missing *missingServer // nil while it is installed
+	failed  string         // why it did not start, or kept stopping; "" when it did not
+	crashes int            // how many times it stopped on its own
+	waitsOn string         // the server whose import it waits for; "" for none
 }
 
 // New is a fleet with no server running yet; wake redraws the window when a server's progress changes.
 func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
 	return &Fleet{Rest: DefaultRest, FreeSpace: machine.FreeSpace, host: host, work: queue, wake: wake, table: helped(settings.Table, settings.Import),
-		data: settings.Data, running: map[string]*languageserver.Client{}, starting: map[string]bool{}, told: map[string]told{},
-		missing: map[string]missingServer{}, failed: map[string]string{}, crashes: map[string]int{},
+		data: settings.Data, places: map[string]*place{}, servers: map[string]*standing{},
 		snapshots: map[string]*serverfiles.Snapshot{}, written: serverfiles.Open(settings.Wrote),
 		adding: map[string]bool{}, roots: map[string]serverPlace{}, inSight: map[string][]string{},
-		restarting: map[string]string{}, resting: map[string]string{}, usage: map[string]usage{},
-		queued: map[string]string{}, stopping: map[string]bool{}, cannotImport: map[string]string{}}
+		cannotImport: map[string]string{}}
+}
+
+// at is the place of a key, made the first time it is asked for.
+func (fleet *Fleet) at(key string) *place {
+	found := fleet.places[key]
+	if found == nil {
+		found = &place{name: strings.Fields(key)[0]}
+		fleet.places[key] = found
+	}
+	return found
+}
+
+// standingOf is how a server, by name, fares, made the first time it is asked for.
+func (fleet *Fleet) standingOf(name string) *standing {
+	found := fleet.servers[name]
+	if found == nil {
+		found = &standing{}
+		fleet.servers[name] = found
+	}
+	return found
+}
+
+// runningPlaces are the places whose server runs, sorted by key, so of one server's clients
+// (one per project) the same one comes first each time.
+func (fleet *Fleet) runningPlaces() []*place {
+	var running []*place // none most of the time: then nothing is made, each frame
+	for _, key := range slices.Sorted(maps.Keys(fleet.places)) {
+		if fleet.places[key].client != nil {
+			running = append(running, fleet.places[key])
+		}
+	}
+	return running
 }
 
 // helped is the table with the import help given to each server that imports builds.
@@ -135,25 +181,30 @@ func (fleet *Fleet) Reads(language string) bool {
 }
 
 // Running is the server running for a key, nil for none.
-func (fleet *Fleet) Running(key string) *languageserver.Client { return fleet.running[key] }
+func (fleet *Fleet) Running(key string) *languageserver.Client { return fleet.at(key).client }
 
 // RunningCount is how many servers run.
-func (fleet *Fleet) RunningCount() int { return len(fleet.running) }
-
-// Starting tells whether the server of a key is starting.
-func (fleet *Fleet) Starting(key string) bool { return fleet.starting[key] }
-
-// Missing tells whether a server, by name, is not installed.
-func (fleet *Fleet) Missing(name string) bool {
-	_, missing := fleet.missing[name]
-	return missing
+func (fleet *Fleet) RunningCount() int {
+	count := 0
+	for _, each := range fleet.places {
+		if each.client != nil {
+			count++
+		}
+	}
+	return count
 }
 
+// Starting tells whether the server of a key is starting.
+func (fleet *Fleet) Starting(key string) bool { return fleet.at(key).starting }
+
+// Missing tells whether a server, by name, is not installed.
+func (fleet *Fleet) Missing(name string) bool { return fleet.standingOf(name).missing != nil }
+
 // Failed says why a server, by name, did not start or was left stopped; "" when it was not.
-func (fleet *Fleet) Failed(name string) string { return fleet.failed[name] }
+func (fleet *Fleet) Failed(name string) string { return fleet.standingOf(name).failed }
 
 // Crashes is how many times a server, by name, stopped on its own.
-func (fleet *Fleet) Crashes(name string) int { return fleet.crashes[name] }
+func (fleet *Fleet) Crashes(name string) int { return fleet.standingOf(name).crashes }
 
 // Snapshot is what a project held when a server first started in it, nil when none has.
 func (fleet *Fleet) Snapshot(project string) *serverfiles.Snapshot { return fleet.snapshots[project] }
@@ -174,14 +225,15 @@ func (fleet *Fleet) ProjectsChanged() {
 func (fleet *Fleet) Stop() {
 	fleet.stopped = true
 	var waiting sync.WaitGroup
-	for _, client := range fleet.running {
+	for _, running := range fleet.runningPlaces() {
+		client := running.client
 		waiting.Add(1)
 		go func() {
 			defer waiting.Done()
 			client.Stop()
 		}()
+		running.client = nil
 	}
 	waiting.Wait()
-	fleet.running = map[string]*languageserver.Client{}
 	fleet.touched()
 }

@@ -88,8 +88,10 @@ func (fleet *Fleet) touched() { fleet.revision++ }
 // runningVersions are the running servers' versions added up: as each only grows, the sum changes with any.
 func (fleet *Fleet) runningVersions() uint64 {
 	var sum uint64
-	for _, client := range fleet.running {
-		sum += client.Version()
+	for _, each := range fleet.places {
+		if each.client != nil {
+			sum += each.client.Version()
+		}
 	}
 	return sum
 }
@@ -114,18 +116,21 @@ func (fleet *Fleet) makeViews() []View {
 		}
 		views = append(views, view)
 	}
-	// sorted, so of one server's clients (one per project) the same one is shown each time
-	for _, key := range slices.Sorted(maps.Keys(fleet.running)) {
-		client := fleet.running[key]
-		view := RunningView(client)
-		view.Key, view.LeftOut = key, fleet.leftOutOf(client.Server)
-		add(view)
+	keys := slices.Sorted(maps.Keys(fleet.places)) // so of one server's clients the same one is shown each time
+	for _, key := range keys {
+		if client := fleet.places[key].client; client != nil {
+			view := RunningView(client)
+			view.Key, view.LeftOut = key, fleet.leftOutOf(client.Server)
+			add(view)
+		}
 	}
-	for key := range fleet.starting {
-		add(View{Key: key, Name: strings.Fields(key)[0], State: Starting, Headline: "Starting", Fraction: -1})
+	for _, key := range keys {
+		if each := fleet.places[key]; each.starting {
+			add(View{Key: key, Name: each.name, State: Starting, Headline: "Starting", Fraction: -1})
+		}
 	}
-	for name, other := range fleet.queued {
-		if other != "" {
+	for name, server := range fleet.servers {
+		if other := server.waitsOn; other != "" {
 			add(View{Name: name, State: Starting, Headline: "Waits for " + other, Fraction: -1,
 				Why: "It starts once " + other + " has imported the projects, so the two do not import at once."})
 		}
@@ -137,21 +142,26 @@ func (fleet *Fleet) makeViews() []View {
 
 // addStoppedViews adds the servers that do not run: resting, not installed, or failed.
 func (fleet *Fleet) addStoppedViews(add func(View)) {
-	for _, name := range fleet.resting {
-		add(View{Name: name, State: Resting, Headline: "Resting", Fraction: -1,
-			Why: "Stopped while nobody asks it anything: following a name or asking its uses starts it again."})
+	for _, each := range fleet.places {
+		if each.resting {
+			add(View{Name: each.name, State: Resting, Headline: "Resting", Fraction: -1,
+				Why: "Stopped while nobody asks it anything: following a name or asking its uses starts it again."})
+		}
 	}
-	for name := range fleet.missing {
-		add(fleet.missingView(name))
+	for name, server := range fleet.servers {
+		if server.missing != nil {
+			add(fleet.missingView(name, *server.missing))
+		}
 	}
-	for name, why := range fleet.failed {
-		add(View{Name: name, State: Broken, Headline: "Did not start", Fraction: -1, Why: why})
+	for name, server := range fleet.servers {
+		if server.failed != "" {
+			add(View{Name: name, State: Broken, Headline: "Did not start", Fraction: -1, Why: server.failed})
+		}
 	}
 }
 
 // missingView is a server not installed: being installed, or how to install it.
-func (fleet *Fleet) missingView(name string) View {
-	missing := fleet.missing[name]
+func (fleet *Fleet) missingView(name string, missing missingServer) View {
 	if missing.installing {
 		return View{Name: name, State: Starting, Headline: "Installing", Fraction: -1,
 			Why: "Running " + fleet.InstallCommand(name) + "…"}
