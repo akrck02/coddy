@@ -3,13 +3,10 @@
 package main
 
 import (
-	"bufio"
+	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"os"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/akrck02/coddy/sdk"
@@ -50,26 +47,10 @@ func run(params sdk.ActionParams) (sdk.ActionResult, error) {
 	return sdk.ActionResult{}, jsonrpc.UnknownMethod
 }
 
+// answerAnotherVersion answers every request with another protocol version, until Coddy closes.
 func answerAnotherVersion() {
-	reader := bufio.NewReader(os.Stdin)
-	length := 0
-	for {
-		line, err := reader.ReadString('\n')
-		if err != nil {
-			return
-		}
-		line = strings.TrimSpace(line)
-		if line == "" {
-			break
-		}
-		if value, found := strings.CutPrefix(line, "Content-Length: "); found {
-			length, _ = strconv.Atoi(value) // the tests send a valid header
-		}
-	}
-	if _, err := io.CopyN(io.Discard, reader, int64(length)); err != nil {
-		return
-	}
-	body := `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":2}}`
-	fmt.Printf("Content-Length: %d\r\n\r\n%s", len(body), body)
-	_, _ = io.Copy(io.Discard, reader) // waits for Coddy to close, as a plugin does
+	conn := jsonrpc.NewConn(os.Stdin, os.Stdout, func(string, json.RawMessage) (any, error) {
+		return sdk.InitializeResult{ProtocolVersion: sdk.ProtocolVersion + 1}, nil
+	})
+	<-conn.Done()
 }
