@@ -1,7 +1,7 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/format"
+	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
@@ -49,7 +49,7 @@ func (application *Window) LeftOut(project int) string {
 	if why == "" {
 		return ""
 	}
-	return format.Capitalised(why) + ". Its uses are found by their text, marked ?."
+	return english.Capitalised(why) + ". Its uses are found by their text, marked ?."
 }
 
 // ShowServers shows the servers panel.

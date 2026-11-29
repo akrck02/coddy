@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/format"
+	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
@@ -129,7 +129,7 @@ func (panel *Panel) buildCardHead(context *ui.Context, view fleet.View) {
 
 // cardFacts are a running server's facts in a line: its projects, what it takes, when it started.
 func (panel *Panel) cardFacts(view fleet.View) string {
-	facts := format.Count(len(view.Progress.Projects), "project")
+	facts := english.Count(len(view.Progress.Projects), "project")
 	if usage := panel.fleet.Usage(view.Key); usage != "" {
 		facts += " · " + usage
 	}
@@ -216,12 +216,12 @@ func (panel *Panel) buildDaemonsLine(context *ui.Context, view fleet.View) {
 	case running > 0:
 		context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
 			context.IconSized("cog", 12, palette.InkSoft)
-			context.Text(fmt.Sprintf("%s: %s of its own running, stopped once it is done; yours are left alone", subject, format.Count(running, "daemon")), quiet)
+			context.Text(fmt.Sprintf("%s: %s of its own running, stopped once it is done; yours are left alone", subject, english.Count(running, "daemon")), quiet)
 		})
 	case released > 0:
 		context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
 			context.IconSized("check", 12, palette.Positive)
-			context.Text(fmt.Sprintf("%s stopped once done: %s released at %s", subject, format.Count(released, "daemon"), at.Format("15:04")), quiet)
+			context.Text(fmt.Sprintf("%s stopped once done: %s released at %s", subject, english.Count(released, "daemon"), at.Format("15:04")), quiet)
 		})
 	}
 }
@@ -254,9 +254,9 @@ func buildModelsLine(context *ui.Context, view fleet.View) {
 func modelWords(tool string, fromModel, imported int, keptAt time.Time, why string) (string, bool) {
 	var parts []string
 	if fromModel > 0 {
-		parts = append(parts, format.Count(fromModel, "project")+" from their models"+naming(", no ", tool))
+		parts = append(parts, english.Count(fromModel, "project")+" from their models"+naming(", no ", tool))
 	}
-	importedWith := format.Count(imported, "project") + " imported" + naming(" with ", tool)
+	importedWith := english.Count(imported, "project") + " imported" + naming(" with ", tool)
 	switch {
 	case imported == 0:
 	case why != "":
@@ -295,7 +295,7 @@ func buildLeftOut(context *ui.Context, left []fleet.LeftOutProject) {
 		context.Box(ui.Layout{Width: ui.Grow(), Gap: 12}, func() {
 			context.Box(ui.Layout{Width: ui.Fixed(200)}, func() { context.Text(project.Name, ui.TextStyle{Size: palette.SmallTextSize}) })
 			context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow()}, func() {
-				for _, line := range controls.WrapLines([]string{format.Capitalised(project.Why) + "."}, serversPanelWidth-290, measure) {
+				for _, line := range controls.WrapLines([]string{english.Capitalised(project.Why) + "."}, serversPanelWidth-290, measure) {
 					context.Text(line, small)
 				}
 			})

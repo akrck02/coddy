@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/akrck02/coddy/editor/internal/format"
+	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -56,7 +56,7 @@ type documentUse struct{ documents, bytes int }
 
 // documentUseWords says what the files kept take, as the section shows it.
 func documentUseWords(use documentUse) string {
-	files := format.Count(use.documents, "file")
+	files := english.Count(use.documents, "file")
 	kilobytes := use.bytes / kilobytesPerMegabyte
 	if kilobytes < kilobytesPerMegabyte {
 		return fmt.Sprintf("Kept now: %s, %d KB.", files, kilobytes)

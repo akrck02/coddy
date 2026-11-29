@@ -1,4 +1,4 @@
-package format
+package english
 
 import "testing"
 

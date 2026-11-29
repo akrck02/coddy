@@ -33,9 +33,9 @@ ui/theme                                                the colours and the icon
 languageserver/fleet · workspace · plugins              what the window runs and keeps open
 language/jvm · jvm/gradle · jvm/maven                  Java and Kotlin and their build tools, which only main imports
 project · languageserver · text                         the domain
-format/highlight · format/markdown                      formatting text
+format/highlight · format/markdown                      code and Markdown, as shown
 versioncontrol/git                                      git, which only plugins imports
-versioncontrol · language · format · install · work · plugins/keyring   the base
+versioncontrol · language · format/english · install · work · plugins/keyring   the base
 ```
 
 All of them live in `editor/internal/`, but for the program in `editor/cmd/coddy`. The

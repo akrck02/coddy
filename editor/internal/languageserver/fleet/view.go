@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/format"
+	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
 )
@@ -193,7 +193,7 @@ func ViewOf(progress languageserver.Progress) View {
 		view.State, view.Headline, view.Fraction = Ready, "Ready", 1
 		return view
 	}
-	view.State, view.Headline = Working, format.Capitalised(progress.Phase)
+	view.State, view.Headline = Working, english.Capitalised(progress.Phase)
 	if progress.Phase == "starting" {
 		view.State = Starting
 	}

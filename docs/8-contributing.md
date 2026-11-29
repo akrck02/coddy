@@ -64,7 +64,8 @@ editor/                        a module of its own: Coddy, built on the sdk
       builds/                  what a project's builds publish and depend on, and a build Reader
     workspace/                 what is open: folders, projects, their bases, the documents read
     text/                      a file being edited: lines, caret, selection, undo
-    format/                    a count of things and a first capital, in English
+    format/                    a folder, no package: the formats text is shown in
+      english/                 a count of things and a first capital, in English
       highlight/               Chroma's tokens, cut into lines of coloured pieces
       markdown/                a Markdown file read into blocks, for the viewer to lay out
     languageserver/            one language server: how to run it and what to ask it, over jsonrpc

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/configuration"
-	"github.com/akrck02/coddy/editor/internal/format"
+	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 )
@@ -52,7 +52,7 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 		client, err := languageserver.Start(requestContext, server, root, folders, data, fleet.wake)
 		return func() {
 			if len(removed) > 0 {
-				fleet.host.Toast(server.Name + ": removed " + format.Count(len(removed), "old index") + " of projects no longer open")
+				fleet.host.Toast(server.Name + ": removed " + english.Count(len(removed), "old index") + " of projects no longer open")
 			}
 			if fleet.started(server, key, client, err) {
 				fleet.keepSnapshots(snapshots) // a server that never ran wrote nothing

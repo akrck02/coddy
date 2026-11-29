@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/akrck02/coddy/editor/internal/format"
+	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -111,7 +111,7 @@ type branchState struct {
 
 // The status bar's words, each made only when what it says changes.
 func readingWords(count int) string        { return fmt.Sprintf("reading %d…", count) }
-func changedFilesWords(count int) string   { return format.Count(count, "file") + " changed" }
+func changedFilesWords(count int) string   { return english.Count(count, "file") + " changed" }
 func fraction(parts [2]int) string         { return fmt.Sprintf("%d/%d", parts[0], parts[1]) }
 func branchWords(state branchState) string { return state.branch + " ← " + state.base }
 
@@ -120,7 +120,7 @@ func projectsWords(parts [2]int) string {
 }
 
 func aheadWords(state branchState) string {
-	return fmt.Sprintf("%s is %s ahead of %s", state.branch, format.Count(state.ahead, "commit"), state.base)
+	return fmt.Sprintf("%s is %s ahead of %s", state.branch, english.Count(state.ahead, "commit"), state.base)
 }
 
 // progress is how far the mode on has gone in its work, for the status bar, and its words. It is

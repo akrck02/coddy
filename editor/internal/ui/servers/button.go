@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/format"
+	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -172,7 +172,7 @@ func (panel *Panel) buildLeftOutCount(context *ui.Context) {
 	}) {
 		panel.open = true
 	}
-	context.Tooltip(format.Count(count, "project") + " the language servers cannot read: their uses are found by their text")
+	context.Tooltip(english.Count(count, "project") + " the language servers cannot read: their uses are found by their text")
 }
 
 // markSize is the side of the servers' mark: its ring, with the bolt inside.
@@ -254,7 +254,7 @@ func (panel *Panel) buildServersList(context *ui.Context, views []fleet.View, mo
 		title, explanation := modeTitle(mode)
 		context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 2}, clipped, func() {
 			context.Text(title, ui.TextStyle{Weight: draw2d.Bold})
-			context.Text(format.Capitalised(explanation), quiet)
+			context.Text(english.Capitalised(explanation), quiet)
 		})
 		for _, view := range views {
 			panel.buildServerLine(context, view, quiet)

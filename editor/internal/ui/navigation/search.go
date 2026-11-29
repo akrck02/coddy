@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/format"
+	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
@@ -84,10 +84,10 @@ func (search *Search) note() string {
 	}
 	if search.checked < search.total-search.unchecked {
 		words = append(words, fmt.Sprintf("checking %d of %d places in %s", search.checked, search.total-search.unchecked,
-			format.Count(len(search.projects), "project")))
+			english.Count(len(search.projects), "project")))
 	}
 	if probable := len(search.probable); probable > 0 {
-		words = append(words, format.Count(probable, "probable use")+" not confirmed yet, marked ?")
+		words = append(words, english.Count(probable, "probable use")+" not confirmed yet, marked ?")
 	}
 	if search.left > 0 {
 		words = append(words, fmt.Sprintf("%d more places not checked", search.left))

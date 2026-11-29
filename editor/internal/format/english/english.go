@@ -1,5 +1,5 @@
-// Package format turns values into text for people to read; its subpackages format code and Markdown.
-package format
+// Package english writes counts and words as English sentences need them: "3 projects", "Ready".
+package english
 
 import (
 	"strconv"
