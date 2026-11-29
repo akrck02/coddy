@@ -67,21 +67,21 @@ func (application *Window) keymapsFolder() string {
 // buildCommandTable makes the commands with Coddy's keys and the chosen profile's, when the
 // profile or a key changes: the mode's own first, then the panes', then the window's.
 func (application *Window) buildCommandTable() {
-	var builtIn []command
+	var table []command
 	for _, group := range [][]command{application.modesOwnCommands(), application.paneCommands(),
 		application.windowCommands(), application.modeCommands()} {
-		builtIn = append(builtIn, group...)
+		table = append(table, group...)
 	}
-	table := slices.Clone(builtIn)
 	if index := application.profileIndex(application.keyProfile); index >= 0 {
 		profile := application.keyProfiles[index]
 		for each := range table {
-			if texts, changed := profile.Keys[table[each].ID]; changed {
-				table[each].Keys = shortcut.Applied(table[each].Keys, texts)
+			if texts, given := profile.Keys[table[each].ID]; given {
+				keys := shortcut.Applied(table[each].Keys, texts)
+				table[each].changed = !sameChords(keys, table[each].Keys)
+				table[each].Keys = keys
 			}
 		}
 	}
-	application.builtInTable = builtIn
 	application.commandTable = table
 	byID, err := indexByID(table)
 	if err != nil {
@@ -141,9 +141,9 @@ func (application *Window) KeySections() []settings.KeySection {
 	for index, look := range topicLooks {
 		sections[index] = settings.KeySection{Title: look.title, Icon: look.icon}
 	}
-	for index, each := range application.commandTable {
+	for _, each := range application.commandTable {
 		row := settings.KeyRow{ID: each.ID, Icon: each.Icon, Description: each.Description, Where: placeNames[each.place],
-			Keys: labels(each.Keys), Changed: !sameChords(each.Keys, application.builtInTable[index].Keys)}
+			Keys: labels(each.Keys), Changed: each.changed}
 		if each.owner != "" {
 			row.Where = "In the " + each.owner + " mode"
 		}

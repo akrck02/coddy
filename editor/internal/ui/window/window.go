@@ -167,9 +167,8 @@ type Window struct {
 	counted progressCount
 	status  statusWords
 	// commandTable is every command, in the order keys are matched, with the keys of the profile
-	// chosen: see allCommands; builtInTable is the same with Coddy's own keys
+	// chosen: see allCommands
 	commandTable []command
-	builtInTable []command
 	// bindings are commandTable's actions as shortcut.Pressed reads them; byID is where each is in
 	// commandTable, for Action and Binding: buttons, the menu and callers by name
 	bindings []shortcut.Binding

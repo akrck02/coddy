@@ -37,6 +37,8 @@ type command struct {
 	owner string
 	// inDialogs runs the command even while a dialog is open (quitting, the finder's own keys)
 	inDialogs bool
+	// changed tells whether the profile chosen gave it other keys than Coddy's own
+	changed bool
 }
 
 // handleKeys runs the first command, in table order, whose key was pressed and that can act now.
