@@ -1,16 +1,15 @@
 package plugins
 
 import (
-	"runtime"
-	"slices"
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/install"
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 )
 
 // Missing is a program a plugin requires that is not on this computer.
 type Missing struct {
-	Requirement
+	manifest.Requirement
 	// Command installs it here, "" when the plugin gives none for this system.
 	Command string
 	// Runnable tells whether Coddy can run Command itself: its installer is here, and it asks for
@@ -55,29 +54,3 @@ func (plugin *Plugin) warningWords() string {
 
 // Ready tells whether the plugin is on and nothing it requires is missing.
 func (plugin *Plugin) Ready() bool { return plugin.On && len(plugin.Missing) == 0 }
-
-// Requirement is a program a plugin needs, and how to install it on each system.
-type Requirement struct {
-	// Program is the program's name on the PATH: "pandoc".
-	Program string `json:"program"`
-	// Install are the install commands by GOOS ("linux") and by distribution family ("fedora"),
-	// the family's first; Coddy offers the first whose installer is on the computer.
-	Install map[string][]string `json:"install"`
-	// Environment is added to Coddy's own while the install runs: ["GOTOOLCHAIN=auto"].
-	Environment []string `json:"environment"`
-}
-
-// InstallCommand is the command that installs the program on this computer, "" when the plugin
-// gives none for its system.
-func (requirement Requirement) InstallCommand() string {
-	return install.Choose(installCommands(requirement.Install, runtime.GOOS, install.Distribution()))
-}
-
-// installCommands are the distribution family's commands, then the system's.
-func installCommands(byPlatform map[string][]string, system, distribution string) []string {
-	commands := slices.Clone(byPlatform[distribution])
-	if distribution == "" {
-		commands = nil
-	}
-	return append(commands, byPlatform[system]...)
-}

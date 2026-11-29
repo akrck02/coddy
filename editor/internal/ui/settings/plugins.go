@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -19,20 +20,20 @@ const (
 // pluginCategory is a chip of the plugins section, and whether a plugin contributes to it.
 type pluginCategory struct {
 	name, icon  string
-	contributes func(plugins.Contributions) bool
+	contributes func(manifest.Contributions) bool
 }
 
 // allPlugins is the first chip, which shows every plugin.
-var allPlugins = pluginCategory{"All", "layout-grid", func(plugins.Contributions) bool { return true }}
+var allPlugins = pluginCategory{"All", "layout-grid", func(manifest.Contributions) bool { return true }}
 
 // pluginCategories are the chips of the plugins section, in order, All first.
 var pluginCategories = []pluginCategory{
 	allPlugins,
-	{"Languages", "code", func(added plugins.Contributions) bool { return added.LanguageServer != nil }},
-	{"Version control", "git-branch", func(added plugins.Contributions) bool { return added.VersionControl != nil }},
-	{"Review", "git-pull-request", func(added plugins.Contributions) bool { return added.ReviewSource != nil }},
-	{"Actions", "zap", func(added plugins.Contributions) bool { return len(added.Actions) > 0 }},
-	{"Modes", "layout-panel-left", func(added plugins.Contributions) bool { return added.Mode != nil }},
+	{"Languages", "code", func(added manifest.Contributions) bool { return added.LanguageServer != nil }},
+	{"Version control", "git-branch", func(added manifest.Contributions) bool { return added.VersionControl != nil }},
+	{"Review", "git-pull-request", func(added manifest.Contributions) bool { return added.ReviewSource != nil }},
+	{"Actions", "zap", func(added manifest.Contributions) bool { return len(added.Actions) > 0 }},
+	{"Modes", "layout-panel-left", func(added manifest.Contributions) bool { return added.Mode != nil }},
 }
 
 // buildPlugins is the plugins section: its header, the category chips and a grid of cards.
@@ -87,7 +88,7 @@ func buildRestartBanner(context *ui.Context, window Window) {
 
 // contributesNothing tells whether a plugin adds nothing, as one whose manifest could not be read;
 // it shows in every category, so its state is seen.
-func contributesNothing(added plugins.Contributions) bool {
+func contributesNothing(added manifest.Contributions) bool {
 	for _, category := range pluginCategories[1:] {
 		if category.contributes(added) {
 			return false

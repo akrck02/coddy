@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -42,10 +43,10 @@ func fakePlugin(test *testing.T) *plugins.Plugin {
 	if fakePluginFailed != nil {
 		test.Fatal(fakePluginFailed)
 	}
-	plugin := &plugins.Plugin{Folder: test.TempDir(), Manifest: plugins.Manifest{Name: "fake", Command: []string{fakePluginPath},
-		Contributes: plugins.Contributions{Actions: []plugins.Action{{ID: "note", Title: "Note"}, {ID: "make", Title: "Make"}, {ID: "crash", Title: "Crash"}},
-			VersionControl: &plugins.VersionControlContribution{Name: "fake", Marker: ".fakevc"},
-			ReviewSource:   &plugins.ReviewSourceContribution{Name: "Fake"}}}}
+	plugin := &plugins.Plugin{Folder: test.TempDir(), Manifest: manifest.Manifest{Name: "fake", Command: []string{fakePluginPath},
+		Contributes: manifest.Contributions{Actions: []manifest.Action{{ID: "note", Title: "Note"}, {ID: "make", Title: "Make"}, {ID: "crash", Title: "Crash"}},
+			VersionControl: &manifest.VersionControlContribution{Name: "fake", Marker: ".fakevc"},
+			ReviewSource:   &manifest.ReviewSourceContribution{Name: "Fake"}}}}
 	plugin.Turn(true)
 	test.Cleanup(plugin.Stop)
 	return plugin
@@ -172,8 +173,8 @@ func TestTheWindowAsksToStartAgainOnlyAfterARestart(test *testing.T) {
 }
 
 func TestASettingsLongDescriptionWrapsInsideItsSheet(test *testing.T) {
-	plugin := &plugins.Plugin{Manifest: plugins.Manifest{Name: "lamp", Settings: []plugins.Setting{{ID: "wick",
-		Title: "Wick", Type: plugins.SettingText, Description: strings.Repeat("A wick lit along the pier at night. ", 6)}}}}
+	plugin := &plugins.Plugin{Manifest: manifest.Manifest{Name: "lamp", Settings: []manifest.Setting{{ID: "wick",
+		Title: "Wick", Type: manifest.SettingText, Description: strings.Repeat("A wick lit along the pier at night. ", 6)}}}}
 	plugin.Turn(true)
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true,
 		Plugins: []*plugins.Plugin{plugin}})
@@ -211,7 +212,7 @@ func TestASettingsLongDescriptionWrapsInsideItsSheet(test *testing.T) {
 }
 
 func TestAClickOnAPluginsCardTurnsItOnAndOffButItsGearOnlyOpensItsSettings(test *testing.T) {
-	plugin := &plugins.Plugin{Manifest: plugins.Manifest{Name: "lamp", Settings: []plugins.Setting{{ID: "wick", Type: plugins.SettingText}}}}
+	plugin := &plugins.Plugin{Manifest: manifest.Manifest{Name: "lamp", Settings: []manifest.Setting{{ID: "wick", Type: manifest.SettingText}}}}
 	plugin.Turn(true)
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true,
 		Plugins: []*plugins.Plugin{plugin}})
@@ -250,7 +251,7 @@ func TestAClickOnAPluginsCardTurnsItOnAndOffButItsGearOnlyOpensItsSettings(test 
 
 // It shows the program, and the command to run in a terminal when Coddy cannot run it itself.
 func TestTheWarningOfAPluginMissingAProgramShowsHowToInstallIt(test *testing.T) {
-	plugin := &plugins.Plugin{Manifest: plugins.Manifest{Name: "lamp", Requires: []plugins.Requirement{{Program: "no-such-wick-here",
+	plugin := &plugins.Plugin{Manifest: manifest.Manifest{Name: "lamp", Requires: []manifest.Requirement{{Program: "no-such-wick-here",
 		Install: map[string][]string{runtime.GOOS: {"sudo wick-installer add no-such-wick-here"}}}}}}
 	plugin.Turn(true)
 	plugin.CheckRequirements()

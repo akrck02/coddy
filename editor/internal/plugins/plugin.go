@@ -1,3 +1,6 @@
+// Package plugins finds the installed plugins, runs their programs and asks them to run their
+// actions; what a plugin declares is its manifest (the manifest package), and what it adds is
+// drawn by the window, not here.
 package plugins
 
 import (
@@ -5,6 +8,7 @@ import (
 	"os/exec"
 	"sync"
 
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	"github.com/akrck02/coddy/sdk/jsonrpc"
 	"github.com/akrck02/go-renderer/failure"
 )
@@ -19,7 +23,7 @@ const (
 
 // Plugin is one plugin installed: its manifest, whether it is on, and its program once started.
 type Plugin struct {
-	Manifest
+	manifest.Manifest
 	Folder string
 	Badge  Badge
 	// BuiltIn is compiled into Coddy: it has no folder and no program.

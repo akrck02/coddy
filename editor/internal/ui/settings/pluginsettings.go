@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -38,9 +39,9 @@ func (screen *Screen) OpenPluginSettings(plugin *plugins.Plugin) {
 		sheet.descriptions[setting.ID] = strings.Fields(setting.Description)
 		value, _ := plugin.Values[setting.ID].(string)
 		switch setting.Type {
-		case plugins.SettingText, plugins.SettingSecret:
+		case manifest.SettingText, manifest.SettingSecret:
 			sheet.drafts[setting.ID] = value
-		case plugins.SettingChoice:
+		case manifest.SettingChoice:
 			sheet.choices[setting.ID] = max(0, slices.Index(setting.Choices, value))
 		}
 	}
@@ -74,7 +75,7 @@ func (screen *Screen) buildPluginSettings(context *ui.Context, window Window) {
 }
 
 // buildSetting is one setting: a switch for a boolean, or else a field or a list of choices.
-func (sheet *pluginSettings) buildSetting(context *ui.Context, window Window, setting plugins.Setting) {
+func (sheet *pluginSettings) buildSetting(context *ui.Context, window Window, setting manifest.Setting) {
 	context.Push(setting.ID)
 	defer context.Pop()
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 8}, func() {
@@ -83,9 +84,9 @@ func (sheet *pluginSettings) buildSetting(context *ui.Context, window Window, se
 			sheet.buildDescription(context, setting.ID)
 		})
 		switch setting.Type {
-		case plugins.SettingChoice:
+		case manifest.SettingChoice:
 			sheet.buildChoice(context, window, setting)
-		case plugins.SettingText, plugins.SettingSecret:
+		case manifest.SettingText, manifest.SettingSecret:
 			sheet.buildField(context, window, setting)
 		}
 	})
@@ -101,8 +102,8 @@ func (sheet *pluginSettings) buildDescription(context *ui.Context, id string) {
 }
 
 // buildSettingTitle is a setting's title, with its switch at the right for a boolean.
-func (sheet *pluginSettings) buildSettingTitle(context *ui.Context, window Window, setting plugins.Setting) {
-	if setting.Type != plugins.SettingBoolean {
+func (sheet *pluginSettings) buildSettingTitle(context *ui.Context, window Window, setting manifest.Setting) {
+	if setting.Type != manifest.SettingBoolean {
 		context.Text(titleOf(setting), ui.TextStyle{Weight: draw2d.Medium})
 		return
 	}
@@ -114,7 +115,7 @@ func (sheet *pluginSettings) buildSettingTitle(context *ui.Context, window Windo
 }
 
 // titleOf is what a setting is called: its title, or its id when it has none.
-func titleOf(setting plugins.Setting) string {
+func titleOf(setting manifest.Setting) string {
 	if setting.Title == "" {
 		return setting.ID
 	}
@@ -122,7 +123,7 @@ func titleOf(setting plugins.Setting) string {
 }
 
 // buildChoice is the list of a setting's choices, saved as one is chosen.
-func (sheet *pluginSettings) buildChoice(context *ui.Context, window Window, setting plugins.Setting) {
+func (sheet *pluginSettings) buildChoice(context *ui.Context, window Window, setting manifest.Setting) {
 	chosen := sheet.choices[setting.ID]
 	if context.Select("##choice", &chosen, setting.Choices) {
 		if window.ChoosePluginSetting(sheet.plugin, setting.ID, setting.Choices[chosen]) != nil {
@@ -134,9 +135,9 @@ func (sheet *pluginSettings) buildChoice(context *ui.Context, window Window, set
 
 // buildField is the field of a text or a secret; it saves once left, not at each key, as each save
 // starts the plugin's program again.
-func (sheet *pluginSettings) buildField(context *ui.Context, window Window, setting plugins.Setting) {
+func (sheet *pluginSettings) buildField(context *ui.Context, window Window, setting manifest.Setting) {
 	draft := sheet.drafts[setting.ID]
-	options := ui.TextFieldOptions{Label: titleOf(setting), Secret: setting.Type == plugins.SettingSecret}
+	options := ui.TextFieldOptions{Label: titleOf(setting), Secret: setting.Type == manifest.SettingSecret}
 	if context.TextFieldWith("##field", &draft, options) {
 		sheet.drafts[setting.ID] = draft
 	}

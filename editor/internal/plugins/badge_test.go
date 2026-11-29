@@ -4,6 +4,8 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
+
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 )
 
 // People learn a plugin's colour, and plugins side by side do not all share one.
@@ -56,7 +58,7 @@ func TestAManifestWhoseIconFileLeavesItsFolderIsRefused(test *testing.T) {
 	if drawn.Failed() || drawn.Author != "Someone" || drawn.Badge.File != filepath.Join(folder, "drawn", "icon.svg") {
 		test.Errorf("the plugin with its own icon is %q by %q, its badge %+v", drawn.State, drawn.Author, drawn.Badge)
 	}
-	if !errors.Is(escape.failed, BadManifest) || escape.Badge.File != "" {
+	if !errors.Is(escape.failed, manifest.Invalid) || escape.Badge.File != "" {
 		test.Errorf("the plugin whose icon leaves its folder is %q, its badge %+v", escape.State, escape.Badge)
 	}
 }
@@ -64,17 +66,17 @@ func TestAManifestWhoseIconFileLeavesItsFolderIsRefused(test *testing.T) {
 func TestOnlyWhatJoinsAtTheStartWaitsForARestart(test *testing.T) {
 	cases := []struct {
 		name  string
-		added Contributions
+		added manifest.Contributions
 		waits bool
 	}{
-		{"a language server", Contributions{LanguageServer: &LanguageServer{}}, true},
-		{"a version control", Contributions{VersionControl: &VersionControlContribution{}}, true},
-		{"a mode", Contributions{Mode: &ModeContribution{}}, true},
-		{"an action", Contributions{Actions: []Action{{ID: "export"}}}, false},
-		{"a review source", Contributions{ReviewSource: &ReviewSourceContribution{}}, false},
+		{"a language server", manifest.Contributions{LanguageServer: &manifest.LanguageServer{}}, true},
+		{"a version control", manifest.Contributions{VersionControl: &manifest.VersionControlContribution{}}, true},
+		{"a mode", manifest.Contributions{Mode: &manifest.ModeContribution{}}, true},
+		{"an action", manifest.Contributions{Actions: []manifest.Action{{ID: "export"}}}, false},
+		{"a review source", manifest.Contributions{ReviewSource: &manifest.ReviewSourceContribution{}}, false},
 	}
 	for _, each := range cases {
-		plugin := &Plugin{Manifest: Manifest{Contributes: each.added}}
+		plugin := &Plugin{Manifest: manifest.Manifest{Contributes: each.added}}
 		if plugin.NeedsRestart() != each.waits {
 			test.Errorf("turning %s on waits for a restart: %v, want %v", each.name, plugin.NeedsRestart(), each.waits)
 		}

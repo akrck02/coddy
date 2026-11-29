@@ -4,8 +4,6 @@ import "github.com/akrck02/go-renderer/failure"
 
 // The codes of the errors this package returns. Check them with errors.Is or failure.Is.
 var (
-	// BadManifest is a plugin.json that could not be read, or says too little to use.
-	BadManifest = failure.Define("plugins.bad-manifest", "the plugin's plugin.json could not be read")
 	// NotStarted is a plugin whose program could not be started.
 	NotStarted = failure.Define("plugins.not-started", "the plugin's program could not be started")
 	// Crashed is a program that ended or broke the protocol; it starts again at its next use.

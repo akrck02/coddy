@@ -73,7 +73,8 @@ editor/                        a module of its own: Coddy, built on the sdk
       markdown/                a Markdown file read into blocks, for the viewer to lay out
     languageserver/            one language server: how to run it and what to ask it, over jsonrpc
       fleet/                   the language servers a window runs: start, tell, rest, install
-    plugins/                   the plugins installed: their manifests, their programs, their actions
+    plugins/                   the plugins installed: their state, their programs, their settings' values
+      manifest/                what a plugin.json declares: its program, contributions, settings, requirements
       keyring/                 the secrets plugins keep, in the system's keyring
     install/                   finding the programs Coddy runs, and installing a missing one
     work/                      background jobs, and what they give back to the frame

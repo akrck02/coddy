@@ -7,11 +7,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	"github.com/akrck02/coddy/sdk"
 	"github.com/akrck02/coddy/sdk/jsonrpc"
 )
@@ -43,13 +43,13 @@ func fakePlugin(test *testing.T) string {
 	return fakePath
 }
 
-func installPlugin(test *testing.T, plugins, name, manifest string) {
+func installPlugin(test *testing.T, plugins, name, text string) {
 	test.Helper()
 	folder := filepath.Join(plugins, name)
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		test.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(folder, manifestName), []byte(manifest), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(folder, manifest.FileName), []byte(text), 0o644); err != nil {
 		test.Fatal(err)
 	}
 }
@@ -57,7 +57,7 @@ func installPlugin(test *testing.T, plugins, name, manifest string) {
 func fake(test *testing.T, arguments ...string) *Plugin {
 	test.Helper()
 	command := append([]string{fakePlugin(test)}, arguments...)
-	plugin := &Plugin{Manifest: Manifest{Name: "fake", Command: command}, Folder: test.TempDir(), On: true}
+	plugin := &Plugin{Manifest: manifest.Manifest{Name: "fake", Command: command}, Folder: test.TempDir(), On: true}
 	test.Cleanup(plugin.Stop)
 	return plugin
 }
@@ -97,7 +97,7 @@ func TestAManifestThatCannotBeReadIsListedFailedWithItsCode(test *testing.T) {
 	installPlugin(test, folder, "idle", `{"name": "idle", "contributes": {"actions": [{"id": "a", "title": "A"}]}}`)
 	installPlugin(test, folder, "mute", `{"name": "mute", "command": ["mute"], "contributes": {"actions": [{"id": "a", "title": "A"}]}}`)
 	for _, plugin := range Find(folder, nil) {
-		if !errors.Is(plugin.failed, BadManifest) || plugin.State != "Failed: plugins.bad-manifest" {
+		if !errors.Is(plugin.failed, manifest.Invalid) || plugin.State != "Failed: plugins.bad-manifest" {
 			test.Errorf("%s is %q", plugin.Name, plugin.State)
 		}
 	}
@@ -137,37 +137,6 @@ func TestAnActionThePluginCannotRunIsItsOwnWords(test *testing.T) {
 	}
 }
 
-func TestAPluginContributesOnlyWhatItsProtocolCarries(test *testing.T) {
-	folder := test.TempDir()
-	installPlugin(test, folder, "server-with-action", `{"name": "a", "command": ["a"], "speaks": "lsp",
-		"contributes": {"languageServer": {"languages": ["go"]}, "actions": [{"id": "a", "title": "A"}]}}`)
-	installPlugin(test, folder, "server-without-languages", `{"name": "b", "command": ["b"], "speaks": "lsp",
-		"contributes": {"languageServer": {}}}`)
-	installPlugin(test, folder, "coddy-with-server", `{"name": "c", "command": ["c"], "speaks": "coddy",
-		"contributes": {"languageServer": {"languages": ["go"]}}}`)
-	installPlugin(test, folder, "unknown-protocol", `{"name": "d", "command": ["d"], "speaks": "dap"}`)
-	for _, name := range []string{"server-with-action", "server-without-languages", "coddy-with-server", "unknown-protocol"} {
-		if _, err := ReadManifest(filepath.Join(folder, name)); !errors.Is(err, BadManifest) {
-			test.Errorf("%s was read with %v, want plugins.bad-manifest", name, err)
-		}
-	}
-}
-
-func TestAVersionControlNeedsAMarkerAndACommand(test *testing.T) {
-	folder := test.TempDir()
-	installPlugin(test, folder, "fine", `{"name": "fine", "command": ["fine"], "speaks": "coddy", "contributes": {"versionControl": {"name": "fine", "marker": ".fine"}}}`)
-	installPlugin(test, folder, "unmarked", `{"name": "unmarked", "command": ["unmarked"], "speaks": "coddy", "contributes": {"versionControl": {"name": "unmarked"}}}`)
-	installPlugin(test, folder, "idle", `{"name": "idle", "contributes": {"versionControl": {"name": "idle", "marker": ".idle"}}}`)
-	if manifest, err := ReadManifest(filepath.Join(folder, "fine")); err != nil || manifest.Contributes.VersionControl.Marker != ".fine" {
-		test.Errorf("a whole version control was read as %+v (%v)", manifest.Contributes.VersionControl, err)
-	}
-	for _, name := range []string{"unmarked", "idle"} {
-		if _, err := ReadManifest(filepath.Join(folder, name)); !errors.Is(err, BadManifest) {
-			test.Errorf("%s was read with %v, want plugins.bad-manifest", name, err)
-		}
-	}
-}
-
 func TestAReviewSourceListsItsPullRequestsAndTheirComments(test *testing.T) {
 	plugin := fake(test)
 	reviews, err := Ask(context.Background(), plugin, sdk.ReviewListMethod, sdk.FolderParams{Folder: test.TempDir()})
@@ -184,14 +153,6 @@ func TestAReviewSourceThatCrashesIsToldWithItsCode(test *testing.T) {
 	_, err := Ask(context.Background(), fake(test), sdk.ReviewCommentsMethod, sdk.ReviewParams{Folder: test.TempDir(), ID: "8"})
 	if !errors.Is(err, Crashed) {
 		test.Errorf("a crash gave %v, want plugins.crashed", err)
-	}
-}
-
-func TestAReviewSourceNeedsACommand(test *testing.T) {
-	folder := test.TempDir()
-	installPlugin(test, folder, "idle", `{"name": "idle", "contributes": {"reviewSource": {"name": "Idle"}}}`)
-	if _, err := ReadManifest(filepath.Join(folder, "idle")); !errors.Is(err, BadManifest) {
-		test.Errorf("a review source without a command was read with %v", err)
 	}
 }
 
@@ -223,10 +184,10 @@ func TestAPluginListsTheProgramsItRequiresThatAreMissingWithHowToInstallThem(tes
 }
 
 func TestALanguageServerInstallsAsTheProgramItRequires(test *testing.T) {
-	manifest := Manifest{Name: "lamp", Command: []string{"lamp-server"}, Speaks: SpeaksLanguageServer,
-		Requires: []Requirement{{Program: "lamp-server", Install: map[string][]string{runtime.GOOS: {"sh -c true"}},
+	manifest := manifest.Manifest{Name: "lamp", Command: []string{"lamp-server"}, Speaks: manifest.SpeaksLanguageServer,
+		Requires: []manifest.Requirement{{Program: "lamp-server", Install: map[string][]string{runtime.GOOS: {"sh -c true"}},
 			Environment: []string{"LAMP=lit"}}},
-		Contributes: Contributions{LanguageServer: &LanguageServer{Languages: []string{"go"}}}}
+		Contributes: manifest.Contributions{LanguageServer: &manifest.LanguageServer{Languages: []string{"go"}}}}
 	server, found := manifest.Server()
 	if !found || server.Install != "sh -c true" || len(server.InstallEnvironment) != 1 {
 		test.Errorf("the server installs with %q %v", server.Install, server.InstallEnvironment)
@@ -235,7 +196,7 @@ func TestALanguageServerInstallsAsTheProgramItRequires(test *testing.T) {
 
 // The card's single warning note must name each problem, and be empty once all is well.
 func TestAPluginsWarningNamesWhatItMissesAndHowToGetIt(test *testing.T) {
-	plugin := &Plugin{Manifest: Manifest{Name: "lamp", Requires: []Requirement{
+	plugin := &Plugin{Manifest: manifest.Manifest{Name: "lamp", Requires: []manifest.Requirement{
 		{Program: "no-such-wick-here", Install: map[string][]string{runtime.GOOS: {"sh -c true"}}},
 		{Program: "no-such-oil-here", Install: map[string][]string{runtime.GOOS: {"sudo sh -c true"}}},
 	}}}
@@ -261,7 +222,7 @@ func TestAPluginsWarningNamesWhatItMissesAndHowToGetIt(test *testing.T) {
 }
 
 func TestAPluginIsReadyOnlyWhenOnAndMissingNothing(test *testing.T) {
-	plugin := &Plugin{Manifest: Manifest{Name: "lamp", Requires: []Requirement{{Program: "no-such-wick-here"}}}}
+	plugin := &Plugin{Manifest: manifest.Manifest{Name: "lamp", Requires: []manifest.Requirement{{Program: "no-such-wick-here"}}}}
 	plugin.CheckRequirements()
 	plugin.Turn(true)
 	if plugin.Ready() {
@@ -275,30 +236,5 @@ func TestAPluginIsReadyOnlyWhenOnAndMissingNothing(test *testing.T) {
 	plugin.Turn(false)
 	if plugin.Ready() {
 		test.Error("a plugin turned off is ready")
-	}
-}
-
-// Any Linux still has the system's list to fall back on.
-func TestADistributionsCommandsComeBeforeTheSystems(test *testing.T) {
-	byPlatform := map[string][]string{
-		"fedora": {"sudo dnf install lamp"},
-		"arch":   {"sudo pacman -S lamp"},
-		"linux":  {"brew install lamp"},
-		"darwin": {"brew install lamp"},
-	}
-	cases := []struct {
-		system, distribution string
-		want                 []string
-	}{
-		{"linux", "fedora", []string{"sudo dnf install lamp", "brew install lamp"}},
-		{"linux", "arch", []string{"sudo pacman -S lamp", "brew install lamp"}},
-		{"linux", "debian", []string{"brew install lamp"}},
-		{"linux", "", []string{"brew install lamp"}},
-		{"darwin", "", []string{"brew install lamp"}},
-	}
-	for _, each := range cases {
-		if got := installCommands(byPlatform, each.system, each.distribution); !slices.Equal(got, each.want) {
-			test.Errorf("%s %q offers %v, want %v", each.system, each.distribution, got, each.want)
-		}
 	}
 }

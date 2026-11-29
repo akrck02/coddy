@@ -34,7 +34,7 @@ ui/theme                                                the colours and the icon
 ────────────────────────────────────────────────────────the interface above, the domain below
 languageserver/fleet · workspace · plugins              what the window runs and keeps open
 language/jvm · jvm/gradle · jvm/maven                  Java and Kotlin and their build tools, which only main imports
-project · project/diff · languageserver · text          the domain
+project · project/diff · languageserver · text · plugins/manifest   the domain
 format/highlight · format/markdown                      code and Markdown, as shown
 versioncontrol/git                                      git, which only plugins imports
 versioncontrol · language · format/english · install · work · plugins/keyring   the base
@@ -49,7 +49,8 @@ Each method of the protocol is an `sdk.Request`, its name typed with what it is 
 answers, as vscode-jsonrpc's `RequestType` types the Language Server Protocol's. Coddy asks any of
 them with one function, `plugins.Ask`. The sdk answers each through `sdk.On`, which decodes its
 params for a handler of those very types, so the compiler keeps both sides to the same messages.
-Serving starts by making a table of these answers by method, once. The official plugins are the third module, `plugins/`, built on the sdk alone. The editor and the
+Serving starts by making a table of these answers by method, once. The official plugins are
+the third module, `plugins/`, built on the sdk alone. The editor and the
 plugins both depend on the sdk and never on each other, and Go keeps them from reaching into the
 editor's `editor/internal/`. The [contributing guide](8-contributing.md)
 says in one line what each one holds; `editor/cmd/coddy/rules_test.go` checks the floors that
@@ -255,7 +256,7 @@ from their text and lines, not a measure. Each remembers its file's time and siz
 changed by another program is read again when it is opened, never in a frame.
 
 **The language servers** come from the plugins on whose program speaks lsp: `lsp.Server` says
-how to run one, and the plugin's `plugin.json` fills it in (`plugins.Manifest.Server`). A plugin
+how to run one, and the plugin's `plugin.json` fills it in (`manifest.Manifest.Server`, in `plugins/manifest`). A plugin
 is always a program Coddy talks to; a language server is simply one whose protocol Coddy knows
 already, so its plugin needs to say only how to run it. Coddy keeps no table of its own; Go, Java
 and Kotlin are its official plugins, in `plugins/`, read at start.

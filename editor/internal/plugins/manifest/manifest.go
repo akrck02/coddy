@@ -1,18 +1,20 @@
-// Package plugins finds the installed plugins, runs their programs and asks them to run their
-// actions; what a plugin adds is drawn by the window, not here.
-package plugins
+// Package manifest is what a plugin's plugin.json declares: its program, the protocol it speaks,
+// what it contributes, the settings a person can set and the programs it requires. It reads and
+// checks the file, and runs nothing.
+package manifest
 
 import (
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// manifestName is the file in a plugin's folder that says what it adds.
-const manifestName = "plugin.json"
+// FileName is the file in a plugin's folder that says what it adds.
+const FileName = "plugin.json"
 
 // Manifest is what a plugin's plugin.json says. Fields it does not know are ignored.
 type Manifest struct {
@@ -45,19 +47,19 @@ const (
 	SpeaksCoddy = "coddy"
 )
 
-// ReadManifest reads the plugin.json of a plugin's folder.
-func ReadManifest(folder string) (Manifest, error) {
-	path := filepath.Join(folder, manifestName)
+// Read reads the plugin.json of a plugin's folder.
+func Read(folder string) (Manifest, error) {
+	path := filepath.Join(folder, FileName)
 	content, err := os.ReadFile(path)
 	if err != nil {
-		return Manifest{}, failure.Wrap(BadManifest, path, err)
+		return Manifest{}, failure.Wrap(Invalid, path, err)
 	}
 	var manifest Manifest
 	if err := json.Unmarshal(content, &manifest); err != nil {
-		return Manifest{}, failure.Wrap(BadManifest, path, err)
+		return Manifest{}, failure.Wrap(Invalid, path, err)
 	}
 	if problem := manifest.check(); problem != "" {
-		return Manifest{}, failure.Wrap(BadManifest, path+": "+problem, nil)
+		return Manifest{}, failure.Wrap(Invalid, path+": "+problem, nil)
 	}
 	return manifest, nil
 }
@@ -83,7 +85,7 @@ func (manifest Manifest) check() (problem string) {
 		return "a version control needs a marker"
 	case added.Mode != nil && added.Mode.Name == "":
 		return "a mode needs a name"
-	case isIconFile(manifest.Icon) && !filepath.IsLocal(manifest.Icon):
+	case IsIconFile(manifest.Icon) && !filepath.IsLocal(manifest.Icon):
 		return "an icon file must be inside the plugin's folder"
 	case slices.ContainsFunc(manifest.Requires, func(requirement Requirement) bool { return requirement.Program == "" }):
 		return "a requirement needs its program"
@@ -91,4 +93,17 @@ func (manifest Manifest) check() (problem string) {
 		return "a plugin with settings needs a name that can name a file"
 	}
 	return settingsProblem(manifest.Settings)
+}
+
+var iconExtensions = []string{".svg", ".png"}
+
+// IsIconFile tells whether a manifest's icon names a file rather than one of Lucide's icons.
+func IsIconFile(icon string) bool {
+	extension := strings.ToLower(filepath.Ext(icon))
+	for _, each := range iconExtensions {
+		if extension == each {
+			return true
+		}
+	}
+	return false
 }

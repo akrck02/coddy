@@ -8,12 +8,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	"github.com/akrck02/coddy/sdk"
 )
 
 func TestEachErrorCarriesItsCode(test *testing.T) {
-	_, badManifest := ReadManifest(test.TempDir())
-	missing := &Plugin{Manifest: Manifest{Name: "missing", Command: []string{"no-such-plugin-program"}}, Folder: test.TempDir()}
+	_, badManifest := manifest.Read(test.TempDir())
+	missing := &Plugin{Manifest: manifest.Manifest{Name: "missing", Command: []string{"no-such-plugin-program"}}, Folder: test.TempDir()}
 	_, notStarted := missing.Run(context.Background(), sdk.ActionParams{Action: "note"})
 	_, otherVersion := fake(test, "other-version").Run(context.Background(), sdk.ActionParams{Action: "note"})
 	soon, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
@@ -24,7 +25,7 @@ func TestEachErrorCarriesItsCode(test *testing.T) {
 	if err := os.WriteFile(filepath.Join(settingsFolder, "lamp.json"), []byte("{"), 0o600); err != nil {
 		test.Fatal(err)
 	}
-	lamp := &Plugin{Manifest: Manifest{Name: "lamp", Settings: []Setting{{ID: "dim", Type: SettingBoolean}}}}
+	lamp := &Plugin{Manifest: manifest.Manifest{Name: "lamp", Settings: []manifest.Setting{{ID: "dim", Type: manifest.SettingBoolean}}}}
 	badSettings := lamp.readSettings(settingsFolder)
 	lamp.settingsFile = filepath.Join(settingsFolder, "lamp.json", "inside a file")
 	notSaved := lamp.Choose("dim", true)
@@ -33,7 +34,7 @@ func TestEachErrorCarriesItsCode(test *testing.T) {
 		err  error
 		code error
 	}{
-		{"a folder without plugin.json", badManifest, BadManifest},
+		{"a folder without plugin.json", badManifest, manifest.Invalid},
 		{"a program that is not there", notStarted, NotStarted},
 		{"a plugin of another version", otherVersion, ProtocolVersion},
 		{"an action that takes too long", timeout, Timeout},

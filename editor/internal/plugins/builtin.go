@@ -4,6 +4,7 @@ import (
 	_ "embed" // the logos of the built-in plugins
 	"slices"
 
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
 )
@@ -26,9 +27,9 @@ const GitMarker = git.Marker
 // BuiltIn are the plugins compiled into Coddy, run with no program between; each is on unless
 // named in off.
 func BuiltIn(off []string) []*Plugin {
-	builtIn := &Plugin{BuiltIn: true, Manifest: Manifest{Name: GitName, Author: coddyAuthor, Icon: "git-branch",
+	builtIn := &Plugin{BuiltIn: true, Manifest: manifest.Manifest{Name: GitName, Author: coddyAuthor, Icon: "git-branch",
 		Description: "Reads git repositories: their branches, their changes and their history.",
-		Requires: []Requirement{{Program: "git", Install: map[string][]string{
+		Requires: []manifest.Requirement{{Program: "git", Install: map[string][]string{
 			"fedora":  {"sudo dnf install git"},
 			"debian":  {"sudo apt install git"},
 			"arch":    {"sudo pacman -S git"},
@@ -36,7 +37,7 @@ func BuiltIn(off []string) []*Plugin {
 			"darwin":  {"xcode-select --install", "brew install git"},
 			"windows": {"winget install --id Git.Git --exact"},
 		}}},
-		Contributes: Contributions{VersionControl: &VersionControlContribution{Name: "Git", Marker: GitMarker}}}}
+		Contributes: manifest.Contributions{VersionControl: &manifest.VersionControlContribution{Name: "Git", Marker: GitMarker}}}}
 	builtIn.Badge = badgeOf(builtIn.Name, builtIn.Icon, "")
 	builtIn.Badge.Source = gitLogo
 	builtIn.Turn(!slices.Contains(off, GitName))

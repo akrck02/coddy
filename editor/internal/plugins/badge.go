@@ -4,10 +4,10 @@ import (
 	"hash/fnv"
 	"path/filepath"
 	"slices"
-	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
@@ -41,7 +41,7 @@ var badgeColours = []draw2d.Color{
 func badgeOf(name, icon, folder string) Badge {
 	badge := Badge{Initial: initialOf(name), Colour: badgeColour(name)}
 	switch {
-	case !isIconFile(icon):
+	case !manifest.IsIconFile(icon):
 		badge.Icon = icon
 	case folder != "":
 		badge.File, _ = iconFile(folder, icon) // a refused file leaves the Initial's badge
@@ -63,19 +63,6 @@ func initialOf(name string) string {
 		return "?"
 	}
 	return string(unicode.ToUpper(first))
-}
-
-var iconExtensions = []string{".svg", ".png"}
-
-// isIconFile tells whether a manifest's icon names a file rather than one of Lucide's icons.
-func isIconFile(icon string) bool {
-	extension := strings.ToLower(filepath.Ext(icon))
-	for _, each := range iconExtensions {
-		if extension == each {
-			return true
-		}
-	}
-	return false
 }
 
 // iconFile's inside is false for a path that leaves the folder.

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	"github.com/akrck02/go-renderer/draw2d"
 	"github.com/akrck02/go-ui/uitest"
 )
@@ -16,7 +17,7 @@ const fakeModeName = "Fake screen: a mode of the fake plugin"
 func openFakeMode(test *testing.T) (*Window, *uitest.Window) {
 	test.Helper()
 	plugin := fakePlugin(test)
-	plugin.Contributes.Mode = &plugins.ModeContribution{Name: "Fake screen", Icon: "list-todo"}
+	plugin.Contributes.Mode = &manifest.ModeContribution{Name: "Fake screen", Icon: "list-todo"}
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, WorkingTree: true,
 		Plugins: []*plugins.Plugin{plugin}})
 	window := newWindow(test, application)

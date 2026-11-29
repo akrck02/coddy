@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/configuration"
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 )
 
 // MakeFolder makes the plugins folder, so the settings can open it before any plugin is installed.
@@ -25,12 +26,12 @@ func Find(folder string, off []string) []*Plugin {
 			continue
 		}
 		pluginFolder := filepath.Join(folder, entry.Name())
-		manifest, err := ReadManifest(pluginFolder)
+		declared, err := manifest.Read(pluginFolder)
 		if err != nil {
-			manifest.Name = entry.Name()
+			declared.Name = entry.Name()
 		}
-		plugin := &Plugin{Manifest: manifest, Folder: pluginFolder, On: !slices.Contains(off, manifest.Name),
-			Badge: badgeOf(manifest.Name, manifest.Icon, pluginFolder)}
+		plugin := &Plugin{Manifest: declared, Folder: pluginFolder, On: !slices.Contains(off, declared.Name),
+			Badge: badgeOf(declared.Name, declared.Icon, pluginFolder)}
 		if err == nil {
 			err = plugin.readSettings(settingsFolderOf(folder))
 		}

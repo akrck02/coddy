@@ -7,13 +7,6 @@ import (
 	"github.com/akrck02/coddy/sdk"
 )
 
-// VersionControlContribution is a version control a plugin gives, and the file or folder that
-// marks its repositories (".hg").
-type VersionControlContribution struct {
-	Name   string `json:"name"`
-	Marker string `json:"marker"`
-}
-
 // VersionControl reads repositories through the plugin. Its methods wait for the plugin, so they
 // run off the frame.
 //

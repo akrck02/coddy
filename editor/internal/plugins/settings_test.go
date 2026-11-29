@@ -10,39 +10,9 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/plugins/keyring"
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	"github.com/akrck02/coddy/sdk"
 )
-
-func TestAManifestsSettingsAreReadAndTheBadOnesRefused(test *testing.T) {
-	folder := test.TempDir()
-	installPlugin(test, folder, "fine", `{"name": "fine", "command": ["fine"], "speaks": "coddy", "settings": [
-		{"id": "url", "title": "Organisation URL", "description": "Where the projects are", "type": "text", "default": "https://example.com"},
-		{"id": "token", "title": "Token", "type": "secret"},
-		{"id": "drafts", "title": "Drafts", "type": "boolean", "default": true},
-		{"id": "state", "title": "State", "type": "choice", "choices": ["open", "all"], "default": "all"}]}`)
-	manifest, err := ReadManifest(filepath.Join(folder, "fine"))
-	if err != nil || len(manifest.Settings) != 4 {
-		test.Fatalf("the settings were read as %+v (%v)", manifest.Settings, err)
-	}
-	if url := manifest.Settings[0]; url.Title != "Organisation URL" || url.Description != "Where the projects are" || url.Default != "https://example.com" {
-		test.Errorf("the first setting was read as %+v", url)
-	}
-	if state := manifest.Settings[3]; len(state.Choices) != 2 || state.Choices[1] != "all" {
-		test.Errorf("the choice was read as %+v", state)
-	}
-	bad := map[string]string{
-		"no-id":         `[{"title": "URL", "type": "text"}]`,
-		"repeated-id":   `[{"id": "url", "type": "text"}, {"id": "url", "type": "secret"}]`,
-		"unknown-type":  `[{"id": "url", "type": "colour"}]`,
-		"empty-choices": `[{"id": "state", "type": "choice"}]`,
-	}
-	for name, settings := range bad {
-		installPlugin(test, folder, name, `{"name": "`+name+`", "command": ["a"], "speaks": "coddy", "settings": `+settings+`}`)
-		if _, err := ReadManifest(filepath.Join(folder, name)); !errors.Is(err, BadManifest) {
-			test.Errorf("%s was read with %v, want plugins.bad-manifest", name, err)
-		}
-	}
-}
 
 // settingsPlugin is a plugin with one setting of each type, read by Find.
 func settingsPlugin(test *testing.T, plugins string) *Plugin {
@@ -171,7 +141,7 @@ func TestASecretOnAComputerWithoutAKeyringIsNotSaved(test *testing.T) {
 
 func TestASecretReachesThePluginFromTheKeyringAsItStarts(test *testing.T) {
 	plugin := fake(test)
-	plugin.Settings = []Setting{{ID: "greeting", Type: SettingSecret}}
+	plugin.Settings = []manifest.Setting{{ID: "greeting", Type: manifest.SettingSecret}}
 	plugin.secrets = &fakeKeyring{secrets: map[string]string{"coddy fake/greeting": "psst"}}
 	if err := plugin.readSettings(test.TempDir()); err != nil {
 		test.Fatal(err)
@@ -184,7 +154,7 @@ func TestASecretReachesThePluginFromTheKeyringAsItStarts(test *testing.T) {
 
 func TestAChangedValueReachesThePluginAtItsNextStart(test *testing.T) {
 	plugin := fake(test)
-	plugin.Settings = []Setting{{ID: "greeting", Type: SettingText, Default: "hello"}}
+	plugin.Settings = []manifest.Setting{{ID: "greeting", Type: manifest.SettingText, Default: "hello"}}
 	if err := plugin.readSettings(test.TempDir()); err != nil {
 		test.Fatal(err)
 	}

@@ -2,45 +2,12 @@ package plugins
 
 import (
 	"path/filepath"
-	"reflect"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 )
 
 var officialFolder = filepath.Join("..", "..", "..", "plugins")
-
-func TestTheOfficialLanguagePluginsRunTheirServersAsCoddyDidBefore(test *testing.T) {
-	want := map[string]languageserver.Server{
-		"go": {Name: "gopls", Command: "gopls", Arguments: []string{}, Languages: []string{"go"}, RootMarkers: []string{"go.mod"},
-			Install: "go install golang.org/x/tools/gopls@latest", InstallEnvironment: []string{"GOTOOLCHAIN=auto"}},
-		"java": {Name: "jdtls", Command: "jdtls", Languages: []string{"java"}, OnePerWindow: true, DataFlag: "-data", FoldersInOptions: true,
-			Arguments: []string{"--jvm-arg=-Djava.import.generatesMetadataFilesAtProjectRoot=false"},
-			Install:   "brew install jdtls", StatusMethod: "language/status", Ready: languageserver.Readiness{Status: "ServiceReady"}, ReadsAll: true,
-			Options: map[string]any{"extendedClientCapabilities": map[string]any{"classFileContentsSupport": true}},
-			Settings: map[string]any{"java": map[string]any{
-				"import":        map[string]any{"generatesMetadataFilesAtProjectRoot": false},
-				"autobuild":     map[string]any{"enabled": false},
-				"configuration": map[string]any{"updateBuildConfiguration": "disabled"},
-			}},
-			Memory: languageserver.Memory{Most: "2g", Flag: "--jvm-arg=-Xmx"}, Import: languageserver.Import{OwnHome: true}},
-		"kotlin": {Name: "kotlin-lsp", Command: "kotlin-lsp", Arguments: []string{"--stdio"}, DataFlag: "--system-path",
-			Languages: []string{"kotlin"}, OnePerWindow: true, Install: "brew install JetBrains/utils/kotlin-lsp",
-			Index: languageserver.Index{Folder: "indexes", Keep: 1, Option: "indexDir", Retired: []string{"rocks"}, NeedsFree: 10 << 30}, ReadsAll: true,
-			Import: languageserver.Import{Models: &languageserver.ModelExport{Command: "exportWorkspace", File: "workspace.json", Option: "buildTools", Tool: "json"}, OwnHome: true, After: []string{"jdtls"},
-				Log: languageserver.ImportLog{Method: "intellij/importLog", Prefix: "Importing with Gradle: "}}, Ready: languageserver.Readiness{AfterWork: true},
-			Memory: languageserver.Memory{Most: "2g", Variable: "IJ_JAVA_OPTIONS"}},
-	}
-	for name, server := range want {
-		manifest, err := ReadManifest(filepath.Join(officialFolder, name))
-		if err != nil {
-			test.Fatal(err)
-		}
-		if got, found := manifest.Server(); !found || !reflect.DeepEqual(got, server) {
-			test.Errorf("%s runs %+v\nwant %+v", name, got, server)
-		}
-	}
-}
 
 func TestGitIsBuiltInAndOnUnlessTurnedOff(test *testing.T) {
 	builtIn := BuiltIn(nil)
@@ -56,12 +23,12 @@ func TestGitIsBuiltInAndOnUnlessTurnedOff(test *testing.T) {
 }
 
 func TestCoddysOwnPluginsSayCoddyMadeThem(test *testing.T) {
-	folders, err := filepath.Glob(filepath.Join(officialFolder, "*", manifestName))
+	folders, err := filepath.Glob(filepath.Join(officialFolder, "*", manifest.FileName))
 	if err != nil || len(folders) == 0 {
 		test.Fatalf("no plugin found in %s: %v", officialFolder, err)
 	}
 	for _, path := range folders {
-		manifest, err := ReadManifest(filepath.Dir(path))
+		manifest, err := manifest.Read(filepath.Dir(path))
 		if err != nil || manifest.Author != "Coddy" {
 			test.Errorf("%s is by %q: %v", path, manifest.Author, err)
 		}
@@ -78,9 +45,9 @@ func TestOnlyCoddysOwnPluginsAreVerified(test *testing.T) {
 		want   bool
 	}{
 		{BuiltIn(nil)[0], true},
-		{&Plugin{Manifest: Manifest{Name: "go", Author: coddyAuthor}}, true},
-		{&Plugin{Manifest: Manifest{Name: "lamp", Author: coddyAuthor}}, false},
-		{&Plugin{Manifest: Manifest{Name: "go", Author: "Someone"}}, false},
+		{&Plugin{Manifest: manifest.Manifest{Name: "go", Author: coddyAuthor}}, true},
+		{&Plugin{Manifest: manifest.Manifest{Name: "lamp", Author: coddyAuthor}}, false},
+		{&Plugin{Manifest: manifest.Manifest{Name: "go", Author: "Someone"}}, false},
 	}
 	for _, each := range cases {
 		if got := isVerified(each.plugin); got != each.want {

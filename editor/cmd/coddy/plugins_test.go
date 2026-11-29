@@ -5,18 +5,19 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 )
 
 // A plugin's server that misses a program would only fail to start.
 func TestOnlyTheLanguageServersOfThePluginsOnAndMissingNothingRun(test *testing.T) {
 	declaring := func(name string) *plugins.Plugin {
-		return &plugins.Plugin{Manifest: plugins.Manifest{Name: name, Command: []string{name + "-server"}, Speaks: plugins.SpeaksLanguageServer,
-			Contributes: plugins.Contributions{LanguageServer: &plugins.LanguageServer{Languages: []string{"python"}}}}}
+		return &plugins.Plugin{Manifest: manifest.Manifest{Name: name, Command: []string{name + "-server"}, Speaks: manifest.SpeaksLanguageServer,
+			Contributes: manifest.Contributions{LanguageServer: &manifest.LanguageServer{Languages: []string{"python"}}}}}
 	}
 	on, off, missing := declaring("on"), declaring("off"), declaring("missing")
 	on.Turn(true)
 	missing.Turn(true)
-	missing.Requires = []plugins.Requirement{{Program: "no-such-wick-here"}}
+	missing.Requires = []manifest.Requirement{{Program: "no-such-wick-here"}}
 	missing.CheckRequirements()
 	servers := serversFor("", "", 0, []*plugins.Plugin{on, off, missing})
 	if len(servers) != 1 || servers[0].Name != "on-server" {
@@ -38,9 +39,9 @@ func TestOnlyThePluginsOffAreRememberedForTheNextTime(test *testing.T) {
 }
 
 func TestTheFlagsSetTheMemoryAndIndexesOfThePluginServers(test *testing.T) {
-	kotlin := &plugins.Plugin{Manifest: plugins.Manifest{Name: "kotlin", Command: []string{"kotlin-lsp"}, Speaks: plugins.SpeaksLanguageServer,
-		Contributes: plugins.Contributions{LanguageServer: &plugins.LanguageServer{Languages: []string{"kotlin"},
-			Memory: languageserver.Memory{Most: "2g"}, Index: plugins.ServerIndex{Folder: "indexes", Keep: 1}}}}}
+	kotlin := &plugins.Plugin{Manifest: manifest.Manifest{Name: "kotlin", Command: []string{"kotlin-lsp"}, Speaks: manifest.SpeaksLanguageServer,
+		Contributes: manifest.Contributions{LanguageServer: &manifest.LanguageServer{Languages: []string{"kotlin"},
+			Memory: languageserver.Memory{Most: "2g"}, Index: manifest.ServerIndex{Folder: "indexes", Keep: 1}}}}}
 	kotlin.Turn(true)
 	servers := serversFor("", "6g", 3, []*plugins.Plugin{kotlin})
 	if len(servers) != 1 || servers[0].Memory.Most != "6g" || servers[0].Index.Keep != 3 {
