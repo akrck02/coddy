@@ -26,11 +26,13 @@ type LanguageServer struct {
 	InitializationOptions map[string]any `json:"initializationOptions"`
 	FoldersInOptions      bool           `json:"foldersInOptions"`
 	// Settings are the server's settings by section, as workspace/configuration asks for them.
-	Settings map[string]any           `json:"settings"`
-	Ready    languageserver.Readiness `json:"ready"`
-	Memory   languageserver.Memory    `json:"memory"`
-	Index    ServerIndex              `json:"index"`
-	Import   ServerImport             `json:"import"`
+	Settings map[string]any `json:"settings"`
+	// StatusMethod is the notification by which it says what it does ("language/status").
+	StatusMethod string                   `json:"statusMethod"`
+	Ready        languageserver.Readiness `json:"ready"`
+	Memory       languageserver.Memory    `json:"memory"`
+	Index        ServerIndex              `json:"index"`
+	Import       ServerImport             `json:"import"`
 }
 
 // ServerIndex is where, in its data folder, a server keeps its indexes (one per set of
@@ -82,8 +84,8 @@ func (declared LanguageServer) server(command []string) languageserver.Server {
 		Languages: declared.Languages, RootMarkers: declared.RootMarkers,
 		DataFlag: declared.DataFlag, OnePerWindow: declared.OnePerWindow, ReadsAll: declared.ReadsAll,
 		Options: declared.InitializationOptions, FoldersInOptions: declared.FoldersInOptions,
-		Settings: declared.Settings,
-		Ready:    declared.Ready, Memory: declared.Memory,
+		Settings: declared.Settings, StatusMethod: declared.StatusMethod,
+		Ready: declared.Ready, Memory: declared.Memory,
 		Index: languageserver.Index{Folder: declared.Index.Folder, Keep: declared.Index.Keep, Option: declared.Index.Option,
 			Retired: declared.Index.Retired, NeedsFree: declared.Index.NeedsFreeGigabytes * bytesPerGigabyte},
 		Import: languageserver.Import{Models: declared.Import.Models, OwnHome: declared.Import.OwnHome, After: declared.Import.After,

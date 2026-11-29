@@ -30,16 +30,20 @@ type Server struct {
 	// ReadsAll reads every project with a file of its languages, not only those in sight: an index
 	// per set of projects would otherwise be rebuilt cold each time the filter changed.
 	ReadsAll bool
-	Ready    Readiness
-	Memory   Memory
-	Index    Index
-	Import   Import
+	// StatusMethod is the notification whose type and message say what the server does, such as
+	// "45% Starting" (jdtls's language/status); "" for none.
+	StatusMethod string
+	Ready        Readiness
+	Memory       Memory
+	Index        Index
+	Import       Import
 }
 
 // Readiness is when a server has read the projects. Without either field, it is ready once
 // initialized. A plugin.json declares it as is.
 type Readiness struct {
-	// Status is the language/status type the server sends once ready (jdtls's ServiceReady).
+	// Status is the type of the StatusMethod notification the server sends once ready (jdtls's
+	// ServiceReady); without a StatusMethod it is never sent.
 	Status string `json:"status"`
 	// AfterWork makes a server ready once its first reported work ends, or after workGrace if it
 	// reports none: kotlin-lsp answers nothing until its import is done.

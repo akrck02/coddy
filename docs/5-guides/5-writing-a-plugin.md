@@ -107,7 +107,8 @@ Gradle builds needs more, and the official Java and Kotlin plugins show each fie
 | `readsAll` | keeps one index per set of projects, so it should read all of them from the start |
 | `initializationOptions`, `foldersInOptions` | documents options at initialize, or reads its folders there |
 | `settings` | asks `workspace/configuration` for sections of settings |
-| `ready.status`, `ready.afterWork` | says when it has read the projects, or is ready once its first work ends |
+| `statusMethod` | says what it does in a notification of its own, with a type and a message (`language/status` for jdtls) |
+| `ready.status`, `ready.afterWork` | says when it has read the projects (a `statusMethod` type), or is ready once its first work ends |
 | `memory.most`, with `flag` or `variable` | runs on a JVM whose memory Coddy caps (`-server-memory` changes it) |
 | `index.folder`, `keep`, `option`, `retired`, `needsFreeGigabytes` | builds one index per set of projects, which Coddy keeps few of |
 | `import.ownHome`, `after` | imports its projects' builds: give its build tool a home and daemons of its own, wait for another import |

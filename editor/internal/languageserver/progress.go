@@ -97,7 +97,7 @@ func percentIn(words string) (int, bool) {
 	return percent, err == nil && percent >= 0 && percent <= 100
 }
 
-// noteStatus keeps what jdtls says of itself (language/status), such as "45% Starting".
+// noteStatus keeps what a server says of itself by its StatusMethod, such as "45% Starting".
 func (client *Client) noteStatus(params json.RawMessage) {
 	var status struct {
 		Type    string `json:"type"`

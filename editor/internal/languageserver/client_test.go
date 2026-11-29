@@ -16,7 +16,7 @@ var fakeImportLog = ImportLog{Method: "intellij/importLog", Prefix: "Importing w
 func fake(test *testing.T, onePerWindow bool, environment ...string) (Server, string) {
 	log := filepath.Join(test.TempDir(), "log")
 	return Server{Name: "fake", Command: fakeServer(test), Languages: []string{"go"}, RootMarkers: []string{"go.mod"},
-		OnePerWindow: onePerWindow, Environment: append(environment, "FAKE_LSP_LOG="+log), Import: Import{Log: fakeImportLog}}, log
+		OnePerWindow: onePerWindow, Environment: append(environment, "FAKE_LSP_LOG="+log), Import: Import{Log: fakeImportLog}, StatusMethod: "language/status"}, log
 }
 
 func TestAClientFollowsANameAcrossFolders(test *testing.T) {
@@ -90,6 +90,20 @@ func TestARequestIsAnsweredByAServerStillReadingTheProjects(test *testing.T) {
 	declared, err := client.Definition(within(test), filepath.Join(folder, "lamp.go"), Position{Line: 2, Character: 6})
 	if err != nil || len(declared) != 1 || client.Ready() {
 		test.Errorf("asked while it read, the server declared Beam at %+v (%v), ready %t", declared, err, client.Ready())
+	}
+}
+
+func TestAServerWithAReadyStatusButNoStatusMethodIsReadyOnceStarted(test *testing.T) {
+	folder := project(test, map[string]string{"lamp.go": "package lamp\n"})
+	server, _ := fake(test, false, "FAKE_LSP_READY=ServiceReady")
+	server.StatusMethod, server.Ready.Status = "", "ServiceReady"
+	client, err := Start(within(test), server, folder, nil, "")
+	if err != nil {
+		test.Fatal(err)
+	}
+	defer client.Stop()
+	if !client.Ready() {
+		test.Error("a server that has no notification to say it is ready waits for it forever")
 	}
 }
 

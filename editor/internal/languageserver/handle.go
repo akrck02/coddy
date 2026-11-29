@@ -4,8 +4,14 @@ import "encoding/json"
 
 // handle answers the server's own requests. It never applies an edit: no server changes a file.
 func (client *Client) handle(method string, params json.RawMessage) (any, error) {
-	if method == client.Server.Import.Log.Method && method != "" {
+	switch {
+	case method == "": // no server sends one: it keeps a method left undeclared from matching
+		return nil, nil
+	case method == client.Server.Import.Log.Method:
 		client.noteImport(params)
+		return nil, nil
+	case method == client.Server.StatusMethod:
+		client.noteStatus(params)
 		return nil, nil
 	}
 	switch method {
@@ -13,8 +19,6 @@ func (client *Client) handle(method string, params json.RawMessage) (any, error)
 		return map[string]any{"applied": false, "failureReason": "coddy does not let a language server edit files"}, nil
 	case "$/progress":
 		client.noteProgress(params)
-	case "language/status":
-		client.noteStatus(params)
 	case "window/logMessage", "window/showMessage":
 		client.noteLog(params)
 	case "workspace/configuration":

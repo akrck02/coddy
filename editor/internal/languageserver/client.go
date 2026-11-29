@@ -73,7 +73,7 @@ func Start(requestContext context.Context, server Server, root string, folders [
 	if server.keepsModels(dataFolder) && root == "" {
 		client.chooseModels(folders)
 	}
-	if server.Ready.Status == "" && !server.Ready.AfterWork {
+	if (server.Ready.Status == "" || server.StatusMethod == "") && !server.Ready.AfterWork {
 		client.becomeReady()
 	}
 	client.conn = jsonrpc.NewConn(output, input, client.handle)

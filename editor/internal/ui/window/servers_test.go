@@ -48,8 +48,8 @@ func fakeServer(test *testing.T) string {
 func fakeGo(test *testing.T, log string, environment ...string) []languageserver.Server {
 	return []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"},
 		RootMarkers: []string{"go.mod"}, Install: "go build fakeserver",
-		Import:      languageserver.Import{Log: languageserver.ImportLog{Method: "intellij/importLog", Prefix: "Importing with Gradle: "}},
-		Environment: append([]string{"FAKE_LSP_LOG=" + log}, environment...)}}
+		Import:       languageserver.Import{Log: languageserver.ImportLog{Method: "intellij/importLog", Prefix: "Importing with Gradle: "}},
+		StatusMethod: "language/status", Environment: append([]string{"FAKE_LSP_LOG=" + log}, environment...)}}
 }
 
 // logSays waits a moment for the fake server's log to hold a line, as it writes from its own process.

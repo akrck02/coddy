@@ -51,6 +51,7 @@
           }
         }
       },
+      "statusMethod": "language/status",
       "ready": {
         "status": "ServiceReady"
       },

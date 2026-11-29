@@ -6,7 +6,7 @@ var officialServers = []Server{
 		Install: "go install golang.org/x/tools/gopls@latest", InstallEnvironment: []string{"GOTOOLCHAIN=auto"}},
 	{Name: "jdtls", Command: "jdtls", Languages: []string{"java"}, OnePerWindow: true, DataFlag: "-data", FoldersInOptions: true,
 		Arguments: []string{"--jvm-arg=-Djava.import.generatesMetadataFilesAtProjectRoot=false"},
-		Install:   "brew install jdtls", Ready: Readiness{Status: "ServiceReady"}, ReadsAll: true,
+		Install:   "brew install jdtls", StatusMethod: "language/status", Ready: Readiness{Status: "ServiceReady"}, ReadsAll: true,
 		Options: map[string]any{"extendedClientCapabilities": map[string]any{"classFileContentsSupport": true}},
 		Settings: map[string]any{"java": map[string]any{
 			"import":        map[string]any{"generatesMetadataFilesAtProjectRoot": false},
