@@ -28,7 +28,7 @@ func (application *Window) openFile(reference workspace.FileReference) {
 		return
 	}
 	project := application.workspace.Projects[reference.Project]
-	application.folder.shown = false
+	application.folder.Shown = false
 	application.viewer.Start(reference, project)
 	application.viewer.Uses = application.usesOfFile(reference)
 	application.viewer.Comments = application.commentsOf(project, reference.Path)

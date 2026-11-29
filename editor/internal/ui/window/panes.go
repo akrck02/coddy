@@ -123,7 +123,7 @@ func (application *Window) Reveal(file workspace.FileReference) {
 // ExploreFolder shows a hint in the viewer to choose a file of a folder; "" is a project's top.
 func (application *Window) ExploreFolder(project int, folder string) {
 	if project < len(application.workspace.Projects) {
-		application.folder.show(project, application.workspace.Projects[project].Name, folder)
+		application.folder.Show(project, application.workspace.Projects[project].Name, folder)
 	}
 }
 

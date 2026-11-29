@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
 	"slices"
 	"testing"
 
@@ -28,21 +29,21 @@ func TestAFolderChosenInTheSidebarAsksToChooseOneOfItsFiles(test *testing.T) {
 	selectRow(test, application, "src")
 	press(window, input.KeyEnter)
 	window.Frames(2)
-	if !application.folder.shown || application.folder.path != "src" {
-		test.Errorf("choosing the folder src shows %q (shown %v)", application.folder.path, application.folder.shown)
+	if !application.folder.Shown || application.folder.Path != "src" {
+		test.Errorf("choosing the folder src shows %q (shown %v)", application.folder.Path, application.folder.Shown)
 	}
-	if !slices.Contains(window.Texts(), chosenFolderHint) || application.folder.crumbs[len(application.folder.crumbs)-1] != "src" {
+	if !slices.Contains(window.Texts(), chosenfolder.Hint) || application.folder.Crumbs()[len(application.folder.Crumbs())-1] != "src" {
 		test.Errorf("the folder src does not ask to choose a file: %v", window.Texts())
 	}
 	selectRow(test, application, "lighthouse")
 	press(window, input.KeyDown)
 	press(window, input.KeyUp)
 	window.Frames(2)
-	if crumbs := application.folder.crumbs; len(crumbs) != 1 || crumbs[0] != "lighthouse" {
+	if crumbs := application.folder.Crumbs(); len(crumbs) != 1 || crumbs[0] != "lighthouse" {
 		test.Errorf("moving onto the project does not name it: %v", window.Texts())
 	}
 	application.openByLabel("lighthouse/src/lamp.go")
-	if application.folder.shown {
+	if application.folder.Shown {
 		test.Error("opening a file leaves the folder in its place")
 	}
 }

@@ -3,6 +3,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
 	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
 	"sync/atomic"
 
@@ -173,7 +174,7 @@ type Window struct {
 	// overlays are the dialogs drawn over the window: see overlaysOf
 	overlays []overlay
 	// folder is a folder chosen in the sidebar, shown in the file's place
-	folder chosenFolder
+	folder chosenfolder.Folder
 	// modes are the ways of looking at the workspace, in the rail's order; mode is the one on
 	modes []mode.Mode
 	mode  mode.Mode

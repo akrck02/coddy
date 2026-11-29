@@ -66,6 +66,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       controls/                Coddy's own controls two panes or more draw: action buttons, key caps, crumbs, tab chips, rows, file icons
       linewrap/                long lines broken to a width, for cards and panels
       dialogs/                 the sheets over the window: the base, a list to choose from, a question
+      chosenfolder/            a folder chosen in the sidebar, shown in the file's place as a hint
       theme/                   colour themes and icon themes in Zed's format, and Lucide's icons
     action/                    what Coddy can do, by name: an action, when it can, what it does; the catalog
     configuration/             Coddy's own folder, where it keeps what it remembers between runs

@@ -35,7 +35,7 @@ func (application *Window) buildTitleBar(context *ui.Context) {
 	context.Box(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(pane.BarHeight), Padding: ui.PadXY(pane.BarPadding, 0), Gap: barGap, AlignY: ui.Center}, func() {
 		context.Box(ui.Layout{Width: ui.Grow(), Gap: 6, AlignY: ui.Center}, func() {
 			if application.showsFolder() {
-				application.folder.buildTitle(context)
+				application.folder.BuildTitle(context)
 				return
 			}
 			if file {
@@ -59,7 +59,7 @@ func (application *Window) buildTitleBar(context *ui.Context) {
 // showsFile tells whether a file is in front: open, and not covered by a folder or by what the
 // mode shows.
 func (application *Window) showsFile() bool {
-	if !application.viewer.IsOpen() || application.folder.shown {
+	if !application.viewer.IsOpen() || application.folder.Shown {
 		return false
 	}
 	cover := application.powers.cover
@@ -69,7 +69,7 @@ func (application *Window) showsFile() bool {
 // showsFolder tells whether a folder is in front: shown, and not covered by what the mode shows.
 func (application *Window) showsFolder() bool {
 	cover := application.powers.cover
-	return application.folder.shown && (cover == nil || !cover.Covers())
+	return application.folder.Shown && (cover == nil || !cover.Covers())
 }
 
 // buildWorkspaceTitle names the workspace, and what it is compared against when that was chosen.

@@ -93,7 +93,7 @@ func (application *Window) projectsChanged() {
 	}
 	application.finder.Stale = true
 	application.sidebar.Invalidate()
-	application.folder.shown = application.folder.shown && application.folder.project < len(application.workspace.Projects)
+	application.folder.Shown = application.folder.Shown && application.folder.Project < len(application.workspace.Projects)
 }
 
 // inScope tells whether a file is among those n, m and v go through: every project's, or only

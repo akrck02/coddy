@@ -60,8 +60,8 @@ func (application *Window) buildPanes(context *ui.Context) {
 		cover := application.powers.cover
 		switch {
 		case cover != nil && cover.BuildOverViewer(context):
-		case application.folder.shown:
-			application.folder.build(context)
+		case application.folder.Shown:
+			application.folder.Build(context)
 		default:
 			application.viewer.Build(context, application)
 		}
