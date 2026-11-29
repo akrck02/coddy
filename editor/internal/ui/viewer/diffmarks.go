@@ -2,9 +2,6 @@ package viewer
 
 import "github.com/akrck02/coddy/editor/internal/versioncontrol"
 
-// Span is a range of columns in a line, from Start up to End.
-type Span struct{ Start, End int }
-
 // largestShareChanged is how much of a line may change for its changed part to be marked: past it,
 // marking nearly all of it would only add noise.
 const largestShareChanged = 0.7

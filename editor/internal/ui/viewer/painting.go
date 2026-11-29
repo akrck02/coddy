@@ -1,7 +1,6 @@
 package viewer
 
 import (
-	"fmt"
 	"strconv"
 
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
@@ -113,35 +112,6 @@ func (view *Viewer) paintFileLine(painter painting, index int, top, baseline flo
 	}
 }
 
-// paintFold paints the row that stands for lines folded away.
-func (view *Viewer) paintFold(painter painting, row Row, top, baseline float32) {
-	palette, area := painter.context.Theme, painter.area
-	rowArea := draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.rowHeight}
-	painter.drawing.Rectangle(rowArea, 0, painter.look.Hover.WithAlpha(0.6), draw2d.Color{}, 0)
-	painter.drawing.Icon("unfold-vertical", area.X+painter.gutter-20, top+(view.rowHeight-12)/2, 12, palette.InkQuiet)
-	label := view.foldWordsOf(foldLabel{row.Folded, view.shown.foldedLines()})
-	painter.drawing.Text(label, painter.codeArea.X, baseline, palette.SmallTextSize, draw2d.Regular, palette.InkQuiet)
-}
-
-// foldLabel is what a fold's words say: how many lines it holds, and what lines they are.
-type foldLabel struct {
-	lines int
-	what  string
-}
-
-// foldWordsOf are a fold's words, made the first time a fold of that size shows.
-func (view *Viewer) foldWordsOf(label foldLabel) string {
-	if words, made := view.foldWords[label]; made {
-		return words
-	}
-	if view.foldWords == nil {
-		view.foldWords = map[foldLabel]string{}
-	}
-	words := fmt.Sprintf("%d %s", label.lines, label.what)
-	view.foldWords[label] = words
-	return words
-}
-
 // paintMark paints a gutter mark: a bar for a line added or changed, a wedge where lines went.
 func (view *Viewer) paintMark(drawing *draw2d.List, look theme.Look, mark Mark, x, top float32) {
 	switch mark {
@@ -154,34 +124,6 @@ func (view *Viewer) paintMark(drawing *draw2d.List, look theme.Look, mark Mark, 
 	case RemovedBelow:
 		drawing.Rectangle(draw2d.Rectangle{X: x - 1, Y: top + view.rowHeight - 2, Width: 8, Height: 4}, 2, look.Deleted, draw2d.Color{}, 0)
 	}
-}
-
-// A scroll bar's mark, in pixels: its width, and its least height, so a single line still shows.
-const (
-	scrollMarkWidth  float32 = 3
-	scrollMarkHeight float32 = 2
-)
-
-// paintScrollMarks marks the changes or uses along the scroll bar, one mark per laid-out run.
-func (view *Viewer) paintScrollMarks(drawing *draw2d.List, look theme.Look) {
-	marks := view.scrollMarks
-	if marks.rows == 0 {
-		return
-	}
-	bar := view.List.BarArea()
-	rowHeight := bar.Height / float32(marks.rows)
-	for _, run := range marks.runs {
-		y := bar.Y + float32(run.first)*rowHeight
-		height := float32(run.count-1)*rowHeight + max(rowHeight, scrollMarkHeight)
-		area := draw2d.Rectangle{X: bar.X - scrollMarkWidth, Y: y, Width: scrollMarkWidth, Height: height}
-		drawing.Rectangle(area, 0, colourOf(run.kind, look), draw2d.Color{}, 0)
-	}
-}
-func lineAt(lines []highlight.Line, number int) highlight.Line {
-	if number < 1 || number > len(lines) {
-		return highlight.Line{}
-	}
-	return lines[number-1]
 }
 
 func (view *Viewer) paintNumber(drawing *draw2d.List, number int, left, width, baseline float32, colour draw2d.Color) {

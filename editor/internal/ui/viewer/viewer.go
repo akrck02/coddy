@@ -317,3 +317,17 @@ func (view *Viewer) followInput(context *ui.Context, window Window) {
 		view.followPointer(keys, x, y, clicked)
 	}
 }
+
+// SetMode shows the file as its changes or whole; only a changed file has changes to show.
+func (view *Viewer) SetMode(mode Mode) {
+	if view.Document == nil || mode == view.Mode || (mode == DiffView && !view.Document.Changed) ||
+		(mode == UsesView && len(view.Uses) == 0) {
+		return
+	}
+	view.Mode = mode
+	view.layOut()
+	view.List.Offset = 0
+	if mode != FileView && len(view.Hunks) > 0 {
+		view.List.RevealNearTop(view.Hunks[0])
+	}
+}

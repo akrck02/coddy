@@ -10,7 +10,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	"github.com/akrck02/go-renderer/draw2d"
 )
 
 // colourPause is how long typing must stop before the file is coloured again.
@@ -76,28 +75,6 @@ func (view *Viewer) Editable() bool {
 	return view.showing && view.Edit != nil && view.Mode == FileView && !view.Formatted()
 }
 
-// fileLine is a line of the file view: of the buffer while editing, coloured while unchanged.
-func (view *Viewer) fileLine(index int) highlight.Line {
-	if view.Edit == nil {
-		return view.lines()[index]
-	}
-	if view.colouredVersion == view.Edit.Version() && index < len(view.coloured) {
-		return view.coloured[index]
-	}
-	plain := highlight.Uncoloured(view.Edit.Line(index))
-	if index < len(view.coloured) && view.coloured[index].Text() == plain.Text() {
-		return view.coloured[index]
-	}
-	return plain
-}
-
-func (view *Viewer) fileLineCount() int {
-	if view.Edit != nil {
-		return view.Edit.LineCount()
-	}
-	return len(view.lines())
-}
-
 // Apply runs a change on the buffer, as a command of the window does (undo, paste…), then keeps
 // the caret in sight when the change moved it or the text, and colours the file again once typing stops.
 func (view *Viewer) Apply(window Window, change func(buffer *text.Buffer)) {
@@ -156,88 +133,4 @@ func (view *Viewer) colourLater(window Window) {
 			}
 		}
 	})
-}
-
-// revealCaret scrolls as little as possible to show the caret, a few characters in from the side.
-func (view *Viewer) revealCaret() {
-	caret := view.Edit.Caret()
-	view.List.Reveal(caret.Line)
-	if view.charWidth <= 0 || view.codeWidth <= 0 {
-		return
-	}
-	x := float32(highlight.Column(view.Edit.Line(caret.Line), caret.Column)) * view.charWidth
-	margin := view.charWidth * sidewaysCharacters
-	switch {
-	case x < view.List.OffsetX+margin:
-		view.List.OffsetX = max(x-margin, 0)
-	case x > view.List.OffsetX+view.codeWidth-margin:
-		view.List.OffsetX = x - view.codeWidth + margin
-		view.List.Width = max(view.List.Width, x+margin)
-	}
-}
-
-// positionAt is the place in the buffer under a point of the code.
-func (view *Viewer) positionAt(x, y float32) text.Position {
-	line := view.List.RowOf(y)
-	line = max(min(line, view.Edit.LineCount()-1), 0)
-	place := (x - view.codeLeft + view.List.OffsetX) / max(view.charWidth, 1)
-	return text.Position{Line: line, Column: highlight.CharacterAt(view.Edit.Line(line), place)}
-}
-
-// followPointer places the caret on a click, selects a word on a double click, and selects on drag.
-func (view *Viewer) followPointer(keys pane.Keys, x, y float32, clicked bool) {
-	switch {
-	case clicked && x >= view.codeLeft:
-		position := view.positionAt(x, y)
-		if keys.Clicks() == 2 {
-			view.Edit.SelectWord(position)
-		} else {
-			view.Edit.Place(position, keys.Shift())
-		}
-		view.selecting = true
-	case view.selecting && keys.Holding():
-		view.Edit.Place(view.positionAt(x, y), true)
-		view.revealCaret()
-	default:
-		view.selecting = false
-	}
-}
-
-// paintSelection paints the part of a line the selection covers, past its end when it goes on.
-func (view *Viewer) paintSelection(painter painting, index int, top float32) {
-	start, end, selected := view.Edit.Selection()
-	if !selected || index < start.Line || index > end.Line {
-		return
-	}
-	line := view.Edit.Line(index)
-	from, to := 0, highlight.Column(line, len([]rune(line)))
-	if index == start.Line {
-		from = highlight.Column(line, start.Column)
-	}
-	extra := float32(0)
-	if index == end.Line {
-		to = highlight.Column(line, end.Column)
-	} else {
-		extra = view.charWidth / 2 // the line break selected
-	}
-	x := painter.codeArea.X + float32(from)*view.charWidth - view.List.OffsetX
-	area := draw2d.Rectangle{X: x, Y: top, Width: float32(to-from)*view.charWidth + extra, Height: view.rowHeight}
-	painter.drawing.PushClip(painter.codeArea)
-	painter.drawing.Rectangle(area, 0, painter.context.Theme.Selection, draw2d.Color{}, 0)
-	painter.drawing.PopClip()
-}
-
-// paintCaret paints the caret on its line, as a thin bar before the character it stands at.
-func (view *Viewer) paintCaret(painter painting, index int, top float32) {
-	caret := view.Edit.Caret()
-	if caret.Line != index {
-		return
-	}
-	column := highlight.Column(view.Edit.Line(index), caret.Column)
-	x := painter.codeArea.X + float32(column)*view.charWidth - view.List.OffsetX
-	if x < painter.codeArea.X-1 || x > painter.codeArea.Right() {
-		return
-	}
-	bar := draw2d.Rectangle{X: x - 1, Y: top + 2, Width: 2, Height: view.rowHeight - 4}
-	painter.drawing.Rectangle(bar, 0, painter.context.Theme.Primary, draw2d.Color{}, 0)
 }

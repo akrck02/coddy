@@ -55,14 +55,6 @@ func (view *Viewer) PlaceAsked() (Place, bool) {
 	return view.clicked, view.clickedSome && view.showing
 }
 
-// LineText is the text of a line of the file as it is now, edits included.
-func (view *Viewer) LineText(index int) string {
-	if index < 0 || index >= view.fileLineCount() {
-		return ""
-	}
-	return view.fileLine(index).Text()
-}
-
 // LineInSight is the line, from 1, to come back to: the caret's while editing, otherwise the
 // marked line, or the first in sight.
 func (view *Viewer) LineInSight() int {
@@ -92,3 +84,6 @@ func (view *Viewer) PointOf(place Place) (x, y float32) {
 	y = view.List.RowTop(place.Line) + view.List.RowHeight/2
 	return x, y
 }
+
+// Span is a range of columns in a line, from Start up to End.
+type Span struct{ Start, End int }
