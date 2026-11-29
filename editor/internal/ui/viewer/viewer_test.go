@@ -1,8 +1,10 @@
 package viewer
 
 import (
-	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"testing"
+
+	"github.com/akrck02/coddy/editor/internal/project/diff"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -20,7 +22,7 @@ func lines(count int) []highlight.Line {
 }
 
 func TestAnUnchangedFileIsOnlyShownWhole(test *testing.T) {
-	view := New()
+	view := New(pane.Models{})
 	file := workspace.FileReference{Project: 0, Path: "lighthouse/lamp.txt"}
 	view.Start(file, &project.Project{Name: "lighthouse"})
 	view.Show(&document.Document{Path: file.Path, NewLines: lines(4)}, true)
@@ -31,7 +33,7 @@ func TestAnUnchangedFileIsOnlyShownWhole(test *testing.T) {
 }
 
 func TestAChangedFileOpensOnItsChangesWhenAsked(test *testing.T) {
-	view := New()
+	view := New(pane.Models{})
 	file := workspace.FileReference{Project: 0, Path: "lighthouse/lamp.txt"}
 	view.Start(file, &project.Project{Name: "lighthouse"})
 	view.Show(&document.Document{
@@ -47,7 +49,7 @@ func TestAChangedFileOpensOnItsChangesWhenAsked(test *testing.T) {
 // A use is found in characters of the file as read, and drawn over a line whose tabs became
 // spaces: its mark must start where the name is drawn, past the tab's whole stop.
 func TestAUseAfterATabIsMarkedWhereTheNameIsDrawn(test *testing.T) {
-	view := New()
+	view := New(pane.Models{})
 	file := workspace.FileReference{Project: 0, Path: "lighthouse/lamp.go"}
 	text := "package lamp\n\nfunc Lamp() int {\n\treturn Beam()\n}\n"
 	view.Start(file, &project.Project{Name: "lighthouse"})
@@ -62,7 +64,7 @@ func TestAUseAfterATabIsMarkedWhereTheNameIsDrawn(test *testing.T) {
 // Servers count a tab as one character, and it is drawn as spaces to its stop: a place is the
 // former, and it is found where the latter puts its character.
 func TestAPlaceAfterTabsCountsThemAsCharactersAndIsDrawnPastTheirStops(test *testing.T) {
-	view := New()
+	view := New(pane.Models{})
 	file := workspace.FileReference{Project: 0, Path: "lighthouse/lamp.go"}
 	text := "package lamp\n\n\t\treturn Beam()\n"
 	view.Start(file, &project.Project{Name: "lighthouse"})

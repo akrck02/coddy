@@ -3,6 +3,8 @@ package viewer
 import (
 	"testing"
 
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
+
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/project/document"
@@ -33,7 +35,7 @@ func changedFile() *document.Document {
 
 // presenting opens the changed file in a view of 200 by 100 pixels, on its changes when asked.
 func presenting(showChanges bool, uses map[int][]diff.Span) *Viewer {
-	view := New()
+	view := New(pane.Models{})
 	view.List.Place(draw2d.Rectangle{Width: 200, Height: 100})
 	view.Uses = uses
 	view.Start(workspace.FileReference{Path: "lighthouse/lamp.txt"}, &project.Project{Name: "lighthouse"})

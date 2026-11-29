@@ -71,7 +71,7 @@ func (view *Viewer) startPainting(context *ui.Context, window Window, drawing *d
 	codeLeft := area.X + gutter + 10
 	view.codeLeft, view.codeWidth = codeLeft, max(area.Right()-codeLeft-pane.ScrollBarWidth, 0)
 	return painting{
-		context: context, window: window, drawing: drawing, look: window.Look(), area: area,
+		context: context, window: window, drawing: drawing, look: view.models.Appearance.Look(), area: area,
 		codeArea:    draw2d.Rectangle{X: codeLeft, Y: area.Y, Width: max(area.Right()-codeLeft-pane.ScrollBarWidth, 0), Height: area.Height},
 		numberWidth: numberWidth, gutter: gutter,
 	}

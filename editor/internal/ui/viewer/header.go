@@ -198,7 +198,7 @@ func (view *Viewer) buildEmpty(context *ui.Context, window Window) {
 	palette := context.Theme
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow(), AlignX: ui.Center, AlignY: ui.Center, Gap: 14}, func() {
 		context.IconSized("files", 40, palette.InkQuiet.WithAlpha(0.5))
-		if !window.HasProjects() {
+		if len(view.models.Workspace.Projects) == 0 {
 			context.Text("Open a repository, or a folder of repositories", ui.TextStyle{Color: palette.InkSoft})
 			if context.PrimaryIconButton("folder-open", "Open folder") {
 				window.OpenFolder()

@@ -3,7 +3,6 @@
 package viewer
 
 import (
-	"context"
 	"path/filepath"
 	"time"
 
@@ -15,7 +14,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -37,12 +35,9 @@ const foldContext = 3
 type Window interface {
 	// Binding is the window's action of an id, with the keys of the profile chosen.
 	Binding(id string) shortcut.Binding
-	Look() theme.Look
-	Keys() pane.Keys
 	// ModalOpen tells whether a dialog or the finder is over the window, taking the input.
 	ModalOpen() bool
 	FocusViewer()
-	HasProjects() bool
 	OpenFolder()
 	// Editing tells whether the keyboard is in the file being edited; ReadOnly whether editing is
 	// off for every file.
@@ -50,8 +45,6 @@ type Window interface {
 	ReadOnly() bool
 	// ShowsStatus tells whether git's status is shown; a diff shows its changes either way.
 	ShowsStatus() bool
-	// Run starts background work under a key, replacing the work under that key still running.
-	Run(key string, do func(stop context.Context) func())
 }
 
 // Marker is a window that puts a button of its own in the header for a file, such as Viewed.
@@ -89,6 +82,7 @@ const codeMargin float32 = 10
 
 // Viewer is the view of the file open: what it shows, how, where it is scrolled to, and its edits.
 type Viewer struct {
+	models    pane.Models
 	Reference workspace.FileReference
 	Project   *project.Project
 	path      string // the file's place on disk, worked out once it is opened
@@ -153,9 +147,9 @@ type Viewer struct {
 	font                codeFont
 }
 
-// New makes a view with no file open.
-func New() Viewer {
-	return Viewer{openedFolds: map[int]bool{}, unfolded: map[Mode]bool{DiffView: true}, font: codeFont{size: defaultCodeSize}, List: pane.Scroller{RowHeight: codeRowHeight},
+// New makes a view with no file open, of the models' workspace.
+func New(models pane.Models) Viewer {
+	return Viewer{models: models, openedFolds: map[int]bool{}, unfolded: map[Mode]bool{DiffView: true}, font: codeFont{size: defaultCodeSize}, List: pane.Scroller{RowHeight: codeRowHeight},
 		ColourPause: colourPause, HoverPause: hoverPause, shown: wholeFile}
 }
 
@@ -254,7 +248,7 @@ func (view *Viewer) Reopen(path string, open func(file workspace.FileReference))
 // Build adds the file's text (BuildTitle and BuildButtons name it in the window's bar), or how to
 // start when no file is open, unless the window is a Page with something of its own.
 func (view *Viewer) Build(context *ui.Context, window Window) {
-	look := window.Look()
+	look := view.models.Appearance.Look()
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow()}, ui.Look{Fill: look.Editor}, func() {
 		if !view.showing {
 			if page, hasPage := window.(Page); hasPage && page.BuildInsteadOfAFile(context) {
@@ -282,7 +276,7 @@ func (view *Viewer) Build(context *ui.Context, window Window) {
 
 // followInput scrolls, opens a clicked fold, follows a ⌘-clicked name, and places a clicked caret.
 func (view *Viewer) followInput(context *ui.Context, window Window) {
-	keys := window.Keys()
+	keys := *view.models.Keys
 	view.followZoom(context, keys)
 	onBar := view.List.Follow(context, keys, context.Theme.ScrollStep)
 	x, y := context.Pointer()

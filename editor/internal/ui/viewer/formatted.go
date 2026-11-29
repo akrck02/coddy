@@ -84,7 +84,7 @@ func (view *Viewer) source() string {
 // layOutFormatted lays the text out for the width it has, unless it was already.
 func (view *Viewer) layOutFormatted(context *ui.Context, window Window, area draw2d.Rectangle) *formatting {
 	width := min(area.Width-2*formattedMargin-pane.ScrollBarWidth, formattedWidth)
-	source, look := document.VersionOf(view.Document, view.Edit), window.Look()
+	source, look := document.VersionOf(view.Document, view.Edit), view.models.Appearance.Look()
 	if cached := view.formatting; cached != nil && cached.source == source && cached.width == width && cached.look == look.Editor && cached.syntax == look.Syntax &&
 		cached.charWidth == view.font.charWidth {
 		return cached
@@ -102,7 +102,7 @@ func (view *Viewer) buildFormatted(context *ui.Context, window Window) {
 	}
 	view.List.Width = 0
 	if !window.ModalOpen() {
-		keys := window.Keys()
+		keys := *view.models.Keys
 		view.followZoom(context, keys)
 		view.List.Follow(context, keys, context.Theme.ScrollStep)
 		if x, y := context.Pointer(); keys.Clicked() && view.List.Area.Contains(x, y) {
@@ -113,7 +113,7 @@ func (view *Viewer) buildFormatted(context *ui.Context, window Window) {
 		view.List.Place(area)
 		laidOut := view.layOutFormatted(context, window, area)
 		view.List.Count = int(math.Ceil(float64((laidOut.height + 2*formattedMargin) / view.List.RowHeight)))
-		view.paintFormatted(drawing, window.Look(), laidOut, area)
+		view.paintFormatted(drawing, view.models.Appearance.Look(), laidOut, area)
 	})
 }
 

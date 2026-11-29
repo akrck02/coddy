@@ -143,7 +143,7 @@ func indentBefore(buffer *text.Buffer) string {
 func (view *Viewer) colourLater(window Window) {
 	buffer, content, version, path := view.Edit, view.Edit.Text(), view.Edit.Version(), view.Reference.Path
 	pause := view.ColourPause
-	window.Run("colour the file edited", func(stop context.Context) func() {
+	view.models.Work.Run("colour the file edited", func(stop context.Context) func() {
 		if pause > 0 {
 			select {
 			case <-stop.Done():

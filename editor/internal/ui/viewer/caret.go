@@ -200,7 +200,7 @@ func (view *Viewer) hoverAt(context *ui.Context, window Window, x, y float32) {
 		return
 	}
 	place, found := view.PlaceAt(x, y)
-	found = found && view.List.Area.Contains(x, y) && !window.Keys().Holding()
+	found = found && view.List.Area.Contains(x, y) && !view.models.Keys.Holding()
 	view.hover.follow(context, navigator, place, found, view.HoverPause)
 }
 
