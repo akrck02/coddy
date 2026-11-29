@@ -31,36 +31,9 @@ type LanguageServer struct {
 	StatusMethod string                   `json:"statusMethod"`
 	Ready        languageserver.Readiness `json:"ready"`
 	Memory       languageserver.Memory    `json:"memory"`
-	Index        ServerIndex              `json:"index"`
-	Import       ServerImport             `json:"import"`
+	Index        languageserver.Index     `json:"index"`
+	Import       languageserver.Import    `json:"import"`
 }
-
-// ServerIndex is where, in its data folder, a server keeps its indexes (one per set of
-// projects), and how many Coddy keeps.
-type ServerIndex struct {
-	Folder string `json:"folder"`
-	Keep   int    `json:"keep"`
-	// Option is the initialization option that tells the server where to keep its index.
-	Option string `json:"option"`
-	// Retired are folders where an older Coddy kept indexes, removed as old indexes are.
-	Retired []string `json:"retired"`
-	// NeedsFreeGigabytes must be free on the data folder's disk for the server to start.
-	NeedsFreeGigabytes uint64 `json:"needsFreeGigabytes"`
-}
-
-// ServerImport is how Coddy helps a server that imports its projects' builds.
-type ServerImport struct {
-	// Models keeps each imported project's model, reused while its build files do not change.
-	Models *languageserver.ModelExport `json:"models"`
-	// OwnHome gives the server's build tool a home of its own, whose daemons stop with it.
-	OwnHome bool `json:"ownHome"`
-	// After are the servers whose import this one waits for before it starts.
-	After []string `json:"after"`
-	// Log is the notification naming each project the server begins to import, after Prefix.
-	Log languageserver.ImportLog `json:"log"`
-}
-
-const bytesPerGigabyte = 1 << 30
 
 // Server is the plugin's program as a language server; found is false for a plugin that does not
 // speak the Language Server Protocol.
@@ -86,9 +59,6 @@ func (declared LanguageServer) server(command []string) languageserver.Server {
 		Options: declared.InitializationOptions, FoldersInOptions: declared.FoldersInOptions,
 		Settings: declared.Settings, StatusMethod: declared.StatusMethod,
 		Ready: declared.Ready, Memory: declared.Memory,
-		Index: languageserver.Index{Folder: declared.Index.Folder, Keep: declared.Index.Keep, Option: declared.Index.Option,
-			Retired: declared.Index.Retired, NeedsFree: declared.Index.NeedsFreeGigabytes * bytesPerGigabyte},
-		Import: languageserver.Import{Models: declared.Import.Models, OwnHome: declared.Import.OwnHome, After: declared.Import.After,
-			Log: declared.Import.Log},
+		Index: declared.Index, Import: declared.Import,
 	}
 }

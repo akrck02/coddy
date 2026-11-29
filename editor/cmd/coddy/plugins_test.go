@@ -41,7 +41,7 @@ func TestOnlyThePluginsOffAreRememberedForTheNextTime(test *testing.T) {
 func TestTheFlagsSetTheMemoryAndIndexesOfThePluginServers(test *testing.T) {
 	kotlin := &plugins.Plugin{Manifest: manifest.Manifest{Name: "kotlin", Command: []string{"kotlin-lsp"}, Speaks: manifest.SpeaksLanguageServer,
 		Contributes: manifest.Contributions{LanguageServer: &manifest.LanguageServer{Languages: []string{"kotlin"},
-			Memory: languageserver.Memory{Most: "2g"}, Index: manifest.ServerIndex{Folder: "indexes", Keep: 1}}}}}
+			Memory: languageserver.Memory{Most: "2g"}, Index: languageserver.Index{Folder: "indexes", Keep: 1}}}}}
 	kotlin.Turn(true)
 	servers := serversFor("", "6g", 3, []*plugins.Plugin{kotlin})
 	if len(servers) != 1 || servers[0].Memory.Most != "6g" || servers[0].Index.Keep != 3 {

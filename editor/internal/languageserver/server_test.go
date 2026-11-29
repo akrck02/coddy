@@ -16,7 +16,7 @@ var officialServers = []Server{
 		Memory: Memory{Most: "2g", Flag: "--jvm-arg=-Xmx"}, Import: Import{OwnHome: true}},
 	{Name: "kotlin-lsp", Command: "kotlin-lsp", Arguments: []string{"--stdio"}, DataFlag: "--system-path",
 		Languages: []string{"kotlin"}, OnePerWindow: true, Install: "brew install JetBrains/utils/kotlin-lsp",
-		Index: Index{Folder: "indexes", Keep: 1, Option: "indexDir", Retired: []string{"rocks"}, NeedsFree: 10 << 30}, ReadsAll: true,
+		Index: Index{Folder: "indexes", Keep: 1, Option: "indexDir", Retired: []string{"rocks"}, NeedsFreeGigabytes: 10}, ReadsAll: true,
 		Import: Import{Models: &ModelExport{Command: "exportWorkspace", File: "workspace.json", Option: "buildTools", Tool: "json"}, OwnHome: true, After: []string{"jdtls"},
 			Log: ImportLog{Method: "intellij/importLog", Prefix: "Importing with Gradle: "}}, Ready: Readiness{AfterWork: true},
 		Memory: Memory{Most: "2g", Variable: "IJ_JAVA_OPTIONS"}},

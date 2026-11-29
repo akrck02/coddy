@@ -60,18 +60,19 @@ type Memory struct {
 }
 
 // Index is where a server keeps its index in its data folder, and how much of it the reader keeps.
+// A plugin.json declares it as is.
 type Index struct {
 	// Folder is where the server builds one index per set of workspace folders; the reader keeps
 	// the Keep used last and removes the others.
-	Folder string
-	Keep   int
+	Folder string `json:"folder"`
+	Keep   int    `json:"keep"`
 	// Option is the initialization option naming the index folder; without it kotlin-lsp keeps its
 	// indexes in the person's caches, out of the reader's reach.
-	Option string
+	Option string `json:"option"`
 	// Retired are folders where an older reader kept indexes; they are removed as old ones.
-	Retired []string
-	// NeedsFree is how many bytes must be free on the data folder's disk to start: a full disk breaks it.
-	NeedsFree uint64
+	Retired []string `json:"retired"`
+	// NeedsFreeGigabytes must be free on the data folder's disk to start: a full disk breaks it.
+	NeedsFreeGigabytes uint64 `json:"needsFreeGigabytes"`
 }
 
 // setting is the value of a section of settings, "java" or "java.import", if there is one.
@@ -122,13 +123,13 @@ func (server Server) RootOf(project, file string) string {
 type Import struct {
 	// Models keeps each imported project's model, read again while its build files stay the same;
 	// nil keeps none.
-	Models *ModelExport
+	Models *ModelExport `json:"models"`
 	// OwnHome gives the server's build tool a home of its own, whose daemons the reader stops.
-	OwnHome bool
+	OwnHome bool `json:"ownHome"`
 	// After are the servers whose import it waits for: two imports at once take too much memory.
-	After []string
+	After []string `json:"after"`
 	// Log is how the server names each project as it begins to import it; left empty, it names none.
-	Log ImportLog
+	Log ImportLog `json:"log"`
 }
 
 // ModelExport is how a server exports the model it imported, and reads it back from a folder

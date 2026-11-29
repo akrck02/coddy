@@ -183,16 +183,20 @@ func (fleet *Fleet) importingBefore(server languageserver.Server) string {
 	return ""
 }
 
+// bytesPerGigabyte turns the gigabytes a server's index needs free into bytes.
+const bytesPerGigabyte = 1 << 30
+
 // roomFor says why a server lacks the free disk space it asks for; "" when it has it.
 func (fleet *Fleet) roomFor(server languageserver.Server, data string) string {
-	if server.Index.NeedsFree == 0 || data == "" {
+	needs := server.Index.NeedsFreeGigabytes * bytesPerGigabyte
+	if needs == 0 || data == "" {
 		return ""
 	}
 	free, err := fleet.FreeSpace(data)
-	if err != nil || free >= server.Index.NeedsFree {
+	if err != nil || free >= needs {
 		return "" // a disk it cannot measure is not kept from it
 	}
 	return fmt.Sprintf("it needs %s free on the disk of %s, which has %s (its index takes %s): "+
-		"free some, or keep its index on another disk with -server-data", bytesOf(int64(server.Index.NeedsFree)), data,
+		"free some, or keep its index on another disk with -server-data", bytesOf(int64(needs)), data,
 		bytesOf(int64(free)), bytesOf(datafolder.IndexesSize(data, server)))
 }

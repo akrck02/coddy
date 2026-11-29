@@ -250,7 +250,7 @@ func TestAProjectWhereOnlyAServerWroteStaysListed(test *testing.T) {
 func TestAServerThatNeedsMoreFreeSpaceThanTheDiskHasDoesNotStart(test *testing.T) {
 	log := filepath.Join(test.TempDir(), "log")
 	servers := fakeGo(test, log)
-	servers[0].DataFlag, servers[0].Index.NeedsFree = "--data", 10<<30
+	servers[0].DataFlag, servers[0].Index.NeedsFreeGigabytes = "--data", 10
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, WorkingTree: true, Synchronous: true,
 		Open: "lighthouse/src/lamp.go", Servers: servers, ServerData: test.TempDir()})
 	test.Cleanup(application.servers.Stop)
