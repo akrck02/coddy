@@ -3,6 +3,7 @@
 package servers
 
 import (
+	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
@@ -24,6 +25,20 @@ type Panel struct {
 // New is the servers' view of a fleet and the workspace it serves, closed.
 func New(models pane.Models, servers *fleet.Fleet) *Panel {
 	return &Panel{models: models, fleet: servers}
+}
+
+// LeftOut says why the servers leave a project of the workspace out, for the sidebar's mark; ""
+// when none does.
+func (panel *Panel) LeftOut(project int) string {
+	projects := panel.models.Workspace.Projects
+	if project < 0 || project >= len(projects) {
+		return ""
+	}
+	why := panel.fleet.CannotImport(projects[project].Path)
+	if why == "" {
+		return ""
+	}
+	return english.Capitalised(why) + ". Its uses are found by their text, marked ?."
 }
 
 // LeftOutCount is how many projects of the workspace some server leaves out.

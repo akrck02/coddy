@@ -216,8 +216,7 @@ const leftOutIcon = 13
 
 // paintLeftOutMark draws the crossed-out bolt of a project the servers leave out, keeping its place.
 func (sidebar *Sidebar) paintLeftOutMark(side *rightSide, row Row, index int, top float32) {
-	window, marks := side.painter.window.(LeftOuter)
-	if !marks || window.LeftOut(row.Project) == "" {
+	if sidebar.LeftOuter == nil || sidebar.LeftOuter.LeftOut(row.Project) == "" {
 		return
 	}
 	x := side.right - leftOutIcon

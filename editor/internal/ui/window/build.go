@@ -25,7 +25,7 @@ func (application *Window) Build(context *ui.Context) {
 	application.readDeclarations()
 	application.typeInTheFile(context, application.handleKeys(context))
 	application.unfoldForTheKeyboard()
-	application.servers.Serve(application.servedFile())
+	application.servers.Serve(application.viewer.ServedFile())
 	application.uses.Advance()
 
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow()}, ui.Look{Fill: context.Theme.Background}, func() {
@@ -243,6 +243,6 @@ func (application *Window) buildNotes(context *ui.Context) {
 		return
 	}
 	if project, found := application.sidebar.PointedLeftOut(context.Pointer()); found {
-		notes.BuildLeftOut(context, look, application.LeftOut(project))
+		notes.BuildLeftOut(context, look, application.serversPanel.LeftOut(project))
 	}
 }

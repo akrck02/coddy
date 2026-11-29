@@ -3,6 +3,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/project"
 	"sync/atomic"
 
 	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
@@ -230,12 +231,13 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 	application.finder = finder.New(application.models)
 	application.pluginMenu = pluginmenu.New(application.models, application, settings.Plugins)
 	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},
-		fleet.Models{Workspace: &application.workspace, InSight: application.inSight, Toast: application.toast.Say}, application.work, wake)
+		fleet.Models{Workspace: &application.workspace, InSight: func(project *project.Project) bool { return !application.Hidden(project) }, Toast: application.toast.Say}, application.work, wake)
 	application.serversPanel = servers.New(application.models, application.servers)
 	application.overlays = overlaysOf(application)
 	application.uses = usesearch.NewUses(application, application.models)
 	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
 	application.sidebar = newSidebar(settings, application.models)
+	application.sidebar.LeftOuter = application.serversPanel
 	application.startThemes(settings)
 	application.plugins = plugincards.NewInstalled(settings.Plugins, settings.PluginsFolder, application.work, application.toast.Say, application.tellProblem)
 	application.viewer = viewer.New(application.models) // before the modes: the one on gives it its page

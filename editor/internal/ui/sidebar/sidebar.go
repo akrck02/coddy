@@ -53,17 +53,19 @@ type ServerFiles interface {
 	ShowServerFiles(project int)
 }
 
-// LeftOuter is a window whose language servers leave some projects out: the sidebar marks them.
+// LeftOuter is what tells why the language servers leave a project out, for the sidebar to mark
+// it, and shows the servers' panel, which lists them.
 type LeftOuter interface {
 	// LeftOut says why the servers leave a project out; "" when none does.
 	LeftOut(project int) string
-	// ShowServers shows the servers panel, which lists them.
-	ShowServers()
+	Open()
 }
 
 // Sidebar is the tree pane: the rows listed, the one selected, and what was opened by hand.
 type Sidebar struct {
 	models pane.Models
+	// LeftOuter marks the projects the servers leave out; nil marks none
+	LeftOuter LeftOuter
 	// Layouts are the project layouts tried in order, such as language/jvm's; none fits means plain.
 	Layouts []tree.Layout
 	// listing is the mode on; SetListing finds its powers once

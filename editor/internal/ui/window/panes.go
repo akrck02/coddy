@@ -15,7 +15,6 @@ var (
 	_ viewer.Navigator          = (*Window)(nil)
 	_ sidebar.DeclarationReader = (*Window)(nil)
 	_ sidebar.ServerFiles       = (*Window)(nil)
-	_ sidebar.LeftOuter         = (*Window)(nil)
 )
 
 // What the panes ask of the window: each pane declares the little it needs as an interface.
@@ -156,4 +155,22 @@ func (application *Window) toggleView() {
 	default:
 		view.SetMode(viewer.DiffView)
 	}
+}
+
+// ShowServerFiles lists the files language servers wrote in a project in the finder's panel, to
+// open any of them.
+func (application *Window) ShowServerFiles(project int) {
+	if project < 0 || project >= len(application.workspace.Projects) {
+		return
+	}
+	var files []finder.Use
+	for _, file := range application.workspace.Projects[project].ServerFiles {
+		// the reader cannot tell who wrote a file outside it: it says what it saw
+		note := "new while " + file.Server + " ran: by it, or by you outside the reader"
+		if file.Existed {
+			note = "changed while " + file.Server + " ran: by it, or by you outside the reader"
+		}
+		files = append(files, finder.Use{Project: project, Path: file.Path, Line: 1, Text: note})
+	}
+	application.finder.ShowUses(application, "the files servers wrote", files)
 }

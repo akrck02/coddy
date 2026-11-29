@@ -35,7 +35,7 @@ func (application *Window) readyServer() (navigation.Asking, bool) {
 
 // runningServer is readyServer silently; waking restarts a resting server, as a question does.
 func (application *Window) runningServer(waking bool) (navigation.Asking, string) {
-	open := application.servedFile()
+	open := application.viewer.ServedFile()
 	client, version, why := application.servers.Asked(open, waking)
 	if client == nil {
 		return navigation.Asking{}, why

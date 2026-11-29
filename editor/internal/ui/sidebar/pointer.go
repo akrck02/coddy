@@ -26,8 +26,8 @@ func (sidebar *Sidebar) followPointer(context *ui.Context, window Window) {
 			shower.ShowServerFiles(row.Project)
 		}
 	case sidebar.onMark(index, leftOutMark, x):
-		if outer, leavesOut := window.(LeftOuter); leavesOut {
-			outer.ShowServers()
+		if sidebar.LeftOuter != nil {
+			sidebar.LeftOuter.Open()
 		}
 	case sidebar.onEnter(index, x):
 		sidebar.Enter(window, row.Project)

@@ -298,10 +298,10 @@ func TestServingTheOpenFileCopiesNothingWhileItIsUnchanged(test *testing.T) {
 	if !logSays(test, log, "opened lamp.go") {
 		test.Fatal("the server was not told of lamp.go")
 	}
-	small := testing.AllocsPerRun(50, func() { application.servers.Serve(application.servedFile()) })
+	small := testing.AllocsPerRun(50, func() { application.servers.Serve(application.viewer.ServedFile()) })
 	application.viewer.Edit.Insert(strings.Repeat("// a line of a long file\n", 3000))
-	application.servers.Serve(application.servedFile()) // told once, as it changed
-	big := testing.AllocsPerRun(50, func() { application.servers.Serve(application.servedFile()) })
+	application.servers.Serve(application.viewer.ServedFile()) // told once, as it changed
+	big := testing.AllocsPerRun(50, func() { application.servers.Serve(application.viewer.ServedFile()) })
 	if big > small {
 		test.Errorf("serving an unchanged file of 3,000 lines allocates %v times, one of 5 lines %v", big, small)
 	}
@@ -337,10 +337,10 @@ func TestAProjectLeftOutOfTheServersIsToldWithWhy(test *testing.T) {
 		test.Errorf("the status bar counts %d projects left out, want harbour", count)
 	}
 	harbour := application.workspace.ProjectIndex(filepath.Join(folder, "harbour"))
-	if why := application.LeftOut(harbour); !strings.HasPrefix(why, "Its build needs Gradle 4.10.3") || !strings.Contains(why, "marked ?") {
+	if why := application.serversPanel.LeftOut(harbour); !strings.HasPrefix(why, "Its build needs Gradle 4.10.3") || !strings.Contains(why, "marked ?") {
 		test.Errorf("the sidebar's mark says %q", why)
 	}
-	if why := application.LeftOut(application.workspace.ProjectIndex(filepath.Join(folder, "lighthouse"))); why != "" {
+	if why := application.serversPanel.LeftOut(application.workspace.ProjectIndex(filepath.Join(folder, "lighthouse"))); why != "" {
 		test.Errorf("a project the server reads is marked left out: %q", why)
 	}
 	views := application.servers.Views()
