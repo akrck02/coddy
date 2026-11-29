@@ -181,3 +181,14 @@ func TestAPathOnDiskIsReferredToByTheNearestProjectThatHoldsIt(test *testing.T) 
 		}
 	}
 }
+
+func TestAProjectIsFoundByItsPathAmongThoseOpen(test *testing.T) {
+	opened := New("", true)
+	opened.Projects = []*project.Project{{Path: "/harbour"}, {Path: "/lighthouse"}}
+	if index := opened.ProjectIndex("/lighthouse"); index != 1 {
+		test.Errorf("lighthouse is at %d, want 1", index)
+	}
+	if index := opened.ProjectIndex("/quay"); index != -1 {
+		test.Errorf("a path not open is at %d, want -1", index)
+	}
+}

@@ -79,8 +79,10 @@ func (application *Window) OpenAt(file workspace.FileReference, line int) {
 	application.focus = viewerPane
 }
 
-// ProjectIndex is a project's place in Projects, by its path; -1 when it is not open.
-func (application *Window) ProjectIndex(path string) int { return application.projectIndex(path) }
+// ProjectIndex is where the project of a path is among those open, -1 when none is.
+func (application *Window) ProjectIndex(path string) int {
+	return application.workspace.ProjectIndex(path)
+}
 
 // OpenFile shows a file in the viewer.
 func (application *Window) OpenFile(file workspace.FileReference) { application.openFile(file) }

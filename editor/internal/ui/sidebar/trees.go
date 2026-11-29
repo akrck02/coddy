@@ -24,7 +24,7 @@ type treeKey struct {
 
 // tree is a project's listed tree, kept until Invalidate or until its filter is among the oldest.
 func (sidebar *Sidebar) tree(window Window, project int) *tree.Folder {
-	model := window.Projects()[project]
+	model := sidebar.models.Workspace.Projects[project]
 	key := treeKey{project, sidebar.listing.Name(), sidebar.listsChangesOnly(), "", sidebar.nesting[model.Path]}
 	if sidebar.filtersFiles(window, project) {
 		key.filter = sidebar.Filter
@@ -105,7 +105,7 @@ func (sidebar *Sidebar) findNesting(window Window) {
 	if sidebar.powers.chooser != nil || sidebar.listsChangesOnly() || sidebar.Filter != "" {
 		return
 	}
-	for _, project := range window.Projects() {
+	for _, project := range sidebar.models.Workspace.Projects {
 		if project.IsPlainFolder() && !window.Hidden(project) {
 			if sidebar.nesting == nil {
 				sidebar.nesting = map[string]bool{}
@@ -118,7 +118,7 @@ func (sidebar *Sidebar) findNesting(window Window) {
 // nestedAt is the window's index of the project nested at a place in a plain folder, or -1.
 func (sidebar *Sidebar) nestedAt(window Window, root *project.Project, place string) int {
 	path := filepath.Join(root.Path, filepath.FromSlash(place))
-	for index, project := range window.Projects() {
+	for index, project := range sidebar.models.Workspace.Projects {
 		if project.Root == root.Path && project.Path == path {
 			return index
 		}
@@ -132,7 +132,7 @@ func (sidebar *Sidebar) placesIn(window Window, root *project.Project) []string 
 		return nil
 	}
 	var places []string
-	for _, project := range window.Projects() {
+	for _, project := range sidebar.models.Workspace.Projects {
 		if project.Root != root.Path {
 			continue
 		}

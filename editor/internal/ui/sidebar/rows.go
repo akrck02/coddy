@@ -42,7 +42,7 @@ func (sidebar *Sidebar) Rebuild(window Window) {
 	}
 	sidebar.Rows = sidebar.Rows[:0]
 	sidebar.findNesting(window)
-	if sidebar.Entered != "" && window.ProjectIndex(sidebar.Entered) < 0 {
+	if sidebar.Entered != "" && sidebar.models.Workspace.ProjectIndex(sidebar.Entered) < 0 {
 		sidebar.Entered = "" // the project was closed
 	}
 	if sidebar.Entered != "" {
@@ -73,7 +73,7 @@ func (sidebar *Sidebar) Rebuild(window Window) {
 
 // addEnteredProject lists the content of the project entered, with no row for the project itself.
 func (sidebar *Sidebar) addEnteredProject(window Window) {
-	for index, project := range window.Projects() {
+	for index, project := range sidebar.models.Workspace.Projects {
 		if project.Path == sidebar.Entered {
 			sidebar.addProjectContent(window, index, project, 0)
 		}
@@ -84,7 +84,7 @@ func (sidebar *Sidebar) addEnteredProject(window Window) {
 func (sidebar *Sidebar) addEveryProject(window Window) {
 	hidden := 0
 	for _, index := range sidebar.projectOrder(window) {
-		project := window.Projects()[index]
+		project := sidebar.models.Workspace.Projects[index]
 		if listed, chosen := sidebar.chosenCount(index); chosen {
 			if listed == 0 {
 				continue // the listing chooses no file of it: not hidden, only not part of it
@@ -109,7 +109,7 @@ func (sidebar *Sidebar) addEveryProject(window Window) {
 
 // addProject lists a project's row at a depth, and its content when expanded.
 func (sidebar *Sidebar) addProject(window Window, index int, depth int) {
-	project := window.Projects()[index]
+	project := sidebar.models.Workspace.Projects[index]
 	expanded := sidebar.isExpanded(window, index, "", true)
 	sidebar.Rows = append(sidebar.Rows, Row{
 		Kind: ProjectRow, Project: index, Label: project.Name, Depth: depth, Expanded: expanded,
@@ -127,7 +127,7 @@ func (sidebar *Sidebar) projectOrder(window Window) []int {
 			return order
 		}
 	}
-	order := make([]int, len(window.Projects()))
+	order := make([]int, len(sidebar.models.Workspace.Projects))
 	for index := range order {
 		order[index] = index
 	}
@@ -157,7 +157,7 @@ func (sidebar *Sidebar) addProjectContent(window Window, index int, project *pro
 }
 
 func (sidebar *Sidebar) addFolder(window Window, project int, folder *tree.Folder, depth int) {
-	model := window.Projects()[project]
+	model := sidebar.models.Workspace.Projects[project]
 	for _, child := range folder.Folders {
 		if child.IsProject {
 			if nested := sidebar.nestedAt(window, model, child.Path); nested >= 0 {
@@ -214,7 +214,7 @@ func (sidebar *Sidebar) badgeRows(window Window) {
 	for _, row := range sidebar.Rows {
 		badge := ""
 		if row.Kind == ProjectRow {
-			badge = serverBadge(window.Projects()[row.Project])
+			badge = serverBadge(sidebar.models.Workspace.Projects[row.Project])
 		}
 		sidebar.serverBadges = append(sidebar.serverBadges, badge)
 	}

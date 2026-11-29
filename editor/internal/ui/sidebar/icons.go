@@ -2,6 +2,7 @@ package sidebar
 
 import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
@@ -26,7 +27,7 @@ func paintFolderIcons(painter painting, row Row, text rowText, iconTop float32) 
 	folder := theme.Icon{Name: name, Ink: ink, Opacity: 1}
 	switch {
 	case row.Kind == ProjectRow:
-		folder, text.weight = theme.Icon{Name: projectIcon(painter.window, row.Project), Ink: palette.InkQuiet, Opacity: 1}, draw2d.Medium
+		folder, text.weight = theme.Icon{Name: projectIcon(painter.projects, row.Project), Ink: palette.InkQuiet, Opacity: 1}, draw2d.Medium
 	case iconTheme != nil: // an icon theme draws folders by their name, as Zed does: roles are Lucide's
 		folder.Picture = iconTheme.FolderPicture(row.Label, row.Expanded)
 	}
@@ -39,8 +40,8 @@ func paintFolderIcons(painter painting, row Row, text rowText, iconTop float32) 
 }
 
 // projectIcon is a project's icon: a branch for a repository, a folder for a plain folder.
-func projectIcon(window Window, project int) string {
-	if projects := window.Projects(); project < len(projects) && projects[project].IsPlainFolder() {
+func projectIcon(projects []*project.Project, project int) string {
+	if project < len(projects) && projects[project].IsPlainFolder() {
 		return "folder"
 	}
 	return "git-branch"

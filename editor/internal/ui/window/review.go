@@ -110,7 +110,7 @@ func (application *Window) buildReviewDialog(context *ui.Context) {
 func (application *Window) chooseReview(plugin *plugins.Plugin, path string, chosen sdk.Review) {
 	var fetcher versioncontrol.Fetcher
 	canFetch := false
-	if index := application.projectIndex(path); index >= 0 {
+	if index := application.workspace.ProjectIndex(path); index >= 0 {
 		fetcher, canFetch = application.workspace.Projects[index].Control.(versioncontrol.Fetcher)
 	}
 	if !canFetch {
@@ -137,7 +137,7 @@ func (application *Window) chooseReview(plugin *plugins.Plugin, path string, cho
 // turns on the first mode that shows the changes.
 func (application *Window) startReview(path, head, base string, comments []sdk.ReviewComment) {
 	application.workspace.SetReview(path, head, base, commentWords(comments))
-	if index := application.projectIndex(path); index >= 0 {
+	if index := application.workspace.ProjectIndex(path); index >= 0 {
 		application.reload(index)
 	}
 	application.projectsChanged()

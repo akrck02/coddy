@@ -42,11 +42,11 @@ func (sidebar *Sidebar) buildFoldButton(context *ui.Context, window Window) {
 // buildEnteredHeader names the project the sidebar is in, with the way back to every project.
 func (sidebar *Sidebar) buildEnteredHeader(context *ui.Context, window Window) {
 	palette := context.Theme
-	index := window.ProjectIndex(sidebar.Entered)
+	index := sidebar.models.Workspace.ProjectIndex(sidebar.Entered)
 	if index < 0 {
 		return
 	}
-	project := window.Projects()[index]
+	project := sidebar.models.Workspace.Projects[index]
 	back := window.Binding("leave-project")
 	back.Description = "Every project"
 	if controls.ActionButton(context, back, false) {
@@ -108,7 +108,7 @@ func (sidebar *Sidebar) headerRoom() float32 {
 
 // filtersFiles tells whether the filter picks a project's files: not when empty or naming the project.
 func (sidebar *Sidebar) filtersFiles(window Window, project int) bool {
-	return sidebar.Filter != "" && !wordfilter.Matches(sidebar.Filter, window.Projects()[project].Name)
+	return sidebar.Filter != "" && !wordfilter.Matches(sidebar.Filter, sidebar.models.Workspace.Projects[project].Name)
 }
 
 // listedByFilter tells whether the filter lets a project be listed: by its name, or by a file of it.

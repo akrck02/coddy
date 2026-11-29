@@ -307,7 +307,7 @@ func TestEnteringAProjectListsOnlyItsTree(test *testing.T) {
 	if tree.Entered == "" {
 		test.Fatal("Enter on a project did not enter it")
 	}
-	inside := application.projectIndex(tree.Entered)
+	inside := application.workspace.ProjectIndex(tree.Entered)
 	if application.workspace.Projects[inside].Name != "lighthouse" {
 		test.Fatalf("entered %s, want lighthouse", tree.Entered)
 	}
@@ -489,7 +489,7 @@ func TestCommandFSearchesOnlyTheProjectYouAreIn(test *testing.T) {
 	window := newWindow(test, application)
 	selectRow(test, application, "lighthouse")
 	press(window, input.KeyF, input.KeySuper)
-	lighthouse := application.projectIndex(filepath.Join(folder, "lighthouse"))
+	lighthouse := application.workspace.ProjectIndex(filepath.Join(folder, "lighthouse"))
 	if !application.finder.Open || application.finder.Scope != finder.ContentScope || application.finder.Project != lighthouse {
 		test.Fatalf("⌘F opened the finder %v on scope %v of project %d, want the content of lighthouse (%d)",
 			application.finder.Open, application.finder.Scope, application.finder.Project, lighthouse)

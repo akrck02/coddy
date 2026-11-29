@@ -7,7 +7,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
-	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -17,13 +16,8 @@ import (
 type Window interface {
 	// Binding is the window's action of an id, with the keys of the profile chosen.
 	Binding(id string) shortcut.Binding
-	Look() theme.Look
-	Keys() pane.Keys
 	// ModalOpen tells whether a dialog or the finder is over the window, taking the input.
 	ModalOpen() bool
-	Projects() []*project.Project
-	// ProjectIndex is a project's place in Projects, by its path; -1 when it is not open.
-	ProjectIndex(path string) int
 	// Hidden tells whether a project is left out: one with no changes, while only those are shown.
 	Hidden(project *project.Project) bool
 	ShowEveryProject()
@@ -60,6 +54,7 @@ type ServerFiles interface {
 
 // Sidebar is the tree pane: the rows listed, the one selected, and what was opened by hand.
 type Sidebar struct {
+	models pane.Models
 	// Layouts are the project layouts tried in order, such as language/jvm's; none fits means plain.
 	Layouts []tree.Layout
 	// listing is the mode on; SetListing finds its powers once
@@ -95,9 +90,10 @@ type Sidebar struct {
 	FilterAsked bool
 }
 
-// New is a sidebar with nothing listed yet, which lists the projects at its first frame.
-func New() Sidebar {
-	return Sidebar{expanded: map[expansionKey]bool{}, trees: newTreeCache(), Stale: true, Width: 380, list: pane.Scroller{RowHeight: RowHeight}}
+// New is a sidebar of the models' workspace with nothing listed yet, which lists the projects at
+// its first frame.
+func New(models pane.Models) Sidebar {
+	return Sidebar{models: models, expanded: map[expansionKey]bool{}, trees: newTreeCache(), Stale: true, Width: 380, list: pane.Scroller{RowHeight: RowHeight}}
 }
 
 // Invalidate forgets the trees, as the projects changed, and lists them again at the next frame.

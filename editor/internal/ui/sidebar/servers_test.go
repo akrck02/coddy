@@ -19,7 +19,7 @@ func TestTheBadgeCountsTheFilesOfEachServer(test *testing.T) {
 }
 
 func TestAClickOnTheBadgeIsOnlyOnIt(test *testing.T) {
-	sidebar := New()
+	sidebar := New(testModels(nil))
 	sidebar.Rows = []Row{{Kind: ProjectRow}, {Kind: FileRow}}
 	sidebar.marks = markAreas{{0, serverBadgeMark}: {200, 260}}
 	if !sidebar.onMark(0, serverBadgeMark, 230) || sidebar.onMark(0, serverBadgeMark, 190) || sidebar.onMark(1, serverBadgeMark, 230) {
@@ -28,7 +28,7 @@ func TestAClickOnTheBadgeIsOnlyOnIt(test *testing.T) {
 }
 
 func TestThePointerOnTheMarkOfAProjectLeftOutFindsIt(test *testing.T) {
-	sidebar := New()
+	sidebar := New(testModels(nil))
 	sidebar.Rows = []Row{{Kind: ProjectRow, Project: 3}, {Kind: FileRow}}
 	sidebar.marks = markAreas{{0, leftOutMark}: {200, 219}}
 	if !sidebar.onMark(0, leftOutMark, 210) || sidebar.onMark(0, leftOutMark, 230) || sidebar.onMark(1, leftOutMark, 210) {

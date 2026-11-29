@@ -6,6 +6,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -20,13 +21,10 @@ type testWindow struct {
 	explored []string
 }
 
-func (window *testWindow) Look() theme.Look { return theme.Look{} }
-func (window *testWindow) Keys() pane.Keys  { return pane.Keys{} }
 func (window *testWindow) Binding(id string) shortcut.Binding {
 	return shortcut.Binding{Action: action.Action{ID: id, Description: id}}
 }
 func (window *testWindow) ModalOpen() bool                       { return false }
-func (window *testWindow) Projects() []*project.Project          { return window.projects }
 func (window *testWindow) Hidden(*project.Project) bool          { return false }
 func (window *testWindow) ShowEveryProject()                     {}
 func (window *testWindow) IsOpened(workspace.FileReference) bool { return false }
@@ -36,15 +34,6 @@ func (window *testWindow) FocusSidebar()                         {}
 func (window *testWindow) SidebarFocused() bool                  { return true }
 func (window *testWindow) ListEveryFile()                        {}
 func (window *testWindow) Loading() bool                         { return false }
-
-func (window *testWindow) ProjectIndex(path string) int {
-	for index, project := range window.projects {
-		if project.Path == path {
-			return index
-		}
-	}
-	return -1
-}
 
 func (window *testWindow) OpenFile(file workspace.FileReference) {
 	window.opened = append(window.opened, file)
@@ -69,9 +58,17 @@ func (everyFile) ChangesOnly() bool       { return false }
 func (everyFile) Decorate(Row) Decoration { return Decoration{} }
 func (listing everyFile) Header() string  { return listing.header }
 
+// testModels are a workspace of the projects and a dark look, as the window gives a sidebar.
+func testModels(projects []*project.Project) pane.Models {
+	opened := workspace.New("", true)
+	opened.Projects = projects
+	appearance := theme.NewAppearance(nil, "", true, nil, "", nil)
+	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &pane.Keys{}, Toast: &pane.Toast{}}
+}
+
 // newTestSidebar is a sidebar listing every file of made-up projects, read and without changes.
 func newTestSidebar(projects ...*project.Project) (*Sidebar, *testWindow) {
-	sidebar := New()
+	sidebar := New(testModels(projects))
 	sidebar.SetListing(everyFile{})
 	window := &testWindow{projects: projects}
 	sidebar.Rebuild(window)

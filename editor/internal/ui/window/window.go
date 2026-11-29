@@ -229,7 +229,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 	application.overlays = overlaysOf(application)
 	application.uses = usesearch.NewUses(application, application.work)
 	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
-	application.sidebar = newSidebar(settings)
+	application.sidebar = newSidebar(settings, application.models)
 	application.startThemes(settings)
 	application.plugins = plugincards.NewInstalled(settings.Plugins, settings.PluginsFolder, application.work, application.toast.Say, application.tellProblem)
 	application.startModes(modes, settings.Mode)

@@ -31,15 +31,15 @@ func (sidebar *Sidebar) isExpanded(window Window, project int, path string, isPr
 	if sidebar.powers.chooser != nil || sidebar.listing.ChangesOnly() {
 		return true // a few files, chosen: all in sight
 	}
-	return isProject && (len(window.Projects()) == 1 || sidebar.nesting[window.Projects()[project].Path])
+	return isProject && (len(sidebar.models.Workspace.Projects) == 1 || sidebar.nesting[sidebar.models.Workspace.Projects[project].Path])
 }
 
 // Enter takes the sidebar into a project, so only its tree is listed.
 func (sidebar *Sidebar) Enter(window Window, project int) {
-	if project < 0 || project >= len(window.Projects()) {
+	if project < 0 || project >= len(sidebar.models.Workspace.Projects) {
 		return
 	}
-	sidebar.Entered = window.Projects()[project].Path
+	sidebar.Entered = sidebar.models.Workspace.Projects[project].Path
 	sidebar.Selected = 0
 	sidebar.list.Offset = 0
 	sidebar.Rebuild(window)
@@ -50,7 +50,7 @@ func (sidebar *Sidebar) Enter(window Window, project int) {
 
 // Leave goes back to every project, with the one left selected.
 func (sidebar *Sidebar) Leave(window Window) {
-	left := window.ProjectIndex(sidebar.Entered)
+	left := sidebar.models.Workspace.ProjectIndex(sidebar.Entered)
 	sidebar.Entered = ""
 	sidebar.Rebuild(window)
 	for index, row := range sidebar.Rows {
@@ -77,8 +77,8 @@ func (sidebar *Sidebar) setOpen(project int, path string, open bool) {
 // a chain of lone folders is one row, and a plain folder nesting the project opens first.
 func (sidebar *Sidebar) expandTo(window Window, project int, path string) string {
 	sidebar.findNesting(window)
-	if model := window.Projects()[project]; sidebar.nesting[model.Root] {
-		root := window.ProjectIndex(model.Root)
+	if model := sidebar.models.Workspace.Projects[project]; sidebar.nesting[model.Root] {
+		root := sidebar.models.Workspace.ProjectIndex(model.Root)
 		place, _ := filepath.Rel(model.Root, model.Path) // a project nested is inside its root
 		sidebar.expandTo(window, root, filepath.ToSlash(place))
 	}
@@ -104,11 +104,11 @@ func (sidebar *Sidebar) expandTo(window Window, project int, path string) string
 // setAllOpen opens or folds every project, or, inside a project, every folder of its tree.
 func (sidebar *Sidebar) setAllOpen(window Window, open bool) {
 	sidebar.Stale = true
-	if project := window.ProjectIndex(sidebar.Entered); sidebar.Entered != "" && project >= 0 {
+	if project := sidebar.models.Workspace.ProjectIndex(sidebar.Entered); sidebar.Entered != "" && project >= 0 {
 		sidebar.setFoldersOpen(project, sidebar.tree(window, project).Folders, open)
 		return
 	}
-	for index := range window.Projects() {
+	for index := range sidebar.models.Workspace.Projects {
 		sidebar.setOpen(index, "", open)
 	}
 }

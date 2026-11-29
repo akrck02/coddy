@@ -99,16 +99,6 @@ func (application *Window) projectsChanged() {
 	application.folder.shown = application.folder.shown && application.folder.project < len(application.workspace.Projects)
 }
 
-// projectIndex is where a project is in the list, by its path; -1 when it is not open.
-func (application *Window) projectIndex(path string) int {
-	for index, project := range application.workspace.Projects {
-		if project.Path == path {
-			return index
-		}
-	}
-	return -1
-}
-
 // inScope tells whether a file is among those n, m and v go through: every project's, or only
 // those of the project the sidebar is in.
 func (application *Window) inScope(reference workspace.FileReference) bool {
@@ -173,7 +163,7 @@ func (application *Window) findInProject() {
 // currentProject is the place of the project you are in, -1 for none.
 func (application *Window) currentProject() int {
 	if application.sidebar.Entered != "" {
-		return application.projectIndex(application.sidebar.Entered)
+		return application.workspace.ProjectIndex(application.sidebar.Entered)
 	}
 	if row, found := application.sidebar.SelectedRow(); found && row.Project >= 0 && application.focus == sidebarPane {
 		return row.Project

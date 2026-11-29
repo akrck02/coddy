@@ -105,7 +105,7 @@ func (sidebar *Sidebar) paintRight(painter painting, row Row, index int, right, 
 		}
 		side.text(row.Status.Letter(), controls.StatusColour(palette, row.Status))
 	case ProjectRow:
-		if !painter.window.Projects()[row.Project].Loaded {
+		if !painter.projects[row.Project].Loaded {
 			side.text("…", palette.InkQuiet)
 			return side.right
 		}

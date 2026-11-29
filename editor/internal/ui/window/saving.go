@@ -67,7 +67,7 @@ func (application *Window) write(read document.Stamp) bool {
 		return false
 	}
 	view.Saved(content, stamp)
-	if index := application.projectIndex(view.Project.Path); index >= 0 {
+	if index := application.workspace.ProjectIndex(view.Project.Path); index >= 0 {
 		application.reload(index)
 	}
 	return true

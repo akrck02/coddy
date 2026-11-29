@@ -70,6 +70,16 @@ func (workspace *Workspace) Clear() {
 	clear(workspace.declared)
 }
 
+// ProjectIndex is where the project of a path is among those open, -1 when none is.
+func (workspace *Workspace) ProjectIndex(path string) int {
+	for index, project := range workspace.Projects {
+		if project.Path == path {
+			return index
+		}
+	}
+	return -1
+}
+
 // Unread empties the project at index, to be read again, and returns its path.
 func (workspace *Workspace) Unread(index int) string {
 	previous := workspace.Projects[index]

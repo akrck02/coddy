@@ -6,7 +6,7 @@ import (
 
 // RevealFile opens the folders around a file and selects it.
 func (sidebar *Sidebar) RevealFile(window Window, reference workspace.FileReference) {
-	project := window.Projects()[reference.Project]
+	project := sidebar.models.Workspace.Projects[reference.Project]
 	if sidebar.Entered != "" && sidebar.Entered != project.Path {
 		sidebar.Entered = "" // a file of another project: back to every project to show it
 	}
@@ -25,10 +25,10 @@ func (sidebar *Sidebar) RevealFile(window Window, reference workspace.FileRefere
 // RevealFolder opens a project's folders down to one and selects its row (a lone-folder chain's,
 // or the project's for "").
 func (sidebar *Sidebar) RevealFolder(window Window, project int, folder string) {
-	if project < 0 || project >= len(window.Projects()) {
+	if project < 0 || project >= len(sidebar.models.Workspace.Projects) {
 		return
 	}
-	if sidebar.Entered != "" && sidebar.Entered != window.Projects()[project].Path {
+	if sidebar.Entered != "" && sidebar.Entered != sidebar.models.Workspace.Projects[project].Path {
 		sidebar.Entered = ""
 	}
 	row := sidebar.expandTo(window, project, folder)

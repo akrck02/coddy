@@ -2,13 +2,14 @@ package window
 
 import (
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	ui "github.com/akrck02/go-ui"
 )
 
 // newSidebar is the sidebar as the settings start it: its filter of changes and git's status.
-func newSidebar(settings Settings) sidebar.Sidebar {
-	made := sidebar.New()
+func newSidebar(settings Settings, models pane.Models) sidebar.Sidebar {
+	made := sidebar.New(models)
 	made.SetChangedFilter(settings.OnlyChanged)
 	made.HidesStatus = settings.HidesStatus
 	made.Layouts = settings.Layouts

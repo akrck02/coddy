@@ -1,6 +1,7 @@
 package sidebar
 
 import (
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
@@ -13,6 +14,7 @@ import (
 type painting struct {
 	context  *ui.Context
 	window   Window
+	projects []*project.Project
 	drawing  *draw2d.List
 	look     theme.Look
 	metrics  draw2d.TextMetrics
@@ -69,7 +71,7 @@ func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawin
 	}
 	declarations, _ := window.(DeclarationReader)
 	return painting{
-		context: context, window: window, drawing: drawing, look: window.Look(),
+		context: context, window: window, projects: sidebar.models.Workspace.Projects, drawing: drawing, look: sidebar.models.Appearance.Look(),
 		metrics:  context.Measurer().MeasureText("Ag", context.Theme.TextSize, draw2d.Regular, 1),
 		pointerX: pointerX, hovered: hovered, declarations: declarations,
 	}
@@ -152,7 +154,7 @@ func paintRowName(painter painting, row Row, text rowText, baseline float32) {
 		return
 	}
 	labelWidth := painter.context.Measurer().MeasureText(row.Label, palette.TextSize, text.weight, 1).Width
-	project := painter.window.Projects()[row.Project]
+	project := painter.projects[row.Project]
 	if project.Branch != "" {
 		painter.drawing.Text(project.Branch, text.x+labelWidth+8, baseline, palette.SmallTextSize, draw2d.Regular, palette.InkQuiet)
 	}
