@@ -18,8 +18,6 @@ type Language struct {
 	// Icon is a Lucide icon name ("" for the plain file); Tint is a theme role ("keyword").
 	Icon string
 	Tint string
-	// JVM: its files import names by package, which may be declared in a jar.
-	JVM bool
 	// Classes: each file declares a class named as the file ("Lamp.kt" declares Lamp).
 	Classes bool
 }
@@ -34,11 +32,11 @@ const (
 
 // Languages are every language Coddy knows, in the order a server's language is named by.
 var Languages = []Language{
-	{Name: Java, Extensions: []string{".java"}, ServerLanguage: "java", Icon: "coffee", Tint: "number", JVM: true, Classes: true},
-	{Name: Kotlin, Extensions: []string{".kt"}, ServerLanguage: "kotlin", Fences: []string{"kotlin"}, Icon: "file-code", Tint: "keyword", JVM: true, Classes: true},
-	{Name: "Kotlin script", Extensions: []string{".kts"}, ServerLanguage: "kotlin", Lexer: "kotlin", Icon: "file-cog", Tint: "keyword", JVM: true},
+	{Name: Java, Extensions: []string{".java"}, ServerLanguage: "java", Icon: "coffee", Tint: "number", Classes: true},
+	{Name: Kotlin, Extensions: []string{".kt"}, ServerLanguage: "kotlin", Fences: []string{"kotlin"}, Icon: "file-code", Tint: "keyword", Classes: true},
+	{Name: "Kotlin script", Extensions: []string{".kts"}, ServerLanguage: "kotlin", Lexer: "kotlin", Icon: "file-cog", Tint: "keyword"},
 	{Name: "Gradle", Extensions: []string{".gradle"}, Lexer: "groovy", Fences: []string{"gradle"}, Icon: "file-cog", Tint: "string"},
-	{Name: "Gradle in Kotlin", Extensions: []string{".gradle.kts"}, ServerLanguage: "kotlin", Lexer: "kotlin", Icon: "file-cog", Tint: "string", JVM: true},
+	{Name: "Gradle in Kotlin", Extensions: []string{".gradle.kts"}, ServerLanguage: "kotlin", Lexer: "kotlin", Icon: "file-cog", Tint: "string"},
 	{Name: Go, Extensions: []string{".go"}, ServerLanguage: "go", Fences: []string{"golang"}, Icon: "file-code", Tint: "type"},
 	{Name: "TypeScript", Extensions: []string{".ts", ".tsx"}, ServerLanguage: "typescript", Fences: []string{"typescript"}, Icon: "file-code", Tint: "function"},
 	{Name: "JavaScript", Extensions: []string{".js", ".mjs", ".jsx"}, ServerLanguage: "javascript", Fences: []string{"javascript"}, Icon: "file-code", Tint: "constant"},

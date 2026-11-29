@@ -73,7 +73,7 @@ func (application *Window) GoToDefinition(place viewer.Place) {
 			case navigation.Declares(locations[0], asked.Path, at):
 				application.searchUses(question)
 			default:
-				location, _ := navigation.FromJar(application.settings.PackedSources, application.workspace.Projects, locations[0], question.Name)
+				location, _ := navigation.FromLibrary(application.settings.Libraries, application.workspace.Projects, locations[0], question.Name)
 				application.goToLocation(from, location)
 			}
 		}
@@ -103,7 +103,7 @@ func (application *Window) goToLocation(from navigation.Spot, location lsp.Locat
 	path := lsp.PathOf(location.URI)
 	reference, found := navigation.ReferenceOf(application.workspace.Projects, path)
 	if !found {
-		application.toast = "Outside the projects open: " + navigation.OutsideName(location.URI, path)
+		application.toast = "Outside the projects open: " + navigation.OutsideName(application.settings.Libraries, location.URI, path)
 		return
 	}
 	start := location.Range.Start

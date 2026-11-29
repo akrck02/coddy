@@ -96,12 +96,6 @@ func Named(name string) (Language, bool) {
 	return Language{}, false
 }
 
-// IsJVM tells whether a file is of a language of the Java virtual machine.
-func IsJVM(path string) bool {
-	language, _ := Of(path) // a file of no language is not one
-	return language.JVM
-}
-
 // ClassExtensions are the extensions of the files that are each a class (".java", ".kt").
 func ClassExtensions() []string { return classExtensions }
 

@@ -27,14 +27,14 @@ func TestADeclarationInAJarOpensItsSourceInAProjectOpen(test *testing.T) {
 		{"beam", 6, 8},  // a member: the first line past the imports that holds it
 	}
 	for _, each := range cases {
-		location, mapped := FromJar(jvm.Jars, projects, jar, each.name)
+		location, mapped := FromLibrary(jvm.Jars, projects, jar, each.name)
 		start := location.Range.Start
 		if !mapped || lsp.PathOf(location.URI) != path || start.Line != each.line || start.Character != each.column {
 			test.Errorf("%s in the jar opens %s at %d:%d (mapped %t), want %d:%d", each.name, lsp.PathOf(location.URI),
 				start.Line, start.Character, mapped, each.line, each.column)
 		}
 	}
-	if _, mapped := FromJar(jvm.Jars, projects, lsp.Location{URI: "jdt://contents/other.jar/org.sea/Wave.java"}, "Wave"); mapped {
+	if _, mapped := FromLibrary(jvm.Jars, projects, lsp.Location{URI: "jdt://contents/other.jar/org.sea/Wave.java"}, "Wave"); mapped {
 		test.Error("a class no project open holds was mapped")
 	}
 }
@@ -63,7 +63,7 @@ func TestAKotlinDeclarationInAJarOpensItsSource(test *testing.T) {
 	}
 	for _, each := range cases {
 		jar := lsp.Location{URI: "jar:///cache/lamp.jar!/org/lighthouse/lamp/" + each.class + ".class"}
-		location, mapped := FromJar(jvm.Jars, projects, jar, each.name)
+		location, mapped := FromLibrary(jvm.Jars, projects, jar, each.name)
 		start := location.Range.Start
 		if !mapped || filepath.Base(lsp.PathOf(location.URI)) != each.file || start.Line != each.line || start.Character != each.column {
 			test.Errorf("%s in the jar opens %s at %d:%d (mapped %t), want %s at %d:%d", each.name, lsp.PathOf(location.URI),

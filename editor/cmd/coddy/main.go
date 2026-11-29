@@ -143,7 +143,8 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		ReadClassKind:     jvm.ReadKind,
 		BuildReaders:      jvmBuilds,
 		Import:            lsp.ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels},
-		PackedSources:     jvm.Jars,
+		Libraries:         jvm.Jars,
+		Mentions:          jvm.Imports,
 	}
 }
 

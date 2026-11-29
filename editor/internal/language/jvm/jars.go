@@ -12,15 +12,19 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project/document"
 )
 
-// Jars finds, among the open projects, the source of a class a server points into a jar: in a
-// workspace of many repositories, each is often the others' dependency as a jar.
+// Jars finds, among the open projects, the source of a class a server points into a jar
+// (navigation.Libraries): in a workspace of many repositories, each is often the others' jar.
 var Jars = jars{}
 
 type jars struct{}
 
 // SourceOf is the source file of a class among the projects, and the line (from 0) and character
 // where the name is declared: the jar's lines need not be the source's.
-func (jars) SourceOf(projects []*project.Project, packageName, class, name string, jarLine int) (path string, line, column int, found bool) {
+func (jars) SourceOf(projects []*project.Project, uri, name string, jarLine int) (path string, line, column int, found bool) {
+	packageName, class, isJar := classInJar(uri)
+	if !isJar {
+		return "", 0, 0, false
+	}
 	source, found := sourceOfClass(projects, strings.ReplaceAll(packageName, ".", "/"), class)
 	if !found {
 		return "", 0, 0, false
@@ -31,6 +35,40 @@ func (jars) SourceOf(projects []*project.Project, packageName, class, name strin
 		column = max(wordColumn(lines[line], name), 0)
 	}
 	return source, line, column, true
+}
+
+// NameOf names the class a location in a jar is in ("org.sea.Wave in a jar"); "" for another place.
+func (jars) NameOf(uri string) string {
+	packageName, class, isJar := classInJar(uri)
+	if !isJar {
+		return ""
+	}
+	return packageName + "." + class + " in a jar"
+}
+
+// classInJar reads the package and outer class of a jdt://contents/ or jar:…!/ location, such as
+// ("org.lighthouse.lamp", "Lamp").
+func classInJar(uri string) (packageName, class string, found bool) {
+	var file string
+	if rest, isJdt := strings.CutPrefix(uri, "jdt://contents/"); isJdt {
+		rest, _, _ = strings.Cut(rest, "?")
+		parts := strings.Split(rest, "/")
+		if len(parts) < 3 {
+			return "", "", false
+		}
+		packageName, file = parts[len(parts)-2], parts[len(parts)-1]
+	} else if _, inside, isJar := strings.Cut(uri, "!/"); isJar && strings.HasPrefix(uri, "jar:") {
+		slash := strings.LastIndex(inside, "/")
+		if slash < 0 {
+			return "", "", false
+		}
+		packageName, file = strings.ReplaceAll(inside[:slash], "/", "."), inside[slash+1:]
+	}
+	class, _, _ = strings.Cut(language.ClassName(strings.TrimSuffix(file, ".class")), "$")
+	if packageName == "" || class == "" {
+		return "", "", false
+	}
+	return packageName, class, true
 }
 
 // sourceOfClass is the source of a class in a folder of packages: Class.java, Class.kt, Name.kt for

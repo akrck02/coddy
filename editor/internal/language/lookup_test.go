@@ -52,13 +52,7 @@ func TestFindingALanguageAllocatesNothing(test *testing.T) {
 	}
 }
 
-func TestTheJVMFilesAndTheClassFilesAreKnownByTheTable(test *testing.T) {
-	jvm := map[string]bool{"Lamp.java": true, "Lamp.kt": true, "build.gradle.kts": true, "lamp.go": false, "build.gradle": false}
-	for path, want := range jvm {
-		if IsJVM(path) != want {
-			test.Errorf("IsJVM(%q) is %v, want %v", path, !want, want)
-		}
-	}
+func TestTheClassFilesAreKnownByTheTable(test *testing.T) {
 	classes := map[string]string{"Lamp.java": "Lamp", "Lamp.kt": "Lamp", "build.gradle.kts": "build.gradle.kts", "lamp.go": "lamp.go"}
 	for name, want := range classes {
 		if got := ClassName(name); got != want || IsClassFile(name) != (got != name) {

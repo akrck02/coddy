@@ -27,7 +27,6 @@ gets them.
 | `Lexer` | The highlighter's name, only when Chroma does not know the extension | `"groovy"` for `.gradle` |
 | `Fences` | Words a Markdown fence may use besides the extension | `"golang"` |
 | `Icon`, `Tint` | A Lucide icon and the role in the code's theme it is tinted by | `"file-code"`, `"keyword"` |
-| `JVM` | It runs on the Java virtual machine: its imports are read to find uses, and a name may live in a jar | `true` for Kotlin |
 | `Classes` | Each file declares a class named as the file, so the sidebar lists it by its class | `true` for Java |
 
 ## Checking it
@@ -38,7 +37,7 @@ go test ./internal/language ./internal/format/highlight ./internal/ui/theme ./in
 
 `TestEveryLanguageOfTheTableIsHighlightedIconedAndServedTheSameWay` checks each entry is coloured,
 iconed and served as the table says. `TestEachExtensionAndNameBelongsToOneLanguage` fails if your
-extension is already another language's. Code elsewhere asks the table (`language.Of`, `IsJVM`,
+extension is already another language's. Code elsewhere asks the table (`language.Of`,
 `ClassName`) instead of writing an extension by hand; a review checks it.
 
 ## More than a line
@@ -46,7 +45,8 @@ extension is already another language's. Code elsewhere asks the table (`languag
 Some languages need code, not only a line: how an IDE lays their projects out, what their files
 declare, how their builds are read. Java and Kotlin's is `editor/internal/language/jvm`. Each part
 of Coddy declares what it needs (`tree.Layout` for the tree, `builds.Reader` for builds, a
-function reading a `language.ClassKind` for the badges), and `cmd/coddy/main.go` gives it `jvm`'s.
+function reading a `language.ClassKind` for the badges, `navigation.Libraries` for declarations in
+a jar, `navigation.Mentions` for the uses its imports make probable), and `cmd/coddy/main.go` gives it `jvm`'s.
 A new language does the same: a package beside `jvm`, implementing what it needs, and its lines
 in `main`. A `builds.Reader`, for instance, says three things: the names of its build files
 (`pom.xml`), the folders its tool writes and that are never read (`target`), and what its files

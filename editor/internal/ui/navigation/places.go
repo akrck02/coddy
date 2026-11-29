@@ -38,10 +38,12 @@ func Declares(location lsp.Location, path string, at lsp.Position) bool {
 		start.Character <= at.Character && at.Character <= end.Character
 }
 
-// OutsideName names a declaration outside the projects open: its file, or the class in a jar.
-func OutsideName(uri, path string) string {
-	if packageName, class, isJar := lsp.ClassInJar(uri); isJar {
-		return packageName + "." + class + ", in a jar whose project is not open"
+// OutsideName names a declaration outside the projects open: its file, or what it is in a library.
+func OutsideName(libraries Libraries, uri, path string) string {
+	if libraries != nil {
+		if name := libraries.NameOf(uri); name != "" {
+			return name + ", whose project is not open"
+		}
 	}
 	if path == "" {
 		return uri

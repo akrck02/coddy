@@ -421,8 +421,8 @@ func withJava(settings Settings) Settings {
 	if settings.Import.Home == nil {
 		settings.Import = lsp.ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels}
 	}
-	if settings.PackedSources == nil {
-		settings.PackedSources = jvm.Jars
+	if settings.Libraries == nil {
+		settings.Libraries, settings.Mentions = jvm.Jars, jvm.Imports
 	}
 	return settings
 }

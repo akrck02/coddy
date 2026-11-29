@@ -24,11 +24,13 @@ const (
 
 // Uses searches the uses of names across the projects open, one search at a time.
 type Uses struct {
-	// Sources finds the source of a class in a jar, language/jvm's; nil leaves places in jars.
-	Sources PackedSources
-	host    Host
-	work    *work.Queue
-	search  *Search
+	// Libraries finds the source of what a library declares; nil leaves places in libraries.
+	Libraries Libraries
+	// Mentions finds the probable uses before their servers answer; nil shows none.
+	Mentions Mentions
+	host     Host
+	work     *work.Queue
+	search   *Search
 }
 
 // NewUses is a searcher of uses that asks a window and runs its jobs on its queue.
@@ -70,7 +72,7 @@ func (uses *Uses) Begin(question Question, answer Answer) {
 	}
 	if len(answer.Declared) > 0 {
 		projects := uses.host.Projects()
-		search.declaration, _ = FromJar(uses.Sources, projects, answer.Declared[0], search.Name)
+		search.declaration, _ = FromLibrary(uses.Libraries, projects, answer.Declared[0], search.Name)
 		_, search.known = ReferenceOf(projects, lsp.PathOf(search.declaration.URI))
 	}
 	if search.known {
@@ -99,7 +101,7 @@ func (uses *Uses) addCandidates(search *Search, hits map[string][]versioncontrol
 	for _, place := range places {
 		search.projects[place.project] = true
 	}
-	markProbable(search)
+	markProbable(search, uses.Mentions)
 }
 
 // candidatesOf are the places git found that hold the name as a word and the server did not give.

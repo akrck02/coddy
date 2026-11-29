@@ -108,8 +108,10 @@ type Settings struct {
 	// Import helps the servers that import their projects' builds: a home of their own for the
 	// build tool, its daemons, the models kept.
 	Import lsp.ImportHelp
-	// PackedSources finds the source of a class a server points into a jar.
-	PackedSources navigation.PackedSources
+	// Libraries finds the source of what a server points to in a library, such as a class in a jar.
+	Libraries navigation.Libraries
+	// Mentions finds the probable uses of a name before the servers confirm them.
+	Mentions navigation.Mentions
 }
 
 // focusedPane is the part of the window the keyboard moves in.
@@ -248,7 +250,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		application, application.work, wake)
 	application.overlays = overlaysOf(application)
 	application.uses = navigation.NewUses(application, application.work)
-	application.uses.Sources = settings.PackedSources
+	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
 	application.sidebar = newSidebar(settings)
 	application.startThemes(settings)
 	application.startModes(append(modes, pluginModes(settings.Plugins)...), settings.Mode)

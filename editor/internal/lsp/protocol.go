@@ -5,9 +5,6 @@ package lsp
 import (
 	"net/url"
 	"path/filepath"
-	"strings"
-
-	"github.com/akrck02/coddy/editor/internal/language"
 )
 
 // Position is a place in a text document, as the protocol counts it: a line and a character,
@@ -53,31 +50,6 @@ func PathOf(uri string) string {
 		return ""
 	}
 	return filepath.FromSlash(address.Path)
-}
-
-// ClassInJar reads the package and outer class of a jdt://contents/ or jar:…!/ location, such as
-// ("org.lighthouse.lamp", "Lamp").
-func ClassInJar(uri string) (packageName, class string, found bool) {
-	var file string
-	if rest, isJdt := strings.CutPrefix(uri, "jdt://contents/"); isJdt {
-		rest, _, _ = strings.Cut(rest, "?")
-		parts := strings.Split(rest, "/")
-		if len(parts) < 3 {
-			return "", "", false
-		}
-		packageName, file = parts[len(parts)-2], parts[len(parts)-1]
-	} else if _, inside, isJar := strings.Cut(uri, "!/"); isJar && strings.HasPrefix(uri, "jar:") {
-		slash := strings.LastIndex(inside, "/")
-		if slash < 0 {
-			return "", "", false
-		}
-		packageName, file = strings.ReplaceAll(inside[:slash], "/", "."), inside[slash+1:]
-	}
-	class, _, _ = strings.Cut(language.ClassName(strings.TrimSuffix(file, ".class")), "$")
-	if packageName == "" || class == "" {
-		return "", "", false
-	}
-	return packageName, class, true
 }
 
 // UTF16Column is a column counted in characters as the protocol counts it, in UTF-16 units.
