@@ -24,8 +24,8 @@ func TestAQuestionSaysWhatItWaitsFor(test *testing.T) {
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "Waiting for fakels · importing") {
 		test.Errorf("while the server works the window shows %q", shown)
 	}
-	if status := application.servers.Status(); !strings.HasPrefix(status, "fakels · importing") {
-		test.Errorf("the status bar says %q", status)
+	if status := serversSay(application); !strings.HasPrefix(status, "fakels Importing") {
+		test.Errorf("the servers panel says %q", status)
 	}
 }
 

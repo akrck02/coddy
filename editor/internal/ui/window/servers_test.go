@@ -44,6 +44,15 @@ func fakeServer(test *testing.T) string {
 	return fakePath
 }
 
+// serversSay is each server's name and headline, as the servers panel shows them: "fakels Resting".
+func serversSay(application *Window) string {
+	var said []string
+	for _, view := range application.servers.Views() {
+		said = append(said, view.Name+" "+view.Headline)
+	}
+	return strings.Join(said, ", ")
+}
+
 // fakeGo is a table with the fake server reading Go, logging what it receives to the file given.
 func fakeGo(test *testing.T, log string, environment ...string) []languageserver.Server {
 	return []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"},
@@ -84,8 +93,8 @@ func TestAServerStartsOnFirstUse(test *testing.T) {
 	if application.servers.RunningCount() != 1 || !logSays(test, log, "opened lamp.go package lamp") {
 		test.Fatalf("opening lamp.go ran %d servers", application.servers.RunningCount())
 	}
-	if !strings.Contains(application.servers.Status(), "fakels") {
-		test.Errorf("the status bar says %q of the servers", application.servers.Status())
+	if !strings.Contains(serversSay(application), "fakels") {
+		test.Errorf("the servers panel says %q of the servers", serversSay(application))
 	}
 	application.focus = viewerPane
 	application.viewer.SetMode(viewer.FileView)
@@ -103,7 +112,7 @@ func TestServersStopWithTheWindow(test *testing.T) {
 	newWindow(test, application)
 	client := application.servers.Running("fakels " + application.workspace.Projects[0].Path)
 	if client == nil {
-		test.Fatalf("no server runs for lamp.go: %s", application.servers.Status())
+		test.Fatalf("no server runs for lamp.go: %s", serversSay(application))
 	}
 	application.Closed()
 	select {
@@ -129,8 +138,8 @@ func TestAMissingServerIsNamed(test *testing.T) {
 	if application.servers.Snapshot(application.workspace.Projects[0].Path) != nil {
 		test.Error("a server that never ran left a snapshot, which would take later changes for its own")
 	}
-	if application.servers.Status() != "nols not installed" {
-		test.Errorf("the status bar says %q", application.servers.Status())
+	if serversSay(application) != "nols Not installed" {
+		test.Errorf("the servers panel says %q", serversSay(application))
 	}
 }
 
@@ -267,16 +276,16 @@ func TestAServerWaitsForAnotherToHaveImportedTheProjects(test *testing.T) {
 	window.Frames(1)
 	project := application.workspace.Projects[0].Path
 	application.servers.Start(second, "", "second", project)
-	if application.servers.Starting("second") || !strings.Contains(application.servers.Status(), "second waits for fakels") {
-		test.Fatalf("second started while fakels imported; the status says %q", application.servers.Status())
+	if application.servers.Starting("second") || !strings.Contains(serversSay(application), "second Waits for fakels") {
+		test.Fatalf("second started while fakels imported; the status says %q", serversSay(application))
 	}
-	for frame := 0; frame < 100 && strings.Contains(application.servers.Status(), "waits"); frame++ {
+	for frame := 0; frame < 100 && !strings.Contains(serversSay(application), "fakels Ready"); frame++ {
 		window.Frames(1)
 		time.Sleep(10 * time.Millisecond)
 	}
 	application.servers.Start(second, "", "second", project)
 	if !application.servers.Starting("second") && application.servers.Running("second") == nil {
-		test.Errorf("second did not start once fakels was ready; the status says %q", application.servers.Status())
+		test.Errorf("second did not start once fakels was ready; the status says %q", serversSay(application))
 	}
 }
 

@@ -30,8 +30,8 @@ func TestAServerNotAskedForAWhileRestsAndAQuestionWakesIt(test *testing.T) {
 		test.Fatal("the server unasked still runs")
 	}
 	window.Frames(2)
-	if application.servers.Running(key) != nil || application.servers.Status() != "fakels resting" {
-		test.Fatalf("with lamp.go still open, the status bar says %q", application.servers.Status())
+	if application.servers.Running(key) != nil || serversSay(application) != "fakels Resting" {
+		test.Fatalf("with lamp.go still open, the servers panel says %q", serversSay(application))
 	}
 	application.GoToDefinition(viewer.Place{Line: 2, Column: 5})
 	// it starts once the one resting has ended, as both share the data folder
@@ -40,7 +40,7 @@ func TestAServerNotAskedForAWhileRestsAndAQuestionWakesIt(test *testing.T) {
 		window.Frames(1)
 	}
 	if again := application.servers.Running(key); again == nil || again == first {
-		test.Errorf("a question did not wake the server: the status bar says %q", application.servers.Status())
+		test.Errorf("a question did not wake the server: the servers panel says %q", serversSay(application))
 	}
 	if crashes := application.servers.Crashes("fakels"); crashes != 0 {
 		test.Errorf("resting was taken for %d crashes", crashes)
@@ -69,8 +69,8 @@ func TestTheServersPanelShowsWhatAServerTakesAndStopsIt(test *testing.T) {
 	case <-time.After(5 * time.Second):
 		test.Fatal("the server stopped from the panel still runs")
 	}
-	if application.servers.Status() != "fakels resting" {
-		test.Errorf("the status bar says %q", application.servers.Status())
+	if serversSay(application) != "fakels Resting" {
+		test.Errorf("the servers panel says %q", serversSay(application))
 	}
 }
 
