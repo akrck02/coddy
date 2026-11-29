@@ -5,6 +5,8 @@ import (
 	"strconv"
 
 	"github.com/akrck02/coddy/editor/internal/format/english"
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -64,22 +66,32 @@ func documentUseWords(use documentUse) string {
 	return fmt.Sprintf("Kept now: %s, %.1f MB.", files, float64(kilobytes)/kilobytesPerMegabyte)
 }
 
-// buildMemory is the memory section: a slider for the budget, and what is kept now.
-func (screen *Screen) buildMemory(context *ui.Context, window Window) {
+// memory is the memory section, and what it keeps between frames.
+type memory struct {
+	// useWords, budgetName and budgetFiles are the section's words, made when they change
+	useWords    kept.Words[documentUse]
+	budgetName  kept.Words[int]
+	budgetFiles kept.Words[int]
+	// slidTo is the budget, in megabytes, the slider is being dragged to; 0 while it is not moved
+	slidTo int
+}
+
+// build is the memory section: a slider for the budget, and what is kept now.
+func (section *memory) build(context *ui.Context, window Window) {
 	palette := context.Theme
 	soft := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	context.Text("Files kept in memory", ui.TextStyle{Weight: draw2d.Bold})
-	buildNote(context, "Each file you open is kept with its two versions, its changes and its colours, so going back to it is instant. "+
+	controls.Note(context, "Each file you open is kept with its two versions, its changes and its colours, so going back to it is instant. "+
 		"When the memory chosen is full, the file opened longest ago is forgotten, and read again if you open it.")
-	chosen := screen.slideBudget(window)
+	chosen := section.slideBudget(window)
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(memorySliderWidth), Gap: 8}, func() {
 		context.Box(ui.Layout{Width: ui.Grow(), Gap: 10, AlignY: ui.Center}, func() {
-			context.Text(screen.budgetName.Of(chosen, budgetName), ui.TextStyle{Size: palette.HeadingSize, Weight: draw2d.Bold})
-			context.Text(screen.budgetFiles.Of(chosen, budgetFiles), ui.TextStyle{Color: palette.InkSoft})
+			context.Text(section.budgetName.Of(chosen, budgetName), ui.TextStyle{Size: palette.HeadingSize, Weight: draw2d.Bold})
+			context.Text(section.budgetFiles.Of(chosen, budgetFiles), ui.TextStyle{Color: palette.InkSoft})
 		})
 		value := float32(chosen)
 		if context.SliderStep(memorySliderLabel, &value, workspace.DocumentMegabytesLeast, workspace.DocumentMegabytesMost, workspace.DocumentMegabytesStep) {
-			screen.slidTo = int(value)
+			section.slidTo = int(value)
 		}
 		context.Box(ui.Layout{Width: ui.Grow()}, func() {
 			context.Text(leastBudgetName, soft)
@@ -88,19 +100,19 @@ func (screen *Screen) buildMemory(context *ui.Context, window Window) {
 		})
 	})
 	documents, bytes := window.DocumentUse()
-	context.Text(screen.useWords.Of(documentUse{documents, bytes}, documentUseWords), soft)
+	context.Text(section.useWords.Of(documentUse{documents, bytes}, documentUseWords), soft)
 }
 
 // slideBudget is the budget shown: the one the slider is dragged to, or the one in use. It is only
 // chosen once the pointer lets go, so dragging down and up again forgets no file.
-func (screen *Screen) slideBudget(window Window) int {
-	if screen.slidTo == 0 {
+func (section *memory) slideBudget(window Window) int {
+	if section.slidTo == 0 {
 		return window.DocumentMegabytes()
 	}
 	if window.Keys().Holding() {
-		return screen.slidTo
+		return section.slidTo
 	}
-	window.ChooseDocumentMegabytes(screen.slidTo)
-	screen.slidTo = 0
+	window.ChooseDocumentMegabytes(section.slidTo)
+	section.slidTo = 0
 	return window.DocumentMegabytes()
 }

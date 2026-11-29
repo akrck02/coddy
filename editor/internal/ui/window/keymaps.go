@@ -3,7 +3,7 @@ package window
 import (
 	"github.com/akrck02/coddy/editor/internal/action"
 
-	"github.com/akrck02/coddy/editor/internal/ui/settings"
+	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 )
 
@@ -88,13 +88,13 @@ func (application *Window) Binding(id string) shortcut.Binding {
 
 // KeySections are every command, by topic, with the keys of the profile chosen, for the keys
 // screen; a double click, which selects a word, closes the caret's section.
-func (application *Window) KeySections() []settings.KeySection {
-	sections := make([]settings.KeySection, len(topicLooks))
+func (application *Window) KeySections() []keymap.Section {
+	sections := make([]keymap.Section, len(topicLooks))
 	for index, look := range topicLooks {
-		sections[index] = settings.KeySection{Title: look.title, Icon: look.icon}
+		sections[index] = keymap.Section{Title: look.title, Icon: look.icon}
 	}
 	for _, each := range application.commands.Commands() {
-		row := settings.KeyRow{ID: each.ID, Icon: each.Icon, Description: each.Description, Where: placeNames[each.Place],
+		row := keymap.Row{ID: each.ID, Icon: each.Icon, Description: each.Description, Where: placeNames[each.Place],
 			Keys: labels(each.Keys), Changed: each.Changed}
 		if each.Owner != "" {
 			row.Where = "In the " + each.Owner + " mode"
@@ -105,7 +105,7 @@ func (application *Window) KeySections() []settings.KeySection {
 		sections[each.Topic].Rows = append(sections[each.Topic].Rows, row)
 	}
 	// the mouse is no action, but listed so the section is whole; it cannot change
-	sections[topicCaret].Rows = append(sections[topicCaret].Rows, settings.KeyRow{Icon: "text-select", Description: "Select a word", Keys: []string{"Double click"}})
+	sections[topicCaret].Rows = append(sections[topicCaret].Rows, keymap.Row{Icon: "text-select", Description: "Select a word", Keys: []string{"Double click"}})
 	return sections
 }
 

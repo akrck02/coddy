@@ -31,7 +31,7 @@ func buildIconThemes(context *ui.Context, window Window) {
 			}
 		}
 	})
-	buildNote(context, "Icon themes of Zed: those installed in Zed, and extension folders with icon_themes/ in "+window.Appearance().IconThemesFolder+".")
+	controls.Note(context, "Icon themes of Zed: those installed in Zed, and extension folders with icon_themes/ in "+window.Appearance().IconThemesFolder+".")
 }
 
 // buildIconThemeCard is an icon theme's card; it tells whether the card was clicked.

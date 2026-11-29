@@ -47,7 +47,9 @@ editor/                        a module of its own: Coddy, built on the sdk
         formatted/             a Markdown file laid out as the viewer shows it formatted
       sidebar/                 the projects' tree, its filter and the rows' decorations
       finder/                  finding files by name, lines by content, and the uses of a name
-      settings/                the settings screen
+      settings/                the settings screen: its sections, the appearance and the memory
+        keymap/                the keys section: every action's keys, the profiles, a key recorded
+        plugincards/           the plugins section: a card per plugin, its settings, what it needs
       navigation/              following names: declarations, hovers, uses across projects
         trail/                 the places followed, to go back to and forward again
       mode/                    what a mode is, and what it asks of the window

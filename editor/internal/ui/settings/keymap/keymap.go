@@ -1,11 +1,16 @@
-package settings
+// Package keymap is the keys section of the settings: every action with its keys, the profiles of
+// keys, and a key recorded to change one. What it shows and changes comes from the window, through
+// Window.
+package keymap
 
 import (
 	"strconv"
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -22,14 +27,37 @@ const (
 	profileSheetWidth = 420
 )
 
-// KeySection is the actions of one topic: its title and icon, and a row for each action.
-type KeySection struct {
+// Section is the actions of one topic: its title and icon, and a row for each action.
+type Section struct {
 	Title, Icon string
-	Rows        []KeyRow
+	Rows        []Row
 }
 
-// KeyRow is an action as the keys screen shows it.
-type KeyRow struct {
+// Window is what the keys section shows and changes.
+type Window interface {
+	Look() theme.Look
+	Keys() pane.Keys
+	// KeySections are the actions and their keys, a section for each topic
+	KeySections() []Section
+	// KeyProfiles are the names of the profiles of keys, Coddy's own first; KeyProfile is the one
+	// chosen, and ChooseKeyProfile chooses another
+	KeyProfiles() []string
+	KeyProfile() string
+	ChooseKeyProfile(name string)
+	// NewKeyProfile makes a profile, a copy of the one chosen, and chooses it; RenameKeyProfile
+	// and RemoveKeyProfile rename and delete the one chosen
+	NewKeyProfile(name string) error
+	RenameKeyProfile(name string) error
+	RemoveKeyProfile() error
+	// KeyConflict describes the action the keys already run where the action of id works, "" for
+	// none; SetKey makes them id's key at slot, taking them from the other; ResetKeys gives Coddy's back
+	KeyConflict(id string, press shortcut.Press) string
+	SetKey(id string, slot int, press shortcut.Press) error
+	ResetKeys(id string) error
+}
+
+// Row is an action as the keys screen shows it.
+type Row struct {
 	// ID names the action to change its keys; "" for a key the editor answers itself, which stays
 	ID          string
 	Icon        string
@@ -41,8 +69,8 @@ type KeyRow struct {
 	Changed bool
 }
 
-// keysEditor is what the keys screen keeps between frames.
-type keysEditor struct {
+// Editor is the keys section, and what it keeps between frames.
+type Editor struct {
 	search string
 	// topic is the section shown, a place in the window's KeySections
 	topic int
@@ -60,10 +88,9 @@ type keysEditor struct {
 	nameProblem string
 }
 
-// buildKeys is the keys section: the profile chosen, a search field, the topics and their actions;
+// Build is the keys section: the profile chosen, a search field, the topics and their actions;
 // in a profile of the person's, a click on a key changes it.
-func (screen *Screen) buildKeys(context *ui.Context, window Window) {
-	editor := &screen.keys
+func (editor *Editor) Build(context *ui.Context, window Window) {
 	editable := window.KeyProfile() != shortcut.BuiltIn
 	if editor.recording != "" && editor.conflict == "" {
 		editor.record(window)
@@ -82,9 +109,9 @@ func (screen *Screen) buildKeys(context *ui.Context, window Window) {
 
 // buildTopics is a chip for each topic and the actions of the one chosen; while a search finds
 // nothing in it, the first topic that has some is shown.
-func (editor *keysEditor) buildTopics(context *ui.Context, window Window, editable bool) {
+func (editor *Editor) buildTopics(context *ui.Context, window Window, editable bool) {
 	sections := window.KeySections()
-	found := make([][]KeyRow, len(sections))
+	found := make([][]Row, len(sections))
 	for index, section := range sections {
 		found[index] = matching(section, editor.search)
 	}
@@ -101,7 +128,7 @@ func (editor *keysEditor) buildTopics(context *ui.Context, window Window, editab
 		defer context.Pop()
 		for index, section := range sections {
 			count := strconv.Itoa(len(found[index]))
-			if buildTabChip(context, window.Look(), section.Icon, section.Title, count, index == editor.topic) {
+			if controls.TabChip(context, window.Look(), section.Icon, section.Title, count, index == editor.topic) {
 				editor.topic = index
 			}
 		}
@@ -115,12 +142,12 @@ func (editor *keysEditor) buildTopics(context *ui.Context, window Window, editab
 
 // matching are a section's rows whose action, place or keys hold the words searched for, all of
 // them when the section's title does, or nothing is searched.
-func matching(section KeySection, search string) []KeyRow {
+func matching(section Section, search string) []Row {
 	search = strings.ToLower(strings.TrimSpace(search))
 	if search == "" || strings.Contains(strings.ToLower(section.Title), search) {
 		return section.Rows
 	}
-	var rows []KeyRow
+	var rows []Row
 	for _, row := range section.Rows {
 		words := strings.ToLower(row.Description + " " + row.Where + " " + strings.Join(row.Keys, " "))
 		if strings.Contains(words, search) {
@@ -131,7 +158,7 @@ func matching(section KeySection, search string) []KeyRow {
 }
 
 // buildSection is the actions of a topic: a card with a row for each, a hairline between rows.
-func (editor *keysEditor) buildSection(context *ui.Context, window Window, section KeySection, rows []KeyRow, editable bool) {
+func (editor *Editor) buildSection(context *ui.Context, window Window, section Section, rows []Row, editable bool) {
 	palette := context.Theme
 	card := ui.Look{Fill: palette.Sunken, Radius: 10}
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.PadXY(16, 4)}, card, func() {
@@ -147,7 +174,7 @@ func (editor *keysEditor) buildSection(context *ui.Context, window Window, secti
 }
 
 // buildRow is an action: its icon, what it does and where, and its keys on the right.
-func (editor *keysEditor) buildRow(context *ui.Context, window Window, row KeyRow, editable bool) {
+func (editor *Editor) buildRow(context *ui.Context, window Window, row Row, editable bool) {
 	palette := context.Theme
 	context.Push(row.ID + row.Description)
 	defer context.Pop()
@@ -175,7 +202,7 @@ func (editor *keysEditor) buildRow(context *ui.Context, window Window, row KeyRo
 
 // buildCaps is an action's keys as caps; in a profile of the person's each is a button that
 // records new keys, and a changed action has one that gives Coddy's back.
-func (editor *keysEditor) buildCaps(context *ui.Context, window Window, row KeyRow, editable bool) {
+func (editor *Editor) buildCaps(context *ui.Context, window Window, row Row, editable bool) {
 	palette := context.Theme
 	// a wide gap, not a dot, between keys, so none is left alone where the line wraps
 	context.Box(ui.Layout{Width: ui.Fixed(keyCapsWidth), Gap: alternativeKeysGap, Wrap: true, AlignX: ui.End, AlignY: ui.Center}, func() {
@@ -197,7 +224,7 @@ func (editor *keysEditor) buildCaps(context *ui.Context, window Window, row KeyR
 }
 
 // buildCapButton is one key of an action as a button that records its new keys.
-func (editor *keysEditor) buildCapButton(context *ui.Context, id string, slot int, key string) {
+func (editor *Editor) buildCapButton(context *ui.Context, id string, slot int, key string) {
 	palette := context.Theme
 	recording := editor.recording == id && editor.slot == slot
 	normal := ui.Look{Radius: 6}

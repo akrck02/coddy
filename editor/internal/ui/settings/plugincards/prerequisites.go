@@ -1,4 +1,4 @@
-package settings
+package plugincards
 
 import (
 	"strconv"
@@ -6,6 +6,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -33,15 +34,15 @@ type prerequisite struct {
 	commandWords []string
 }
 
-// OpenPrerequisites shows what a plugin needs before it works, in a sheet over the plugins.
-func (screen *Screen) OpenPrerequisites(plugin *plugins.Plugin) {
+// openPrerequisites shows what a plugin needs before it works, in a sheet over the plugins.
+func (section *Section) openPrerequisites(plugin *plugins.Plugin) {
 	sheet := &prerequisites{plugin: plugin, intro: strings.Fields(introOf(plugin))}
 	for index, missing := range plugin.Missing {
 		step := prerequisiteOf(missing)
 		step.number = strconv.Itoa(index + 1)
 		sheet.steps = append(sheet.steps, step)
 	}
-	screen.prerequisites = sheet
+	section.prerequisites = sheet
 }
 
 // introOf is the line under the sheet's heading: what the plugin waits for.
@@ -78,8 +79,8 @@ func handInstallAdvice(program, command string) string {
 }
 
 // buildPrerequisites is the sheet of a plugin's prerequisites, each missing program a numbered step.
-func (screen *Screen) buildPrerequisites(context *ui.Context, window Window) {
-	sheet := screen.prerequisites
+func (section *Section) buildPrerequisites(context *ui.Context, window Window) {
+	sheet := section.prerequisites
 	if sheet == nil {
 		return
 	}
@@ -93,7 +94,7 @@ func (screen *Screen) buildPrerequisites(context *ui.Context, window Window) {
 		buildPrerequisitesFooter(context, window, sheet.plugin)
 	})
 	if dismissed || len(sheet.plugin.Missing) == 0 && !sheet.plugin.Installing {
-		screen.prerequisites = nil
+		section.prerequisites = nil
 	}
 }
 
@@ -104,7 +105,7 @@ func buildPrerequisitesHeading(context *ui.Context, window Window, sheet *prereq
 		buildBadge(context, window, sheet.plugin.Badge)
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 4}, func() {
 			context.Text("Almost ready", ui.TextStyle{Size: palette.TextSize + 3, Weight: draw2d.Bold})
-			buildWrapped(context, sheet.intro, ui.TextStyle{Color: palette.InkSoft})
+			controls.Wrapped(context, sheet.intro, ui.TextStyle{Color: palette.InkSoft})
 		})
 	})
 }
@@ -120,9 +121,9 @@ func buildPrerequisite(context *ui.Context, window Window, step prerequisite) {
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 8}, func() {
 			context.Box(ui.Layout{Gap: 8, AlignY: ui.Center}, func() {
 				context.Text(step.program, ui.TextStyle{Size: palette.TextSize + 1, Weight: draw2d.Bold})
-				buildTag(context, "Not installed", warningInk)
+				controls.Tag(context, "Not installed", controls.WarningInk)
 			})
-			buildWrapped(context, step.advice, ui.TextStyle{Color: palette.InkSoft})
+			controls.Wrapped(context, step.advice, ui.TextStyle{Color: palette.InkSoft})
 			if step.command != "" {
 				buildCommand(context, step)
 			}
@@ -146,7 +147,7 @@ func buildCommand(context *ui.Context, step prerequisite) {
 	strip := ui.Look{Fill: palette.Sunken, Radius: 8}
 	context.Frame(ui.Layout{Width: ui.Grow(), Padding: ui.Padding{Left: 12, Right: 4, Top: 6, Bottom: 6}, Gap: 8, AlignY: ui.Center}, strip, func() {
 		context.Text("$", ui.TextStyle{Weight: draw2d.Mono, Color: palette.InkQuiet})
-		buildWrapped(context, step.commandWords, code)
+		controls.Wrapped(context, step.commandWords, code)
 		if context.ToolButton("copy", "Copy", "Copy the command", false) {
 			context.Copy(step.command)
 		}

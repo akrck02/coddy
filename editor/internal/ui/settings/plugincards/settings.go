@@ -1,4 +1,4 @@
-package settings
+package plugincards
 
 import (
 	"slices"
@@ -6,18 +6,13 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
 
 // pluginSettingsWidth is the width of the sheet of a plugin's settings, in pixels: room for a URL
 const pluginSettingsWidth = 480
-
-// spaceWidth and monoSpaceWidth are how wide a space is, in ems, in a proportional and a code font
-const (
-	spaceWidth     = 0.28
-	monoSpaceWidth = 0.6
-)
 
 // pluginSettings is the sheet of one plugin's settings while it shows, its fields by setting id.
 type pluginSettings struct {
@@ -31,8 +26,8 @@ type pluginSettings struct {
 	descriptions map[string][]string
 }
 
-// OpenPluginSettings shows a plugin's settings, in a sheet over the plugins.
-func (screen *Screen) OpenPluginSettings(plugin *plugins.Plugin) {
+// openSettings shows a plugin's settings, in a sheet over the plugins.
+func (section *Section) openSettings(plugin *plugins.Plugin) {
 	sheet := &pluginSettings{plugin: plugin, title: plugin.Name + " settings",
 		drafts: map[string]string{}, choices: map[string]int{}, descriptions: map[string][]string{}}
 	for _, setting := range plugin.Settings {
@@ -45,13 +40,13 @@ func (screen *Screen) OpenPluginSettings(plugin *plugins.Plugin) {
 			sheet.choices[setting.ID] = max(0, slices.Index(setting.Choices, value))
 		}
 	}
-	screen.pluginSettings = sheet
+	section.settingsSheet = sheet
 }
 
 // buildPluginSettings is the sheet of a plugin's settings, when one is open; every change is saved
 // as it is made, so the sheet has nothing to apply.
-func (screen *Screen) buildPluginSettings(context *ui.Context, window Window) {
-	sheet := screen.pluginSettings
+func (section *Section) buildPluginSettings(context *ui.Context, window Window) {
+	sheet := section.settingsSheet
 	if sheet == nil {
 		return
 	}
@@ -70,7 +65,7 @@ func (screen *Screen) buildPluginSettings(context *ui.Context, window Window) {
 	})
 	if dismissed || closing {
 		sheet.saveDrafts(window)
-		screen.pluginSettings = nil
+		section.settingsSheet = nil
 	}
 }
 
@@ -98,7 +93,7 @@ func (sheet *pluginSettings) buildDescription(context *ui.Context, id string) {
 	if len(words) == 0 {
 		return
 	}
-	buildWrapped(context, words, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
+	controls.Wrapped(context, words, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
 }
 
 // buildSettingTitle is a setting's title, with its switch at the right for a boolean.

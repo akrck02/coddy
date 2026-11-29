@@ -1,7 +1,8 @@
-package settings
+package plugincards
 
 import (
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -42,21 +43,20 @@ func cardWidthOf(width float32, columns int) float32 {
 	return (width - pluginsGap*float32(columns-1)) / float32(columns)
 }
 
-// fitColumns is how many columns the grid takes, from the section's width in the last frame; one,
-// and another frame asked for, before there is one.
-func (screen *Screen) fitColumns(context *ui.Context) int {
-	area, found := context.Area("settings")
-	if !found {
+// fitColumns is how many columns the grid takes in a width; one, and another frame asked for,
+// before the width is known (0).
+func (section *Section) fitColumns(context *ui.Context, width float32) int {
+	if width == 0 {
 		context.RequestFrame(0)
 		return 1
 	}
-	screen.pluginsWidth = area.Width - 2*settingsPadding
-	return pluginColumns(screen.pluginsWidth)
+	section.width = width
+	return pluginColumns(section.width)
 }
 
 // buildPlugin is one plugin's card; the whole card is its power switch, and a working one shows a
 // dot of colour at its top right.
-func (screen *Screen) buildPlugin(context *ui.Context, window Window, plugin *plugins.Plugin, cardWidth float32) {
+func (section *Section) buildPlugin(context *ui.Context, window Window, plugin *plugins.Plugin, cardWidth float32) {
 	palette := context.Theme
 	context.Push(plugin.Name)
 	defer context.Pop()
@@ -69,9 +69,9 @@ func (screen *Screen) buildPlugin(context *ui.Context, window Window, plugin *pl
 	layout := ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow(), Padding: ui.Pad(cardPadding), Gap: 12}
 	content := func() {
 		buildPluginTitle(context, window, plugin, ink)
-		screen.buildDescription(context, plugin, cardWidth-2*cardPadding, !plugin.Ready())
+		section.buildDescription(context, plugin, cardWidth-2*cardPadding, !plugin.Ready())
 		context.Spacer()
-		screen.buildPluginBar(context, window, plugin)
+		section.buildPluginBar(context, window, plugin)
 	}
 	if len(plugin.Missing) > 0 {
 		// off until what it needs is installed: a click would change nothing
@@ -82,7 +82,7 @@ func (screen *Screen) buildPlugin(context *ui.Context, window Window, plugin *pl
 	hovered.Border = palette.Primary
 	if context.Clickable(powerWords(plugin.On), layout, ui.Looks{Normal: card, Hovered: hovered, Pressed: hovered}, content) {
 		window.TurnPlugin(plugin, !plugin.On)
-		screen.restartWaits = screen.restartWaits || plugin.NeedsRestart()
+		section.restartWaits = section.restartWaits || plugin.NeedsRestart()
 	}
 }
 
@@ -170,7 +170,7 @@ func builtInWords(plugin *plugins.Plugin) string {
 
 // buildPluginBar is the bottom of a card: the install button, a warning icon and the settings
 // gear, each when it applies.
-func (screen *Screen) buildPluginBar(context *ui.Context, window Window, plugin *plugins.Plugin) {
+func (section *Section) buildPluginBar(context *ui.Context, window Window, plugin *plugins.Plugin) {
 	palette := context.Theme
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 2, AlignY: ui.Center}, func() {
 		context.Spacer()
@@ -183,10 +183,10 @@ func (screen *Screen) buildPluginBar(context *ui.Context, window Window, plugin 
 			}
 		}
 		if plugin.Warning != "" && buildWarning(context, plugin.Warning) && len(plugin.Missing) > 0 {
-			screen.OpenPrerequisites(plugin)
+			section.openPrerequisites(plugin)
 		}
 		if len(plugin.Settings) > 0 && context.ToolButton("settings", "", "Settings", false) {
-			screen.OpenPluginSettings(plugin)
+			section.openSettings(plugin)
 		}
 	})
 }
@@ -205,7 +205,7 @@ func buildWarning(context *ui.Context, warning string) bool {
 	hovered := ui.Look{Fill: context.Theme.Sunken, Radius: 6}
 	layout := ui.Layout{Width: ui.Fixed(30), Height: ui.Fixed(28), AlignX: ui.Center, AlignY: ui.Center}
 	clicked := context.Clickable("##warning", layout, ui.Looks{Normal: normal, Hovered: hovered, Pressed: hovered}, func() {
-		context.IconSized("triangle-alert", warningIconSize, warningInk)
+		context.IconSized("triangle-alert", warningIconSize, controls.WarningInk)
 	})
 	context.Tooltip(warning)
 	return clicked
@@ -220,14 +220,14 @@ type description struct {
 }
 
 // buildDescription is a plugin's description, in two lines at most, faded when its card rests.
-func (screen *Screen) buildDescription(context *ui.Context, plugin *plugins.Plugin, width float32, resting bool) {
+func (section *Section) buildDescription(context *ui.Context, plugin *plugins.Plugin, width float32, resting bool) {
 	if plugin.Description == "" {
 		return
 	}
-	if screen.descriptions == nil {
-		screen.descriptions = map[*plugins.Plugin]*description{}
+	if section.descriptions == nil {
+		section.descriptions = map[*plugins.Plugin]*description{}
 	}
-	kept := screen.descriptions[plugin]
+	kept := section.descriptions[plugin]
 	if kept == nil || kept.text != plugin.Description || kept.width != width {
 		size := context.Theme.TextSize
 		measure := func(words string) float32 {
@@ -235,7 +235,7 @@ func (screen *Screen) buildDescription(context *ui.Context, plugin *plugins.Plug
 		}
 		kept = &description{text: plugin.Description, width: width}
 		kept.first, kept.second = splitInTwoLines(plugin.Description, width, measure)
-		screen.descriptions[plugin] = kept
+		section.descriptions[plugin] = kept
 	}
 	style := ui.TextStyle{Color: context.Theme.InkSoft}
 	if resting {

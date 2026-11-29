@@ -1,9 +1,10 @@
-package settings
+package keymap
 
 import (
 	"errors"
 	"strings"
 
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -19,7 +20,7 @@ const (
 )
 
 // buildProfiles is the card of profiles, with the buttons that make, rename and delete one.
-func (editor *keysEditor) buildProfiles(context *ui.Context, window Window, editable bool) {
+func (editor *Editor) buildProfiles(context *ui.Context, window Window, editable bool) {
 	palette := context.Theme
 	card := ui.Look{Fill: palette.Sunken, Radius: 10}
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.Pad(16), Gap: 12}, card, func() {
@@ -58,14 +59,16 @@ func (editor *keysEditor) buildProfiles(context *ui.Context, window Window, edit
 }
 
 // openNaming opens the sheet that names a profile, with a name to start from.
-func (editor *keysEditor) openNaming(what naming, name string) {
+func (editor *Editor) openNaming(what naming, name string) {
 	editor.stopRecording()
 	editor.naming, editor.name, editor.nameProblem = what, name, ""
 }
 
-// buildNaming is the sheet that names a new profile, or the one chosen, when it is open.
-func (screen *Screen) buildNaming(context *ui.Context, window Window) {
-	editor := &screen.keys
+// Naming tells whether the sheet that names a profile is open: Esc is then the sheet's.
+func (editor *Editor) Naming() bool { return editor.naming != notNaming }
+
+// BuildNaming is the sheet that names a new profile, or the one chosen, when it is open.
+func (editor *Editor) BuildNaming(context *ui.Context, window Window) {
 	if editor.naming == notNaming {
 		return
 	}
@@ -81,7 +84,7 @@ func (screen *Screen) buildNaming(context *ui.Context, window Window) {
 		}
 		submitted := context.EntryField("Profile name", &editor.name, ui.TextFieldOptions{Placeholder: "The profile's name"})
 		if editor.nameProblem != "" {
-			context.Text(editor.nameProblem, ui.TextStyle{Size: palette.SmallTextSize, Color: warningInk})
+			context.Text(editor.nameProblem, ui.TextStyle{Size: palette.SmallTextSize, Color: controls.WarningInk})
 		}
 		context.Box(ui.Layout{Width: ui.Grow(), Padding: ui.Padding{Top: 8}}, func() {
 			context.Spacer()
@@ -96,7 +99,7 @@ func (screen *Screen) buildNaming(context *ui.Context, window Window) {
 }
 
 // saveName makes or renames the profile with the name typed, and tells whether it could.
-func (editor *keysEditor) saveName(window Window) bool {
+func (editor *Editor) saveName(window Window) bool {
 	name := strings.TrimSpace(editor.name)
 	err := window.NewKeyProfile(name)
 	if editor.naming == renaming {

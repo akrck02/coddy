@@ -4,10 +4,9 @@ package settings
 
 import (
 	"github.com/akrck02/coddy/editor/internal/action"
-	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
-	"github.com/akrck02/coddy/editor/internal/ui/kept"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
+	"github.com/akrck02/coddy/editor/internal/ui/settings/plugincards"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -35,84 +34,45 @@ var sections = []struct {
 	{Plugins, "Plugins", "puzzle"},
 }
 
-// Window is what the settings show and change.
+// Window is what the settings show and change; the keys' and the plugins' sections ask their part
+// through keymap.Window and plugincards.Window.
 type Window interface {
+	keymap.Window
+	plugincards.Window
 	// Binding is the window's action of an id, with the chosen profile's keys.
 	Binding(id string) shortcut.Binding
-	Look() theme.Look
-	Keys() pane.Keys
 	// Appearance is the themes and icon themes to choose from, those chosen, and where a person's own
 	// are read from; ChooseTheme and ChooseIconTheme paint the window in another from this frame on
 	Appearance() *theme.Appearance
 	ChooseTheme(context *ui.Context, chosen theme.Theme)
 	ChooseIconTheme(context *ui.Context, icons *theme.IconTheme)
-	// KeySections are the actions and their keys, a section for each topic
-	KeySections() []KeySection
-	// KeyProfiles are the names of the profiles of keys, Coddy's own first; KeyProfile is the one
-	// chosen, and ChooseKeyProfile chooses another
-	KeyProfiles() []string
-	KeyProfile() string
-	ChooseKeyProfile(name string)
-	// NewKeyProfile makes a profile, a copy of the one chosen, and chooses it; RenameKeyProfile
-	// and RemoveKeyProfile rename and delete the one chosen
-	NewKeyProfile(name string) error
-	RenameKeyProfile(name string) error
-	RemoveKeyProfile() error
-	// KeyConflict describes the action the keys already run where the action of id works, "" for
-	// none; SetKey makes them id's key at slot, taking them from the other; ResetKeys gives Coddy's back
-	KeyConflict(id string, press shortcut.Press) string
-	SetKey(id string, slot int, press shortcut.Press) error
-	ResetKeys(id string) error
 	// DocumentMegabytes is how much memory the files read may keep, ChooseDocumentMegabytes
 	// changes it, and DocumentUse is how many are kept and about how many bytes they take
 	DocumentMegabytes() int
 	ChooseDocumentMegabytes(megabytes int)
 	DocumentUse() (documents, bytes int)
-	// Plugins are the plugins installed; InstallMissing installs the programs one misses, in the
-	// background, and PluginPictures keep their badges' pictures across frames
-	Plugins() []*plugins.Plugin
-	PluginPictures() *theme.Pictures
-	TurnPlugin(plugin *plugins.Plugin, on bool)
-	// ChoosePluginSetting sets one of a plugin's settings, saved at once, and tells what failed
-	ChoosePluginSetting(plugin *plugins.Plugin, id string, value any) error
-	InstallMissing(plugin *plugins.Plugin)
-	// Restart closes the window and starts Coddy again, so plugins turned on or off take part
-	Restart()
-	OpenPluginsFolder()
 }
 
 // Screen is the settings' screen: whether it shows, and at which section.
 type Screen struct {
 	Open    bool
 	Section Section
-	// useWords, budgetName and budgetFiles are the memory section's words, made when they change
-	useWords    kept.Words[documentUse]
-	budgetName  kept.Words[int]
-	budgetFiles kept.Words[int]
-	// slidTo is the budget, in megabytes, the slider is being dragged to; 0 while it is not moved
-	slidTo int
-	// pluginTab is the plugins' category shown, an index of pluginCategories: All at first
-	pluginTab int
-	// pluginsWidth is the width the cards of plugins had in the last frame, in pixels
-	pluginsWidth float32
-	// pluginCounts are each category's count, made when the number of plugins changes
-	pluginCounts kept.Value[int, []string]
-	// descriptions are the plugins' descriptions broken into lines, kept from frame to frame
-	descriptions map[*plugins.Plugin]*description
-	// pluginSettings is the sheet of a plugin's settings, nil while none shows
-	pluginSettings *pluginSettings
-	// prerequisites is the sheet of what a plugin needs before it works, nil while none shows
-	prerequisites *prerequisites
-	// keys is what the keys section keeps between frames
-	keys keysEditor
-	// restartWaits is true once a plugin's change waits for the next start
-	restartWaits bool
+	// memory is the memory section
+	memory memory
+	// plugins is the plugins section
+	plugins plugincards.Section
+	// keys is the keys section
+	keys keymap.Editor
 }
 
 const (
 	settingsListWidth = 220 // pixels
 	settingsPadding   = 28  // pixels, around the section shown
 )
+
+// Recording tells whether the keys section waits for the keys of an action: the window then runs
+// none of its commands, so the keys pressed are recorded, not run.
+func (screen *Screen) Recording() bool { return screen.Open && screen.keys.Recording() }
 
 // Toggle opens the settings at a section, or closes them when they show it already.
 func (screen *Screen) Toggle(section Section) {
@@ -140,20 +100,28 @@ func (screen *Screen) Build(context *ui.Context, window Window) {
 			context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.Pad(settingsPadding), Gap: 16}, func() {
 				switch screen.Section {
 				case Keys:
-					screen.buildKeys(context, window)
+					screen.keys.Build(context, window)
 				case Memory:
-					screen.buildMemory(context, window)
+					screen.memory.build(context, window)
 				case Plugins:
-					screen.buildPlugins(context, window)
+					screen.plugins.Build(context, window, contentWidth(context))
 				default:
 					buildAppearance(context, window)
 				}
 			})
 		})
 	})
-	screen.buildPluginSettings(context, window)
-	screen.buildPrerequisites(context, window)
-	screen.buildNaming(context, window)
+	screen.plugins.BuildSheets(context, window)
+	screen.keys.BuildNaming(context, window)
+}
+
+// contentWidth is the width inside the section shown, from the last frame; 0 before there is one.
+func contentWidth(context *ui.Context) float32 {
+	area, found := context.Area("settings")
+	if !found {
+		return 0
+	}
+	return area.Width - 2*settingsPadding
 }
 
 // buildSectionButton is a section in the list: its icon and name, filled while it is shown.
@@ -198,7 +166,7 @@ func (screen *Screen) buildSectionHead(context *ui.Context, window Window) {
 func (screen *Screen) Bindings() []shortcut.Binding {
 	return []shortcut.Binding{{Action: action.Action{ID: "close-settings", Icon: "x", Description: "Close the settings",
 		Applies: func() bool {
-			return screen.Open && screen.pluginSettings == nil && screen.prerequisites == nil &&
-				screen.keys.recording == "" && screen.keys.naming == notNaming
+			return screen.Open && !screen.plugins.SheetOpen() &&
+				!screen.keys.Recording() && !screen.keys.Naming()
 		}, Do: func() { screen.Open = false }}, Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()}}}
 }

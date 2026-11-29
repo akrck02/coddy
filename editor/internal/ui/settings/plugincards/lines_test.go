@@ -1,4 +1,4 @@
-package settings
+package plugincards
 
 import "testing"
 

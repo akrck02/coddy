@@ -2,6 +2,7 @@ package settings
 
 import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -44,7 +45,7 @@ func buildAppearance(context *ui.Context, window Window) {
 			}
 		}
 	})
-	buildNote(context, "Your own themes: theme files of Zed (.json) in "+window.Appearance().ThemesFolder+". They are read when the reader starts.")
+	controls.Note(context, "Your own themes: theme files of Zed (.json) in "+window.Appearance().ThemesFolder+". They are read when the reader starts.")
 	buildIconThemes(context, window)
 }
 

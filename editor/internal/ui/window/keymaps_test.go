@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/ui/settings"
+	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/go-renderer/input"
@@ -163,7 +163,7 @@ func TestTheKeysScreenListsTheActionsByTopic(test *testing.T) {
 			test.Errorf("no action is listed under %q", title)
 		}
 	}
-	var changed []settings.KeyRow
+	var changed []keymap.Row
 	for _, section := range application.KeySections() {
 		for _, row := range section.Rows {
 			if row.Changed {
