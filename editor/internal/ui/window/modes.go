@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/moderail"
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
@@ -85,32 +86,17 @@ func (application *Window) nextMode() {
 	}
 }
 
-// modeRailWidth is the mode rail's width.
-const modeRailWidth = 48
-
 // buildModeRail is the strip on the far left that chooses the mode, one key each. The settings
 // are no mode: while they show, none is marked, and choosing one leaves them.
 func (application *Window) buildModeRail(context *ui.Context) {
-	palette := context.Theme
-	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(modeRailWidth), Height: ui.Grow(), Padding: ui.PadXY(0, 10), Gap: 6, AlignX: ui.Center}, func() {
-		for _, place := range application.modes {
-			chosen := application.mode == place && !application.settingsScreen.Open
-			ink, normal := palette.InkQuiet, ui.Look{Radius: 8}
-			if chosen {
-				ink, normal = palette.Ink, ui.Look{Fill: application.appearance.Look().Chosen, Radius: 8}
-			}
-			hovered := normal
-			if !chosen {
-				hovered.Fill = application.appearance.Look().Hover
-			}
-			layout := ui.Layout{Width: ui.Fixed(36), Height: ui.Fixed(36), AlignX: ui.Center, AlignY: ui.Center}
-			if context.Clickable(place.Description(), layout, ui.Looks{Normal: normal, Hovered: hovered, Pressed: hovered}, func() {
-				context.IconSized(place.Icon(), 20, ink)
-			}) {
-				application.settingsScreen.Open = false
-				application.setMode(place)
-			}
-			context.Tooltip(place.Description())
+	chosen := application.mode
+	if application.settingsScreen.Open {
+		chosen = nil
+	}
+	context.Box(moderail.Layout, func() {
+		if clicked, found := moderail.BuildButtons(context, application.appearance.Look(), application.modes, chosen); found {
+			application.settingsScreen.Open = false
+			application.setMode(clicked)
 		}
 		context.Spacer()
 		application.buildFoldButton(context)

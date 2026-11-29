@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/moderail"
 	"slices"
 	"testing"
 
@@ -83,7 +84,7 @@ func TestTheBarSitsOverTheViewerAlone(test *testing.T) {
 	if err != nil {
 		test.Fatal(err)
 	}
-	sidebarRight := float32(modeRailWidth + 1 + application.sidebar.Width)
+	sidebarRight := float32(moderail.Width + 1 + application.sidebar.Width)
 	if search.Rect.X < sidebarRight {
 		test.Errorf("the search begins at %v, over the sidebar ending at %v", search.Rect.X, sidebarRight)
 	}

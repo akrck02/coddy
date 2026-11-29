@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/moderail"
 	"github.com/akrck02/coddy/editor/internal/ui/notes"
 	"github.com/akrck02/coddy/editor/internal/ui/titlebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer/title"
@@ -75,7 +76,7 @@ func (application *Window) buildPanes(context *ui.Context) {
 
 // viewerWidth is the width right of the rail and the sidebar: the title bar's.
 func (application *Window) viewerWidth(windowWidth float32) float32 {
-	width := windowWidth - modeRailWidth - 1
+	width := windowWidth - moderail.Width - 1
 	if !application.sidebarFolded {
 		width -= application.sidebar.Width + 1
 	}
