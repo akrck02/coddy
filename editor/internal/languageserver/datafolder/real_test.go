@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/akrck02/coddy/editor/internal/language/jvm"
+	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 )
 
@@ -31,7 +33,7 @@ func TestKotlinLspReadsAProjectFromItsModelTheSecondTime(test *testing.T) {
 	first, models := startedAndFollowing(test, server, folder, data)
 	for deadline := time.Now().Add(modelsKeptWait); time.Now().Before(deadline) && !first.Settled(time.Now()); time.Sleep(time.Second) {
 	}
-	err := KeepModels(first, models) // as the fleet does once the import has settled
+	err := KeepModels(first, jvm.KotlinModels, models) // as the fleet does once the import has settled
 	first.Stop()
 	if err != nil || len(models.ToImport) != 1 || len(models.StandIns) != 0 {
 		test.Fatalf("first start: %d from a model, %d imported, kept: %v", len(models.StandIns), len(models.ToImport), err)
@@ -52,8 +54,8 @@ func TestKotlinLspReadsAProjectFromItsModelTheSecondTime(test *testing.T) {
 func startedAndFollowing(test *testing.T, server languageserver.Server, folder, data string) (*languageserver.Client, Models) {
 	requestContext, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
-	models := ChooseModels(data, server, []string{folder})
-	launch := languageserver.Launch{Folders: []string{folder}, DataFolder: data, StandIns: models.StandIns,
+	models := ChooseModels(data, server, gradle.Help, []string{folder})
+	launch := languageserver.Launch{Folders: []string{folder}, DataFolder: data, StandIns: models.StandIns, Home: gradle.Help,
 		IndexFolder: IndexFolder(data, server, []string{folder})}
 	client, err := languageserver.Start(requestContext, server, launch)
 	if err != nil {

@@ -116,3 +116,35 @@ func (server Server) RootOf(project, file string) string {
 		}
 	}
 }
+
+// Import is how a server that imports its projects' builds is helped with them, as a
+// plugin.json declares it.
+type Import struct {
+	// Models keeps each imported project's model, read again while its build files stay the same;
+	// nil keeps none.
+	Models *ModelExport
+	// OwnHome gives the server's build tool a home of its own, whose daemons the reader stops.
+	OwnHome bool
+	// After are the servers whose import it waits for: two imports at once take too much memory.
+	After []string
+	// Log is how the server names each project as it begins to import it; left empty, it names none.
+	Log ImportLog
+}
+
+// ModelExport is how a server exports the model it imported, and reads it back from a folder
+// (kotlin-lsp's: exportWorkspace writes workspace.json, read by its json build tool). A
+// plugin.json declares it as is.
+type ModelExport struct {
+	Command string `json:"command"` // the workspace/executeCommand that writes the model into a folder
+	File    string `json:"file"`    // the model's file in that folder, and in the folder a project is read from
+	Option  string `json:"option"`  // the initialization option that names each such folder's build tool
+	Tool    string `json:"tool"`    // the build tool, named in Option, that reads File
+}
+
+// ImportLog is a notification whose message names a project a server begins to import, after
+// Prefix (kotlin-lsp's intellij/importLog: "Importing with Gradle: <folder>"). A plugin.json
+// declares it as is; an empty Prefix names no project.
+type ImportLog struct {
+	Method string `json:"method"`
+	Prefix string `json:"prefix"`
+}

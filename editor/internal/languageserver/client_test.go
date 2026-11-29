@@ -287,3 +287,23 @@ func TestWhoIsToldOfAChangeMayAskWhatChanged(test *testing.T) {
 		}
 	}
 }
+
+// countingHome is a build tool home with a fixed number of daemons running.
+type countingHome struct{ running int }
+
+func (countingHome) Prepare(string) []string            { return nil }
+func (home countingHome) StopDaemons(string) int        { return home.running }
+func (home countingHome) Daemons(dataFolder string) int { return home.running }
+
+func TestOnlyAServerWithAHomeOfItsOwnCountsItsDaemons(test *testing.T) {
+	helped := Server{Import: Import{OwnHome: true}}
+	home := countingHome{running: 2}
+	if daemons := newClient(helped, Launch{DataFolder: "/data", Home: home}).Daemons(); daemons != 2 {
+		test.Errorf("a server with its own home counts %d daemons, want 2", daemons)
+	}
+	shared := helped
+	shared.Import.OwnHome = false
+	if daemons := newClient(shared, Launch{DataFolder: "/data", Home: home}).Daemons(); daemons != 0 {
+		test.Errorf("a server sharing the person's home counts %d of their daemons, want 0", daemons)
+	}
+}

@@ -52,7 +52,7 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 			}
 		}
 		snapshots := takeSnapshots(server.Name, options)
-		models, lastReading := fromDataFolder(server, &launch)
+		models, lastReading := fleet.fromDataFolder(server, &launch)
 		requestContext, cancel := context.WithTimeout(context.Background(), startWait)
 		defer cancel()
 		client, err := languageserver.Start(requestContext, server, launch)
@@ -116,8 +116,11 @@ func (fleet *Fleet) ended(name, key string, client *languageserver.Client) {
 // fromDataFolder reads, from a server's data folder, what its launch is given: where its index is,
 // and the projects read from their kept model in place of an import. It gives how the projects'
 // models were chosen, and how long it took to read them last time.
-func fromDataFolder(server languageserver.Server, launch *languageserver.Launch) (datafolder.Models, time.Duration) {
+func (fleet *Fleet) fromDataFolder(server languageserver.Server, launch *languageserver.Launch) (datafolder.Models, time.Duration) {
 	data := launch.DataFolder
+	if server.Import.OwnHome {
+		launch.Home = fleet.help.Home
+	}
 	if data == "" {
 		return datafolder.Models{}, 0
 	}
@@ -129,11 +132,17 @@ func fromDataFolder(server languageserver.Server, launch *languageserver.Launch)
 		launch.IndexFolder = datafolder.IndexFolder(data, server, indexed)
 	}
 	var models datafolder.Models
-	if datafolder.KeepsModels(server, data) && launch.Root == "" {
-		models = datafolder.ChooseModels(data, server, launch.Folders)
+	if fleet.keepsModels(server) && launch.Root == "" {
+		models = datafolder.ChooseModels(data, server, fleet.help.Builds, launch.Folders)
 		launch.StandIns = models.StandIns
 	}
 	return models, datafolder.LastReading(data)
+}
+
+// keepsModels tells whether a server's imported models are kept: it says how to export them, and
+// its build tool and model are known.
+func (fleet *Fleet) keepsModels(server languageserver.Server) bool {
+	return server.Import.Models != nil && fleet.help.Builds != nil && fleet.help.Parts != nil
 }
 
 // dataFolder is where a server keeps its index: the settings' folder, or the reader's own.

@@ -203,7 +203,7 @@ func (panel *Panel) buildDaemonsLine(context *ui.Context, view fleet.View) {
 	if !view.Client.Server.Import.OwnHome {
 		return
 	}
-	tool := view.Client.Server.Import.Help.Tool
+	tool := view.BuildTool
 	subject := tool
 	if tool == "" {
 		subject = "Its build tool"
@@ -233,7 +233,7 @@ func buildModelsLine(context *ui.Context, view fleet.View) {
 		return
 	}
 	read := view.Models
-	words, trouble := modelWords(view.Client.Server.Import.Help.Tool, read.FromModel, read.Imported, read.KeptAt, read.Why)
+	words, trouble := modelWords(view.BuildTool, read.FromModel, read.Imported, read.KeptAt, read.Why)
 	if words == "" {
 		return
 	}

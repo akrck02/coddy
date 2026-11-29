@@ -117,7 +117,7 @@ type Settings struct {
 	BuildReaders []builds.Reader
 	// Import helps the servers that import their projects' builds: a home of their own for the
 	// build tool, its daemons, the models kept.
-	Import languageserver.ImportHelp
+	Import fleet.ImportHelp
 	// Libraries finds the source of what a server points to in a library, such as a class in a jar.
 	Libraries navigation.Libraries
 	// Mentions finds the probable uses of a name before the servers confirm them.

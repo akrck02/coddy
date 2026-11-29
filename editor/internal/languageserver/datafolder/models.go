@@ -27,6 +27,21 @@ const (
 	exportFolder    = "export"      // in modelsFolder, where the server writes the whole model
 )
 
+// Builds is what a build tool tells of a project.
+type Builds interface {
+	// Fingerprint names the project's build files as they are now; "" when it has none.
+	Fingerprint(project string) string
+	// CannotImport says why the project cannot be imported; "" when it can.
+	CannotImport(project string) string
+}
+
+// ModelParts reads the model a server exported of every project it imported.
+type ModelParts interface {
+	// Part is a project's part of the whole model, and how many modules it holds.
+	Part(whole map[string]any, project string) (map[string]any, int)
+	Modules(whole map[string]any) int
+}
+
 // Models are the projects read from a kept model, by their stand-in folder, and those to import,
 // by the fingerprint of their build files, as chosen before a server starts.
 type Models struct {
@@ -34,18 +49,12 @@ type Models struct {
 	ToImport map[string]string
 }
 
-// KeepsModels tells whether a server's imported models are kept: it says how to export them, its
-// build tool is known, and it has a data folder to keep them in.
-func KeepsModels(server languageserver.Server, dataFolder string) bool {
-	help := server.Import.Help
-	return server.Import.Models != nil && help.Builds != nil && help.Parts != nil && dataFolder != ""
-}
-
-// ChooseModels splits the projects into those read from a kept model and those to import.
-func ChooseModels(dataFolder string, server languageserver.Server, projects []string) Models {
+// ChooseModels splits the projects into those read from a kept model and those to import, by
+// the fingerprints builds gives their build files.
+func ChooseModels(dataFolder string, server languageserver.Server, builds Builds, projects []string) Models {
 	models := Models{StandIns: map[string]string{}, ToImport: map[string]string{}}
 	for _, project := range projects {
-		fingerprint := server.Import.Help.Builds.Fingerprint(project)
+		fingerprint := builds.Fingerprint(project)
 		switch {
 		case hasModel(dataFolder, server.Import.Models.File, project, fingerprint):
 			models.StandIns[project] = modelFolder(dataFolder, project)
@@ -94,8 +103,8 @@ func keepModel(dataFolder, file, project, fingerprint string, model map[string]a
 
 // KeepModels asks a server that has imported for the model it made, and keeps each imported
 // project's part of it. A project with no module there is imported again next time.
-func KeepModels(client *languageserver.Client, models Models) error {
-	data, export, parts := client.DataFolder(), client.Server.Import.Models, client.Server.Import.Help.Parts
+func KeepModels(client *languageserver.Client, parts ModelParts, models Models) error {
+	data, export := client.DataFolder(), client.Server.Import.Models
 	folder := filepath.Join(data, modelsFolder, exportFolder)
 	_ = os.RemoveAll(folder) // what is left is written over; MkdirAll says if the folder cannot be made
 	if err := os.MkdirAll(folder, 0o755); err != nil {
@@ -130,7 +139,7 @@ func KeepModels(client *languageserver.Client, models Models) error {
 
 // anyProjectIn tells whether some project has modules in an exported model, or the model has none:
 // modules of no project mean paths written in a way the reader does not know.
-func anyProjectIn(parts languageserver.ModelParts, whole map[string]any, projects []string) bool {
+func anyProjectIn(parts ModelParts, whole map[string]any, projects []string) bool {
 	if parts.Modules(whole) == 0 {
 		return true
 	}

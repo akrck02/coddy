@@ -136,12 +136,12 @@ func hasFileOf(project *project.Project, server languageserver.Server) bool {
 
 // importable tells whether a server can read a project, leaving out builds it would fail to import.
 func (fleet *Fleet) importable(server languageserver.Server, project string) bool {
-	if !server.Import.OwnHome || server.Import.Help.Builds == nil {
+	if !server.Import.OwnHome || fleet.help.Builds == nil {
 		return true
 	}
 	why, known := fleet.cannotImport[project]
 	if !known {
-		why = server.Import.Help.Builds.CannotImport(project)
+		why = fleet.help.Builds.CannotImport(project)
 		fleet.cannotImport[project] = why
 		fleet.touched()
 	}

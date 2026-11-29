@@ -22,8 +22,8 @@ func TestAServerGivenStandInsReadsThemWithTheBuildToolOfItsModels(test *testing.
 
 func TestAProjectReadFromItsModelCountsAsDone(test *testing.T) {
 	client := newClient(Server{Import: Import{Log: fakeImportLog}}, Launch{StandIns: map[string]string{"/lamp": "/data/models/1"}})
-	client.folderSet.change("/lamp", true)
-	client.folderSet.change("/keeper", true)
+	client.report.noteFolder("/lamp", true)
+	client.report.noteFolder("/keeper", true)
 	client.noteImport([]byte(`{"message": "Importing with Gradle: /keeper"}`))
 	if progress := client.Progress(); progress.Done != 2 || progress.Total != 2 {
 		test.Errorf("done %d of %d", progress.Done, progress.Total)
@@ -36,7 +36,7 @@ func TestAProjectReadFromItsModelCountsAsDone(test *testing.T) {
 
 func TestAnImportLogWithoutAPrefixNamesNoProject(test *testing.T) {
 	client := newClient(Server{Import: Import{Log: ImportLog{Method: "intellij/importLog"}}}, Launch{})
-	client.folderSet.change("/lamp", true)
+	client.report.noteFolder("/lamp", true)
 	client.noteImport([]byte(`{"message": "/lamp"}`))
 	if len(client.imported) != 0 || len(client.log) != 1 {
 		test.Errorf("imported %v and logged %v, want no project and the message logged", client.imported, client.log)

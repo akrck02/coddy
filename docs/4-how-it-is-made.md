@@ -237,13 +237,13 @@ a jar. Each build tool is a package of its own beside it, so what a tool knows l
 `jvm/gradle` reads Gradle's builds and gives servers the help they need with Gradle (a Gradle home
 of their own, its daemons stopped, a fingerprint of the build files), and `jvm/maven` reads Maven's.
 No package imports `jvm`, `gradle` or `maven` but `main` (and `jvm` its two tools): each part of Coddy declares
-the little it needs (`tree.Layout`, `builds.Reader`, `languageserver.Home`, `languageserver.Builds`, `languageserver.ModelParts`, `navigation.Libraries`, `usesearch.Mentions`,
+the little it needs (`tree.Layout`, `builds.Reader`, `languageserver.Home`, `datafolder.Builds`, `datafolder.ModelParts`, `navigation.Libraries`, `usesearch.Mentions`,
 `tree.Declarations`), and `main` gives it `jvm`'s, `gradle`'s and `maven`'s. Another language with
 such needs is a package beside `jvm` and a few lines in `main`.
 
 The language server client knows none of this help's timing. It runs a server where a
-`languageserver.Launch` says: in a root or for folders, with a data folder, an index folder, and
-folders given in place of projects. `languageserver/datafolder` keeps what lives in that data
+`languageserver.Launch` says: in a root or for folders, with a data folder, an index folder,
+folders given in place of projects, and a home of its own for its build tool. `languageserver/datafolder` keeps what lives in that data
 folder: the indexes, how long the last reading took, and the projects' kept models. The fleet
 reads that folder before a server starts and fills the launch. Once the server's import settles,
 it keeps the models and stops the build tool's daemons.

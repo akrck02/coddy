@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/language/jvm"
 	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
@@ -33,7 +32,7 @@ func TestAProjectIsReadFromItsModelWhileItsBuildIsUnchanged(test *testing.T) {
 	if err := keepModel(data, server.Import.Models.File, lamp, gradle.Fingerprint(lamp), map[string]any{"modules": []any{}}); err != nil {
 		test.Fatal(err)
 	}
-	models := ChooseModels(data, server, []string{lamp, keeper})
+	models := ChooseModels(data, server, gradle.Help, []string{lamp, keeper})
 	if models.StandIns[lamp] != modelFolder(data, lamp) || models.StandIns[keeper] != "" {
 		test.Fatalf("the stand-ins are %v", models.StandIns)
 	}
@@ -44,18 +43,17 @@ func TestAProjectIsReadFromItsModelWhileItsBuildIsUnchanged(test *testing.T) {
 		test.Errorf("to import: %v", models.ToImport)
 	}
 	write(test, lamp, map[string]string{"build.gradle.kts": "plugins { kotlin(\"jvm\") }\n"})
-	if again := ChooseModels(data, server, []string{lamp}); len(again.StandIns) != 0 {
+	if again := ChooseModels(data, server, gradle.Help, []string{lamp}); len(again.StandIns) != 0 {
 		test.Error("a project whose build changed is still read from its old model")
 	}
 }
 
-// kotlinServer is kotlin-lsp as its plugin.json declares it, with Gradle's help, as the fleet gives it.
+// kotlinServer is kotlin-lsp as its plugin.json declares it.
 func kotlinServer() languageserver.Server {
 	read, err := manifest.Read("../../../../plugins/kotlin")
 	if err != nil {
 		panic(err) // the official plugin is part of the repository
 	}
 	server, _ := read.Server()
-	server.Import.Help = languageserver.ImportHelp{Tool: "Gradle", Home: gradle.Help, Builds: gradle.Help, Parts: jvm.KotlinModels}
 	return server
 }

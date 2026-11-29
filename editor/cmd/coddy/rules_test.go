@@ -236,7 +236,7 @@ func TestOnlyMainKnowsJava(test *testing.T) {
 	}
 }
 
-// lsp asks for Gradle's help through its own contracts (languageserver.Home, languageserver.Builds, languageserver.ModelParts).
+// lsp asks for Gradle's help through its own contracts (languageserver.Home, datafolder.Builds, datafolder.ModelParts).
 func TestJavaKnowsNothingOfTheLanguageServers(test *testing.T) {
 	for _, name := range []string{"language/jvm", "language/jvm/gradle", "language/jvm/maven"} {
 		if found := importsAny(test, name, "github.com/akrck02/coddy/editor/internal/languageserver"); found != "" {

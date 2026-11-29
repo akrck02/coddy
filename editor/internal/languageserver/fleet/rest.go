@@ -79,7 +79,7 @@ func (fleet *Fleet) afterImports(key string, client *languageserver.Client, firs
 		}
 		why := ""
 		if keeps {
-			if err := datafolder.KeepModels(client, models); err != nil {
+			if err := datafolder.KeepModels(client, fleet.help.Parts, models); err != nil {
 				why = err.Error()
 			}
 		}

@@ -10,7 +10,7 @@ import (
 // with a fingerprint of its build files, so an unchanged project skips the import: the fingerprint
 // is Gradle's business, and the model's parts kotlin-lsp's.
 
-// KotlinModels reads the workspace models kotlin-lsp exports (lsp.ModelParts).
+// KotlinModels reads the workspace models kotlin-lsp exports (datafolder.ModelParts).
 var KotlinModels = kotlinModels{}
 
 type kotlinModels struct{}

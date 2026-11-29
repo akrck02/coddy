@@ -38,7 +38,18 @@ type Settings struct {
 	// Data is the folder the servers keep their indexes in, one folder each; "" is the reader's own.
 	Data string
 	// Import helps the servers that import their projects' builds; left empty, it gives none.
-	Import languageserver.ImportHelp
+	Import ImportHelp
+}
+
+// ImportHelp is the help the servers that import builds get from what knows their build tool and
+// model; a part left nil gives none of its help.
+type ImportHelp struct {
+	// Tool is the build tool's name as people know it ("Gradle"), for the reader to say what it does.
+	Tool string
+	// Home is a home of its own for the build tool of a server with Import.OwnHome.
+	Home   languageserver.Home
+	Builds datafolder.Builds
+	Parts  datafolder.ModelParts
 }
 
 // Fleet is the language servers a window runs, by Key. Its methods run on the interface's
@@ -52,6 +63,7 @@ type Fleet struct {
 	work   *work.Queue
 	wake   func()
 	table  []languageserver.Server
+	help   ImportHelp
 	data   string
 	// places are where each server runs or ran, by Key; servers are how each one fares, by name
 	places  map[string]*place
@@ -113,7 +125,7 @@ type standing struct {
 
 // New is a fleet with no server running yet; wake redraws the window when a server's progress changes.
 func New(settings Settings, models Models, queue *work.Queue, wake func()) *Fleet {
-	return &Fleet{Rest: DefaultRest, FreeSpace: machine.FreeSpace, models: models, work: queue, wake: wake, table: helped(settings.Table, settings.Import),
+	return &Fleet{Rest: DefaultRest, FreeSpace: machine.FreeSpace, models: models, work: queue, wake: wake, table: settings.Table, help: settings.Import,
 		data: settings.Data, places: map[string]*place{}, servers: map[string]*standing{},
 		snapshots: map[string]*serverfiles.Snapshot{}, written: serverfiles.Open(settings.Wrote),
 		roots: map[string]serverPlace{}, sight: sight{adding: map[string]bool{}, projects: map[string][]string{}},
@@ -150,17 +162,6 @@ func (fleet *Fleet) runningPlaces() []*place {
 		}
 	}
 	return running
-}
-
-// helped is the table with the import help given to each server that imports builds.
-func helped(table []languageserver.Server, help languageserver.ImportHelp) []languageserver.Server {
-	given := slices.Clone(table)
-	for index := range given {
-		if given[index].Import.OwnHome || given[index].Import.Models != nil {
-			given[index].Import.Help = help
-		}
-	}
-	return given
 }
 
 // Key names a server running in a root ("" for one per window).

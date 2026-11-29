@@ -21,6 +21,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
 	"github.com/akrck02/coddy/editor/internal/language/jvm/maven"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
@@ -146,7 +147,7 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		Layouts:           []tree.Layout{jvm.Layout},
 		Declarations:      jvm.Declarations,
 		BuildReaders:      jvmBuilds,
-		Import:            languageserver.ImportHelp{Tool: "Gradle", Home: gradle.Help, Builds: gradle.Help, Parts: jvm.KotlinModels},
+		Import:            fleet.ImportHelp{Tool: "Gradle", Home: gradle.Help, Builds: gradle.Help, Parts: jvm.KotlinModels},
 		Libraries:         jvm.Jars,
 		Mentions:          jvm.Imports,
 	}

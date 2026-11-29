@@ -45,6 +45,8 @@ type View struct {
 	// LastReading is how long a running server took to read the projects the time before; 0 when unknown
 	LastReading time.Duration
 	Models      ModelsRead
+	// BuildTool names, for a server that imports builds, the tool it imports with ("Gradle")
+	BuildTool string
 }
 
 // ModelsRead are how a server given its projects' models read them: how many from their kept
@@ -133,6 +135,9 @@ func (fleet *Fleet) makeViews() []View {
 			view := RunningView(client)
 			each := fleet.places[key]
 			view.Key, view.LeftOut, view.LastReading = key, fleet.leftOutOf(client.Server), each.lastReading
+			if imports := client.Server.Import; imports.OwnHome || imports.Models != nil {
+				view.BuildTool = fleet.help.Tool
+			}
 			view.Models = ModelsRead{FromModel: len(each.models.StandIns), Imported: len(each.models.ToImport),
 				KeptAt: each.modelsAt, Why: each.modelsErr}
 			add(view)

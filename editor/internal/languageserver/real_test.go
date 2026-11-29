@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/language/jvm"
 	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
 )
 
@@ -25,13 +24,10 @@ func realServer(test *testing.T, name string) Server {
 	return server
 }
 
-// serverNamed is a server of the table, given Gradle's help as the fleet gives it.
+// serverNamed is a server of the table.
 func serverNamed(name string) (Server, bool) {
 	for _, server := range officialServers {
 		if server.Name == name {
-			if server.Import.OwnHome || server.Import.Models != nil {
-				server.Import.Help = ImportHelp{Tool: "Gradle", Home: gradle.Help, Builds: gradle.Help, Parts: jvm.KotlinModels}
-			}
 			return server, true
 		}
 	}
@@ -92,7 +88,7 @@ func TestJdtlsFollowsANameAcrossFiles(test *testing.T) {
 	before := filesIn(test, folder)
 	requestContext, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
-	client, err := Start(requestContext, server, Launch{Folders: []string{folder}, DataFolder: test.TempDir()})
+	client, err := Start(requestContext, server, Launch{Folders: []string{folder}, DataFolder: test.TempDir(), Home: gradle.Help})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -122,7 +118,7 @@ func TestKotlinLspFollowsANameAcrossFiles(test *testing.T) {
 	defer cancel()
 	data := test.TempDir()
 	index := filepath.Join(data, server.Index.Folder, "lamp") // where the fleet would name it, by datafolder.IndexFolder
-	client, err := Start(requestContext, server, Launch{Folders: []string{folder}, DataFolder: data, IndexFolder: index})
+	client, err := Start(requestContext, server, Launch{Folders: []string{folder}, DataFolder: data, IndexFolder: index, Home: gradle.Help})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -191,7 +187,7 @@ func TestJdtlsImportsEveryProjectItStartsWith(test *testing.T) {
 	data := test.TempDir()
 	requestContext, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
-	client, err := Start(requestContext, server, Launch{Folders: []string{lamp, keeper}, DataFolder: data})
+	client, err := Start(requestContext, server, Launch{Folders: []string{lamp, keeper}, DataFolder: data, Home: gradle.Help})
 	if err != nil {
 		test.Fatal(err)
 	}

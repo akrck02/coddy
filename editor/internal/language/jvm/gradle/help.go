@@ -4,7 +4,7 @@
 package gradle
 
 // Help is the help for servers that import Gradle builds (languageserver.Home and
-// languageserver.Builds): a Gradle home of their own, and what a project's build files are.
+// datafolder.Builds): a Gradle home of their own, and what a project's build files are.
 var Help = help{}
 
 type help struct{}

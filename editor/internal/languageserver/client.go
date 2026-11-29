@@ -22,9 +22,9 @@ type Client struct {
 	exited  chan struct{} // closed once its process has ended
 	data    string
 	index   string // the folder named in its Server.Index.Option, "" for none
+	home    Home   // a home of its own for its build tool, for a server with Import.OwnHome
 	report
 	documents
-	folderSet
 	standIns standIns
 	// followsFolders: the server follows workspace folders changed while it runs
 	followsFolders bool
@@ -41,6 +41,9 @@ type Launch struct {
 	// StandIns are folders given to the server in place of projects, by project; it reads each
 	// with the build tool of its Server.Import.Models
 	StandIns map[string]string
+	// Home is a home of its own for its build tool, for a server with Server.Import.OwnHome; nil
+	// leaves it the person's
+	Home Home
 	// OnChange, when not nil, is called each time what the server says of itself changes; it
 	// must not block
 	OnChange func()
@@ -48,9 +51,9 @@ type Launch struct {
 
 // newClient is a client of a server not started yet.
 func newClient(server Server, launch Launch) *Client {
-	client := &Client{Server: server, Root: launch.Root, exited: make(chan struct{}), data: launch.DataFolder, index: launch.IndexFolder,
-		documents: documents{versions: map[string]int{}}, folderSet: folderSet{set: map[string]bool{}}, standIns: launch.StandIns}
-	client.report.start(launch.OnChange)
+	client := &Client{Server: server, Root: launch.Root, exited: make(chan struct{}), data: launch.DataFolder, index: launch.IndexFolder, home: launch.Home,
+		documents: documents{versions: map[string]int{}}, standIns: launch.StandIns}
+	client.report.start(launch.OnChange, len(launch.StandIns))
 	if (server.Ready.Status == "" || server.StatusMethod == "") && !server.Ready.AfterWork {
 		client.report.becomeReady()
 	}
@@ -63,7 +66,7 @@ func Start(requestContext context.Context, server Server, launch Launch) (*Clien
 	if err != nil {
 		return nil, err
 	}
-	command := commandOf(path, server, launch.DataFolder)
+	command := commandOf(path, server, launch)
 	command.Dir = firstOf(launch.Root, launch.Folders)
 	input, _ := command.StdinPipe()
 	output, _ := command.StdoutPipe()
@@ -137,14 +140,15 @@ func (client *Client) Process() int {
 func (client *Client) DataFolder() string { return client.data }
 
 // commandOf is the command that runs a server, with its data folder, memory and Gradle home.
-func commandOf(path string, server Server, dataFolder string) *exec.Cmd {
+func commandOf(path string, server Server, launch Launch) *exec.Cmd {
+	dataFolder := launch.DataFolder
 	arguments := append([]string(nil), server.Arguments...)
 	if server.DataFlag != "" && dataFolder != "" {
 		arguments = append(arguments, server.DataFlag, dataFolder)
 	}
 	environment := append(os.Environ(), server.Environment...)
-	if server.ownsHome(dataFolder) {
-		environment = append(environment, server.Import.Help.Home.Prepare(dataFolder)...)
+	if ownsHome(server, launch.Home, dataFolder) {
+		environment = append(environment, launch.Home.Prepare(dataFolder)...)
 	}
 	switch {
 	case server.Memory.Most != "" && server.Memory.Flag != "":
@@ -201,4 +205,42 @@ func (client *Client) readyWithoutWork() {
 	if !client.report.begun() {
 		client.report.becomeReady()
 	}
+}
+
+// A server that imports builds may get a home of its own for their build tool, so the reader can
+// stop the tool's daemons without touching those of the person's builds or IDE.
+
+// Home is a home of its own for the build tool a server imports with (Gradle's, from language/jvm/gradle).
+type Home interface {
+	// Prepare makes the home in a server's data folder and gives the environment pointing at it;
+	// nil on failure.
+	Prepare(dataFolder string) []string
+	// StopDaemons stops the home's daemons and tells how many it stopped.
+	StopDaemons(dataFolder string) int
+	Daemons(dataFolder string) int
+}
+
+// importSettle is how long a server must be idle to be settled: an import may pause between steps.
+const importSettle = 20 * time.Second
+
+// Daemons is how many daemons of the server's own build tool home run now; 0 when it has no home.
+func (client *Client) Daemons() int {
+	if !ownsHome(client.Server, client.home, client.data) {
+		return 0
+	}
+	return client.home.Daemons(client.data)
+}
+
+// StopDaemons stops the daemons of the server's own build tool home, and tells how many it
+// stopped; 0 when it has no home.
+func (client *Client) StopDaemons() int {
+	if !ownsHome(client.Server, client.home, client.data) {
+		return 0
+	}
+	return client.home.StopDaemons(client.data)
+}
+
+// ownsHome tells whether a server is given a home of its own for its build tool.
+func ownsHome(server Server, home Home, dataFolder string) bool {
+	return server.Import.OwnHome && home != nil && dataFolder != ""
 }

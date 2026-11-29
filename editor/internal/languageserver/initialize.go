@@ -16,7 +16,7 @@ func (client *Client) initialize(requestContext context.Context, root string, fo
 	for index, folder := range folders {
 		given[index] = client.standIns.folderOf(folder)
 		workspaceFolders[index] = map[string]string{"uri": FileURI(given[index]), "name": filepath.Base(folder)}
-		client.folderSet.change(folder, true)
+		client.report.noteFolder(folder, true)
 	}
 	params := map[string]any{
 		"processId":        os.Getpid(),
