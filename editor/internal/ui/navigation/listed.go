@@ -19,21 +19,13 @@ func Listed(host Host, search *Search) []finder.Use {
 
 // FinderUseOf is a place a server gave as a use listed in the finder, when it is in a project open.
 func FinderUseOf(host Host, location languageserver.Location) (finder.Use, bool) {
-	path := languageserver.PathOf(location.URI)
-	reference, found := ReferenceOf(host.Projects(), path)
+	use, text, found := placeOf(host, location)
 	if !found {
 		return finder.Use{}, false
 	}
-	start, end := location.Range.Start, location.Range.End
-	text := host.LineOf(path, start.Line)
-	column := languageserver.CharacterColumn(text, start.Character)
-	length := 0
-	if end.Line == start.Line {
-		length = languageserver.CharacterColumn(text, end.Character) - column
-	}
-	byteColumn := len(string([]rune(text)[:min(column, len([]rune(text)))]))
-	return finder.Use{Project: reference.Project, Path: reference.Path, Line: start.Line + 1,
-		Column: byteColumn, Length: length, Text: text}, true
+	byteColumn := len(string([]rune(text)[:min(use.Start, len([]rune(text)))]))
+	return finder.Use{Project: use.File.Project, Path: use.File.Path, Line: use.Line,
+		Column: byteColumn, Length: use.End - use.Start, Text: text}, true
 }
 
 // ModeUses are a search's uses as the uses mode keeps them, the probable ones included.
@@ -58,17 +50,24 @@ func ModeUses(host Host, search *Search) []mode.Use {
 
 // ModeUseOf is a place a server gave as a use of the uses mode, when it is in a project open.
 func ModeUseOf(host Host, location languageserver.Location) (mode.Use, bool) {
+	use, _, found := placeOf(host, location)
+	return use, found
+}
+
+// placeOf is a place a server gave, in characters of its line, and the line's text, when the
+// place is in a project open. A place over several lines ends where it starts.
+func placeOf(host Host, location languageserver.Location) (use mode.Use, text string, found bool) {
 	path := languageserver.PathOf(location.URI)
 	reference, found := ReferenceOf(host.Projects(), path)
 	if !found {
-		return mode.Use{}, false
+		return mode.Use{}, "", false
 	}
 	start, end := location.Range.Start, location.Range.End
-	text := host.LineOf(path, start.Line)
+	text = host.LineOf(path, start.Line)
 	column := languageserver.CharacterColumn(text, start.Character)
 	last := column
 	if end.Line == start.Line {
 		last = languageserver.CharacterColumn(text, end.Character)
 	}
-	return mode.Use{File: reference, Line: start.Line + 1, Start: column, End: last}, true
+	return mode.Use{File: reference, Line: start.Line + 1, Start: column, End: last}, text, true
 }
