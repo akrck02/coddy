@@ -4,8 +4,6 @@ import (
 	"strconv"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
-	"github.com/akrck02/coddy/editor/internal/ui/theme"
-	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -126,25 +124,4 @@ func (screen *Screen) buildPluginChips(context *ui.Context, window Window) {
 			}
 		}
 	})
-}
-
-// buildTabChip is a chip that chooses what a section shows; it tells whether it was clicked.
-func buildTabChip(context *ui.Context, look theme.Look, icon, name, count string, chosen bool) bool {
-	palette := context.Theme
-	ink, countInk := palette.InkSoft, palette.InkQuiet
-	normal := ui.Look{Border: palette.Line, BorderWidth: 1, Radius: chipHeight / 2}
-	hovered := ui.Look{Fill: look.Hover, Border: palette.ControlLine, BorderWidth: 1, Radius: chipHeight / 2}
-	if chosen {
-		ink, countInk = palette.Primary, palette.Primary
-		normal = ui.Look{Fill: palette.Primary.WithAlpha(0.14), Border: palette.Primary.WithAlpha(0.35), BorderWidth: 1, Radius: chipHeight / 2}
-		hovered = normal
-	}
-	layout := ui.Layout{Height: ui.Fixed(chipHeight), Padding: ui.PadXY(14, 0), Gap: 8, AlignY: ui.Center}
-	clicked := context.Clickable(name, layout, ui.Looks{Normal: normal, Hovered: hovered, Pressed: hovered}, func() {
-		context.IconSized(icon, chipIconSize, ink)
-		context.Text(name, ui.TextStyle{Weight: draw2d.Medium, Color: ink})
-		context.Text(count, ui.TextStyle{Size: palette.SmallTextSize, Weight: draw2d.Medium, Color: countInk})
-	})
-	context.Describe(ui.Description{Role: ui.TabRole, Label: name, Selected: chosen})
-	return clicked
 }

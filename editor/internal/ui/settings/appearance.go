@@ -1,8 +1,6 @@
 package settings
 
 import (
-	"strings"
-
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -111,15 +109,4 @@ func buildThemePreview(context *ui.Context, look theme.Look) {
 func previewBar(context *ui.Context, width float32, colour draw2d.Color) {
 	bar := ui.Layout{Width: ui.Fixed(width), Height: ui.Fixed(previewWordHeight)}
 	context.Frame(bar, ui.Look{Fill: colour, Radius: previewWordHeight / 2}, nil)
-}
-
-// buildNote is a small note under a part of the settings; a word too long for a line ends in "…".
-func buildNote(context *ui.Context, note string) {
-	style := ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft}
-	space := context.Measurer().MeasureText(" ", style.Size, style.Weight, 0).Width
-	context.Frame(ui.Layout{Width: ui.Grow(), Gap: space, Wrap: true}, ui.Look{Clip: true}, func() {
-		for _, word := range strings.Fields(note) {
-			context.Text(word, style)
-		}
-	})
 }

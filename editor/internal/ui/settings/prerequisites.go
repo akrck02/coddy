@@ -139,13 +139,6 @@ func buildStepNumber(context *ui.Context, number string) {
 	})
 }
 
-// buildTag is a small word on a wash of its colour: a state beside a name.
-func buildTag(context *ui.Context, word string, colour draw2d.Color) {
-	context.Frame(ui.Layout{Padding: ui.PadXY(8, 2)}, ui.Look{Fill: colour.WithAlpha(0.15), Radius: 10}, func() {
-		context.Text(word, ui.TextStyle{Size: context.Theme.SmallTextSize, Weight: draw2d.Medium, Color: colour})
-	})
-}
-
 // buildCommand is the command that installs a program, with a button that copies it.
 func buildCommand(context *ui.Context, step prerequisite) {
 	palette := context.Theme

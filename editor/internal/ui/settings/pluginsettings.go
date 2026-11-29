@@ -100,23 +100,6 @@ func (sheet *pluginSettings) buildDescription(context *ui.Context, id string) {
 	buildWrapped(context, words, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
 }
 
-// buildWrapped draws words as a paragraph wrapped to its box's width, as go-ui draws each text on
-// one line.
-func buildWrapped(context *ui.Context, words []string, style ui.TextStyle) {
-	size, space := style.Size, float32(spaceWidth)
-	if size == 0 {
-		size = context.Theme.TextSize
-	}
-	if style.Weight == draw2d.Mono {
-		space = monoSpaceWidth
-	}
-	context.Box(ui.Layout{Width: ui.Grow(), Gap: size * space, LineGap: ui.NoLineGap, Wrap: true}, func() {
-		for _, word := range words {
-			context.Text(word, style)
-		}
-	})
-}
-
 // buildSettingTitle is a setting's title, with its switch at the right for a boolean.
 func (sheet *pluginSettings) buildSettingTitle(context *ui.Context, window Window, setting plugins.Setting) {
 	if setting.Type != plugins.SettingBoolean {

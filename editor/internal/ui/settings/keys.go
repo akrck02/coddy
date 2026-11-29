@@ -1,13 +1,11 @@
 package settings
 
 import (
-	"errors"
 	"strconv"
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
-	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -43,15 +41,6 @@ type KeyRow struct {
 	Changed bool
 }
 
-// naming is what the sheet that names a profile does: nothing while it is closed.
-type naming int
-
-const (
-	notNaming naming = iota
-	namingNew
-	renaming
-)
-
 // keysEditor is what the keys screen keeps between frames.
 type keysEditor struct {
 	search string
@@ -70,10 +59,6 @@ type keysEditor struct {
 	name        string
 	nameProblem string
 }
-
-// Recording tells whether the keys screen waits for the keys of an action: the window then runs
-// none of its commands, so the keys pressed are recorded, not run.
-func (screen *Screen) Recording() bool { return screen.Open && screen.keys.recording != "" }
 
 // buildKeys is the keys section: the profile chosen, a search field, the topics and their actions;
 // in a profile of the person's, a click on a key changes it.
@@ -143,45 +128,6 @@ func matching(section KeySection, search string) []KeyRow {
 		}
 	}
 	return rows
-}
-
-// buildProfiles is the card of profiles, with the buttons that make, rename and delete one.
-func (editor *keysEditor) buildProfiles(context *ui.Context, window Window, editable bool) {
-	palette := context.Theme
-	card := ui.Look{Fill: palette.Sunken, Radius: 10}
-	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.Pad(16), Gap: 12}, card, func() {
-		context.Box(ui.Layout{Width: ui.Grow(), Gap: 8, AlignY: ui.Center}, func() {
-			context.IconSized("keyboard", keyIconSize, palette.InkSoft)
-			context.Text("Profile", ui.TextStyle{Weight: draw2d.Bold})
-			context.Box(ui.Layout{Width: ui.Grow(), Gap: 6, Wrap: true, Padding: ui.Padding{Left: 8}}, func() {
-				for _, name := range window.KeyProfiles() {
-					look := ui.ChipLook{Fill: palette.Surface, Ink: palette.InkSoft}
-					if name == window.KeyProfile() {
-						look = ui.ChipLook{Fill: palette.PrimaryTint, Ink: palette.Primary}
-					}
-					if context.Chip("", name, look) {
-						editor.stopRecording()
-						window.ChooseKeyProfile(name)
-					}
-				}
-			})
-			if context.ToolButton("plus", "New profile", "Make a profile, a copy of this one", false) {
-				editor.openNaming(namingNew, "")
-			}
-			if editable && context.ToolButton("pencil", "", "Rename this profile", false) {
-				editor.openNaming(renaming, window.KeyProfile())
-			}
-			if editable && context.ToolButton("trash-2", "", "Delete this profile", false) {
-				editor.stopRecording()
-				editor.problem = problemWords(window.RemoveKeyProfile())
-			}
-		})
-		hint := "Click a key, then press the new one; Esc stops. A key that types a letter needs " + modifiers() + "."
-		if !editable {
-			hint = "Coddy's own keys stay as they are: make a new profile to change them."
-		}
-		context.Text(hint, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
-	})
 }
 
 // buildSection is the actions of a topic: a card with a row for each, a hairline between rows.
@@ -282,123 +228,5 @@ func (editor *keysEditor) buildCapButton(context *ui.Context, id string, slot in
 	}
 }
 
-// buildWaiting is the line under an action being recorded: why the keys were refused, or which
-// action they would take from.
-func (editor *keysEditor) buildWaiting(context *ui.Context, window Window) {
-	palette := context.Theme
-	if editor.conflict == "" {
-		if editor.problem != "" {
-			context.Text(editor.problem, ui.TextStyle{Size: palette.SmallTextSize, Color: warningInk})
-		}
-		return
-	}
-	context.Box(ui.Layout{Width: ui.Grow(), Gap: 8, AlignY: ui.Center, Padding: ui.Padding{Left: keyIconSize + 12}}, func() {
-		context.IconSized("triangle-alert", keyIconSize, warningInk)
-		context.Text(shortcut.Label(editor.pending)+" runs “"+editor.conflict+"”: it would lose it",
-			ui.TextStyle{Size: palette.SmallTextSize, Color: warningInk})
-		context.Spacer()
-		if context.FlatButton("Cancel") {
-			editor.stopRecording()
-		}
-		if context.PrimaryButton("Use it") {
-			id, slot, press := editor.recording, editor.slot, editor.pending
-			editor.stopRecording()
-			editor.problem = problemWords(window.SetKey(id, slot, press))
-		}
-	})
-}
-
-// record reads the keys pressed for the action being changed: Esc stops, a chord that could be
-// typed by mistake is refused, and one that runs another action waits for an answer.
-func (editor *keysEditor) record(window Window) {
-	press, found := shortcut.Recorded(window.Keys())
-	if !found {
-		return
-	}
-	if shortcut.Text(press) == "Esc" { // Esc alone stops; with a modifier it is a chord
-		editor.stopRecording()
-		return
-	}
-	if !shortcut.Safe(press) {
-		editor.problem = controls.KeyCapWords(shortcut.Label(press)) + " would type: hold " + modifiers() + " with it, or use a function key"
-		return
-	}
-	if conflict := window.KeyConflict(editor.recording, press); conflict != "" {
-		editor.pending, editor.conflict = press, conflict
-		return
-	}
-	id, slot := editor.recording, editor.slot
-	editor.stopRecording()
-	editor.problem = problemWords(window.SetKey(id, slot, press))
-}
-
-// stopRecording forgets the key being changed and what waited on it.
-func (editor *keysEditor) stopRecording() {
-	editor.recording, editor.slot, editor.pending, editor.conflict, editor.problem = "", 0, shortcut.Press{}, "", ""
-}
-
-// openNaming opens the sheet that names a profile, with a name to start from.
-func (editor *keysEditor) openNaming(what naming, name string) {
-	editor.stopRecording()
-	editor.naming, editor.name, editor.nameProblem = what, name, ""
-}
-
-// buildNaming is the sheet that names a new profile, or the one chosen, when it is open.
-func (screen *Screen) buildNaming(context *ui.Context, window Window) {
-	editor := &screen.keys
-	if editor.naming == notNaming {
-		return
-	}
-	title, button := "New profile", "Create"
-	if editor.naming == renaming {
-		title, button = "Rename the profile", "Rename"
-	}
-	done := false
-	dismissed := context.Sheet(title, ui.SheetOptions{Width: ui.Fixed(profileSheetWidth)}, func() {
-		palette := context.Theme
-		if editor.naming == namingNew {
-			context.Text("It starts as a copy of "+window.KeyProfile()+".", ui.TextStyle{Color: palette.InkSoft})
-		}
-		submitted := context.EntryField("Profile name", &editor.name, ui.TextFieldOptions{Placeholder: "The profile's name"})
-		if editor.nameProblem != "" {
-			context.Text(editor.nameProblem, ui.TextStyle{Size: palette.SmallTextSize, Color: warningInk})
-		}
-		context.Box(ui.Layout{Width: ui.Grow(), Padding: ui.Padding{Top: 8}}, func() {
-			context.Spacer()
-			if context.PrimaryButton(button) || submitted {
-				done = editor.saveName(window)
-			}
-		})
-	})
-	if dismissed || done {
-		editor.naming = notNaming
-	}
-}
-
-// saveName makes or renames the profile with the name typed, and tells whether it could.
-func (editor *keysEditor) saveName(window Window) bool {
-	name := strings.TrimSpace(editor.name)
-	err := window.NewKeyProfile(name)
-	if editor.naming == renaming {
-		err = window.RenameKeyProfile(name)
-	}
-	editor.nameProblem = problemWords(err)
-	return err == nil
-}
-
 // modifiers are the keys that keep a letter from typing, as this system names them.
 func modifiers() string { return controls.ModifierName("⌘") + " or " + controls.ModifierName("⌥") }
-
-// problemWords say why a change of keys was refused, "" when it was not.
-func problemWords(err error) string {
-	switch {
-	case err == nil:
-		return ""
-	case errors.Is(err, shortcut.BadName):
-		return "That name is taken, empty, or has a slash: choose another"
-	case errors.Is(err, shortcut.NotAChord):
-		return "Those keys cannot run an action"
-	default:
-		return "The profile could not be saved in " + shortcut.Folder()
-	}
-}

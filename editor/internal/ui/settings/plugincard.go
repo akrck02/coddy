@@ -1,8 +1,6 @@
 package settings
 
 import (
-	"strings"
-
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -30,10 +28,6 @@ const (
 	// restingAlpha is how opaque a resting card's description is, from 0 to 1
 	restingAlpha = 0.6
 )
-
-// warningInk is the soft amber of the icon that warns of a plugin. It is Coddy's own, not the
-// theme's: themes give their Warning colour to modified files, blue in some.
-var warningInk = draw2d.Color{0.85, 0.6, 0.15, 1}
 
 // initialInk is the colour of the initial on an automatic badge.
 var initialInk = draw2d.Color{1, 1, 1, 1}
@@ -253,30 +247,4 @@ func (screen *Screen) buildDescription(context *ui.Context, plugin *plugins.Plug
 			context.Text(kept.second, style)
 		}
 	})
-}
-
-// splitInTwoLines breaks a text between words into two lines that fit a width, the second ending
-// in an ellipsis when it is longer still; a first word too wide is left whole.
-func splitInTwoLines(text string, width float32, measure func(string) float32) (first, second string) {
-	words := strings.Fields(text)
-	taken := 1
-	for taken < len(words) && measure(strings.Join(words[:taken+1], " ")) <= width {
-		taken++
-	}
-	first = strings.Join(words[:min(taken, len(words))], " ")
-	if taken >= len(words) {
-		return first, ""
-	}
-	second = strings.Join(words[taken:], " ")
-	if measure(second) <= width {
-		return first, second
-	}
-	rest := words[taken:]
-	for count := len(rest) - 1; count > 0; count-- {
-		shortened := strings.TrimRight(strings.Join(rest[:count], " "), ",;:.") + "…"
-		if measure(shortened) <= width {
-			return first, shortened
-		}
-	}
-	return first, "…"
 }
