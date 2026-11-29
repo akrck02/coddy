@@ -84,10 +84,9 @@ func (application *Window) buildBaseSheet(context *ui.Context) bool {
 }
 
 // applyBase compares every project, or the one the dialog was opened for, against the base typed,
-// leaving the pull request reviewed, if any.
+// leaving the pull request reviewed in each project it compares again.
 func (application *Window) applyBase() {
 	dialog := &application.base
-	application.review = pullRequest{}
 	ref := strings.TrimSpace(dialog.ref)
 	if dialog.forAll == 1 || dialog.forProject == "" {
 		application.workspace.SetBaseForAll(ref)

@@ -133,9 +133,8 @@ type Window struct {
 	work         *work.Queue
 	// made is the file a plugin's action made last, which the menu offers to open
 	made made
-	// reviewing lists the pull requests to choose from; review is the one chosen
+	// reviewing lists the pull requests to choose from; the one chosen is the workspace's
 	reviewing reviewDialog
-	review    pullRequest
 
 	sidebar sidebar.Sidebar
 	viewer  viewer.Viewer

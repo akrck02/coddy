@@ -28,12 +28,6 @@ type reviewDialog struct {
 	labels  []string // each pull request in words, made when they are listed
 }
 
-// pullRequest is the pull request being reviewed: its project, and its comments by file and line.
-type pullRequest struct {
-	project  string
-	comments map[string]map[int]string
-}
-
 // buildReviewItems are the menu's items of the review sources on.
 func (application *Window) buildReviewItems(context *ui.Context) {
 	for _, plugin := range application.settings.Plugins {
@@ -142,8 +136,7 @@ func (application *Window) chooseReview(plugin *plugins.Plugin, path string, cho
 // startReview compares a project's head against base, keeps the comments for the viewer, and
 // turns on the first mode that shows the changes.
 func (application *Window) startReview(path, head, base string, comments []sdk.ReviewComment) {
-	application.review = pullRequest{project: path, comments: commentWords(comments)}
-	application.workspace.SetReview(path, head, base)
+	application.workspace.SetReview(path, head, base, commentWords(comments))
 	if index := application.projectIndex(path); index >= 0 {
 		application.reload(index)
 	}
@@ -154,7 +147,7 @@ func (application *Window) startReview(path, head, base string, comments []sdk.R
 			break
 		}
 	}
-	application.viewer.Comments = application.review.commentsOf(application.viewer.Project, application.viewer.Reference.Path)
+	application.viewer.Comments = application.commentsOf(application.viewer.Project, application.viewer.Reference.Path)
 }
 
 // commentWords are the comments as the viewer shows them: by file, by line, each "author: text",
@@ -179,10 +172,10 @@ func commentWords(comments []sdk.ReviewComment) map[string]map[int]string {
 	return words
 }
 
-// commentsOf are the comments on a file of a project, when it is the project under review.
-func (reviewed pullRequest) commentsOf(project *project.Project, file string) map[int]string {
-	if project == nil || project.Path != reviewed.project {
+// commentsOf are the comments on a file of a project, when a pull request of it is reviewed.
+func (application *Window) commentsOf(project *project.Project, file string) map[int]string {
+	if project == nil {
 		return nil
 	}
-	return reviewed.comments[file]
+	return application.workspace.ReviewComments(project.Path, file)
 }

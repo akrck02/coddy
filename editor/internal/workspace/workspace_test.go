@@ -115,6 +115,30 @@ func TestABaseOfOneProjectLeavesTheOthersOnTheBaseForAll(test *testing.T) {
 	}
 }
 
+func TestAPullRequestsCommentsLastUntilItsProjectIsComparedAgain(test *testing.T) {
+	opened := newWithGit("origin/main", true)
+	comments := map[string]map[int]string{"tide.go": {4: "keeper: always on?"}}
+	opened.SetReview("/harbour", "head", "base", comments)
+	opened.SetReview("/lighthouse", "head", "base", comments)
+	if said := opened.ReviewComments("/harbour", "tide.go")[4]; said != "keeper: always on?" {
+		test.Fatalf("the reviewed file's line 4 says %q", said)
+	}
+	if head := opened.LoadOptions("/harbour").Head; head != "head" {
+		test.Errorf("the reviewed project is read at %q, want the pull request's head", head)
+	}
+	opened.SetBase("/harbour", "v1.0")
+	if opened.ReviewComments("/harbour", "tide.go") != nil || opened.LoadOptions("/harbour").Head != "" {
+		test.Error("a project given a base of its own keeps the pull request's comments or head")
+	}
+	if opened.ReviewComments("/lighthouse", "tide.go") == nil {
+		test.Error("another project's base dropped this project's pull request")
+	}
+	opened.SetBaseForAll("develop")
+	if opened.ReviewComments("/lighthouse", "tide.go") != nil {
+		test.Error("a base for all kept a pull request's comments")
+	}
+}
+
 // newWithGit is a workspace with nothing open that reads git repositories, as the window's does.
 func newWithGit(base string, workingTree bool) Workspace {
 	opened := New(base, workingTree)

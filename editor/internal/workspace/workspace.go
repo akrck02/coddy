@@ -21,8 +21,8 @@ type Workspace struct {
 	WorkingTree bool
 	// Marked are the version controls to try, in order; a folder is read by the first whose marker it holds.
 	Marked    []Marked
-	bases     map[string]string // by project path
-	heads     map[string]string // a pull request's head commit, by project path
+	bases     map[string]string      // by project path
+	reviews   map[string]pullRequest // the pull request reviewed, by project path
 	documents documentCache
 }
 
@@ -34,7 +34,7 @@ type Marked struct {
 
 // New is a workspace with nothing open, comparing against base.
 func New(base string, workingTree bool) Workspace {
-	return Workspace{Base: base, WorkingTree: workingTree, bases: map[string]string{}, heads: map[string]string{}, documents: newDocumentCache(DefaultDocumentMegabytes * bytesPerMegabyte)}
+	return Workspace{Base: base, WorkingTree: workingTree, bases: map[string]string{}, reviews: map[string]pullRequest{}, documents: newDocumentCache(DefaultDocumentMegabytes * bytesPerMegabyte)}
 }
 
 // AddFolders adds the repositories inside folders not open yet, unread, and forgets the documents.

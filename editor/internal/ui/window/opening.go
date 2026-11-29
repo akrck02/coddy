@@ -31,7 +31,7 @@ func (application *Window) openFile(reference workspace.FileReference) {
 	application.folder.shown = false
 	application.viewer.Start(reference, project)
 	application.viewer.Uses = application.usesOfFile(reference)
-	application.viewer.Comments = application.review.commentsOf(project, reference.Path)
+	application.viewer.Comments = application.commentsOf(project, reference.Path)
 	if document, cached := application.workspace.Document(reference); cached {
 		application.viewer.Show(document, application.mode.ShowsChanges())
 		return
