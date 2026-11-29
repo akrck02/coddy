@@ -50,6 +50,8 @@ type ImportLog struct {
 
 // ImportHelp is the help a server's imports get from what knows their build tool and model.
 type ImportHelp struct {
+	// Tool is the build tool's name as people know it ("Gradle"), for the reader to say what it does.
+	Tool   string
 	Home   Home
 	Builds Builds
 	Parts  ModelParts

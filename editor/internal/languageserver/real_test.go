@@ -29,7 +29,7 @@ func serverNamed(name string) (Server, bool) {
 	for _, server := range officialServers {
 		if server.Name == name {
 			if server.Import.OwnHome || server.Import.Models != nil {
-				server.Import.Help = ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels}
+				server.Import.Help = ImportHelp{Tool: "Gradle", Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels}
 			}
 			return server, true
 		}

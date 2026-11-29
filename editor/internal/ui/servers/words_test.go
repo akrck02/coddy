@@ -56,7 +56,7 @@ func TestThePanelSaysHowTheProjectsWereRead(test *testing.T) {
 		{0, 1, at, "disk full", "1 project imported with Gradle; their models could not be kept: disk full", true},
 	}
 	for _, each := range cases {
-		if words, trouble := modelWords(each.fromModel, each.imported, each.kept, each.why); words != each.want || trouble != each.trouble {
+		if words, trouble := modelWords("Gradle", each.fromModel, each.imported, each.kept, each.why); words != each.want || trouble != each.trouble {
 			test.Errorf("%+v says %q (%v)", each, words, trouble)
 		}
 	}

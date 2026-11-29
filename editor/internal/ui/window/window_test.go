@@ -422,7 +422,7 @@ func withJava(settings Settings) Settings {
 		settings.Declarations = jvm.Declarations
 	}
 	if settings.Import.Home == nil {
-		settings.Import = languageserver.ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels}
+		settings.Import = languageserver.ImportHelp{Tool: "Gradle", Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels}
 	}
 	if settings.Libraries == nil {
 		settings.Libraries, settings.Mentions = jvm.Jars, jvm.Imports

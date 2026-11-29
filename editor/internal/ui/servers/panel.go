@@ -90,7 +90,7 @@ func (panel *Panel) buildServerCard(context *ui.Context, view fleet.View) {
 			return
 		}
 		context.Text(panel.cardFacts(view), quiet)
-		panel.buildGradleLine(context, view)
+		panel.buildDaemonsLine(context, view)
 		buildModelsLine(context, view)
 		buildLeftOut(context, view.LeftOut)
 		if activity := strings.TrimSpace(view.Progress.Detail); activity != "" && view.State != fleet.Ready {
@@ -197,12 +197,13 @@ func (panel *Panel) buildServerLog(context *ui.Context, log []languageserver.Mes
 	}
 }
 
-// buildGradleLine says what a server that imports Gradle builds does with Gradle: its daemons
-// running, or those the reader stopped once it was done importing.
-func (panel *Panel) buildGradleLine(context *ui.Context, view fleet.View) {
+// buildDaemonsLine says what a server with a build tool's home of its own does with the tool: its
+// daemons running, or those the reader stopped once it was done importing.
+func (panel *Panel) buildDaemonsLine(context *ui.Context, view fleet.View) {
 	if !view.Client.Server.Import.OwnHome {
 		return
 	}
+	tool := view.Client.Server.Import.Help.Tool
 	palette := context.Theme
 	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	running := panel.fleet.Daemons(view.Key)
@@ -211,23 +212,24 @@ func (panel *Panel) buildGradleLine(context *ui.Context, view fleet.View) {
 	case running > 0:
 		context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
 			context.IconSized("cog", 12, palette.InkSoft)
-			context.Text(fmt.Sprintf("Gradle: %s of its own running, stopped once it is done; yours are left alone", format.Count(running, "daemon")), quiet)
+			context.Text(fmt.Sprintf("%s: %s of its own running, stopped once it is done; yours are left alone", tool, format.Count(running, "daemon")), quiet)
 		})
 	case released > 0:
 		context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
 			context.IconSized("check", 12, palette.Positive)
-			context.Text(fmt.Sprintf("Gradle stopped once done: %s released at %s", format.Count(released, "daemon"), at.Format("15:04")), quiet)
+			context.Text(fmt.Sprintf("%s stopped once done: %s released at %s", tool, format.Count(released, "daemon"), at.Format("15:04")), quiet)
 		})
 	}
 }
 
 // buildModelsLine says, for a server given the models of its projects, how it read them: from
-// their models, or imported with Gradle and their models kept.
+// their models, or imported with its build tool and their models kept.
 func buildModelsLine(context *ui.Context, view fleet.View) {
 	if view.Client.Server.Import.Models == nil {
 		return
 	}
-	words, trouble := modelWords(view.Client.Models())
+	fromModel, imported, keptAt, why := view.Client.Models()
+	words, trouble := modelWords(view.Client.Server.Import.Help.Tool, fromModel, imported, keptAt, why)
 	if words == "" {
 		return
 	}
@@ -242,21 +244,21 @@ func buildModelsLine(context *ui.Context, view fleet.View) {
 	})
 }
 
-// modelWords say how a server read its projects, and whether their models could not be kept:
-// "16 projects from their models · 3 imported with Gradle, models kept at 15:04".
-func modelWords(fromModel, imported int, keptAt time.Time, why string) (string, bool) {
+// modelWords say how a server read its projects with a build tool, and whether their models could
+// not be kept: "16 projects from their models · 3 imported with Gradle, models kept at 15:04".
+func modelWords(tool string, fromModel, imported int, keptAt time.Time, why string) (string, bool) {
 	var parts []string
 	if fromModel > 0 {
-		parts = append(parts, format.Count(fromModel, "project")+" from their models, no Gradle")
+		parts = append(parts, format.Count(fromModel, "project")+" from their models, no "+tool)
 	}
 	switch {
 	case imported == 0:
 	case why != "":
-		parts = append(parts, format.Count(imported, "project")+" imported with Gradle; their models could not be kept: "+why)
+		parts = append(parts, format.Count(imported, "project")+" imported with "+tool+"; their models could not be kept: "+why)
 	case keptAt.IsZero():
-		parts = append(parts, format.Count(imported, "project")+" imported with Gradle; their models are kept once it is done")
+		parts = append(parts, format.Count(imported, "project")+" imported with "+tool+"; their models are kept once it is done")
 	default:
-		parts = append(parts, format.Count(imported, "project")+" imported with Gradle, models kept at "+keptAt.Format("15:04"))
+		parts = append(parts, format.Count(imported, "project")+" imported with "+tool+", models kept at "+keptAt.Format("15:04"))
 	}
 	return strings.Join(parts, " · "), why != ""
 }

@@ -143,7 +143,7 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		Layouts:           []tree.Layout{jvm.Layout},
 		Declarations:      jvm.Declarations,
 		BuildReaders:      jvmBuilds,
-		Import:            languageserver.ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels},
+		Import:            languageserver.ImportHelp{Tool: "Gradle", Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels},
 		Libraries:         jvm.Jars,
 		Mentions:          jvm.Imports,
 	}
