@@ -6,6 +6,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 )
 
 func TestTheTimeLeftIsToldByHowLongItTookTheTimeBefore(test *testing.T) {
@@ -26,7 +27,7 @@ func TestTheTimeLeftIsToldByHowLongItTookTheTimeBefore(test *testing.T) {
 }
 
 func TestTheStatusBarSaysAWorkingServerInAFewWords(test *testing.T) {
-	panel := New(nil, fleet.New(fleet.Settings{Table: []languageserver.Server{
+	panel := New(pane.Models{}, fleet.New(fleet.Settings{Table: []languageserver.Server{
 		{Name: "kotlin-lsp", Command: "kotlin-lsp", Languages: []string{"kotlin"}},
 		{Name: "jdtls", Command: "jdtls", Languages: []string{"java"}}}}, nil, nil, nil))
 	importing := fleet.ViewOf(languageserver.Progress{Phase: "importing", Percent: -1, Done: 9, Total: 16})

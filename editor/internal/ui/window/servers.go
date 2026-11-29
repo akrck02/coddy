@@ -29,17 +29,6 @@ func (application *Window) servedFile() fleet.OpenFile {
 	return open
 }
 
-// LeftOutCount is how many projects of the window some server leaves out.
-func (application *Window) LeftOutCount() int {
-	count := 0
-	for _, project := range application.workspace.Projects {
-		if application.servers.CannotImport(project.Path) != "" {
-			count++
-		}
-	}
-	return count
-}
-
 // LeftOut says why the servers leave a project out, for the sidebar's mark; "" when none does.
 func (application *Window) LeftOut(project int) string {
 	if project < 0 || project >= len(application.workspace.Projects) {

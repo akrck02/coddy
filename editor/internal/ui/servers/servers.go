@@ -5,19 +5,12 @@ package servers
 import (
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
-	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 )
-
-// Window is what the servers' button and panel ask of the window.
-type Window interface {
-	Look() theme.Look
-	// LeftOutCount is how many projects of the window some server leaves out.
-	LeftOutCount() int
-}
 
 // Panel is the servers' button, its list and the panel, and what of them is open.
 type Panel struct {
-	window Window
+	models pane.Models
 	fleet  *fleet.Fleet
 	// open shows the panel; listed shows the button's list of the servers and their states
 	open, listed bool
@@ -28,9 +21,20 @@ type Panel struct {
 	workWords kept.Value[workKey, workWords]
 }
 
-// New is the servers' view of a window and its fleet, closed.
-func New(window Window, servers *fleet.Fleet) *Panel {
-	return &Panel{window: window, fleet: servers}
+// New is the servers' view of a fleet and the workspace it serves, closed.
+func New(models pane.Models, servers *fleet.Fleet) *Panel {
+	return &Panel{models: models, fleet: servers}
+}
+
+// LeftOutCount is how many projects of the workspace some server leaves out.
+func (panel *Panel) LeftOutCount() int {
+	count := 0
+	for _, project := range panel.models.Workspace.Projects {
+		if panel.fleet.CannotImport(project.Path) != "" {
+			count++
+		}
+	}
+	return count
 }
 
 // Open shows the servers panel.

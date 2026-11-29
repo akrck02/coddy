@@ -147,7 +147,7 @@ func (panel *Panel) buildCardDetails(context *ui.Context, view fleet.View) {
 		label, icon = "Hide details", "chevron-down"
 	}
 	palette := context.Theme
-	hovered := ui.Look{Fill: panel.window.Look().Hover, Radius: 4}
+	hovered := ui.Look{Fill: panel.models.Appearance.Look().Hover, Radius: 4}
 	if context.Clickable("details "+view.Name, ui.Layout{Padding: ui.PadXY(4, 2), Gap: 4, AlignY: ui.Center}, ui.Looks{Hovered: hovered, Pressed: hovered}, func() {
 		context.IconSized(icon, 12, palette.Primary)
 		context.Text(label, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.Primary})
@@ -331,7 +331,7 @@ func buildDot(context *ui.Context, state fleet.State, size float32) {
 
 // buildBar is how far a server is, as a thin bar across its card.
 func (panel *Panel) buildBar(context *ui.Context, fraction float32, colour draw2d.Color) {
-	track := panel.window.Look().Hover.Mix(context.Theme.Ink, 0.12)
+	track := panel.models.Appearance.Look().Hover.Mix(context.Theme.Ink, 0.12)
 	context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(4)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
 		drawing.Rectangle(area, 2, track, draw2d.Color{}, 0)
 		if fraction > 0 {

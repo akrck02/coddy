@@ -79,7 +79,7 @@ func (panel *Panel) BuildButton(context *ui.Context) {
 	views := panel.fleet.Views()
 	mode, fraction, broken := modeOf(views)
 	palette := context.Theme
-	hovered := ui.Look{Fill: panel.window.Look().Hover, Radius: 4}
+	hovered := ui.Look{Fill: panel.models.Appearance.Look().Hover, Radius: 4}
 	layout := ui.Layout{Padding: ui.PadXY(6, 2), Gap: 5, AlignY: ui.Center}
 	if context.Clickable("Language servers", layout, ui.Looks{Hovered: hovered, Pressed: hovered}, func() {
 		panel.buildModeMark(context, mode, fraction, broken)
@@ -159,12 +159,12 @@ func (panel *Panel) workWordsOf(views []fleet.View, now time.Time) workWords {
 // buildLeftOutCount warns, beside the servers' button, of the projects the servers leave out; a
 // click shows the servers panel, which says why.
 func (panel *Panel) buildLeftOutCount(context *ui.Context) {
-	count := panel.window.LeftOutCount()
+	count := panel.LeftOutCount()
 	if count == 0 {
 		return
 	}
 	palette := context.Theme
-	hovered := ui.Look{Fill: panel.window.Look().Hover, Radius: 4}
+	hovered := ui.Look{Fill: panel.models.Appearance.Look().Hover, Radius: 4}
 	layout := ui.Layout{Padding: ui.PadXY(6, 2), Gap: 5, AlignY: ui.Center}
 	if context.Clickable("Projects left out", layout, ui.Looks{Hovered: hovered, Pressed: hovered}, func() {
 		context.IconSized("triangle-alert", 13, palette.Warning)
@@ -188,7 +188,7 @@ func (panel *Panel) buildModeMark(context *ui.Context, mode serversMode, fractio
 	case serversFull:
 		icon, colour = "zap", palette.Positive
 	}
-	ring, track, warning := &panel.ring, panel.window.Look().Hover.Mix(palette.Ink, 0.12), palette.Warning
+	ring, track, warning := &panel.ring, panel.models.Appearance.Look().Hover.Mix(palette.Ink, 0.12), palette.Warning
 	context.Paint(ui.Layout{Width: ui.Fixed(markSize), Height: ui.Fixed(markSize)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
 		if mode != textOnly {
 			drawing.Stroke(ring.part(1), area.X, area.Y, 1, 1.6, track)

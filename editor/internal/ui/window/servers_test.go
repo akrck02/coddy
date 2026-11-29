@@ -333,7 +333,7 @@ func TestAProjectLeftOutOfTheServersIsToldWithWhy(test *testing.T) {
 		Open: "lighthouse/src/lamp.go", Servers: servers})
 	test.Cleanup(application.servers.Stop)
 	newWindow(test, application).Frames(2)
-	if count := application.LeftOutCount(); count != 1 {
+	if count := application.serversPanel.LeftOutCount(); count != 1 {
 		test.Errorf("the status bar counts %d projects left out, want harbour", count)
 	}
 	harbour := application.ProjectIndex(filepath.Join(folder, "harbour"))

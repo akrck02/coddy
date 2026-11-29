@@ -225,7 +225,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 	application.finder = finder.New(application.models)
 	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},
 		application, application.work, wake)
-	application.serversPanel = servers.New(application, application.servers)
+	application.serversPanel = servers.New(application.models, application.servers)
 	application.overlays = overlaysOf(application)
 	application.uses = usesearch.NewUses(application, application.work)
 	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
