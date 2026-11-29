@@ -4,7 +4,7 @@ import (
 	"sync"
 
 	"github.com/akrck02/coddy/editor/internal/action"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 )
 
 // Binding is an action with the keys that ask for it: Coddy's own, or a profile's in their place.
@@ -60,7 +60,7 @@ func remembered(key tip, make func() string) string {
 
 // PressedBy tells whether the frame pressed one of the binding's keys, whether or not its action
 // applies now. While typing, a press that types a character is left to the text.
-func (binding Binding) PressedBy(keys pane.Keys, typing bool) bool {
+func (binding Binding) PressedBy(keys frame.Keys, typing bool) bool {
 	for _, press := range binding.Keys {
 		if typing && press.Types() {
 			continue

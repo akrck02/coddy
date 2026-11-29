@@ -6,6 +6,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/project/builds"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -60,7 +61,7 @@ func models(projects []*project.Project) pane.Models {
 	opened := workspace.New("", true)
 	opened.Projects = projects
 	appearance := theme.NewAppearance(nil, theme.BuiltIn()[0].Name, true, nil, "", nil)
-	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &pane.Keys{}, Toast: &pane.Toast{}}
+	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{}}
 }
 
 // lamps is the uses mode with the uses of Lamp in three projects, harbour with changes.

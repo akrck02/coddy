@@ -1,4 +1,6 @@
-package shortcut
+// Package keyprofile keeps the person's profiles of keys: files of the keys that differ from
+// Coddy's own, one chosen at a time. It reads and writes them as text and never parses a chord.
+package keyprofile
 
 import (
 	"encoding/json"
@@ -16,31 +18,10 @@ import (
 const BuiltIn = "Coddy"
 
 // Profile is a set of keys that differ from Coddy's own: for each changed action, by its ID, the
-// chords that replace Coddy's keys, as Text writes them. Other actions keep Coddy's keys.
+// chords that replace Coddy's keys, as shortcut.Text writes them. Other actions keep Coddy's keys.
 type Profile struct {
 	Name string              `json:"name"`
 	Keys map[string][]string `json:"keys"`
-}
-
-// Applied are an action's keys as a profile changes them, one chord per Coddy key in order; "" or
-// an unreadable chord takes the key away. A changed key keeps whether Coddy's repeats.
-func Applied(builtIn []Press, texts []string) []Press {
-	presses := make([]Press, 0, len(builtIn))
-	for index, original := range builtIn {
-		if index >= len(texts) {
-			presses = append(presses, original)
-			continue
-		}
-		press, err := Parse(texts[index])
-		if err != nil {
-			continue // taken away, or mistyped by hand: the key runs nothing
-		}
-		press.Repeats = original.Repeats
-		// Esc and Tab answer whatever is held; a chord with modifiers asks for those
-		press.AnyModifiers = original.AnyModifiers && !press.Command && !press.Alt && !press.Shift
-		presses = append(presses, press)
-	}
-	return presses
 }
 
 // Folder is where the person's profiles are kept: keymaps/ in the reader's own folder.

@@ -6,16 +6,17 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
 )
 
 // harbourKeymap is a keymap of two commands, opening a folder and finding text, whose profile
 // Harbour opens a folder with Alt+O; it starts on Harbour.
 func harbourKeymap(test *testing.T) (*Keymap, string) {
 	folder := test.TempDir()
-	if err := Save(folder, Profile{Name: "Harbour", Keys: map[string][]string{"open-folder": {"Alt+O"}}}); err != nil {
+	if err := keyprofile.Save(folder, keyprofile.Profile{Name: "Harbour", Keys: map[string][]string{"open-folder": {"Alt+O"}}}); err != nil {
 		test.Fatal(err)
 	}
-	profiles, _ := LoadProfiles(folder, "Harbour")
+	profiles, _ := keyprofile.LoadProfiles(folder, "Harbour")
 	commands := func() []Command {
 		return []Command{
 			{Binding: Binding{Action: action.Action{ID: "open-folder", Description: "Open a folder"}, Keys: []Press{Chord("Command+O")}}},
@@ -43,7 +44,7 @@ func TestTheCommandsRunWithTheKeysOfTheProfileChosen(test *testing.T) {
 	if key := keyOf(keymap, "open-folder"); key != "Alt+O" {
 		test.Errorf("in Harbour a folder opens with %q, want Alt+O", key)
 	}
-	keymap.Choose(BuiltIn)
+	keymap.Choose(keyprofile.BuiltIn)
 	if key := keyOf(keymap, "open-folder"); key != "Command+O" {
 		test.Errorf("with Coddy's own keys a folder opens with %q, want Command+O", key)
 	}
@@ -57,7 +58,7 @@ func TestAKeyChangedRunsAtOnceAndIsWritten(test *testing.T) {
 	if key := keyOf(keymap, "find-text"); key != "Alt+F" {
 		test.Errorf("finding text runs with %q, want Alt+F", key)
 	}
-	written, _ := Load(folder)
+	written, _ := keyprofile.Load(folder)
 	if len(written) != 1 || !slices.Equal(written[0].Keys["find-text"], []string{"Alt+F"}) {
 		test.Errorf("the profile written is %v, want Alt+F to find text", written)
 	}
@@ -97,7 +98,7 @@ func TestANewProfileIsChosenAndRemovingItGoesBackToCoddysKeys(test *testing.T) {
 	if err := keymap.Remove(); err != nil {
 		test.Fatal(err)
 	}
-	if keymap.Chosen() != BuiltIn || keyOf(keymap, "open-folder") != "Command+O" {
+	if keymap.Chosen() != keyprofile.BuiltIn || keyOf(keymap, "open-folder") != "Command+O" {
 		test.Errorf("after Remove, %q is chosen and a folder opens with %q; want Coddy's own keys", keymap.Chosen(), keyOf(keymap, "open-folder"))
 	}
 }

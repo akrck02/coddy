@@ -1,12 +1,12 @@
-// Package shortcut names combinations of keys, and keeps profiles of them: which keys run each
-// of Coddy's actions. A person's profile changes some of Coddy's keys, and is kept as a file.
+// Package shortcut names combinations of keys and which of them run each of Coddy's actions: the
+// chords, the command table, and the keymap that applies a person's profile (keyprofile) to it.
 package shortcut
 
 import (
 	"slices"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/go-renderer/failure"
 	"github.com/akrck02/go-renderer/input"
 )
@@ -158,7 +158,7 @@ func nameOf(key input.Key) string {
 }
 
 // Recorded is the chord pressed in this frame: its first key that is not a modifier, with the modifiers held.
-func Recorded(keys pane.Keys) (Press, bool) {
+func Recorded(keys frame.Keys) (Press, bool) {
 	for _, each := range namedKeys {
 		if !keys.Pressed(each.key) {
 			continue

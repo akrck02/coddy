@@ -9,7 +9,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/text"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 )
 
 // colourPause is how long typing must stop before the file is coloured again.
@@ -122,7 +122,7 @@ func (view *Viewer) Apply(window Window, change func(buffer *text.Buffer)) {
 
 // TypeText types what the keyboard typed in this frame into the file being edited: the
 // characters, not the keys that move or delete, which are the editor's actions.
-func (view *Viewer) TypeText(window Window, keys pane.Keys) {
+func (view *Viewer) TypeText(window Window, keys frame.Keys) {
 	if keys.Command() || keys.TypedText() == "" {
 		return // a key with Command types nothing, even where the system gives its character
 	}

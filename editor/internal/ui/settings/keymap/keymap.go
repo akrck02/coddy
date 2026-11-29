@@ -8,8 +8,9 @@ import (
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	ui "github.com/akrck02/go-ui"
 )
@@ -76,8 +77,8 @@ func NewEditor(keymap *shortcut.Keymap, sections func() []Section) Editor {
 
 // Build is the keys section: the profile chosen, a search field, the topics and their actions;
 // in a profile of the person's, a click on a key changes it.
-func (editor *Editor) Build(context *ui.Context, look theme.Look, keys pane.Keys) {
-	editable := editor.keymap.Chosen() != shortcut.BuiltIn
+func (editor *Editor) Build(context *ui.Context, look theme.Look, keys frame.Keys) {
+	editable := editor.keymap.Chosen() != keyprofile.BuiltIn
 	if editor.recording != "" && editor.conflict == "" {
 		editor.record(keys)
 	}

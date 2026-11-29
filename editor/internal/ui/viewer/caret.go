@@ -6,7 +6,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/text"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -125,7 +125,7 @@ func (view *Viewer) positionAt(x, y float32) text.Position {
 }
 
 // followPointer places the caret on a click, selects a word on a double click, and selects on drag.
-func (view *Viewer) followPointer(keys pane.Keys, x, y float32, clicked bool) {
+func (view *Viewer) followPointer(keys frame.Keys, x, y float32, clicked bool) {
 	switch {
 	case clicked && x >= view.codeLeft:
 		position := view.positionAt(x, y)

@@ -1,12 +1,10 @@
-package shortcut
+package keyprofile
 
 import (
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/akrck02/go-renderer/input"
 )
 
 func TestAProfileSavedIsLoadedBackWithItsKeys(test *testing.T) {
@@ -21,17 +19,6 @@ func TestAProfileSavedIsLoadedBackWithItsKeys(test *testing.T) {
 	}
 	if keys := profiles[0].Keys["find-text"]; len(keys) != 1 || keys[0] != "Alt+F" {
 		test.Errorf("find-text has %v, want Alt+F", keys)
-	}
-}
-
-func TestAChangedKeyTakesThePlaceOfCoddysAndKeepsWhetherItRepeats(test *testing.T) {
-	builtIn := []Press{{Key: input.KeyF7, Repeats: true}, {Key: input.KeyF7, Shift: true}}
-	applied := Applied(builtIn, []string{"Alt+Down", ""})
-	if len(applied) != 1 || Text(applied[0]) != "Alt+Down" || !applied[0].Repeats {
-		test.Errorf("applied %+v, want only Alt+Down, repeating", applied)
-	}
-	if kept := Applied(builtIn, nil); len(kept) != 2 || Label(kept[1]) != "⇧F7" {
-		test.Errorf("with nothing written, applied %+v, want Coddy's two keys", kept)
 	}
 }
 
@@ -62,14 +49,12 @@ func TestEachErrorCarriesItsCode(test *testing.T) {
 		test.Fatal(err)
 	}
 	_, problems := Load(folder)
-	_, notAChord := Parse("Hyper+F")
 	cases := []struct {
 		name string
 		err  error
 		code error
 	}{
 		{"a file that is not JSON", problems[0], NotAProfile},
-		{"a chord of no keys", notAChord, NotAChord},
 		{"Coddy's own name", CheckName(BuiltIn), BadName},
 		{"a profile that is not there", Remove(folder, "Nowhere"), NotSaved},
 		{"a folder inside a file", Save(filepath.Join(folder, "broken.json"), Profile{Name: "Harbour"}), NotSaved},

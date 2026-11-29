@@ -5,8 +5,9 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/action"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
 	"github.com/akrck02/go-renderer/input"
 )
 
@@ -14,10 +15,10 @@ import (
 // profile Harbour, where opening a folder runs with Alt+O.
 func recordingEditor(test *testing.T) *Editor {
 	folder := test.TempDir()
-	if err := shortcut.Save(folder, shortcut.Profile{Name: "Harbour", Keys: map[string][]string{"open-folder": {"Alt+O"}}}); err != nil {
+	if err := keyprofile.Save(folder, keyprofile.Profile{Name: "Harbour", Keys: map[string][]string{"open-folder": {"Alt+O"}}}); err != nil {
 		test.Fatal(err)
 	}
-	profiles, _ := shortcut.LoadProfiles(folder, "Harbour")
+	profiles, _ := keyprofile.LoadProfiles(folder, "Harbour")
 	keymap, err := shortcut.NewKeymap(profiles, func() []shortcut.Command {
 		return []shortcut.Command{
 			{Binding: shortcut.Binding{Action: action.Action{ID: "open-folder", Description: "Open a folder"}, Keys: []shortcut.Press{shortcut.Chord("Command+O")}}},
@@ -33,12 +34,12 @@ func recordingEditor(test *testing.T) *Editor {
 }
 
 // pressing is the input of a frame where the keys were pressed, in order, and held.
-func pressing(keys ...input.Key) pane.Keys {
+func pressing(keys ...input.Key) frame.Keys {
 	state := input.NewState()
 	for _, key := range keys {
 		state.Feed().SetKey(key, true)
 	}
-	return pane.KeysOf(state)
+	return frame.KeysOf(state)
 }
 
 // findKey is the text of the first key that finds text now.

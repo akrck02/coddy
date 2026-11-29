@@ -15,6 +15,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
@@ -187,8 +188,8 @@ type Window struct {
 	// declarationsWanted are the files whose declaration was asked for since the last frame; what
 	// they declare is the workspace's
 	declarationsWanted []workspace.FileReference
-	tap                *pane.Tap
-	keys               pane.Keys
+	tap                *frame.Tap
+	keys               frame.Keys
 	// models are the workspace, the work, the appearance, the keys and the toast, as each pane is
 	// given them when it is made
 	models pane.Models
@@ -218,7 +219,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		settings:      settings,
 		workspace:     workspace.New(settings.Base, settings.WorkingTree),
 		work:          work.New(settings.Synchronous, wake),
-		tap:           &pane.Tap{},
+		tap:           &frame.Tap{},
 		focus:         sidebarPane,
 		sidebarFolded: settings.SidebarFolded,
 	}

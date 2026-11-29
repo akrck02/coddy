@@ -1,6 +1,6 @@
-// Package pane holds what every pane of the reader reads and scrolls with: the frame's keys, and a
-// scrolling list.
-package pane
+// Package frame answers what the person did in one frame: the keys pressed, typed and held, the
+// clicks and the wheel. It knows nothing of panes or files, so the shortcuts can read it alone.
+package frame
 
 import (
 	"github.com/akrck02/go-renderer/draw2d"

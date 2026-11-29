@@ -7,6 +7,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/project/document"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -237,7 +238,7 @@ func (view *Viewer) Zoom(step int) {
 func (view *Viewer) CodeSize() float32 { return view.font.size }
 
 // followZoom zooms a step per wheel notch while Command is held; a trackpad's movements add up.
-func (view *Viewer) followZoom(context *ui.Context, keys pane.Keys) {
+func (view *Viewer) followZoom(context *ui.Context, keys frame.Keys) {
 	x, y := context.Pointer()
 	if !keys.Command() || !view.List.Area.Contains(x, y) {
 		view.font.zoomWheel = 0

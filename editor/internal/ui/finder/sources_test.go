@@ -11,6 +11,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/workspace"
 
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 )
@@ -49,7 +50,7 @@ func newFakeWindow(test *testing.T) *fakeWindow {
 	opened.Projects = []*project.Project{{Name: "lighthouse", Path: folder, Control: git.Control}}
 	appearance := theme.NewAppearance(nil, "", true, nil, "", nil)
 	return &fakeWindow{
-		models: pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &pane.Keys{}, Toast: &pane.Toast{}},
+		models: pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{}},
 		candidates: []Candidate{
 			{Project: 0, Path: "lamp.go", Label: "lighthouse/lamp.go"},
 			{Project: 0, Path: "tower.md", Label: "lighthouse/tower.md"},

@@ -1,4 +1,4 @@
-package shortcut
+package keyprofile
 
 import (
 	"errors"
@@ -28,7 +28,7 @@ func TestANewProfileCopiesTheOneChosenIsWrittenAndIsChosen(test *testing.T) {
 		test.Errorf("%d profiles are written, want 2", len(written))
 	}
 	if err := profiles.New("Harbour"); !errors.Is(err, BadName) {
-		test.Errorf("a second Harbour gave %v, want shortcut.bad-name", err)
+		test.Errorf("a second Harbour gave %v, want keyprofile.bad-name", err)
 	}
 }
 
@@ -72,8 +72,9 @@ func TestAChangeThatFailsIsNotWritten(test *testing.T) {
 	if err := profiles.New("Harbour"); err != nil {
 		test.Fatal(err)
 	}
-	err := profiles.Change(func(keys map[string][]string) error { return NotAChord })
-	if written, _ := Load(folder); !errors.Is(err, NotAChord) || len(written[0].Keys) != 0 {
+	refused := errors.New("a chord of no keys")
+	err := profiles.Change(func(keys map[string][]string) error { return refused })
+	if written, _ := Load(folder); !errors.Is(err, refused) || len(written[0].Keys) != 0 {
 		test.Errorf("a failed change gave %v and wrote %v", err, written[0].Keys)
 	}
 }

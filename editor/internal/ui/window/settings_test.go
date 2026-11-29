@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -238,7 +238,7 @@ func TestTheMemoryForFilesIsChosenWhenTheSliderIsLetGo(test *testing.T) {
 // The button that closes the settings names the key of the profile chosen, which closes them too.
 func TestTheButtonThatClosesTheSettingsNamesTheProfilesKey(test *testing.T) {
 	folder := test.TempDir()
-	if err := shortcut.Save(folder, shortcut.Profile{Name: "Harbour", Keys: map[string][]string{"close-settings": {"Alt+W"}}}); err != nil {
+	if err := keyprofile.Save(folder, keyprofile.Profile{Name: "Harbour", Keys: map[string][]string{"close-settings": {"Alt+W"}}}); err != nil {
 		test.Fatal(err)
 	}
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true,

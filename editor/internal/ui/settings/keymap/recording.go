@@ -2,7 +2,7 @@ package keymap
 
 import (
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	ui "github.com/akrck02/go-ui"
 )
@@ -38,7 +38,7 @@ func (editor *Editor) buildWaiting(context *ui.Context) {
 
 // record reads the keys pressed for the action being changed: Esc stops, a chord that could be
 // typed by mistake is refused, and one that runs another action waits for an answer.
-func (editor *Editor) record(keys pane.Keys) {
+func (editor *Editor) record(keys frame.Keys) {
 	press, found := shortcut.Recorded(keys)
 	if !found {
 		return

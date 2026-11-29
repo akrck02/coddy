@@ -72,7 +72,7 @@ func TestOnlyTheSaveWritesInARepository(test *testing.T) {
 		filepath.Join(moduleRoot, "internal/languageserver/datafolder/models.go"):  true,
 		filepath.Join(moduleRoot, "internal/plugins/folder.go"):                    true,
 		filepath.Join(moduleRoot, "internal/plugins/settings.go"):                  true,
-		filepath.Join(moduleRoot, "internal/ui/shortcut/profile.go"):               true,
+		filepath.Join(moduleRoot, "internal/ui/shortcut/keyprofile/profile.go"):    true,
 		filepath.Join(moduleRoot, "cmd/coddy/datafolder.go"):                       true,
 	}
 	writers := []string{"os.WriteFile(", "os.Create(", "os.CreateTemp(", "os.OpenFile(", "os.Rename(",
@@ -159,9 +159,19 @@ func internalPackages(test *testing.T) []string {
 
 // A pane asks the window for what it needs through an interface of its own.
 func TestNoPaneImportsTheWindow(test *testing.T) {
-	for _, pane := range []string{"ui/theme", "ui/controls", "ui/pane", "ui/kept", "ui/linewrap", "ui/shortcut", "ui/viewer", "ui/viewer/title", "ui/sidebar", "ui/sidebar/wordfilter", "ui/finder", "ui/settings", "ui/settings/keymap", "ui/settings/plugincards", "ui/navigation", "ui/navigation/usesearch"} {
+	for _, pane := range []string{"ui/theme", "ui/controls", "ui/pane", "ui/frame", "ui/kept", "ui/linewrap", "ui/shortcut", "ui/shortcut/keyprofile", "ui/viewer", "ui/viewer/title", "ui/sidebar", "ui/sidebar/wordfilter", "ui/finder", "ui/settings", "ui/settings/keymap", "ui/settings/plugincards", "ui/navigation", "ui/navigation/usesearch"} {
 		if found := importsAny(test, pane, "github.com/akrck02/coddy/editor/internal/ui/window"); found != "" {
 			test.Errorf("%s imports %s", pane, found)
+		}
+	}
+}
+
+// The keys are a base concept: they know no pane, workspace or file, so any part of Coddy can read them.
+func TestTheKeysKnowNoPaneNorWorkspace(test *testing.T) {
+	const internal = "github.com/akrck02/coddy/editor/internal/"
+	for _, keys := range []string{"ui/frame", "ui/shortcut", "ui/shortcut/keyprofile"} {
+		if found := importsAny(test, keys, internal+"ui/pane", internal+"workspace", internal+"project"); found != "" {
+			test.Errorf("%s imports %s", keys, found)
 		}
 	}
 }
@@ -247,7 +257,7 @@ func TestTheWindowImportsNoMode(test *testing.T) {
 func TestOnlyTheKeysContractReadsTheKeyboard(test *testing.T) {
 	const module = "github.com/akrck02/coddy/editor/"
 	const keyboard = "github.com/akrck02/go-renderer/input"
-	allowed := map[string]bool{module + "internal/ui/pane": true, module + "internal/ui/shortcut": true}
+	allowed := map[string]bool{module + "internal/ui/frame": true, module + "internal/ui/shortcut": true}
 	for _, path := range internalPackages(test) {
 		if allowed[path] {
 			continue

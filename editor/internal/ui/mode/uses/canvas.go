@@ -3,8 +3,8 @@ package uses
 import (
 	"math"
 
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -118,7 +118,7 @@ func (canvas *canvas) boxAt(graph scene, x, y float32) int {
 }
 
 // follow zooms with the wheel, moves with a drag, and tells which box was clicked; -1 for none.
-func (canvas *canvas) follow(context *ui.Context, keys pane.Keys, graph scene) int {
+func (canvas *canvas) follow(context *ui.Context, keys frame.Keys, graph scene) int {
 	x, y := context.Pointer()
 	inside := canvas.area.Contains(x, y)
 	canvas.hovered = -1
@@ -148,7 +148,7 @@ func (canvas *canvas) follow(context *ui.Context, keys pane.Keys, graph scene) i
 }
 
 // build shows a scene on the canvas, filling the room left, and tells which box was clicked.
-func (canvas *canvas) build(context *ui.Context, keys pane.Keys, look theme.Look, graph scene) int {
+func (canvas *canvas) build(context *ui.Context, keys frame.Keys, look theme.Look, graph scene) int {
 	clicked := -1
 	if canvas.area.Width > 0 {
 		if !canvas.fitted {

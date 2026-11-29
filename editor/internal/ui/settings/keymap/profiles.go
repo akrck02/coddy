@@ -6,6 +6,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -114,11 +115,11 @@ func problemWords(err error) string {
 	switch {
 	case err == nil:
 		return ""
-	case errors.Is(err, shortcut.BadName):
+	case errors.Is(err, keyprofile.BadName):
 		return "That name is taken, empty, or has a slash: choose another"
 	case errors.Is(err, shortcut.NotAChord):
 		return "Those keys cannot run an action"
 	default:
-		return "The profile could not be saved in " + shortcut.Folder()
+		return "The profile could not be saved in " + keyprofile.Folder()
 	}
 }

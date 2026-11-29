@@ -1,18 +1,20 @@
 package shortcut
 
+import "github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
+
 // Keymap is a window's commands with the keys of the profile chosen, made again whenever the
 // profile, one of its keys or the commands themselves change: the window runs them, and the keys
 // section of the settings changes them. Its Table is always the one the keys now run.
 type Keymap struct {
 	Table
-	profiles Profiles
+	profiles keyprofile.Profiles
 	// commands makes the window's commands, with Coddy's own keys, in the order keys are matched
 	commands func() []Command
 }
 
 // NewKeymap is the keymap of the commands made by commands, with the keys of the profile chosen
 // in profiles. Two commands sharing an id are told with action.TakenID; the first keeps it.
-func NewKeymap(profiles Profiles, commands func() []Command) (Keymap, error) {
+func NewKeymap(profiles keyprofile.Profiles, commands func() []Command) (Keymap, error) {
 	keymap := Keymap{profiles: profiles, commands: commands}
 	err := keymap.Build()
 	return keymap, err
@@ -30,10 +32,10 @@ func (keymap *Keymap) Build() error {
 // Names are the names of the profiles to choose from: Coddy's own first, then the person's.
 func (keymap *Keymap) Names() []string { return keymap.profiles.Names() }
 
-// Chosen is the name of the profile chosen, BuiltIn for Coddy's own.
+// Chosen is the name of the profile chosen, keyprofile.BuiltIn for Coddy's own.
 func (keymap *Keymap) Chosen() string { return keymap.profiles.Chosen() }
 
-// Choose runs the commands with a profile's keys; BuiltIn, or a name not there, with Coddy's own.
+// Choose runs the commands with a profile's keys; keyprofile.BuiltIn, or a name not there, with Coddy's own.
 func (keymap *Keymap) Choose(name string) {
 	keymap.profiles.Choose(name)
 	_ = keymap.Build() // the commands are those built already: their ids were told then

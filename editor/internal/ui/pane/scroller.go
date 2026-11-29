@@ -3,6 +3,7 @@ package pane
 import (
 	"math"
 
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -129,7 +130,7 @@ func (list *Scroller) RevealNearTop(index int) {
 
 // Follow moves the list with the wheel and with its dragged thumb, and tells whether the pointer is
 // on the scroll bar, so a click there selects nothing.
-func (list *Scroller) Follow(context *ui.Context, keys Keys, step float32) (onBar bool) {
+func (list *Scroller) Follow(context *ui.Context, keys frame.Keys, step float32) (onBar bool) {
 	x, y := context.Pointer()
 	// the wheel with Command zooms, where a pane zooms, and scrolls nothing
 	if list.Area.Contains(x, y) && !keys.Command() {

@@ -3,7 +3,7 @@ package shortcut
 import (
 	"slices"
 
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/go-renderer/input"
 )
 
@@ -44,7 +44,7 @@ func (press Press) WithAnyModifiers() Press {
 }
 
 // Matches tells whether the frame pressed this key with exactly its modifiers, so F7 is not ⇧F7.
-func (press Press) Matches(keys pane.Keys) bool {
+func (press Press) Matches(keys frame.Keys) bool {
 	if press.Key == input.KeyUnknown {
 		return false
 	}
@@ -59,7 +59,7 @@ func (press Press) Matches(keys pane.Keys) bool {
 }
 
 // modifiersHeld tells whether the modifiers held are this press's, and no others.
-func (press Press) modifiersHeld(keys pane.Keys) bool {
+func (press Press) modifiersHeld(keys frame.Keys) bool {
 	return keys.Command() == press.Command && keys.Alt() == press.Alt && keys.Shift() == press.Shift
 }
 

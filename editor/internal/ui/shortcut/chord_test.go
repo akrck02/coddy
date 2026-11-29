@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/go-renderer/input"
 )
 
@@ -54,7 +54,7 @@ func TestTheKeysPressedAreRecordedWithTheModifiersHeld(test *testing.T) {
 	state.Feed().SetKey(input.KeyControl, true)
 	state.Feed().SetKey(input.KeyShift, true)
 	state.Feed().SetKey(input.KeyK, true)
-	press, found := Recorded(pane.KeysOf(state))
+	press, found := Recorded(frame.KeysOf(state))
 	if !found || Text(press) != "Command+Shift+K" {
 		test.Errorf("recorded %q (found %v), want Command+Shift+K", Text(press), found)
 	}
@@ -63,7 +63,13 @@ func TestTheKeysPressedAreRecordedWithTheModifiersHeld(test *testing.T) {
 func TestOnlyModifiersHeldRecordNothing(test *testing.T) {
 	state := input.NewState()
 	state.Feed().SetKey(input.KeyControl, true)
-	if _, found := Recorded(pane.KeysOf(state)); found {
+	if _, found := Recorded(frame.KeysOf(state)); found {
 		test.Error("Control alone was recorded as a chord")
+	}
+}
+
+func TestAChordOfNoKeysCarriesItsCode(test *testing.T) {
+	if _, err := Parse("Hyper+F"); !errors.Is(err, NotAChord) {
+		test.Errorf("Hyper+F gave %v, want %v", err, NotAChord)
 	}
 }

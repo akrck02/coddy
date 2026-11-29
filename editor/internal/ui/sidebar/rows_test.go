@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -63,7 +64,7 @@ func testModels(projects []*project.Project) pane.Models {
 	opened := workspace.New("", true)
 	opened.Projects = projects
 	appearance := theme.NewAppearance(nil, "", true, nil, "", nil)
-	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &pane.Keys{}, Toast: &pane.Toast{}}
+	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{}}
 }
 
 // newTestSidebar is a sidebar listing every file of made-up projects, read and without changes.

@@ -6,6 +6,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/go-renderer/input"
 )
@@ -45,7 +46,7 @@ func (chooser *folderChooser) choose(title, start string, chosen func(folder str
 func keysReader(test *testing.T) (*Window, *folderChooser) {
 	test.Helper()
 	folder := test.TempDir()
-	if err := shortcut.Save(folder, shortcut.Profile{Name: "Harbour", Keys: map[string][]string{"open-folder": {"Alt+O"}}}); err != nil {
+	if err := keyprofile.Save(folder, keyprofile.Profile{Name: "Harbour", Keys: map[string][]string{"open-folder": {"Alt+O"}}}); err != nil {
 		test.Fatal(err)
 	}
 	chooser := &folderChooser{}
@@ -69,7 +70,7 @@ func TestTheKeysOfTheProfileChosenRunTheCommands(test *testing.T) {
 func TestCoddysOwnKeysComeBackWhenItsProfileIsChosen(test *testing.T) {
 	application, chooser := keysReader(test)
 	window := newWindow(test, application)
-	application.commands.Choose(shortcut.BuiltIn)
+	application.commands.Choose(keyprofile.BuiltIn)
 	press(window, input.KeyO, input.KeySuper)
 	if chooser.opened != 1 {
 		test.Error("⌘O did not open the chooser with Coddy's own keys")
@@ -132,7 +133,7 @@ func pressOf(test *testing.T, text string) shortcut.Press {
 // The key the editor's action had no longer does what it did.
 func TestAProfileChangesAKeyOfTheEditorLikeAnyOther(test *testing.T) {
 	keymaps := test.TempDir()
-	if err := shortcut.Save(keymaps, shortcut.Profile{Name: "Harbour", Keys: map[string][]string{"delete-before": {"Alt+D"}}}); err != nil {
+	if err := keyprofile.Save(keymaps, keyprofile.Profile{Name: "Harbour", Keys: map[string][]string{"delete-before": {"Alt+D"}}}); err != nil {
 		test.Fatal(err)
 	}
 	folder := makeRepository(test)

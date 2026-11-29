@@ -1,6 +1,9 @@
+// Package pane holds what every pane of the reader is made with and scrolls with: its models, the
+// note at the bottom, a scrolling list and the size of a bar over it.
 package pane
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -14,6 +17,6 @@ type Models struct {
 	Workspace  *workspace.Workspace
 	Work       *work.Queue
 	Appearance *theme.Appearance
-	Keys       *Keys
+	Keys       *frame.Keys
 	Toast      *Toast
 }

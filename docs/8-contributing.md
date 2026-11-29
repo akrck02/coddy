@@ -60,8 +60,10 @@ editor/                        a module of its own: Coddy, built on the sdk
         review/                the review mode: the changes, each marked as viewed
         uses/                  the uses mode: every use of a name across the projects in sight
         pluginmode/            a mode a plugin gives, its screen drawn by the plugin
-      shortcut/                the keys' contract: bindings, chords, profiles, the command table and its keymap
-      pane/                    what a pane reads and scrolls with: its models, the keys pressed, the toast, a scrolling list, a bar's size
+      shortcut/                the keys' contract: bindings, chords, the command table and its keymap
+        keyprofile/            a person's profiles of keys, kept as files, one chosen at a time
+      pane/                    what a pane is made with and scrolls with: its models, the toast, a scrolling list, a bar's size
+      frame/                   what the person did in one frame: the keys, the clicks, the wheel
       kept/                    a value made from data and kept until the data changes, such as Words
       controls/                Coddy's own controls two panes or more draw: action buttons, key caps, crumbs, tab chips, rows, file icons
       linewrap/                long lines broken to a width, for cards and panels

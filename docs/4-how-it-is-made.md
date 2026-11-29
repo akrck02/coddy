@@ -36,7 +36,8 @@ ui/settings/keymap · settings/plugincards               the settings' keys and 
 ui/viewer/formatted                                     Markdown laid out, for the viewer
 ui/sidebar/wordfilter                                   paths found by the words typed, for the sidebar
 ui/viewer/title                                         the open file's name, crumbs and change, above it
-ui/shortcut · controls · pane · kept · linewrap         what every pane shares
+ui/shortcut · shortcut/keyprofile · controls · pane · kept · linewrap   what every pane shares
+ui/frame                                                the keys, clicks and wheel of one frame
 ui/theme                                                the colours and the icons
 ────────────────────────────────────────────────────────the interface above, the domain below
 languageserver/fleet · languageserver/datafolder · workspace · plugins   what the window runs and keeps open, and each server's data folder

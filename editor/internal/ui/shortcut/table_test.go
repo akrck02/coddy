@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/go-renderer/input"
 )
 
 // So a name always means one thing, the first command's.
@@ -50,5 +51,16 @@ func TestANewKeyIsTakenFromACommandOfTheSamePlaceOnly(test *testing.T) {
 	}
 	if err := table.SetKey(keys, "save", 3, Chord("Alt+M")); !errors.Is(err, NotAChord) {
 		test.Errorf("a slot the command has not gave %v", err)
+	}
+}
+
+func TestAChangedKeyTakesThePlaceOfCoddysAndKeepsWhetherItRepeats(test *testing.T) {
+	builtIn := []Press{{Key: input.KeyF7, Repeats: true}, {Key: input.KeyF7, Shift: true}}
+	applied := Applied(builtIn, []string{"Alt+Down", ""})
+	if len(applied) != 1 || Text(applied[0]) != "Alt+Down" || !applied[0].Repeats {
+		test.Errorf("applied %+v, want only Alt+Down, repeating", applied)
+	}
+	if kept := Applied(builtIn, nil); len(kept) != 2 || Label(kept[1]) != "⇧F7" {
+		test.Errorf("with nothing written, applied %+v, want Coddy's two keys", kept)
 	}
 }

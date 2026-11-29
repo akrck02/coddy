@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/akrck02/go-renderer/draw2d"
-	"github.com/akrck02/go-renderer/input"
 )
 
 func TestARevealAskedBeforeTheListIsPlacedHappensOncePlaced(test *testing.T) {
@@ -27,13 +26,6 @@ func TestTheScrollStaysInsideTheContent(test *testing.T) {
 	list.Clamp()
 	if list.Offset != 0 {
 		test.Errorf("a list shorter than its view scrolled to %v", list.Offset)
-	}
-}
-
-func TestKeysWithNoInputAnswerNo(test *testing.T) {
-	keys := KeysOf(nil)
-	if keys.Pressed(input.KeyEnter) || keys.Clicked() || keys.TypedText() != "" {
-		test.Error("keys with no input yet answered yes")
 	}
 }
 

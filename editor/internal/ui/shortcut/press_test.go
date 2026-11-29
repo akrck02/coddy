@@ -3,17 +3,17 @@ package shortcut
 import (
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/go-renderer/input"
 )
 
 // pressing is the input of a frame where the keys were pressed, in order, and held.
-func pressing(keys ...input.Key) pane.Keys {
+func pressing(keys ...input.Key) frame.Keys {
 	state := input.NewState()
 	for _, key := range keys {
 		state.Feed().SetKey(key, true)
 	}
-	return pane.KeysOf(state)
+	return frame.KeysOf(state)
 }
 
 func TestAPressMatchesOnlyWithExactlyItsModifiers(test *testing.T) {

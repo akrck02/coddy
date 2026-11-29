@@ -5,6 +5,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
 )
 
 // The topics are the sections of the keys screen a command is listed in, in the order they show.
@@ -39,7 +40,7 @@ var placeNames = map[shortcut.Place]string{inSidebar: "In the sidebar", inViewer
 // loadKeyProfiles reads the person's profiles of keys, chooses the one the settings name, if it
 // is there, and makes the commands with its keys. A profile that cannot be read is told, and left out.
 func (application *Window) loadKeyProfiles() {
-	profiles, problems := shortcut.LoadProfiles(application.keymapsFolder(), application.settings.KeyProfile)
+	profiles, problems := keyprofile.LoadProfiles(application.keymapsFolder(), application.settings.KeyProfile)
 	for _, problem := range problems {
 		application.tellProblem(problem)
 	}
@@ -55,7 +56,7 @@ func (application *Window) keymapsFolder() string {
 	if application.settings.KeymapsFolder != "" {
 		return application.settings.KeymapsFolder
 	}
-	return shortcut.Folder()
+	return keyprofile.Folder()
 }
 
 // listCommands are the window's commands with Coddy's keys: the mode's own first, then the
