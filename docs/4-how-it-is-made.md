@@ -27,7 +27,7 @@ ui/window                                               the shell: layout, focus
 ui/navigation                                           following names, across the panes
 ui/navigation/trail                                     the way back, and forward again
 ui/mode                                                 what a mode is, and what it may do
-ui/viewer · sidebar · finder · settings                 the panes
+ui/viewer · sidebar · finder · settings · statusbar     the panes
 ui/viewer/formatted                                     Markdown laid out, for the viewer
 ui/shortcut · controls · pane · kept                    what every pane shares
 ui/theme                                                the colours and the icons

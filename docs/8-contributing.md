@@ -42,6 +42,7 @@ editor/                        a module of its own: Coddy, built on the sdk
     ui/                        the interface: a folder, not a package
       window/                  the window: layout, mode rail, commands, dialogs
       servers/                 the language servers' button, its list and their panel
+      statusbar/               the bar at the bottom: changed files, projects, progress, branch
       viewer/                  a file's view: whole, as its changes, or as the uses of a name
         formatted/             a Markdown file laid out as the viewer shows it formatted
       sidebar/                 the projects' tree, its filter and the rows' decorations
@@ -57,7 +58,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       shortcut/                the keys' contract: bindings, chords, profiles, the command table
       pane/                    what a pane reads and scrolls with: the keys pressed, a scrolling list
       kept/                    a value made from data and kept until the data changes, such as Words
-      controls/                Coddy's own controls: action buttons, key caps, crumbs, rows, file icons
+      controls/                Coddy's own controls: action buttons, key caps, crumbs, rows, file icons, the toast
       theme/                   colour themes and icon themes in Zed's format, and Lucide's icons
     action/                    what Coddy can do, by name: an action, when it can, what it does; the catalog
     configuration/             Coddy's own folder, where it keeps what it remembers between runs

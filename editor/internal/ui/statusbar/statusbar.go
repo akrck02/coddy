@@ -1,0 +1,119 @@
+// Package statusbar is the bar at the bottom of the window: where the development stands, its
+// projects and changed files, how far a mode's work has gone, and where the open file's branch
+// stands against its base. It shows the facts it is given, and makes its words only when they change.
+package statusbar
+
+import (
+	"strconv"
+
+	"github.com/akrck02/coddy/editor/internal/ui/kept"
+	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/go-renderer/draw2d"
+	ui "github.com/akrck02/go-ui"
+)
+
+// Facts are what the bar says, as the window knows them this frame.
+type Facts struct {
+	Loading                       int // projects being read
+	ChangedFiles, ChangedProjects int
+	Projects                      int
+	Progress                      Progress
+	Branch                        Branch // the open file's; none when its Base is ""
+	CommitsOnly, ReadOnly         bool
+}
+
+// Progress is how far the mode on has gone in its work, and its words; none when Total is 0.
+type Progress struct {
+	Done, Total int
+	Words       string
+}
+
+// Branch is where a project's branch stands: its name, its base and how far ahead it is.
+type Branch struct {
+	Name, Base string
+	Ahead      int
+}
+
+// Bar is the status bar, with its words kept until what they say changes.
+type Bar struct {
+	loading, files, filesWords kept.Words[int]
+	projects, projectsWords    kept.Words[[2]int]
+	progress                   kept.Words[[2]int]
+	branch, branchWords        kept.Words[Branch]
+}
+
+// barHeight is the bar's height, in pixels.
+const barHeight = 28
+
+// Build draws the bar with the facts of this frame; servers draws the servers' button in it.
+func (bar *Bar) Build(context *ui.Context, look theme.Look, facts Facts, servers func(context *ui.Context)) {
+	palette := context.Theme
+	small := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
+	context.Box(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(barHeight), Padding: ui.PadXY(14, 0), Gap: 16, AlignY: ui.Center}, func() {
+		bar.buildCounts(context, look, small, facts)
+		if facts.Loading > 0 {
+			context.Text(bar.loading.Of(facts.Loading, readingWords), small)
+		}
+		context.Spacer()
+		if facts.Branch.Base != "" {
+			bar.buildBranch(context, small, facts.Branch)
+		}
+		if facts.CommitsOnly {
+			context.Text("commits only", ui.TextStyle{Size: palette.SmallTextSize, Color: palette.Warning})
+		}
+		servers(context)
+		if facts.ReadOnly {
+			context.Text("read-only", small)
+		}
+	})
+}
+
+// buildCounts says, each with its icon, how many files changed, in how many of the projects, and
+// how far the mode's work has gone; their tooltips say it in words.
+func (bar *Bar) buildCounts(context *ui.Context, look theme.Look, small ui.TextStyle, facts Facts) {
+	counted := func(icon, text, words string, more func()) {
+		// a place the pointer can rest on, for the tooltip: a plain box's would name the menu's button
+		context.Clickable(words, ui.Layout{Gap: 5, AlignY: ui.Center}, ui.Looks{}, func() {
+			context.IconSized(icon, 13, context.Theme.InkQuiet)
+			if more != nil {
+				more()
+			}
+			context.Text(text, small)
+		})
+		context.Tooltip(words)
+	}
+	projects := [2]int{facts.ChangedProjects, facts.Projects}
+	counted("file-diff", bar.files.Of(facts.ChangedFiles, strconv.Itoa), bar.filesWords.Of(facts.ChangedFiles, changedFilesWords), nil)
+	counted("folder-git-2", bar.projects.Of(projects, fraction), bar.projectsWords.Of(projects, projectsWords), nil)
+	if progress := facts.Progress; progress.Total > 0 {
+		counted("eye", bar.progress.Of([2]int{progress.Done, progress.Total}, fraction), progress.Words, func() {
+			buildProgress(context, look, progress.Done, progress.Total)
+		})
+	}
+}
+
+// buildProgress is a small bar of how far the mode's work has gone, green once it is done.
+func buildProgress(context *ui.Context, look theme.Look, viewed, total int) {
+	palette := context.Theme
+	colour, track := palette.InkQuiet, look.Hover.Mix(palette.Ink, 0.12)
+	if viewed == total {
+		colour = palette.Positive
+	}
+	context.Paint(ui.Layout{Width: ui.Fixed(56), Height: ui.Fixed(4)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
+		drawing.Rectangle(area, 2, track, draw2d.Color{}, 0)
+		if viewed > 0 {
+			done := area
+			done.Width = area.Width * float32(viewed) / float32(total)
+			drawing.Rectangle(done, 2, colour, draw2d.Color{}, 0)
+		}
+	})
+}
+
+// buildBranch says where the open file's branch stands against its base.
+func (bar *Bar) buildBranch(context *ui.Context, small ui.TextStyle, branch Branch) {
+	context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
+		context.IconSized("git-branch", 12, context.Theme.InkQuiet)
+		context.Text(bar.branch.Of(branch, branchWords), small)
+	})
+	context.Tooltip(bar.branchWords.Of(branch, aheadWords))
+}

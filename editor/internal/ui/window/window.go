@@ -23,6 +23,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
+	"github.com/akrck02/coddy/editor/internal/ui/statusbar"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/work"
@@ -157,10 +158,10 @@ type Window struct {
 	tell           func(problem error)
 	// settingsScreen shows the settings in place of the sidebar and the viewer, when open
 	settingsScreen settings.Screen
-	// counted is the mode's progress as counted last, and status the status bar's words: kept, as
-	// they change far less often than frames are drawn
-	counted kept.Value[progressKey, progressCount]
-	status  statusWords
+	// counted is the mode's progress as counted last, kept as it changes far less often than frames
+	// are drawn; statusBar is the bar at the bottom, with its words
+	counted   kept.Value[progressKey, progressCount]
+	statusBar statusbar.Bar
 	// commands are every command, in the order keys are matched, with the keys of the profile chosen
 	commands shortcut.Table
 	// frame is the frame being built, for actions that use the clipboard or the whole screen
