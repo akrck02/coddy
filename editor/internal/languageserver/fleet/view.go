@@ -141,13 +141,14 @@ func (fleet *Fleet) addStoppedViews(add func(View)) {
 
 // missingView is a server not installed: being installed, or how to install it.
 func (fleet *Fleet) missingView(name string) View {
-	if fleet.installing[name] {
+	missing := fleet.missing[name]
+	if missing.installing {
 		return View{Name: name, State: Starting, Headline: "Installing", Fraction: -1,
 			Why: "Running " + fleet.InstallCommand(name) + "…"}
 	}
 	view := View{Name: name, State: Broken, Headline: "Not installed", Fraction: -1,
-		Why: "Install it with: " + fleet.InstallCommand(name), Installable: fleet.installable[name]}
-	if why := fleet.installFailed[name]; why != "" {
+		Why: "Install it with: " + fleet.InstallCommand(name), Installable: missing.installable}
+	if why := missing.installFailed; why != "" {
 		view.Headline, view.Why = "Install failed", why
 	}
 	return view

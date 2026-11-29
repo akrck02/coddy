@@ -64,7 +64,7 @@ func (fleet *Fleet) serverFor(project, path string) (server languageserver.Serve
 
 // usable tells whether a server can run: it is installed and did not fail.
 func (fleet *Fleet) usable(server languageserver.Server) bool {
-	return !fleet.missing[server.Name] && fleet.failed[server.Name] == ""
+	return !fleet.Missing(server.Name) && fleet.failed[server.Name] == ""
 }
 
 // Serve starts the server of the file open if needed and tells it the file's text when it changed,
@@ -126,7 +126,7 @@ func (fleet *Fleet) Asked(open OpenFile, waking bool) (*languageserver.Client, i
 	switch {
 	case !found:
 		return nil, 0, "No language server reads this file"
-	case fleet.missing[server.Name]:
+	case fleet.Missing(server.Name):
 		return nil, 0, server.Name + " is not installed: " + server.Install
 	case fleet.failed[server.Name] != "":
 		return nil, 0, server.Name + " did not start: " + fleet.failed[server.Name]

@@ -67,8 +67,9 @@ func (fleet *Fleet) started(server languageserver.Server, key string, client *la
 	fleet.touched()
 	switch {
 	case errors.Is(err, languageserver.ServerNotFound):
-		fleet.missing[server.Name] = true
-		fleet.installable[server.Name] = install.Runnable(server.Install)
+		missing := fleet.missing[server.Name]
+		missing.installable = install.Runnable(server.Install)
+		fleet.missing[server.Name] = missing
 		fleet.host.Toast(server.Name + " is not installed: " + server.Install)
 	case err != nil:
 		fleet.failed[server.Name] = err.Error() // not tried again until the reader starts again

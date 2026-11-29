@@ -50,16 +50,12 @@ type Fleet struct {
 	data     string
 	running  map[string]*languageserver.Client
 	starting map[string]bool
-	told     map[string]told // the file each server was told last, by key
-	version  int             // grows with each text told, for every file and server
-	missing  map[string]bool // servers not installed, by name
-	// installable: missing servers whose install command can run here, by name
-	installable   map[string]bool
-	installing    map[string]bool
-	installFailed map[string]string
-	failed        map[string]string // why each server did not start, or kept stopping, by name
-	crashes       map[string]int    // how many times each server stopped on its own
-	stopped       bool              // the window closed: a server that starts now stops at once
+	told     map[string]told          // the file each server was told last, by key
+	version  int                      // grows with each text told, for every file and server
+	missing  map[string]missingServer // servers not installed, by name
+	failed   map[string]string        // why each server did not start, or kept stopping, by name
+	crashes  map[string]int           // how many times each server stopped on its own
+	stopped  bool                     // the window closed: a server that starts now stops at once
 	// snapshots are what each project held when a server started in it, by folder
 	snapshots map[string]*Snapshot
 	written   *Written
@@ -94,8 +90,7 @@ type Fleet struct {
 func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
 	return &Fleet{Rest: DefaultRest, FreeSpace: languageserver.FreeSpace, host: host, work: queue, wake: wake, table: helped(settings.Table, settings.Import),
 		data: settings.Data, running: map[string]*languageserver.Client{}, starting: map[string]bool{}, told: map[string]told{},
-		missing: map[string]bool{}, installable: map[string]bool{}, installing: map[string]bool{},
-		installFailed: map[string]string{}, failed: map[string]string{}, crashes: map[string]int{},
+		missing: map[string]missingServer{}, failed: map[string]string{}, crashes: map[string]int{},
 		snapshots: map[string]*Snapshot{}, written: OpenWritten(settings.Wrote),
 		adding: map[string]bool{}, roots: map[string]string{}, inSight: map[string][]string{},
 		restarting: map[string]string{}, resting: map[string]string{}, usage: map[string]usage{},
@@ -147,7 +142,10 @@ func (fleet *Fleet) RunningCount() int { return len(fleet.running) }
 func (fleet *Fleet) Starting(key string) bool { return fleet.starting[key] }
 
 // Missing tells whether a server, by name, is not installed.
-func (fleet *Fleet) Missing(name string) bool { return fleet.missing[name] }
+func (fleet *Fleet) Missing(name string) bool {
+	_, missing := fleet.missing[name]
+	return missing
+}
 
 // Failed says why a server, by name, did not start or was left stopped; "" when it was not.
 func (fleet *Fleet) Failed(name string) string { return fleet.failed[name] }
