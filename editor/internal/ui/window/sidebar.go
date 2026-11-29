@@ -1,7 +1,6 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	ui "github.com/akrck02/go-ui"
@@ -77,11 +76,6 @@ func (application *Window) FocusSidebar() { application.focus = sidebarPane }
 
 // SidebarFocused tells whether the sidebar has the keyboard.
 func (application *Window) SidebarFocused() bool { return application.focus == sidebarPane }
-
-// Hidden tells whether a project is left out of the lists.
-func (application *Window) Hidden(project *project.Project) bool {
-	return application.hidden(project)
-}
 
 // ShowEveryProject shows the projects with no changes again.
 func (application *Window) ShowEveryProject() { application.setOnlyChanged(false) }

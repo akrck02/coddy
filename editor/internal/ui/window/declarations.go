@@ -11,8 +11,8 @@ import (
 // headSize is how much of a file is read to find what it declares; it nearly always fits.
 const headSize = 24 * 1024
 
-// declaration is what a file declares under its own name, once read; a file not read yet is asked for.
-func (application *Window) declaration(reference workspace.FileReference) (tree.Declaration, bool) {
+// Declaration is what a file declares under its own name, once read; a file not read yet is asked for.
+func (application *Window) Declaration(reference workspace.FileReference) (tree.Declaration, bool) {
 	project := application.workspace.Projects[reference.Project]
 	reader := application.settings.Declarations
 	if reader == nil || !reader.Reads(reference.Path) {

@@ -13,7 +13,7 @@ import (
 
 // InSight tells whether a project is shown in the sidebar, so a server for the whole window reads it.
 func (application *Window) InSight(project *project.Project) bool {
-	return !application.hidden(project)
+	return !application.Hidden(project)
 }
 
 // servedFile is the file open as its server is told it: none unless it is on disk and editable.

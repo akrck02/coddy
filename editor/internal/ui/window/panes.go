@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/akrck02/coddy/editor/internal/project"
-	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
@@ -54,7 +53,7 @@ func (application *Window) Candidates() []finder.Candidate { return application.
 // Searchable tells whether the finder's content search looks in a project.
 func (application *Window) Searchable(index int) bool {
 	project := application.workspace.Projects[index]
-	return project.Loaded && !application.hidden(project) && application.inScope(workspace.FileReference{Project: index})
+	return project.Loaded && !application.Hidden(project) && application.inScope(workspace.FileReference{Project: index})
 }
 
 // WorkingTree tells whether the changes not committed yet count.
@@ -94,11 +93,6 @@ func (application *Window) OpenedFile() (workspace.FileReference, bool) {
 // IsOpened tells whether the viewer shows a file.
 func (application *Window) IsOpened(file workspace.FileReference) bool {
 	return application.viewer.IsOpen() && application.viewer.Reference == file
-}
-
-// Declaration is what a file declares under its own name, once read.
-func (application *Window) Declaration(file workspace.FileReference) (tree.Declaration, bool) {
-	return application.declaration(file)
 }
 
 // Loading tells whether projects are being read.

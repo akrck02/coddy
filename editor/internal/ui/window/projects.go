@@ -81,7 +81,7 @@ func (application *Window) projectsChanged() {
 	application.candidates = application.candidates[:0]
 	application.changedOrder = application.changedOrder[:0]
 	for index, project := range application.workspace.Projects {
-		if application.hidden(project) {
+		if application.Hidden(project) {
 			continue
 		}
 		for _, path := range project.Files {
@@ -128,9 +128,9 @@ func (application *Window) projectsWithChanges() int {
 	return count
 }
 
-// hidden tells whether a project is left out in the mode that shows only changes: read, with no
+// Hidden tells whether a project is left out in the mode that shows only changes: read, with no
 // changes. One still being read, or that could not be read, stays in sight.
-func (application *Window) hidden(project *project.Project) bool {
+func (application *Window) Hidden(project *project.Project) bool {
 	// a project where only a server wrote stays, to show its files (badge and list)
 	return application.onlyChanged && project.Loaded && len(project.Changes) == 0 && len(project.ServerFiles) == 0 && project.Error == nil
 }
