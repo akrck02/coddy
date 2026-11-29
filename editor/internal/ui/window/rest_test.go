@@ -115,3 +115,35 @@ func TestAServerStillImportingNeverRests(test *testing.T) {
 		test.Error("a server still importing the projects was stopped to rest, throwing its import away")
 	}
 }
+
+// A server woken in the root it rested in starts clean: the open file is told to it again, and
+// the panel no longer says it rests.
+func TestAServerWokenInTheSameRootIsToldTheOpenFileAndNoLongerRests(test *testing.T) {
+	log := filepath.Join(test.TempDir(), "log")
+	application := readerWithServers(test, "lighthouse/src/lamp.go", fakeGo(test, log))
+	window := newWindow(test, application)
+	key := "fakels " + application.workspace.Projects[0].Path
+	first := application.servers.Running(key)
+	application.servers.Pause(key, first)
+	<-first.Done()
+	application.GoToDefinition(viewer.Place{Line: 2, Column: 5})
+	for attempt := 0; attempt < 300 && application.servers.Running(key) == nil; attempt++ {
+		time.Sleep(10 * time.Millisecond)
+		window.Frames(1)
+	}
+	again := application.servers.Running(key)
+	if again == nil || again == first {
+		test.Fatalf("the question did not wake the server: the panel says %q", serversSay(application))
+	}
+	for attempt := 0; attempt < 200 && !again.IsOpen(filepath.Join(application.workspace.Projects[0].Path, "src", "lamp.go")); attempt++ {
+		time.Sleep(10 * time.Millisecond)
+		window.Frames(1)
+	}
+	window.Frames(2)
+	if content, _ := os.ReadFile(log); strings.Count(string(content), "textDocument/didOpen") < 2 {
+		test.Errorf("the open file was told once, to the first server only: it logged %q", content)
+	}
+	if said := serversSay(application); strings.Contains(said, "Resting") {
+		test.Errorf("the server woken still shows as resting: %q", said)
+	}
+}
