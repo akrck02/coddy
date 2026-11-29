@@ -32,6 +32,7 @@ ui/navigation                                           following names, across 
 ui/navigation/trail                                     the way back, and forward again
 ui/mode                                                 what a mode is, and what it may do
 ui/viewer · sidebar · finder · settings · statusbar     the panes
+ui/pluginmenu                                           what plugins add to the menu: actions, pull requests
 ui/settings/keymap · settings/plugincards               the settings' keys and plugins sections
 ui/viewer/formatted                                     Markdown laid out, for the viewer
 ui/sidebar/wordfilter                                   paths found by the words typed, for the sidebar

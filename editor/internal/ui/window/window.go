@@ -24,6 +24,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/navigation/trail"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/pluginmenu"
 	"github.com/akrck02/coddy/editor/internal/ui/servers"
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/settings/plugincards"
@@ -140,10 +141,8 @@ type Window struct {
 	candidates   []finder.Candidate
 	changedOrder []workspace.FileReference
 	work         *work.Queue
-	// made is the file a plugin's action made last, which the menu offers to open
-	made made
-	// reviewing lists the pull requests to choose from; the one chosen is the workspace's
-	reviewing reviewDialog
+	// pluginMenu is what plugins add to the menu: their actions, and the pull requests to review
+	pluginMenu pluginmenu.Menu
 
 	sidebar  sidebar.Sidebar
 	viewer   viewer.Viewer
@@ -229,6 +228,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 	application.models = pane.Models{Workspace: &application.workspace, Work: application.work, Appearance: &application.appearance,
 		Keys: &application.keys, Toast: &application.toast}
 	application.finder = finder.New(application.models)
+	application.pluginMenu = pluginmenu.New(application.models, application, settings.Plugins)
 	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},
 		fleet.Models{Workspace: &application.workspace, InSight: application.inSight, Toast: application.toast.Say}, application.work, wake)
 	application.serversPanel = servers.New(application.models, application.servers)

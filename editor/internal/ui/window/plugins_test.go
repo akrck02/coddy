@@ -59,13 +59,13 @@ func TestAPluginsActionShowsItsNoteAndOffersTheFileItMade(test *testing.T) {
 		Open: "lighthouse/src/lamp.go", Plugins: []*plugins.Plugin{plugin}})
 	newWindow(test, application)
 	file := filepath.Join(application.workspace.Projects[0].Path, "src", "lamp.go")
-	application.runAction(plugin, "note")
+	application.pluginMenu.RunAction(plugin, "note")
 	if application.toast.Text() != "noted "+file {
 		test.Errorf("the action's note is %q", application.toast.Text())
 	}
-	application.runAction(plugin, "make")
-	if application.made.path != file+".out" || application.made.label != "Open lamp.go.out" {
-		test.Errorf("the file made is offered as %+v", application.made)
+	application.pluginMenu.RunAction(plugin, "make")
+	if path, label := application.pluginMenu.Made(); path != file+".out" || label != "Open lamp.go.out" {
+		test.Errorf("the file made is offered as %q, %q", path, label)
 	}
 }
 
@@ -74,7 +74,7 @@ func TestAPluginThatCrashesIsToldWithItsCodeAndTheWindowKeepsWorking(test *testi
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, WorkingTree: true,
 		Open: "lighthouse/src/lamp.go", Plugins: []*plugins.Plugin{plugin}})
 	window := newWindow(test, application)
-	application.runAction(plugin, "crash")
+	application.pluginMenu.RunAction(plugin, "crash")
 	if !strings.Contains(application.toast.Text(), "plugins.crashed") || plugin.State() != "Failed: plugins.crashed" {
 		test.Fatalf("a crash was told %q, the plugin's state is %q", application.toast.Text(), plugin.State())
 	}
@@ -82,7 +82,7 @@ func TestAPluginThatCrashesIsToldWithItsCodeAndTheWindowKeepsWorking(test *testi
 	if !application.viewer.IsOpen() || !sidebarShows(application, "lamp.go") {
 		test.Error("the window stopped showing the file after the plugin crashed")
 	}
-	application.runAction(plugin, "note")
+	application.pluginMenu.RunAction(plugin, "note")
 	if !strings.HasPrefix(application.toast.Text(), "noted ") || plugin.State() != "On" {
 		test.Errorf("after the crash the plugin answered %q, its state %q", application.toast.Text(), plugin.State())
 	}

@@ -1,45 +1,12 @@
 package window
 
 import (
-	"context"
-	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
-
-	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project"
-	"github.com/akrck02/coddy/editor/internal/versioncontrol"
-	"github.com/akrck02/coddy/sdk"
-	ui "github.com/akrck02/go-ui"
 )
 
-// reviewWork is the key of the pull requests' jobs in work: a new one replaces the one running.
-const reviewWork = "pull request"
-
-// reviewTitle is the menu's item that lists the pull requests of a review source.
-const reviewTitle = "Review a pull request…"
-
-// TODO(akrck02): with two review sources on, the menu shows two items of the same words; they could
-// name their source, once someone has two.
-
-// reviewDialog lists the open pull requests of a project, to choose one to review.
-type reviewDialog struct {
-	list    dialogs.Choice // each pull request in words, made when they are listed
-	plugin  *plugins.Plugin
-	project string // the project's path
-	reviews []sdk.Review
-}
-
-// buildReviewItems are the menu's items of the review sources on.
-func (application *Window) buildReviewItems(context *ui.Context) {
-	for _, plugin := range application.settings.Plugins {
-		if plugin.Ready() && plugin.Contributes.ReviewSource != nil && context.MenuItem("git-pull-request", reviewTitle, "") {
-			application.listReviews(plugin)
-		}
-	}
-}
-
-// reviewedProject is the project a pull request is chosen for: the one of the file open, or of the
+// ReviewedProject is the project a pull request is chosen for: the one of the file open, or of the
 // row selected, or the first; nil with none open.
-func (application *Window) reviewedProject() *project.Project {
+func (application *Window) ReviewedProject() *project.Project {
 	projects := application.workspace.Projects
 	switch row, selected := application.sidebar.SelectedRow(); {
 	case application.viewer.IsOpen() && application.viewer.Project != nil:
@@ -52,80 +19,10 @@ func (application *Window) reviewedProject() *project.Project {
 	return nil
 }
 
-// listReviews asks a review source for the open pull requests of the project, off the frame, and
-// lists them in the dialog.
-func (application *Window) listReviews(plugin *plugins.Plugin) {
-	project := application.reviewedProject()
-	if project == nil {
-		application.toast.Say("Open a project to review its pull requests")
-		return
-	}
-	path := project.Path
-	application.work.Run(reviewWork, func(stop context.Context) func() {
-		reviews, err := plugins.Ask(stop, plugin, sdk.ReviewListMethod, sdk.FolderParams{Folder: path})
-		return func() { application.showReviews(plugin, path, reviews, err) }
-	})
-}
-
-// showReviews opens the dialog with the pull requests listed, or tells why there are none.
-func (application *Window) showReviews(plugin *plugins.Plugin, path string, reviews []sdk.Review, err error) {
-	plugin.Tell(err)
-	if err != nil {
-		application.toast.Say(err.Error())
-		return
-	}
-	if len(reviews) == 0 {
-		application.toast.Say("No pull request is open")
-		return
-	}
-	labels := make([]string, len(reviews))
-	for index, each := range reviews {
-		labels[index] = "#" + each.ID + "  " + each.Title + " · " + each.Author + " (" + each.BaseRef + ")"
-	}
-	application.reviewing = reviewDialog{plugin: plugin, project: path, reviews: reviews,
-		list: dialogs.Choice{Open: true, Title: "Review a pull request", Icon: "git-pull-request", Rows: labels}}
-}
-
-// buildReviewDialog lists the pull requests; choosing one reviews it.
-func (application *Window) buildReviewDialog(context *ui.Context) {
-	dialog := &application.reviewing
-	if chosen, found := dialog.list.Build(context); found {
-		application.chooseReview(dialog.plugin, dialog.project, dialog.reviews[chosen])
-	}
-}
-
-// chooseReview fetches a pull request off the frame, then compares its head against its base and
-// shows it. Only a project whose version control is a versioncontrol.Fetcher can.
-func (application *Window) chooseReview(plugin *plugins.Plugin, path string, chosen sdk.Review) {
-	var fetcher versioncontrol.Fetcher
-	canFetch := false
-	if index := application.workspace.ProjectIndex(path); index >= 0 {
-		fetcher, canFetch = application.workspace.Projects[index].Control.(versioncontrol.Fetcher)
-	}
-	if !canFetch {
-		application.toast.Say("This project's version control cannot fetch a pull request")
-		return
-	}
-	application.work.Run(reviewWork, func(stop context.Context) func() {
-		head, base, err := fetcher.Fetch(stop, path, chosen.HeadRef, chosen.BaseRef)
-		if err != nil {
-			return func() { application.toast.Say(err.Error()) }
-		}
-		comments, err := plugins.Ask(stop, plugin, sdk.ReviewCommentsMethod, sdk.ReviewParams{Folder: path, ID: chosen.ID})
-		return func() {
-			plugin.Tell(err)
-			if err != nil {
-				application.toast.Say(err.Error()) // the changes still show, without their comments
-			}
-			application.startReview(path, head, base, comments)
-		}
-	})
-}
-
-// startReview compares a project's head against base, keeps the comments for the viewer, and
-// turns on the first mode that shows the changes.
-func (application *Window) startReview(path, head, base string, comments []sdk.ReviewComment) {
-	application.workspace.SetReview(path, head, base, commentWords(comments))
+// Review compares a project's head against base, keeps a pull request's comments for the viewer,
+// and turns on the first mode that shows the changes.
+func (application *Window) Review(path, head, base string, comments map[string]map[int]string) {
+	application.workspace.SetReview(path, head, base, comments)
 	if index := application.workspace.ProjectIndex(path); index >= 0 {
 		application.reload(index)
 	}
@@ -137,28 +34,6 @@ func (application *Window) startReview(path, head, base string, comments []sdk.R
 		}
 	}
 	application.viewer.Comments = application.commentsOf(application.viewer.Project, application.viewer.Reference.Path)
-}
-
-// commentWords are the comments as the viewer shows them: by file, by line, each "author: text",
-// those on one line joined.
-func commentWords(comments []sdk.ReviewComment) map[string]map[int]string {
-	words := map[string]map[int]string{}
-	for _, comment := range comments {
-		if comment.Line <= 0 {
-			continue // on the file, or on a line the pull request no longer has: not shown yet
-		}
-		lines := words[comment.File]
-		if lines == nil {
-			lines = map[int]string{}
-			words[comment.File] = lines
-		}
-		said := comment.Author + ": " + comment.Text
-		if earlier, found := lines[comment.Line]; found {
-			said = earlier + "  ·  " + said
-		}
-		lines[comment.Line] = said
-	}
-	return words
 }
 
 // commentsOf are the comments on a file of a project, when a pull request of it is reviewed.

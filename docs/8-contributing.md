@@ -68,6 +68,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       controls/                Coddy's own controls two panes or more draw: action buttons, key caps, crumbs, tab chips, rows, file icons
       linewrap/                long lines broken to a width, for cards and panels
       dialogs/                 the sheets over the window: the base, a list to choose from, a question
+      pluginmenu/              what plugins add to the menu: their actions, and pull requests to review
       chosenfolder/            a folder chosen in the sidebar, shown in the file's place as a hint
       titlebar/                the bar over the file: what is in front, the search, the mode's settings, the menu
       notes/                   the cards where the pointer rests: a hover, why a project is left out

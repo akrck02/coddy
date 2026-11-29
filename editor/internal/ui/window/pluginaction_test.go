@@ -13,7 +13,7 @@ func TestAnActionThatCrashesIsToldByItsName(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, WorkingTree: true,
 		Open: "lighthouse/src/lamp.go", Plugins: []*plugins.Plugin{plugin}})
 	newWindow(test, application)
-	application.runAction(plugin, "crash")
+	application.pluginMenu.RunAction(plugin, "crash")
 	if said := application.toast.Text(); !strings.Contains(said, "fake: crash") {
 		test.Errorf("the crash was told %q, want it to name the action, fake: crash", said)
 	}

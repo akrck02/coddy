@@ -94,7 +94,7 @@ func overlaysOf(application *Window) []overlay {
 	return []overlay{
 		{func() bool { return application.finder.Open }, func(context *ui.Context) { application.finder.Build(context, application) }},
 		{func() bool { return application.base.Open }, application.buildBaseDialog},
-		{func() bool { return application.reviewing.list.Open }, application.buildReviewDialog},
+		{application.pluginMenu.DialogOpen, application.pluginMenu.BuildDialog},
 		{application.serversPanel.IsOpen, application.serversPanel.BuildPanel},
 		{func() bool { return application.questions.unsaved.Open || application.questions.conflict.Open }, application.buildQuestions},
 	}
@@ -229,8 +229,7 @@ func (application *Window) FileButtonsWidth(context *ui.Context, compact bool) f
 
 // BuildMenuItems are the title bar menu's items of the plugins and the review sources on.
 func (application *Window) BuildMenuItems(context *ui.Context) {
-	application.buildPluginItems(context)
-	application.buildReviewItems(context)
+	application.pluginMenu.BuildItems(context)
 }
 
 // buildNotes are the notes of the pointer resting: a hover card, or why a project is left out.

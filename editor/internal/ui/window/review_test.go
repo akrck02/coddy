@@ -35,16 +35,16 @@ func TestAPullRequestChosenShowsItsChangesAgainstItsBaseAndItsComments(test *tes
 	if changes := application.workspace.Projects[0].ChangedPaths(); len(changes) != 0 {
 		test.Fatalf("main has %v changed before a pull request is chosen", changes)
 	}
-	application.listReviews(plugin)
-	dialog := application.reviewing
-	if !dialog.list.Open || len(dialog.list.Rows) != 1 || !strings.Contains(dialog.list.Rows[0], "Brighter lamp") {
-		test.Fatalf("the pull requests listed are %v (%q)", dialog.list.Rows, application.toast.Text())
+	application.pluginMenu.ListReviews(plugin)
+	path, reviews := application.pluginMenu.Listed()
+	if !application.pluginMenu.DialogOpen() || len(reviews) != 1 || reviews[0].Title != "Brighter lamp" {
+		test.Fatalf("the pull requests listed are %v (%q)", reviews, application.toast.Text())
 	}
 	window.Frames(1)
-	if !slices.Contains(window.Texts(), dialog.list.Rows[0]) {
-		test.Errorf("the dialog does not show %q", dialog.list.Rows[0])
+	if !slices.ContainsFunc(window.Texts(), func(text string) bool { return strings.Contains(text, "Brighter lamp") }) {
+		test.Errorf("the dialog does not show the pull request: %v", window.Texts())
 	}
-	application.chooseReview(plugin, dialog.project, dialog.reviews[0])
+	application.pluginMenu.ChooseReview(plugin, path, reviews[0])
 	window.Frames(2)
 	project := application.workspace.Projects[0]
 	if project.Head == "" || project.Base != "origin/main" || strings.Join(project.ChangedPaths(), " ") != "notes.txt src/beam.go src/lamp.go" {
@@ -69,10 +69,11 @@ func TestAReviewSourceThatCrashesIsToldWithItsCodeAndThePullRequestStillShows(te
 	application := newReader(Settings{Folders: []string{makePullRequest(test)}, Synchronous: true, WorkingTree: true,
 		Plugins: []*plugins.Plugin{plugin}})
 	window := newWindow(test, application)
-	application.listReviews(plugin)
-	crashing := application.reviewing.reviews[0]
+	application.pluginMenu.ListReviews(plugin)
+	path, reviews := application.pluginMenu.Listed()
+	crashing := reviews[0]
 	crashing.ID = "8"
-	application.chooseReview(plugin, application.reviewing.project, crashing)
+	application.pluginMenu.ChooseReview(plugin, path, crashing)
 	window.Frames(2)
 	if !strings.Contains(application.toast.Text(), "plugins.crashed") || plugin.State() != "Failed: plugins.crashed" {
 		test.Errorf("the crash was told %q, the plugin's state is %q", application.toast.Text(), plugin.State())
