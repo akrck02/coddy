@@ -48,18 +48,18 @@ func (usesPresentation) foldedLines() string { return "lines without uses" }
 func (view *Viewer) paintUseLine(painter painting, index int, top, baseline float32) {
 	look, area, drawing := painter.look, painter.area, painter.drawing
 	number := view.rows[index].Line.NewNumber
-	rowArea := draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.rowHeight}
+	rowArea := draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.List.RowHeight}
 	numberInk := look.LineNumber
 	if spans := view.Uses[number]; len(spans) > 0 {
 		drawing.Rectangle(rowArea, 0, look.Theme.PrimaryTint, draw2d.Color{}, 0)
-		drawing.Rectangle(draw2d.Rectangle{X: area.X, Y: top, Width: gutterMarkWidth, Height: view.rowHeight}, 0, look.Theme.Primary, draw2d.Color{}, 0)
+		drawing.Rectangle(draw2d.Rectangle{X: area.X, Y: top, Width: gutterMarkWidth, Height: view.List.RowHeight}, 0, look.Theme.Primary, draw2d.Color{}, 0)
 		numberInk = look.ActiveLineNumber
 		line := lineAt(view.lines(), number).Text()
 		drawing.PushClip(painter.codeArea)
 		for _, span := range spans {
 			start, end := highlight.Column(line, span.Start), highlight.Column(line, span.End)
 			x := painter.codeArea.X + float32(start)*view.charWidth - view.List.OffsetX
-			word := draw2d.Rectangle{X: x, Y: top + 2, Width: float32(end-start) * view.charWidth, Height: view.rowHeight - 4}
+			word := draw2d.Rectangle{X: x, Y: top + 2, Width: float32(end-start) * view.charWidth, Height: view.List.RowHeight - 4}
 			drawing.Rectangle(word, 3, look.Theme.Selection, draw2d.Color{}, 0)
 		}
 		drawing.PopClip()

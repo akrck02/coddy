@@ -9,9 +9,9 @@ import (
 // paintFold paints the row that stands for lines folded away.
 func (view *Viewer) paintFold(painter painting, row Row, top, baseline float32) {
 	palette, area := painter.context.Theme, painter.area
-	rowArea := draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.rowHeight}
+	rowArea := draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.List.RowHeight}
 	painter.drawing.Rectangle(rowArea, 0, painter.look.Hover.WithAlpha(0.6), draw2d.Color{}, 0)
-	painter.drawing.Icon("unfold-vertical", area.X+painter.gutter-20, top+(view.rowHeight-12)/2, 12, palette.InkQuiet)
+	painter.drawing.Icon("unfold-vertical", area.X+painter.gutter-20, top+(view.List.RowHeight-12)/2, 12, palette.InkQuiet)
 	label := view.foldWordsOf(foldLabel{row.Folded, view.shown.foldedLines()})
 	painter.drawing.Text(label, painter.codeArea.X, baseline, palette.SmallTextSize, draw2d.Regular, palette.InkQuiet)
 }

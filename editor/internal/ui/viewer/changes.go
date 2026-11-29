@@ -86,7 +86,7 @@ func (view *Viewer) paintDiffLine(painter painting, index int, top, baseline flo
 	look, area, drawing := painter.look, painter.area, painter.drawing
 	line := view.rows[index].Line
 	style := view.styleOf(line, look)
-	rowArea := draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.rowHeight}
+	rowArea := draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.List.RowHeight}
 	if style.lineWash.IsVisible() {
 		view.paintWash(painter, index, style, rowArea)
 	}
@@ -113,13 +113,13 @@ func (view *Viewer) paintDiffLine(painter painting, index int, top, baseline flo
 func (view *Viewer) paintWash(painter painting, index int, style lineStyle, rowArea draw2d.Rectangle) {
 	drawing, top := painter.drawing, rowArea.Y
 	drawing.Rectangle(rowArea, 0, style.lineWash, draw2d.Color{}, 0)
-	drawing.Rectangle(draw2d.Rectangle{X: rowArea.X, Y: top, Width: gutterMarkWidth, Height: view.rowHeight}, 0, style.edge, draw2d.Color{}, 0)
+	drawing.Rectangle(draw2d.Rectangle{X: rowArea.X, Y: top, Width: gutterMarkWidth, Height: view.List.RowHeight}, 0, style.edge, draw2d.Color{}, 0)
 	span, found := view.Inline[index]
 	if !found || span.End <= span.Start {
 		return
 	}
 	x := painter.codeArea.X + float32(span.Start)*view.charWidth - view.List.OffsetX
-	word := draw2d.Rectangle{X: x, Y: top + 2, Width: float32(span.End-span.Start) * view.charWidth, Height: view.rowHeight - 4}
+	word := draw2d.Rectangle{X: x, Y: top + 2, Width: float32(span.End-span.Start) * view.charWidth, Height: view.List.RowHeight - 4}
 	drawing.PushClip(painter.codeArea)
 	drawing.Rectangle(word, 3, style.wordWash, draw2d.Color{}, 0)
 	drawing.PopClip()

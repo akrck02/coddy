@@ -158,7 +158,7 @@ func (view *Viewer) paintSelection(painter painting, index int, top float32) {
 		extra = view.charWidth / 2 // the line break selected
 	}
 	x := painter.codeArea.X + float32(from)*view.charWidth - view.List.OffsetX
-	area := draw2d.Rectangle{X: x, Y: top, Width: float32(to-from)*view.charWidth + extra, Height: view.rowHeight}
+	area := draw2d.Rectangle{X: x, Y: top, Width: float32(to-from)*view.charWidth + extra, Height: view.List.RowHeight}
 	painter.drawing.PushClip(painter.codeArea)
 	painter.drawing.Rectangle(area, 0, painter.context.Theme.Selection, draw2d.Color{}, 0)
 	painter.drawing.PopClip()
@@ -175,6 +175,6 @@ func (view *Viewer) paintCaret(painter painting, index int, top float32) {
 	if x < painter.codeArea.X-1 || x > painter.codeArea.Right() {
 		return
 	}
-	bar := draw2d.Rectangle{X: x - 1, Y: top + 2, Width: 2, Height: view.rowHeight - 4}
+	bar := draw2d.Rectangle{X: x - 1, Y: top + 2, Width: 2, Height: view.List.RowHeight - 4}
 	painter.drawing.Rectangle(bar, 0, painter.context.Theme.Primary, draw2d.Color{}, 0)
 }

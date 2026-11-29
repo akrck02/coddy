@@ -45,7 +45,7 @@ func (view *Viewer) paint(context *ui.Context, window Window, drawing *draw2d.Li
 	first, last := view.List.Visible()
 	for index := first; index < last; index++ {
 		top := view.List.RowTop(index)
-		baseline := top + (view.rowHeight+view.codeAscent-view.codeDescent)/2
+		baseline := top + (view.List.RowHeight+view.codeAscent-view.codeDescent)/2
 		if view.showsRows() && view.rows[index].IsFold() {
 			view.paintFold(painter, view.rows[index], top, baseline)
 			continue
@@ -94,7 +94,7 @@ func (view *Viewer) paintFileLine(painter painting, index int, top, baseline flo
 	editing := view.Edit != nil && painter.window.Editing()
 	numberInk := look.LineNumber
 	if number == view.MarkedLine || (editing && index == view.Edit.Caret().Line) {
-		drawing.Rectangle(draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.rowHeight}, 0, look.Hover, draw2d.Color{}, 0)
+		drawing.Rectangle(draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.List.RowHeight}, 0, look.Hover, draw2d.Color{}, 0)
 		numberInk = look.ActiveLineNumber
 	}
 	view.paintNumber(drawing, number, area.X, painter.numberWidth, baseline, numberInk)
@@ -116,13 +116,13 @@ func (view *Viewer) paintFileLine(painter painting, index int, top, baseline flo
 func (view *Viewer) paintMark(drawing *draw2d.List, look theme.Look, mark Mark, x, top float32) {
 	switch mark {
 	case AddedMark:
-		drawing.Rectangle(draw2d.Rectangle{X: x, Y: top, Width: gutterMarkWidth, Height: view.rowHeight}, 0, look.Created, draw2d.Color{}, 0)
+		drawing.Rectangle(draw2d.Rectangle{X: x, Y: top, Width: gutterMarkWidth, Height: view.List.RowHeight}, 0, look.Created, draw2d.Color{}, 0)
 	case ModifiedMark:
-		drawing.Rectangle(draw2d.Rectangle{X: x, Y: top, Width: gutterMarkWidth, Height: view.rowHeight}, 0, look.Modified, draw2d.Color{}, 0)
+		drawing.Rectangle(draw2d.Rectangle{X: x, Y: top, Width: gutterMarkWidth, Height: view.List.RowHeight}, 0, look.Modified, draw2d.Color{}, 0)
 	case RemovedAbove:
 		drawing.Rectangle(draw2d.Rectangle{X: x - 1, Y: top - 2, Width: 8, Height: 4}, 2, look.Deleted, draw2d.Color{}, 0)
 	case RemovedBelow:
-		drawing.Rectangle(draw2d.Rectangle{X: x - 1, Y: top + view.rowHeight - 2, Width: 8, Height: 4}, 2, look.Deleted, draw2d.Color{}, 0)
+		drawing.Rectangle(draw2d.Rectangle{X: x - 1, Y: top + view.List.RowHeight - 2, Width: 8, Height: 4}, 2, look.Deleted, draw2d.Color{}, 0)
 	}
 }
 

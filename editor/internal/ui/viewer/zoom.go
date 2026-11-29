@@ -24,13 +24,12 @@ func (view *Viewer) Zoom(step int) {
 	if size == view.codeSize {
 		return
 	}
-	previous := view.rowHeight
+	previous := view.List.RowHeight
 	view.codeSize = size
 	// lines keep the room the first size has: 22 pixels for 13
-	view.rowHeight = float32(math.Round(float64(size * codeRowHeight / defaultCodeSize)))
-	view.List.Offset *= view.rowHeight / previous
-	view.List.OffsetX *= view.rowHeight / previous
-	view.List.RowHeight = view.rowHeight
+	view.List.RowHeight = float32(math.Round(float64(size * codeRowHeight / defaultCodeSize)))
+	view.List.Offset *= view.List.RowHeight / previous
+	view.List.OffsetX *= view.List.RowHeight / previous
 }
 
 // CodeSize is the size the code is painted at, in pixels.

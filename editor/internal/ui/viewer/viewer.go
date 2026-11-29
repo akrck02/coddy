@@ -157,7 +157,6 @@ type Viewer struct {
 	codeLeft, codeWidth float32
 
 	codeSize    float32
-	rowHeight   float32
 	zoomWheel   float32 // the wheel turned with Command, not yet a step of zoom
 	charWidth   float32
 	codeAscent  float32
@@ -166,7 +165,7 @@ type Viewer struct {
 
 // New makes a view with no file open.
 func New() Viewer {
-	return Viewer{openedFolds: map[int]bool{}, unfolded: map[Mode]bool{DiffView: true}, codeSize: defaultCodeSize, rowHeight: codeRowHeight, List: pane.Scroller{RowHeight: codeRowHeight},
+	return Viewer{openedFolds: map[int]bool{}, unfolded: map[Mode]bool{DiffView: true}, codeSize: defaultCodeSize, List: pane.Scroller{RowHeight: codeRowHeight},
 		ColourPause: colourPause, HoverPause: hoverPause, shown: wholeFile}
 }
 
@@ -272,7 +271,6 @@ func (view *Viewer) Build(context *ui.Context, window Window) {
 			view.buildFormatted(context, window)
 			return
 		}
-		view.List.RowHeight = view.rowHeight
 		view.List.Margin = codeMargin
 		view.List.Count = view.RowCount()
 		if !window.ModalOpen() {
