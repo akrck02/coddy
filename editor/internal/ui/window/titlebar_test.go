@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/titlebar"
 	"github.com/akrck02/go-renderer/input"
 	"github.com/akrck02/go-ui/uitest"
 )
@@ -19,15 +20,15 @@ func TestTheBarNamesTheFileOpenAndElseTheWorkspace(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true})
 	window := newWindow(test, application)
 	window.Frames(2)
-	if !slices.Contains(window.Texts(), application.title()) {
-		test.Errorf("with no file open the bar does not name the workspace, %q: %v", application.title(), window.Texts())
+	if !slices.Contains(window.Texts(), titlebar.Name(application.workspace.Folders)) {
+		test.Errorf("with no file open the bar does not name the workspace, %q: %v", titlebar.Name(application.workspace.Folders), window.Texts())
 	}
 	application.openByLabel("lighthouse/src/lamp.go")
 	window.Frames(2)
 	if !slices.Contains(window.Texts(), "lamp.go") {
 		test.Errorf("the bar does not name the file open: %v", window.Texts())
 	}
-	if slices.Contains(window.Texts(), application.title()) {
+	if slices.Contains(window.Texts(), titlebar.Name(application.workspace.Folders)) {
 		test.Error("the bar names the workspace while a file is open")
 	}
 }
@@ -56,7 +57,7 @@ func TestTheMenuReadsTheProjectsAgain(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true, WorkingTree: true})
 	window := newWindow(test, application)
 	addAFileUnseen(test, application, window)
-	if err := window.Click(menuName); err != nil {
+	if err := window.Click(titlebar.MenuName); err != nil {
 		test.Fatal(err)
 	}
 	window.Frames(2)

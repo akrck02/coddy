@@ -1,6 +1,8 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/titlebar"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer/title"
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
@@ -172,4 +174,60 @@ type progressKey struct {
 type progressCount struct {
 	done, total int
 	words       string
+}
+
+// buildTitleBar is the top of the viewer's side, and does what its menu was asked.
+func (application *Window) buildTitleBar(context *ui.Context) {
+	windowWidth, _ := context.Size()
+	facts := titlebar.Facts{Width: application.viewerWidth(windowWidth), Front: application.front(), Folder: &application.folder,
+		ShowsChanges: application.mode.ShowsChanges(), ReadOnly: application.settings.ReadOnly,
+		SettingsOpen: application.settingsScreen.Open, HidesStatus: application.sidebar.HidesStatus}
+	if facts.Front == titlebar.FileFront {
+		facts.File = application.openFileTitle()
+	}
+	switch application.titleBar.Build(context, application, facts) {
+	case titlebar.ToggleStatus:
+		application.sidebar.HidesStatus = !application.sidebar.HidesStatus
+	case titlebar.CloseAll:
+		application.closeAll()
+	}
+}
+
+// front is what is in front, for the title bar to name: a folder chosen or the file open, unless
+// what the mode shows covers them, else the workspace.
+func (application *Window) front() titlebar.Front {
+	if cover := application.powers.cover; cover != nil && cover.Covers() {
+		return titlebar.WorkspaceFront
+	}
+	switch {
+	case application.folder.Shown:
+		return titlebar.FolderFront
+	case application.viewer.IsOpen():
+		return titlebar.FileFront
+	}
+	return titlebar.WorkspaceFront
+}
+
+// openFileTitle is what the title says of the file open.
+func (application *Window) openFileTitle() title.File {
+	view := &application.viewer
+	return title.File{Reference: view.Reference, Document: view.Document,
+		Added: view.Added, Gone: view.Gone, ShowsStatus: view.ShowsStatus(application),
+		Unsaved: view.Unsaved(), SavedAt: view.SavedAt()}
+}
+
+// BuildFileButtons are the buttons of the file open, for the title bar.
+func (application *Window) BuildFileButtons(context *ui.Context, compact bool) {
+	application.viewer.BuildButtons(context, application, compact, application.mode.ShowsChanges())
+}
+
+// FileButtonsWidth is how wide the file's buttons are.
+func (application *Window) FileButtonsWidth(context *ui.Context, compact bool) float32 {
+	return application.viewer.ButtonsWidth(context, compact, application.mode.ShowsChanges())
+}
+
+// BuildMenuItems are the title bar menu's items of the plugins and the review sources on.
+func (application *Window) BuildMenuItems(context *ui.Context) {
+	application.buildPluginItems(context)
+	application.buildReviewItems(context)
 }
