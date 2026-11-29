@@ -1,13 +1,43 @@
-package viewer
+// Package formatted lays a Markdown text out as the viewer shows it formatted: headings, lists,
+// quotes, tables and coloured code, as shapes to paint.
+package formatted
 
 import (
 	"strings"
 
+	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/format/markdown"
+	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
+
+// codeLines are a block of code's lines, coloured as its language reads when it is known.
+func codeLines(block markdown.Block) []highlight.Line {
+	text := strings.Join(block.Lines, "\n")
+	extension := "." + strings.ToLower(block.Language) // a word the table does not know is tried as an extension
+	if known, found := language.OfFence(block.Language); found && len(known.Extensions) > 0 {
+		extension = known.Extensions[0]
+	}
+	if extension == "." {
+		extension = ".txt"
+	}
+	return highlight.Lines("block"+extension, text)
+}
+
+// LayOut lays a Markdown text out in a column as wide as width, its code as the file's is painted:
+// the shapes to paint, from the column's top-left, and how tall they are.
+func LayOut(context *ui.Context, look theme.Look, width, codeSize, charWidth float32, source string) (shapes []Shape, height float32) {
+	layout := &formatter{context: context, palette: context.Theme, look: look, width: width,
+		codeSize: codeSize, charWidth: charWidth}
+	blocks := markdown.Parse(source)
+	for index, block := range blocks {
+		layout.block(block)
+		layout.gapAfter(blocks, index)
+	}
+	return layout.shapes, layout.y
+}
 
 // formatter lays a Markdown text's blocks out, one under the other, in a column as wide as width.
 type formatter struct {
@@ -18,7 +48,7 @@ type formatter struct {
 	// codeSize and charWidth are as the file's code is painted
 	codeSize, charWidth float32
 	y                   float32
-	shapes              []shape
+	shapes              []Shape
 }
 
 // wordStyle is how a run of words is painted.
@@ -173,7 +203,7 @@ func (layout *formatter) codeShade(word string, style wordStyle, x, y, lineHeigh
 		return x + codePadding, len(layout.shapes) - 1
 	}
 	x -= codePadding // the word before left room for the shade's end: this word takes it
-	area := &layout.shapes[shade].area
+	area := &layout.shapes[shade].Area
 	area.Width = x + trimmed + codePadding - 1 - area.X
 	return x, shade
 }
@@ -247,15 +277,15 @@ func (layout *formatter) text(words string, x, top, height, width float32, style
 	if words == "" {
 		return
 	}
-	layout.shapes = append(layout.shapes, shape{
-		area: draw2d.Rectangle{X: x, Y: top, Width: width, Height: height}, text: words, size: style.size,
+	layout.shapes = append(layout.shapes, Shape{
+		Area: draw2d.Rectangle{X: x, Y: top, Width: width, Height: height}, Text: words, size: style.size,
 		weight: style.weight, colour: style.colour, strike: style.strike, underline: style.underline,
 	})
 }
 
 // box keeps a filled box.
 func (layout *formatter) box(area draw2d.Rectangle, colour draw2d.Color, radius float32) {
-	layout.shapes = append(layout.shapes, shape{area: area, colour: colour, radius: radius})
+	layout.shapes = append(layout.shapes, Shape{Area: area, colour: colour, radius: radius})
 }
 
 // cutAt cuts a text to some characters, ending in "…" when it was longer.

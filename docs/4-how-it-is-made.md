@@ -27,6 +27,7 @@ ui/window                                               the shell: layout, focus
 ui/navigation                                           following names, across the panes
 ui/mode                                                 what a mode is, and what it may do
 ui/viewer · sidebar · finder · settings                 the panes
+ui/viewer/formatted                                     Markdown laid out, for the viewer
 ui/shortcut · controls · pane                           what every pane shares
 ui/theme                                                the colours and the icons
 ────────────────────────────────────────────────────────the interface above, the domain below
@@ -235,7 +236,7 @@ What is kept, and what makes it stale:
 | Rows, their decorations and badges, the header | `sidebar.Rebuild` | the projects, the filter or the mode change (`Rebuilds` counts it) |
 | The trees per filter typed | `sidebar` | kept for the last 4 filters, so Backspace is instant |
 | The command table | `window.startModes` | never: it is made once, when the window starts |
-| Markdown laid out | `viewer` | the document or its edit version changes |
+| Markdown laid out | `viewer`, with `viewer/formatted` | the document or its edit version changes |
 | The documents read | `workspace` | the file's time or size on disk changed, checked when it is opened |
 | The open file's place on disk | `viewer.Viewer.Path` | another file is opened |
 | The start of the mode's own action IDs | `window` (`OwnBinding`) | another mode is turned on |

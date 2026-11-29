@@ -5,12 +5,12 @@ import (
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
-	"github.com/akrck02/coddy/editor/internal/format/markdown"
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer/formatted"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -52,18 +52,6 @@ const (
 	formattedWidth  = 820
 )
 
-// shape is a piece of a formatted text, a run of words or a filled box, placed from its top-left.
-type shape struct {
-	area      draw2d.Rectangle
-	text      string
-	size      float32
-	weight    draw2d.Weight
-	colour    draw2d.Color
-	radius    float32
-	strike    bool
-	underline bool
-}
-
 // formatting is a text laid out formatted, kept while its text, width and colours stay the same.
 type formatting struct {
 	source    sourceVersion
@@ -71,7 +59,7 @@ type formatting struct {
 	look      draw2d.Color
 	syntax    *highlight.Palette // the theme's colours of code, so another theme lays it out again
 	charWidth float32
-	shapes    []shape
+	shapes    []formatted.Shape
 	height    float32
 }
 
@@ -118,22 +106,16 @@ func (view *Viewer) layOutFormatted(context *ui.Context, window Window, area dra
 		cached.charWidth == view.charWidth {
 		return cached
 	}
-	layout := &formatter{context: context, palette: context.Theme, look: look, width: max(width, 120),
-		codeSize: view.codeSize, charWidth: view.charWidth}
-	blocks := markdown.Parse(view.source())
-	for index, block := range blocks {
-		layout.block(block)
-		layout.gapAfter(blocks, index)
-	}
-	view.formatting = &formatting{source: source, width: width, look: look.Editor, syntax: look.Syntax, charWidth: view.charWidth, shapes: layout.shapes, height: layout.y}
+	shapes, height := formatted.LayOut(context, look, max(width, 120), view.codeSize, view.charWidth, view.source())
+	view.formatting = &formatting{source: source, width: width, look: look.Editor, syntax: look.Syntax, charWidth: view.charWidth, shapes: shapes, height: height}
 	return view.formatting
 }
 
 // buildFormatted shows the text formatted, scrolling as the code does.
 func (view *Viewer) buildFormatted(context *ui.Context, window Window) {
 	view.List.Margin = 0 // the formatted text keeps its own margin
-	if formatted := view.formatting; formatted != nil {
-		view.List.Count = int(math.Ceil(float64((formatted.height + 2*formattedMargin) / view.List.RowHeight)))
+	if laidOut := view.formatting; laidOut != nil {
+		view.List.Count = int(math.Ceil(float64((laidOut.height + 2*formattedMargin) / view.List.RowHeight)))
 	}
 	view.List.Width = 0
 	if !window.ModalOpen() {
@@ -146,60 +128,27 @@ func (view *Viewer) buildFormatted(context *ui.Context, window Window) {
 	}
 	context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Grow()}, func(area draw2d.Rectangle, drawing *draw2d.List) {
 		view.List.Place(area)
-		formatted := view.layOutFormatted(context, window, area)
-		view.List.Count = int(math.Ceil(float64((formatted.height + 2*formattedMargin) / view.List.RowHeight)))
-		view.paintFormatted(drawing, window.Look(), formatted, area)
+		laidOut := view.layOutFormatted(context, window, area)
+		view.List.Count = int(math.Ceil(float64((laidOut.height + 2*formattedMargin) / view.List.RowHeight)))
+		view.paintFormatted(drawing, window.Look(), laidOut, area)
 	})
 }
 
 // paintFormatted paints the shapes in sight.
-func (view *Viewer) paintFormatted(drawing *draw2d.List, look theme.Look, formatted *formatting, area draw2d.Rectangle) {
-	left := area.X + max((area.Width-pane.ScrollBarWidth-formatted.width)/2, formattedMargin)
+func (view *Viewer) paintFormatted(drawing *draw2d.List, look theme.Look, laidOut *formatting, area draw2d.Rectangle) {
+	left := area.X + max((area.Width-pane.ScrollBarWidth-laidOut.width)/2, formattedMargin)
 	top := area.Y + formattedMargin - view.List.Offset
 	drawing.PushClip(area)
-	for _, piece := range formatted.shapes {
-		placed := piece.area
+	for _, piece := range laidOut.shapes {
+		placed := piece.Area
 		placed.X, placed.Y = placed.X+left, placed.Y+top
 		if placed.Bottom() < area.Y || placed.Y > area.Bottom() {
 			continue
 		}
-		paintShape(drawing, piece, placed)
+		formatted.Paint(drawing, piece, placed)
 	}
 	view.List.PaintBar(drawing, look.ScrollThumb)
 	drawing.PopClip()
-}
-
-// paintShape paints a run of words, with its line under or through it, or a box.
-func paintShape(drawing *draw2d.List, piece shape, placed draw2d.Rectangle) {
-	if piece.text == "" {
-		drawing.Rectangle(placed, piece.radius, piece.colour, draw2d.Color{}, 0)
-		return
-	}
-	baseline := placed.Y + placed.Height/2 + piece.size*0.32
-	drawing.Text(piece.text, placed.X, baseline, piece.size, piece.weight, piece.colour)
-	width := strings.TrimRight(piece.text, " ")
-	line := draw2d.Rectangle{X: placed.X, Width: placed.Width * float32(len(width)) / float32(max(len(piece.text), 1)), Height: 1}
-	switch {
-	case piece.underline:
-		line.Y = baseline + 2
-		drawing.Rectangle(line, 0, piece.colour.WithAlpha(0.5), draw2d.Color{}, 0)
-	case piece.strike:
-		line.Y = baseline - piece.size*0.3
-		drawing.Rectangle(line, 0, piece.colour, draw2d.Color{}, 0)
-	}
-}
-
-// codeLines are a block of code's lines, coloured as its language reads when it is known.
-func codeLines(block markdown.Block) []highlight.Line {
-	text := strings.Join(block.Lines, "\n")
-	extension := "." + strings.ToLower(block.Language) // a word the table does not know is tried as an extension
-	if known, found := language.OfFence(block.Language); found && len(known.Extensions) > 0 {
-		extension = known.Extensions[0]
-	}
-	if extension == "." {
-		extension = ".txt"
-	}
-	return highlight.Lines("block"+extension, text)
 }
 
 // FormattedWords are the words the formatted text paints, in order, for tests.
@@ -209,7 +158,7 @@ func (view *Viewer) FormattedWords() string {
 	}
 	var words strings.Builder
 	for _, piece := range view.formatting.shapes {
-		words.WriteString(piece.text)
+		words.WriteString(piece.Text)
 	}
 	return words.String()
 }

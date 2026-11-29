@@ -1,4 +1,4 @@
-package viewer
+package formatted
 
 import (
 	"strings"
@@ -26,8 +26,8 @@ func (layout *formatter) table(block markdown.Block, base wordStyle) {
 		rowTop, shapesBefore := layout.y, len(layout.shapes)
 		bottom := layout.tableRow(row, widths, style)
 		if index == 0 {
-			shade := shape{area: draw2d.Rectangle{Y: rowTop, Width: total, Height: bottom - rowTop}, colour: layout.look.Hover}
-			layout.shapes = append(layout.shapes[:shapesBefore], append([]shape{shade}, layout.shapes[shapesBefore:]...)...)
+			shade := Shape{Area: draw2d.Rectangle{Y: rowTop, Width: total, Height: bottom - rowTop}, colour: layout.look.Hover}
+			layout.shapes = append(layout.shapes[:shapesBefore], append([]Shape{shade}, layout.shapes[shapesBefore:]...)...)
 		}
 		layout.box(draw2d.Rectangle{Y: bottom, Width: total, Height: 1}, layout.palette.Line, 0)
 		layout.y = bottom + 1

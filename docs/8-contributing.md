@@ -43,6 +43,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       window/                  the window: layout, mode rail, commands, dialogs
       servers/                 the language servers' button, its list and their panel
       viewer/                  a file's view: whole, as its changes, or as the uses of a name
+        formatted/             a Markdown file laid out as the viewer shows it formatted
       sidebar/                 the projects' tree, its filter and the rows' decorations
       finder/                  finding files by name, lines by content, and the uses of a name
       settings/                the settings screen
