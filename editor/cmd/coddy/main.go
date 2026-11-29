@@ -31,6 +31,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/mode/review"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/uses"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 	"github.com/akrck02/coddy/editor/internal/ui/window"
 	"github.com/akrck02/go-renderer/opengl/overlay"
 	ui "github.com/akrck02/go-ui"
@@ -125,7 +126,7 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		KeyProfile:       rememberedText(keyProfilePreference),
 		ChooseFolder:     platform.ChooseFolder,
 		IconThemes:       iconThemes(),
-		IconThemesFolder: theme.IconThemesFolder(),
+		IconThemesFolder: icontheme.Folder(),
 		Tell:             func(problem error) { log.Printf("icon theme %v", problem) },
 		OnlyChanged:      onlyChanged(*asked.allProjects),
 		Open:             *asked.open,
@@ -268,8 +269,8 @@ func themes() []theme.Theme {
 
 // iconThemes are the icon themes of the reader's folder and of Zed's; a file that cannot be read
 // is logged and left out.
-func iconThemes() []theme.IconTheme {
-	found, problems := theme.LoadIconThemes(theme.IconThemesFolder(), theme.ZedExtensionsFolder())
+func iconThemes() []icontheme.Theme {
+	found, problems := icontheme.Load(icontheme.Folder(), icontheme.ZedExtensionsFolder())
 	for _, problem := range problems {
 		log.Printf("icon theme %v", problem)
 	}

@@ -1,13 +1,15 @@
 package theme
 
+import "github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
+
 // Appearance is how the reader looks and what it may look like: the colour themes and icon themes
 // to choose from, the ones chosen, and each icon theme's pictures, kept from the first time they
 // are drawn. Its Look changes only when another theme is chosen.
 type Appearance struct {
 	themes     []Theme
-	iconThemes []IconTheme
+	iconThemes []icontheme.Theme
 	theme      Theme
-	iconTheme  *IconTheme // nil for Lucide's icons
+	iconTheme  *icontheme.Theme // nil for Lucide's icons
 	pictures   map[string]*Pictures
 	tell       func(problem error)
 	look       Look
@@ -18,7 +20,7 @@ type Appearance struct {
 // NewAppearance chooses, among the themes and icon themes offered, those named; a theme not there
 // is the default for dark or light, and an icon theme not there is Lucide's. With no themes
 // offered, the built-in ones are. tell is told of a picture that cannot be drawn.
-func NewAppearance(themes []Theme, themeName string, dark bool, iconThemes []IconTheme, iconThemeName string, tell func(problem error)) Appearance {
+func NewAppearance(themes []Theme, themeName string, dark bool, iconThemes []icontheme.Theme, iconThemeName string, tell func(problem error)) Appearance {
 	if len(themes) == 0 {
 		themes = BuiltIn()
 	}
@@ -30,7 +32,7 @@ func NewAppearance(themes []Theme, themeName string, dark bool, iconThemes []Ico
 }
 
 // findIconTheme is the icon theme of a name among some; nil, Lucide's icons, when it is not there.
-func findIconTheme(themes []IconTheme, name string) *IconTheme {
+func findIconTheme(themes []icontheme.Theme, name string) *icontheme.Theme {
 	for index := range themes {
 		if themes[index].Name == name {
 			return &themes[index]
@@ -46,10 +48,10 @@ func (appearance *Appearance) Themes() []Theme { return appearance.themes }
 func (appearance *Appearance) Theme() Theme { return appearance.theme }
 
 // IconThemes are the icon themes to choose from.
-func (appearance *Appearance) IconThemes() []IconTheme { return appearance.iconThemes }
+func (appearance *Appearance) IconThemes() []icontheme.Theme { return appearance.iconThemes }
 
-// IconTheme is the icon theme chosen, nil for Lucide's.
-func (appearance *Appearance) IconTheme() *IconTheme { return appearance.iconTheme }
+// icontheme.Theme is the icon theme chosen, nil for Lucide's.
+func (appearance *Appearance) IconTheme() *icontheme.Theme { return appearance.iconTheme }
 
 // Look is the theme chosen's look, its files and folders drawn with the icon theme chosen, if any.
 func (appearance *Appearance) Look() Look { return appearance.look }
@@ -61,13 +63,13 @@ func (appearance *Appearance) ChooseTheme(chosen Theme) {
 }
 
 // ChooseIconTheme draws files and folders with an icon theme from now on, nil for Lucide's.
-func (appearance *Appearance) ChooseIconTheme(chosen *IconTheme) {
+func (appearance *Appearance) ChooseIconTheme(chosen *icontheme.Theme) {
 	appearance.iconTheme = chosen
 	appearance.setLook()
 }
 
 // Pictures are an icon theme's pictures, kept from the first time they are drawn.
-func (appearance *Appearance) Pictures(iconTheme *IconTheme) *Pictures {
+func (appearance *Appearance) Pictures(iconTheme *icontheme.Theme) *Pictures {
 	if pictures, found := appearance.pictures[iconTheme.Name]; found {
 		return pictures
 	}

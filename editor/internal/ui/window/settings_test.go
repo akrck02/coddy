@@ -8,6 +8,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	"github.com/akrck02/go-renderer/input"
@@ -88,9 +89,9 @@ func TestChoosingAModeLeavesTheSettings(test *testing.T) {
 }
 
 // harbourIconThemes are the made-up icon themes of the theme package's tests.
-func harbourIconThemes(test *testing.T) []theme.IconTheme {
+func harbourIconThemes(test *testing.T) []icontheme.Theme {
 	test.Helper()
-	themes, problems := theme.LoadIconThemes(filepath.Join("..", "theme", "testdata"))
+	themes, problems := icontheme.Load(filepath.Join("..", "theme", "icontheme", "testdata"))
 	if len(themes) != 1 || len(problems) != 0 {
 		test.Fatalf("the made-up icon themes read into %d themes, %v", len(themes), problems)
 	}

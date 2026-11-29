@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/failure"
 )
 
@@ -81,3 +82,20 @@ func runText(repository string, arguments ...string) (string, error) {
 	output, err := run(repository, arguments...)
 	return strings.TrimSpace(string(output)), err
 }
+
+// Control is git as a version control, with every optional power.
+var Control = control{}
+
+// Marker is what a git repository holds at its root.
+const Marker = ".git"
+
+type control struct{}
+
+var (
+	_ versioncontrol.VersionControl = Control
+	_ versioncontrol.History        = Control
+	_ versioncontrol.Counter        = Control
+	_ versioncontrol.Fingerprinter  = Control
+	_ versioncontrol.Searcher       = Control
+	_ versioncontrol.Fetcher        = Control
+)

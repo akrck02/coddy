@@ -1,4 +1,4 @@
-package theme
+package icontheme
 
 import (
 	"os"
@@ -10,8 +10,8 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// IconThemesFolder is where a person's own icon themes are read from, each in a folder of its own.
-func IconThemesFolder() string {
+// Folder is where a person's own icon themes are read from, each in a folder of its own.
+func Folder() string {
 	return configuration.Path("icon-themes")
 }
 
@@ -37,18 +37,18 @@ func zedExtensionsFolder(system, home, dataHome string) string {
 	return filepath.Join(dataHome, "zed", "extensions", "installed")
 }
 
-// LoadIconThemes are the icon themes of the extensions in some folders (*/icon_themes/*.json); a
+// Load are the icon themes of the extensions in some folders (*/icon_themes/*.json); a
 // file that cannot be read is told in problems and left out.
-func LoadIconThemes(roots ...string) (themes []IconTheme, problems []error) {
+func Load(roots ...string) (themes []Theme, problems []error) {
 	for _, root := range roots {
 		if root == "" {
 			continue
 		}
 		files, _ := filepath.Glob(filepath.Join(root, "*", "icon_themes", "*.json")) // only a malformed pattern errs
 		for _, path := range files {
-			read, err := readIconThemeFile(path)
+			read, err := readFile(path)
 			if err != nil {
-				problems = append(problems, failure.Wrap(NotAnIconThemeFile, path, err))
+				problems = append(problems, failure.Wrap(NotAFile, path, err))
 			}
 			themes = append(themes, read...)
 		}
@@ -57,11 +57,11 @@ func LoadIconThemes(roots ...string) (themes []IconTheme, problems []error) {
 	return themes, problems
 }
 
-// readIconThemeFile reads a file of icon themes, its pictures' paths from the folder above icon_themes/.
-func readIconThemeFile(path string) ([]IconTheme, error) {
+// readFile reads a file of icon themes, its pictures' paths from the folder above icon_themes/.
+func readFile(path string) ([]Theme, error) {
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	return ReadIconThemes(content, filepath.Dir(filepath.Dir(path)))
+	return Read(content, filepath.Dir(filepath.Dir(path)))
 }

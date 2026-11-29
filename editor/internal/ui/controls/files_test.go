@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 	"github.com/akrck02/go-renderer/draw2d"
 	"github.com/akrck02/go-renderer/failure"
 )
@@ -28,7 +29,7 @@ func TestAFileIsKnownByItsNameBeforeItsExtension(test *testing.T) {
 }
 
 // harbourFolder is the made-up icon theme of the icons package's tests.
-var harbourFolder = filepath.Join("..", "theme", "testdata", "harbour-icons")
+var harbourFolder = filepath.Join("..", "theme", "icontheme", "testdata", "harbour-icons")
 
 // withHarbourIcons is the reader's dark look with the made-up icon theme, its problems kept.
 func withHarbourIcons(test *testing.T) (theme.Look, *[]error) {
@@ -37,7 +38,7 @@ func withHarbourIcons(test *testing.T) (theme.Look, *[]error) {
 	if err != nil {
 		test.Fatal(err)
 	}
-	themes, err := theme.ReadIconThemes(content, harbourFolder)
+	themes, err := icontheme.Read(content, harbourFolder)
 	if err != nil || len(themes) != 1 {
 		test.Fatalf("the made-up set reads into %d icon themes: %v", len(themes), err)
 	}

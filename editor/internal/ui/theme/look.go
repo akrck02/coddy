@@ -6,6 +6,7 @@ import (
 	"github.com/akrck02/bubble"
 	"github.com/akrck02/bubble/goui"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -40,7 +41,7 @@ type Look struct {
 
 	// Icons is the icon theme files and folders are drawn with, and Pictures its pictures, drawn
 	// once; nil for Lucide's icons, tinted by the code's colours.
-	Icons    *IconTheme
+	Icons    *icontheme.Theme
 	Pictures *Pictures
 }
 

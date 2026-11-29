@@ -39,6 +39,7 @@ ui/viewer/title                                         the open file's name, cr
 ui/shortcut · shortcut/keyprofile · controls · pane · kept · linewrap   what every pane shares
 ui/frame                                                the keys, clicks and wheel of one frame
 ui/theme                                                the colours and the icons
+ui/theme/icontheme                                      Zed's icon themes, read as paths
 ────────────────────────────────────────────────────────the interface above, the domain below
 languageserver/fleet · languageserver/datafolder · workspace · plugins   what the window runs and keeps open, and each server's data folder
 language/jvm · jvm/gradle · jvm/maven                  Java and Kotlin and their build tools, which only main imports

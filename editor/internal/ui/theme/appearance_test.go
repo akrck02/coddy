@@ -1,9 +1,13 @@
 package theme
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
+)
 
 func TestAnAppearanceStartsInTheThemesNamedOrTheDefault(test *testing.T) {
-	icons := []IconTheme{{Name: "Harbour"}}
+	icons := []icontheme.Theme{{Name: "Harbour"}}
 	chosen := NewAppearance(nil, "Dark Modern", false, icons, "Harbour", nil)
 	if chosen.Theme().Name != "Dark Modern" || chosen.IconTheme() == nil || chosen.Look().Icons != chosen.IconTheme() {
 		test.Fatalf("it starts in %q, icons %v", chosen.Theme().Name, chosen.IconTheme())
@@ -15,7 +19,7 @@ func TestAnAppearanceStartsInTheThemesNamedOrTheDefault(test *testing.T) {
 }
 
 func TestChoosingAnotherThemeChangesTheLookAndKeepsThePictures(test *testing.T) {
-	icons := []IconTheme{{Name: "Harbour"}}
+	icons := []icontheme.Theme{{Name: "Harbour"}}
 	appearance := NewAppearance(nil, DefaultLight, false, icons, "", nil)
 	appearance.ChooseTheme(Find(appearance.Themes(), DefaultDark, true))
 	appearance.ChooseIconTheme(&appearance.IconThemes()[0])

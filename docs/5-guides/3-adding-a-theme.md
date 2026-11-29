@@ -32,7 +32,7 @@ Icon themes are Zed's too: a folder with `icon_themes/*.json` and the SVG files 
 the folder into `~/.config/coddy/icon-themes/`, or install it in Zed: Coddy also lists Zed's
 installed extensions. [Get started](../2-get-started.md) says where they go on each system.
 
-Icon themes are read and matched in the same package, apart from the colours: `theme.LoadIconThemes`
-lists them, `IconTheme.FilePicture` names a file's picture as Zed does, and `theme.Pictures` draws each
-SVG once per size. The `controls` package only joins them to the look, in `controls.FileIcon` and
+Icon themes are read and matched in a package of their own, `ui/theme/icontheme`: `icontheme.Load`
+lists them, and `icontheme.Theme.FilePicture` names a file's picture as Zed does. It only reads
+paths; `theme.Pictures` draws each SVG once per size. The `controls` package only joins them to the look, in `controls.FileIcon` and
 `controls.DrawIcon`. A file of a kind Lucide has no icon for gets one in `ui/theme/kinds.go`.

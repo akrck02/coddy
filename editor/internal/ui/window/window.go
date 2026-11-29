@@ -3,9 +3,11 @@
 package window
 
 import (
+	"sync/atomic"
+
 	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
 	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
-	"sync/atomic"
+	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
@@ -55,7 +57,7 @@ type Settings struct {
 	// one not there draws Lucide's icons, tinted by the theme.
 	IconTheme string
 	// IconThemes are the icon themes the settings offer, besides Lucide's.
-	IconThemes []theme.IconTheme
+	IconThemes []icontheme.Theme
 	// IconThemesFolder is the folder the settings say a person's own icon themes are read from.
 	IconThemesFolder string
 	// KeyProfile names the profile of keys to start with, among those in KeymapsFolder; "" or one

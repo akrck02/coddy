@@ -4,6 +4,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -38,7 +39,7 @@ func buildIconThemes(context *ui.Context, models pane.Models) {
 }
 
 // buildIconThemeCard is an icon theme's card; it tells whether the card was clicked.
-func buildIconThemeCard(context *ui.Context, models pane.Models, name string, iconTheme *theme.IconTheme) bool {
+func buildIconThemeCard(context *ui.Context, models pane.Models, name string, iconTheme *icontheme.Theme) bool {
 	look := models.Appearance.Look()
 	look.Icons, look.Pictures = iconTheme, nil
 	if iconTheme != nil {
@@ -81,7 +82,7 @@ func buildIconSample(context *ui.Context, icon theme.Icon, pictures *theme.Pictu
 }
 
 // sameIconTheme tells whether two icon themes are the one theme, nil being Lucide's.
-func sameIconTheme(one, other *theme.IconTheme) bool {
+func sameIconTheme(one, other *icontheme.Theme) bool {
 	if one == nil || other == nil {
 		return one == other
 	}

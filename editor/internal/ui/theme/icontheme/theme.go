@@ -1,4 +1,6 @@
-package theme
+// Package icontheme reads Zed's icon themes: the picture (an SVG file) each file and folder is drawn
+// with, found by its name as Zed finds it. It reads paths only; drawing them is the theme's.
+package icontheme
 
 import (
 	"encoding/json"
@@ -8,9 +10,9 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// IconTheme is one of Zed's icon themes: the picture (an SVG file) each file and folder is drawn
+// Theme is one of Zed's icon themes: the picture (an SVG file) each file and folder is drawn
 // with. Its format is https://zed.dev/docs/extensions/icon-themes.
-type IconTheme struct {
+type Theme struct {
 	Name string
 	// Dark tells whether it is drawn for a dark theme.
 	Dark bool
@@ -30,8 +32,8 @@ type folderPictures struct {
 	Expanded  string `json:"expanded"`
 }
 
-// iconThemeFile is a file of icon themes, as Zed writes it.
-type iconThemeFile struct {
+// themeFile is a file of icon themes, as Zed writes it.
+type themeFile struct {
 	Themes []struct {
 		Name         string                    `json:"name"`
 		Appearance   string                    `json:"appearance"`
@@ -46,16 +48,16 @@ type iconThemeFile struct {
 	} `json:"themes"`
 }
 
-// ReadIconThemes reads a file of icon themes, its pictures' paths starting at folder.
-func ReadIconThemes(content []byte, folder string) ([]IconTheme, error) {
-	var file iconThemeFile
+// Read reads a file of icon themes, its pictures' paths starting at folder.
+func Read(content []byte, folder string) ([]Theme, error) {
+	var file themeFile
 	if err := json.Unmarshal(content, &file); err != nil {
-		return nil, failure.Wrap(NotAnIconThemeFile, "", err)
+		return nil, failure.Wrap(NotAFile, "", err)
 	}
 	if len(file.Themes) == 0 {
-		return nil, NoIconThemes
+		return nil, NoThemes
 	}
-	themes := make([]IconTheme, 0, len(file.Themes))
+	themes := make([]Theme, 0, len(file.Themes))
 	for _, each := range file.Themes {
 		pictures := make(map[string]string, len(each.Pictures))
 		for kind, picture := range each.Pictures {
@@ -65,7 +67,7 @@ func ReadIconThemes(content []byte, folder string) ([]IconTheme, error) {
 		for name, named := range each.NamedFolders {
 			namedFolders[name] = named.from(folder)
 		}
-		themes = append(themes, IconTheme{
+		themes = append(themes, Theme{
 			Name: each.Name, Dark: each.Appearance != "light", Folder: folder,
 			stems: each.Stems, suffixes: each.Suffixes, pictures: pictures,
 			folders: each.Folders.from(folder), namedFolders: namedFolders, chevrons: each.Chevrons.from(folder),
@@ -90,7 +92,7 @@ func fromFolder(folder, path string) string {
 
 // FilePicture is a file's picture, found as Zed finds it: by whole name, by each end after a dot
 // (longest first), by what comes before the first dot, then the default; "" when there is none.
-func (set IconTheme) FilePicture(name string) string {
+func (set Theme) FilePicture(name string) string {
 	if kind, found := set.kindOf(name); found {
 		return set.pictures[kind]
 	}
@@ -115,7 +117,7 @@ func (set IconTheme) FilePicture(name string) string {
 }
 
 // kindOf is the kind of file a name, or an end of one, stands for.
-func (set IconTheme) kindOf(part string) (string, bool) {
+func (set Theme) kindOf(part string) (string, bool) {
 	if kind, found := set.stems[part]; found {
 		return kind, true
 	}
@@ -125,7 +127,7 @@ func (set IconTheme) kindOf(part string) (string, bool) {
 
 // FolderPicture is the picture a folder is drawn with, open or closed: its own by its name, or
 // every folder's; "" when the theme has none.
-func (set IconTheme) FolderPicture(name string, open bool) string {
+func (set Theme) FolderPicture(name string, open bool) string {
 	if named, found := set.namedFolders[strings.TrimSpace(name)]; found {
 		if picture := named.of(open); picture != "" {
 			return picture
@@ -135,7 +137,7 @@ func (set IconTheme) FolderPicture(name string, open bool) string {
 }
 
 // ChevronPicture is the picture of a folder's chevron, open or closed; "" when the theme has none.
-func (set IconTheme) ChevronPicture(open bool) string {
+func (set Theme) ChevronPicture(open bool) string {
 	return set.chevrons.of(open)
 }
 

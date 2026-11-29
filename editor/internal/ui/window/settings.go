@@ -4,6 +4,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -33,7 +34,7 @@ func (application *Window) tellProblem(problem error) {
 func (application *Window) startThemes(settings Settings) {
 	application.tell = settings.Tell
 	application.appearance = theme.NewAppearance(settings.Themes, settings.Theme, settings.Dark, settings.IconThemes, settings.IconTheme, application.tellProblem)
-	application.appearance.ThemesFolder, application.appearance.IconThemesFolder = theme.Folder(), theme.IconThemesFolder()
+	application.appearance.ThemesFolder, application.appearance.IconThemesFolder = theme.Folder(), icontheme.Folder()
 	if settings.ThemesFolder != "" {
 		application.appearance.ThemesFolder = settings.ThemesFolder
 	}
