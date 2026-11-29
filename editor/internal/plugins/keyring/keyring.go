@@ -30,6 +30,11 @@ const (
 // TODO(akrck02): Windows' Credential Manager has no program that reads a secret back; it needs
 // its API (CredReadW, through syscall), and until then Windows has no keyring here.
 
+// System is the system's keyring.
+var System = system{}
+
+type system struct{}
+
 type invocation struct {
 	program   string
 	arguments []string
@@ -37,7 +42,7 @@ type invocation struct {
 }
 
 // Read is the secret kept for an account of a service: NotFound when there is none.
-func Read(service, account string) (string, error) {
+func (system) Read(service, account string) (string, error) {
 	output, err := run(runtime.GOOS, reading, service, account, "")
 	if err != nil {
 		return "", err
@@ -47,13 +52,13 @@ func Read(service, account string) (string, error) {
 }
 
 // Write keeps a secret for an account of a service, replacing any kept before.
-func Write(service, account, secret string) error {
+func (system) Write(service, account, secret string) error {
 	_, err := run(runtime.GOOS, writing, service, account, secret)
 	return err
 }
 
 // Delete forgets the secret kept for an account of a service; one never kept is not an error.
-func Delete(service, account string) error {
+func (system) Delete(service, account string) error {
 	_, err := run(runtime.GOOS, deleting, service, account, "")
 	if errors.Is(err, NotFound) {
 		return nil

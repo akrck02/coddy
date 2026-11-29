@@ -50,7 +50,7 @@ func readWritten(test *testing.T, written string) string {
 // Any program can read the command line.
 func TestOnLinuxASecretIsGivenToSecretToolOnItsInputNeverInItsArguments(test *testing.T) {
 	written := fakeSecretTool(test)
-	if err := Write("lighthouse", "keeper", "lamp oil"); err != nil {
+	if err := System.Write("lighthouse", "keeper", "lamp oil"); err != nil {
 		test.Fatal(err)
 	}
 	want := "store --label=lighthouse keeper service lighthouse account keeper\nlamp oil"
@@ -61,21 +61,21 @@ func TestOnLinuxASecretIsGivenToSecretToolOnItsInputNeverInItsArguments(test *te
 
 func TestOnLinuxASecretKeptIsReadBackAndOneNotKeptIsNotFound(test *testing.T) {
 	fakeSecretTool(test)
-	secret, err := Read("lighthouse", "keeper")
+	secret, err := System.Read("lighthouse", "keeper")
 	if err != nil || secret != "lamp oil" {
 		test.Errorf("the secret kept is %q (%v)", secret, err)
 	}
-	if _, err := Read("lighthouse", "harbour"); !errors.Is(err, NotFound) {
+	if _, err := System.Read("lighthouse", "harbour"); !errors.Is(err, NotFound) {
 		test.Errorf("a secret not kept gave %v, want keyring.not-found", err)
 	}
-	if _, err := Read("lighthouse", "locked"); !errors.Is(err, Failed) || !strings.Contains(err.Error(), "the collection is locked") {
+	if _, err := System.Read("lighthouse", "locked"); !errors.Is(err, Failed) || !strings.Contains(err.Error(), "the collection is locked") {
 		test.Errorf("a keyring that fails gave %v, want keyring.failed with what it said", err)
 	}
 }
 
 func TestOnLinuxASecretIsForgottenWithSecretToolsClear(test *testing.T) {
 	written := fakeSecretTool(test)
-	if err := Delete("lighthouse", "keeper"); err != nil {
+	if err := System.Delete("lighthouse", "keeper"); err != nil {
 		test.Fatal(err)
 	}
 	if got := readWritten(test, written); got != "clear service lighthouse account keeper\n" {

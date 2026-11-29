@@ -17,23 +17,9 @@ type Keyring interface {
 	Delete(service, account string) error
 }
 
-type systemKeyring struct{}
-
-func (systemKeyring) Read(service, account string) (string, error) {
-	return keyring.Read(service, account)
-}
-
-func (systemKeyring) Write(service, account, secret string) error {
-	return keyring.Write(service, account, secret)
-}
-
-func (systemKeyring) Delete(service, account string) error {
-	return keyring.Delete(service, account)
-}
-
 func (plugin *Plugin) keyring() Keyring {
 	if plugin.secrets == nil {
-		return systemKeyring{}
+		return keyring.System
 	}
 	return plugin.secrets
 }
