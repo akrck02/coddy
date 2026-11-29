@@ -43,9 +43,8 @@ type Mode struct {
 	// tabWords and pageWords are the titles' counts, written when what they count changes
 	tabWords, pageWords kept.Value[usesTally, string]
 	seen                map[mode.Use]bool
-	// seenUses and probables count the uses seen and the probable ones, kept as they change, so the
-	// titles need not walk the uses each frame
-	seenUses, probables int
+	// counted are the uses under each place, kept as they change
+	counted map[place]counts
 	// byFile are the uses of each file, as indexes in uses
 	byFile map[workspace.FileReference][]int
 	// current is the use n went to last, as an index in uses; -1 before the first
@@ -56,7 +55,8 @@ type Mode struct {
 
 // New makes the uses mode, reading projects' builds with the readers given.
 func New(readers []builds.Reader) *Mode {
-	return &Mode{readers: readers, seen: map[mode.Use]bool{}, byFile: map[workspace.FileReference][]int{}, current: -1}
+	return &Mode{readers: readers, seen: map[mode.Use]bool{}, byFile: map[workspace.FileReference][]int{},
+		counted: map[place]counts{}, current: -1}
 }
 
 // Name is the sidebar's title in this mode.
@@ -177,41 +177,22 @@ func (uses *Mode) ProjectOrder() []int {
 // Decorate counts the uses of each file, folder and project, those not confirmed yet apart ("2+1?"),
 // and marks a file whose uses were all seen.
 func (uses *Mode) Decorate(row sidebar.Row) sidebar.Decoration {
-	count, seen, probable := uses.countUnder(row)
-	if count == 0 {
+	counted := uses.counted[placeOf(row)]
+	if counted.uses == 0 {
 		return sidebar.Decoration{}
 	}
 	ink := sidebar.WarningInk
-	if seen == count {
+	if counted.seen == counted.uses {
 		ink = sidebar.PositiveInk
 	}
-	decoration := sidebar.Decoration{Words: []sidebar.Word{{Text: countText(count-probable, probable), Ink: ink}}}
+	decoration := sidebar.Decoration{Words: []sidebar.Word{{Text: countText(counted.uses-counted.probable, counted.probable), Ink: ink}}}
 	if row.Kind == sidebar.FileRow {
 		decoration.Mark = sidebar.OpenMark
-		if seen == count {
+		if counted.seen == counted.uses {
 			decoration.Mark = sidebar.DoneMark
 		}
 	}
 	return decoration
-}
-
-// countUnder counts the uses under a row, those seen, and those not confirmed yet.
-func (uses *Mode) countUnder(row sidebar.Row) (count, seen, probable int) {
-	for file, indexes := range uses.byFile {
-		if file.Project != row.Project || !under(row, file.Path) {
-			continue
-		}
-		for _, index := range indexes {
-			count++
-			if uses.seen[uses.uses[index]] {
-				seen++
-			}
-			if uses.uses[index].Probable {
-				probable++
-			}
-		}
-	}
-	return count, seen, probable
 }
 
 // countText writes a count of uses, those not confirmed yet apart: "3", "2+1?", "1?".
@@ -225,19 +206,6 @@ func countText(sure, probable int) string {
 	return fmt.Sprint(sure, "+", probable, "?")
 }
 
-// under tells whether a file's path is the row's file, or inside its folder or project.
-func under(row sidebar.Row, path string) bool {
-	switch row.Kind {
-	case sidebar.FileRow:
-		return path == row.Path
-	case sidebar.FolderRow:
-		return len(path) > len(row.Path) && path[:len(row.Path)] == row.Path && path[len(row.Path)] == '/'
-	case sidebar.ProjectRow:
-		return true
-	}
-	return false
-}
-
 // Press ticks every use of a file as seen, or none again; moveOn goes on to the next use not seen.
 func (uses *Mode) Press(file workspace.FileReference, moveOn bool) {
 	seen := !uses.fileSeen(file)
@@ -248,42 +216,6 @@ func (uses *Mode) Press(file workspace.FileReference, moveOn bool) {
 	if seen && moveOn {
 		uses.goToUnseen()
 	}
-}
-
-// fileSeen tells whether every use of a file was seen.
-func (uses *Mode) fileSeen(file workspace.FileReference) bool {
-	for _, index := range uses.byFile[file] {
-		if !uses.seen[uses.uses[index]] {
-			return false
-		}
-	}
-	return len(uses.byFile[file]) > 0
-}
-
-// count counts the uses seen and the probable ones again, as the uses change.
-func (uses *Mode) count() {
-	uses.seenUses, uses.probables = 0, 0
-	for _, use := range uses.uses {
-		if uses.seen[use] {
-			uses.seenUses++
-		}
-		if use.Probable {
-			uses.probables++
-		}
-	}
-}
-
-// markSeen ticks a use as seen, or not seen again, keeping the count of those seen.
-func (uses *Mode) markSeen(use mode.Use, seen bool) {
-	if uses.seen[use] == seen {
-		return
-	}
-	uses.seen[use] = seen
-	if seen {
-		uses.seenUses++
-		return
-	}
-	uses.seenUses--
 }
 
 // Bindings are the uses mode's keys; each has Alt or is a function key, so that none is a letter

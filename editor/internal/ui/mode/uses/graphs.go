@@ -149,21 +149,14 @@ func (uses *Mode) buildNameGraph(context *ui.Context) {
 
 // fileCount is a file's count of uses, those not confirmed yet apart.
 func (uses *Mode) fileCount(file workspace.FileReference) string {
-	probable := 0
-	for _, index := range uses.byFile[file] {
-		if uses.uses[index].Probable {
-			probable++
-		}
-	}
-	return countText(len(uses.byFile[file])-probable, probable)
+	counted := uses.counted[place{file.Project, file.Path}]
+	return countText(counted.uses-counted.probable, counted.probable)
 }
 
 // fileKind is lit when a server confirmed a use of the file, plain when all its uses are probable.
 func (uses *Mode) fileKind(file workspace.FileReference) boxKind {
-	for _, index := range uses.byFile[file] {
-		if !uses.uses[index].Probable {
-			return litBox
-		}
+	if counted := uses.counted[place{file.Project, file.Path}]; counted.uses > counted.probable {
+		return litBox
 	}
 	return plainBox
 }

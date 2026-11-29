@@ -117,7 +117,7 @@ type usesTally struct {
 
 // tally counts the uses as the titles say them.
 func (uses *Mode) tally() usesTally {
-	return usesTally{name: uses.name, uses: len(uses.uses), files: len(uses.byFile), seen: uses.seenUses, probables: uses.probables}
+	return usesTally{name: uses.name, uses: len(uses.uses), files: len(uses.byFile), seen: uses.counted[everywhere].seen, probables: uses.counted[everywhere].probable}
 }
 
 // tabTitle is the tab's count of the uses: "4 uses in 3 files · 1 of 4 seen".

@@ -297,3 +297,20 @@ func TestTheSeenCountFollowsTicksUnticksAndANewList(test *testing.T) {
 		test.Errorf("with one use left, ticked before, the header says %q", uses.Header())
 	}
 }
+
+func TestAFolderCountsOnlyTheUsesInsideItAndTheTicksOfThem(test *testing.T) {
+	uses, _ := lamps()
+	inside := workspace.FileReference{Project: 0, Path: "lamps/Wick.java"}
+	beside := workspace.FileReference{Project: 0, Path: "lampshade/Shade.java"}
+	found := append([]mode.Use{}, uses.uses...)
+	found = append(found, mode.Use{File: inside, Line: 1, Start: 1, End: 5}, mode.Use{File: beside, Line: 1, Start: 1, End: 5})
+	uses.SetUses("Lamp", 1, found, "")
+	folder := sidebar.Row{Kind: sidebar.FolderRow, Project: 0, Path: "lamps"}
+	if words := uses.Decorate(folder).Words; len(words) == 0 || words[0].Text != "1" || words[0].Ink != sidebar.WarningInk {
+		test.Errorf("the folder lamps is counted %+v, want 1 not seen", words)
+	}
+	uses.Press(inside, false)
+	if words := uses.Decorate(folder).Words; words[0].Ink != sidebar.PositiveInk || uses.Header() != "1 of 6 seen" {
+		test.Errorf("after its file is pressed the folder shows %+v, the header %q", words, uses.Header())
+	}
+}
