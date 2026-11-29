@@ -68,10 +68,10 @@ const settleCheck = 5 * time.Second
 func (fleet *Fleet) afterImports(key string, client *languageserver.Client, first bool) {
 	imports := client.Server.Import.OwnHome || client.Server.Import.Models != nil
 	if !imports || fleet.work.Synchronous() {
-		return // a test's queue would wait here for ever
+		return // a queue that runs each job at once would wait here for as long as the server runs
 	}
 	fleet.work.Run("imports "+key, func(stop context.Context) func() {
-		if !settled(stop, client, first) {
+		if !settled(stop, client, first, settleCheck) {
 			return nil
 		}
 		if first {
@@ -87,24 +87,32 @@ func (fleet *Fleet) afterImports(key string, client *languageserver.Client, firs
 	})
 }
 
-// settled waits for a server's import to settle: once it works again, unless importing says it
-// may still be importing, as it is when it starts. False when it ended or the wait was stopped.
-func settled(stop context.Context, client *languageserver.Client, importing bool) bool {
-	ticker := time.NewTicker(settleCheck)
+// settling is what tells that a server's import has settled.
+type settling interface {
+	Exited() <-chan struct{}
+	Busy() bool
+	Settled(now time.Time) bool
+}
+
+// settled waits for a server's import to settle, looking every so often: once it works again,
+// unless importing says it may still be importing, as it is when it starts. False when it ended
+// or the wait was stopped, so the wait never outlives the server.
+func settled(stop context.Context, server settling, importing bool, every time.Duration) bool {
+	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 	for {
 		select {
-		case <-client.Exited():
+		case <-server.Exited():
 			return false
 		case <-stop.Done():
 			return false
 		case <-ticker.C:
 		}
-		if client.Busy() {
+		if server.Busy() {
 			importing = true
 			continue
 		}
-		if importing && client.Settled(time.Now()) {
+		if importing && server.Settled(time.Now()) {
 			return true
 		}
 	}
