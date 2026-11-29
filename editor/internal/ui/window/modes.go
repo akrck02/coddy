@@ -24,7 +24,6 @@ func (application *Window) startModes(modes []mode.Mode, name string) {
 	}
 	application.turnOn(chosen)
 	application.loadKeyProfiles()
-	application.buildCommandTable()
 }
 
 // setMode turns a mode on; the file open stays open, shown as the mode shows a file.

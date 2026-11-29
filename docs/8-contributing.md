@@ -49,7 +49,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       finder/                  finding files by name, lines by content, and the uses of a name
       settings/                the settings screen: its sections, the appearance and the memory
         keymap/                the keys section: every action's keys, the profiles, a key recorded
-        plugincards/           the plugins section: a card per plugin, its settings, what it needs
+        plugincards/           the plugins section: a card per plugin, its settings, what it needs, installs
       navigation/              following names: asking a server, declarations, libraries, hovers, words
         usesearch/             the uses of a name across the projects, each place checked by its server
         trail/                 the places followed, to go back to and forward again
@@ -58,7 +58,7 @@ editor/                        a module of its own: Coddy, built on the sdk
         review/                the review mode: the changes, each marked as viewed
         uses/                  the uses mode: every use of a name across the projects in sight
         pluginmode/            a mode a plugin gives, its screen drawn by the plugin
-      shortcut/                the keys' contract: bindings, chords, profiles, the command table
+      shortcut/                the keys' contract: bindings, chords, profiles, the command table and its keymap
       pane/                    what a pane reads and scrolls with: the keys pressed, a scrolling list
       kept/                    a value made from data and kept until the data changes, such as Words
       controls/                Coddy's own controls: action buttons, key caps, crumbs, rows, file icons, the toast

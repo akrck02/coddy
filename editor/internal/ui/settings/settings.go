@@ -5,6 +5,7 @@ package settings
 import (
 	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"github.com/akrck02/coddy/editor/internal/ui/settings/plugincards"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
@@ -34,11 +35,11 @@ var sections = []struct {
 	{Plugins, "Plugins", "puzzle"},
 }
 
-// Window is what the settings show and change; the keys' and the plugins' sections ask their part
-// through keymap.Window and plugincards.Window.
+// Window is what the settings show and change; the keys' and the plugins' sections change the
+// keymap and the plugins the screen is made with.
 type Window interface {
-	keymap.Window
-	plugincards.Window
+	Look() theme.Look
+	Keys() pane.Keys
 	// Binding is the window's action of an id, with the chosen profile's keys.
 	Binding(id string) shortcut.Binding
 	// Appearance is the themes and icon themes to choose from, those chosen, and where a person's own
@@ -53,7 +54,13 @@ type Window interface {
 	DocumentUse() (documents, bytes int)
 }
 
-// Screen is the settings' screen: whether it shows, and at which section.
+// New is the settings' screen of a window whose commands run with a keymap, listed by topic by
+// sections, and whose plugins are installed.
+func New(commands *shortcut.Keymap, sections func() []keymap.Section, installed *plugincards.Installed) Screen {
+	return Screen{keys: keymap.NewEditor(commands, sections), plugins: plugincards.NewSection(installed)}
+}
+
+// Screen is the settings' screen: whether it shows, and at which section. It is made with New.
 type Screen struct {
 	Open    bool
 	Section Section
@@ -100,19 +107,19 @@ func (screen *Screen) Build(context *ui.Context, window Window) {
 			context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.Pad(settingsPadding), Gap: 16}, func() {
 				switch screen.Section {
 				case Keys:
-					screen.keys.Build(context, window)
+					screen.keys.Build(context, window.Look(), window.Keys())
 				case Memory:
 					screen.memory.build(context, window)
 				case Plugins:
-					screen.plugins.Build(context, window, contentWidth(context))
+					screen.plugins.Build(context, window.Look(), contentWidth(context))
 				default:
 					buildAppearance(context, window)
 				}
 			})
 		})
 	})
-	screen.plugins.BuildSheets(context, window)
-	screen.keys.BuildNaming(context, window)
+	screen.plugins.BuildSheets(context, window.Look())
+	screen.keys.BuildNaming(context)
 }
 
 // contentWidth is the width inside the section shown, from the last frame; 0 before there is one.

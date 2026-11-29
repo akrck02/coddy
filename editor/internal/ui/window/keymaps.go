@@ -36,14 +36,18 @@ var topicLooks = [...]struct{ title, icon string }{
 // placeNames say where a command works, when not anywhere, beside it on the keys screen.
 var placeNames = map[shortcut.Place]string{inSidebar: "In the sidebar", inViewer: "In the file", editing: "While editing", inFinder: "In the finder", inSettings: "In the settings"}
 
-// loadKeyProfiles reads the person's profiles of keys and chooses the one the settings name, if it
-// is there. A profile that cannot be read is told, and left out.
+// loadKeyProfiles reads the person's profiles of keys, chooses the one the settings name, if it
+// is there, and makes the commands with its keys. A profile that cannot be read is told, and left out.
 func (application *Window) loadKeyProfiles() {
 	profiles, problems := shortcut.LoadProfiles(application.keymapsFolder(), application.settings.KeyProfile)
 	for _, problem := range problems {
 		application.tellProblem(problem)
 	}
-	application.keyProfiles = profiles
+	keymap, err := shortcut.NewKeymap(profiles, application.listCommands)
+	if err != nil {
+		application.toast.Say(err.Error()) // TestEveryCommandHasAnIdOfItsOwn keeps this from happening
+	}
+	application.commands = keymap
 }
 
 // keymapsFolder is where the profiles of keys are kept.
@@ -54,20 +58,15 @@ func (application *Window) keymapsFolder() string {
 	return shortcut.Folder()
 }
 
-// buildCommandTable makes the commands with Coddy's keys and the chosen profile's, when the
-// profile or a key changes: the mode's own first, then the panes', then the window's.
-func (application *Window) buildCommandTable() {
+// listCommands are the window's commands with Coddy's keys: the mode's own first, then the
+// panes', then the window's.
+func (application *Window) listCommands() []shortcut.Command {
 	var commands []shortcut.Command
 	for _, group := range [][]shortcut.Command{application.modesOwnCommands(), application.paneCommands(),
 		application.windowCommands(), application.modeCommands()} {
 		commands = append(commands, group...)
 	}
-	profile, _ := application.keyProfiles.Keys()
-	table, err := shortcut.NewTable(commands, profile)
-	if err != nil {
-		application.toast.Say(err.Error()) // TestEveryCommandHasAnIdOfItsOwn keeps this from happening
-	}
-	application.commands = table
+	return commands
 }
 
 // Action is the action of an ID, making the window the action.Catalog its keys, buttons, menu and
@@ -86,9 +85,9 @@ func (application *Window) Binding(id string) shortcut.Binding {
 	return command.Binding
 }
 
-// KeySections are every command, by topic, with the keys of the profile chosen, for the keys
+// keySections are every command, by topic, with the keys of the profile chosen, for the keys
 // screen; a double click, which selects a word, closes the caret's section.
-func (application *Window) KeySections() []keymap.Section {
+func (application *Window) keySections() []keymap.Section {
 	sections := make([]keymap.Section, len(topicLooks))
 	for index, look := range topicLooks {
 		sections[index] = keymap.Section{Title: look.title, Icon: look.icon}
@@ -118,62 +117,5 @@ func labels(presses []shortcut.Press) []string {
 	return written
 }
 
-// KeyProfiles are the names of the profiles to choose from: Coddy's own first, then the person's.
-func (application *Window) KeyProfiles() []string { return application.keyProfiles.Names() }
-
 // KeyProfile is the name of the profile chosen, to start with it the next time.
-func (application *Window) KeyProfile() string { return application.keyProfiles.Chosen() }
-
-// ChooseKeyProfile runs the commands with a profile's keys, from this frame on; Coddy's name, or
-// one not there, chooses Coddy's own keys.
-func (application *Window) ChooseKeyProfile(name string) {
-	application.keyProfiles.Choose(name)
-	application.buildCommandTable()
-}
-
-// NewKeyProfile makes a profile of the person's, a copy of the one chosen, saves it and chooses it.
-func (application *Window) NewKeyProfile(name string) error {
-	return application.changedKeys(application.keyProfiles.New(name))
-}
-
-// RenameKeyProfile gives the profile chosen another name; Coddy's own keeps its name.
-func (application *Window) RenameKeyProfile(name string) error {
-	return application.keyProfiles.Rename(name)
-}
-
-// RemoveKeyProfile deletes the profile chosen and goes back to Coddy's own keys.
-func (application *Window) RemoveKeyProfile() error {
-	return application.changedKeys(application.keyProfiles.Remove())
-}
-
-// KeyConflict is what the keys run already, in a place the command of an id works in too: its
-// description, "" when they run nothing there.
-func (application *Window) KeyConflict(id string, press shortcut.Press) string {
-	return application.commands.Conflict(id, press)
-}
-
-// SetKey makes a chord a command's key at slot, in the chosen profile, and saves it; another
-// command loses the chord where both work. A chord that could be typed by mistake is refused.
-func (application *Window) SetKey(id string, slot int, press shortcut.Press) error {
-	return application.changedKeys(application.keyProfiles.Change(func(keys map[string][]string) error {
-		return application.commands.SetKey(keys, id, slot, press)
-	}))
-}
-
-// ResetKeys gives a command Coddy's own keys again, in the profile chosen.
-func (application *Window) ResetKeys(id string) error {
-	return application.changedKeys(application.keyProfiles.Change(func(keys map[string][]string) error {
-		delete(keys, id)
-		return nil
-	}))
-}
-
-// changedKeys runs the commands with the keys of the profile chosen from now on, unless changing
-// it failed with err, which it gives back.
-func (application *Window) changedKeys(err error) error {
-	if err != nil {
-		return err
-	}
-	application.buildCommandTable()
-	return nil
-}
+func (application *Window) KeyProfile() string { return application.commands.Chosen() }

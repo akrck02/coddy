@@ -3,6 +3,7 @@ package plugincards
 import (
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -56,11 +57,11 @@ func (section *Section) fitColumns(context *ui.Context, width float32) int {
 
 // buildPlugin is one plugin's card; the whole card is its power switch, and a working one shows a
 // dot of colour at its top right.
-func (section *Section) buildPlugin(context *ui.Context, window Window, plugin *plugins.Plugin, cardWidth float32) {
+func (section *Section) buildPlugin(context *ui.Context, look theme.Look, plugin *plugins.Plugin, cardWidth float32) {
 	palette := context.Theme
 	context.Push(plugin.Name)
 	defer context.Pop()
-	card := ui.Look{Fill: window.Look().Editor, Border: palette.Line, BorderWidth: 1, Radius: 12}
+	card := ui.Look{Fill: look.Editor, Border: palette.Line, BorderWidth: 1, Radius: 12}
 	ink := palette.Ink
 	if !plugin.Ready() {
 		// no fill of its own, since a theme's greys may be lighter or darker than its cards
@@ -68,10 +69,10 @@ func (section *Section) buildPlugin(context *ui.Context, window Window, plugin *
 	}
 	layout := ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow(), Padding: ui.Pad(cardPadding), Gap: 12}
 	content := func() {
-		buildPluginTitle(context, window, plugin, ink)
+		section.buildPluginTitle(context, look, plugin, ink)
 		section.buildDescription(context, plugin, cardWidth-2*cardPadding, !plugin.Ready())
 		context.Spacer()
-		section.buildPluginBar(context, window, plugin)
+		section.buildPluginBar(context, plugin)
 	}
 	if len(plugin.Missing) > 0 {
 		// off until what it needs is installed: a click would change nothing
@@ -81,16 +82,16 @@ func (section *Section) buildPlugin(context *ui.Context, window Window, plugin *
 	hovered := card
 	hovered.Border = palette.Primary
 	if context.Clickable(powerWords(plugin.On), layout, ui.Looks{Normal: card, Hovered: hovered, Pressed: hovered}, content) {
-		window.TurnPlugin(plugin, !plugin.On)
+		plugin.Turn(!plugin.On)
 		section.restartWaits = section.restartWaits || plugin.NeedsRestart()
 	}
 }
 
 // buildPluginTitle is the top of a card: the badge, the name, and the subtitle under it.
-func buildPluginTitle(context *ui.Context, window Window, plugin *plugins.Plugin, ink draw2d.Color) {
+func (section *Section) buildPluginTitle(context *ui.Context, look theme.Look, plugin *plugins.Plugin, ink draw2d.Color) {
 	palette := context.Theme
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 12, AlignY: ui.Center}, func() {
-		buildBadge(context, window, plugin.Badge)
+		section.buildBadge(context, plugin.Badge)
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 4}, func() {
 			context.Box(ui.Layout{Gap: 8, AlignY: ui.Center}, func() {
 				context.Text(plugin.Name, ui.TextStyle{Size: palette.TextSize + 1, Weight: draw2d.Bold, Color: ink})
@@ -101,31 +102,31 @@ func buildPluginTitle(context *ui.Context, window Window, plugin *plugins.Plugin
 			buildPluginSubtitle(context, plugin)
 		})
 		if plugin.Ready() {
-			buildWorkingDot(context, window)
+			buildWorkingDot(context, look)
 		}
 	})
 }
 
 // buildWorkingDot is the dot of a working plugin, in the theme's colour for what was added.
-func buildWorkingDot(context *ui.Context, window Window) {
+func buildWorkingDot(context *ui.Context, look theme.Look) {
 	context.Box(ui.Layout{Direction: ui.Vertical, Height: ui.Fixed(badgeSize)}, func() {
 		dot := ui.Layout{Width: ui.Fixed(workingDotSize), Height: ui.Fixed(workingDotSize)}
-		context.Frame(dot, ui.Look{Fill: window.Look().Created, Radius: workingDotSize / 2}, func() {})
+		context.Frame(dot, ui.Look{Fill: look.Created, Radius: workingDotSize / 2}, func() {})
 	})
 }
 
 // buildBadge is the picture that stands for a plugin: its own file, its Lucide icon on a wash of
 // its colour, or its initial on its colour.
-func buildBadge(context *ui.Context, window Window, badge plugins.Badge) {
+func (section *Section) buildBadge(context *ui.Context, badge plugins.Badge) {
 	square := ui.Layout{Width: ui.Fixed(badgeSize), Height: ui.Fixed(badgeSize), AlignX: ui.Center, AlignY: ui.Center}
 	if badge.Source != nil {
-		if picture := window.PluginPictures().SourcePicture(badge.Initial+"builtin", badge.Source, badgeSize*pictureDensity); picture != nil {
+		if picture := section.installed.Pictures.SourcePicture(badge.Initial+"builtin", badge.Source, badgeSize*pictureDensity); picture != nil {
 			context.Image(picture, square, badgeRadius)
 			return
 		}
 	}
 	if badge.File != "" {
-		if picture := window.PluginPictures().Picture(badge.File, badgeSize*pictureDensity); picture != nil {
+		if picture := section.installed.Pictures.Picture(badge.File, badgeSize*pictureDensity); picture != nil {
 			context.Image(picture, square, badgeRadius)
 			return
 		}
@@ -170,7 +171,7 @@ func builtInWords(plugin *plugins.Plugin) string {
 
 // buildPluginBar is the bottom of a card: the install button, a warning icon and the settings
 // gear, each when it applies.
-func (section *Section) buildPluginBar(context *ui.Context, window Window, plugin *plugins.Plugin) {
+func (section *Section) buildPluginBar(context *ui.Context, plugin *plugins.Plugin) {
 	palette := context.Theme
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 2, AlignY: ui.Center}, func() {
 		context.Spacer()
@@ -179,7 +180,7 @@ func (section *Section) buildPluginBar(context *ui.Context, window Window, plugi
 			context.Text("Installing…", ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
 		case plugin.Installable:
 			if context.ToolButton("download", "", "Install what it needs", false) {
-				window.InstallMissing(plugin)
+				section.installed.InstallMissing(plugin)
 			}
 		}
 		if plugin.Warning != "" && buildWarning(context, plugin.Warning) && len(plugin.Missing) > 0 {

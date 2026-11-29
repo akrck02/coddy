@@ -70,7 +70,7 @@ func TestTheKeysOfTheProfileChosenRunTheCommands(test *testing.T) {
 func TestCoddysOwnKeysComeBackWhenItsProfileIsChosen(test *testing.T) {
 	application, chooser := keysReader(test)
 	window := newWindow(test, application)
-	application.ChooseKeyProfile(shortcut.BuiltIn)
+	application.commands.Choose(shortcut.BuiltIn)
 	press(window, input.KeyO, input.KeySuper)
 	if chooser.opened != 1 {
 		test.Error("⌘O did not open the chooser with Coddy's own keys")
@@ -81,10 +81,10 @@ func TestAKeyGivenToACommandIsTakenFromTheOneThatHadIt(test *testing.T) {
 	application, _ := keysReader(test)
 	newWindow(test, application)
 	command := pressOf(test, "Command+F")
-	if conflict := application.KeyConflict("find-text", command); conflict == "" {
+	if conflict := application.commands.Conflict("find-text", command); conflict == "" {
 		test.Fatal("⌘F, the search in a project, is told as free")
 	}
-	if err := application.SetKey("find-text", 0, command); err != nil {
+	if err := application.commands.ChangeKey("find-text", 0, command); err != nil {
 		test.Fatal(err)
 	}
 	if inProject, _ := application.commands.Command("find-text-in-project"); len(inProject.Keys) != 0 {
@@ -98,7 +98,7 @@ func TestAKeyGivenToACommandIsTakenFromTheOneThatHadIt(test *testing.T) {
 func TestAKeyThatWouldTypeIsRefused(test *testing.T) {
 	application, _ := keysReader(test)
 	newWindow(test, application)
-	if err := application.SetKey("find-text", 0, pressOf(test, "Shift+F")); !errors.Is(err, shortcut.NotAChord) {
+	if err := application.commands.ChangeKey("find-text", 0, pressOf(test, "Shift+F")); !errors.Is(err, shortcut.NotAChord) {
 		test.Errorf("⇧F gave %v, want %v", err, shortcut.NotAChord)
 	}
 }
@@ -106,8 +106,8 @@ func TestAKeyThatWouldTypeIsRefused(test *testing.T) {
 func TestCoddysOwnKeysCannotChange(test *testing.T) {
 	application, _ := keysReader(test)
 	newWindow(test, application)
-	application.ChooseKeyProfile(shortcut.BuiltIn)
-	if err := application.SetKey("find-text", 0, pressOf(test, "Alt+F")); err == nil {
+	application.commands.Choose(shortcut.BuiltIn)
+	if err := application.commands.ChangeKey("find-text", 0, pressOf(test, "Alt+F")); err == nil {
 		test.Error("a key of Coddy's own profile changed")
 	}
 }
@@ -115,7 +115,7 @@ func TestCoddysOwnKeysCannotChange(test *testing.T) {
 func TestANewProfileIsACopyOfTheOneChosenAndIsKept(test *testing.T) {
 	application, _ := keysReader(test)
 	newWindow(test, application)
-	if err := application.NewKeyProfile("Lagoon"); err != nil {
+	if err := application.commands.New("Lagoon"); err != nil {
 		test.Fatal(err)
 	}
 	profiles, _ := shortcut.Load(application.keymapsFolder())
@@ -125,7 +125,7 @@ func TestANewProfileIsACopyOfTheOneChosenAndIsKept(test *testing.T) {
 	if open, _ := application.commands.Command("open-folder"); len(open.Keys) != 1 || shortcut.Label(open.Keys[0]) != "⌥O" {
 		test.Errorf("the copy opens a folder with %v, want ⌥O", labels(open.Keys))
 	}
-	if err := application.RemoveKeyProfile(); err != nil {
+	if err := application.commands.Remove(); err != nil {
 		test.Fatal(err)
 	}
 	if profiles, _ := shortcut.Load(application.keymapsFolder()); len(profiles) != 1 || application.KeyProfile() != shortcut.BuiltIn {
@@ -155,7 +155,7 @@ func TestTheKeysScreenListsTheActionsByTopic(test *testing.T) {
 	application, _ := keysReader(test)
 	newWindow(test, application)
 	titles := map[string]bool{}
-	for _, section := range application.KeySections() {
+	for _, section := range application.keySections() {
 		titles[section.Title] = len(section.Rows) > 0
 	}
 	for _, title := range []string{"Projects and files", "Finding", "Changes and review", "Code", "Editing", "View", "Window", "Modes"} {
@@ -164,7 +164,7 @@ func TestTheKeysScreenListsTheActionsByTopic(test *testing.T) {
 		}
 	}
 	var changed []keymap.Row
-	for _, section := range application.KeySections() {
+	for _, section := range application.keySections() {
 		for _, row := range section.Rows {
 			if row.Changed {
 				changed = append(changed, row)

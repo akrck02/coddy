@@ -76,7 +76,7 @@ func TestTheHelpListsEveryCommand(test *testing.T) {
 	press(window, input.KeyF1)
 	// the keys screen shows one topic at a time: each chip shows its own
 	var texts []string
-	for _, section := range application.KeySections() {
+	for _, section := range application.keySections() {
 		if err := window.Click(section.Title); err != nil {
 			test.Fatal(err)
 		}

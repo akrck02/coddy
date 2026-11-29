@@ -16,8 +16,9 @@ const pluginSettingsWidth = 480
 
 // pluginSettings is the sheet of one plugin's settings while it shows, its fields by setting id.
 type pluginSettings struct {
-	plugin *plugins.Plugin
-	title  string
+	plugin    *plugins.Plugin
+	installed *Installed
+	title     string
 	// drafts are the texts typed in the text and secret fields, saved as each field is left
 	drafts map[string]string
 	// choices are the index chosen of each choice
@@ -28,7 +29,7 @@ type pluginSettings struct {
 
 // openSettings shows a plugin's settings, in a sheet over the plugins.
 func (section *Section) openSettings(plugin *plugins.Plugin) {
-	sheet := &pluginSettings{plugin: plugin, title: plugin.Name + " settings",
+	sheet := &pluginSettings{plugin: plugin, installed: section.installed, title: plugin.Name + " settings",
 		drafts: map[string]string{}, choices: map[string]int{}, descriptions: map[string][]string{}}
 	for _, setting := range plugin.Settings {
 		sheet.descriptions[setting.ID] = strings.Fields(setting.Description)
@@ -45,7 +46,7 @@ func (section *Section) openSettings(plugin *plugins.Plugin) {
 
 // buildPluginSettings is the sheet of a plugin's settings, when one is open; every change is saved
 // as it is made, so the sheet has nothing to apply.
-func (section *Section) buildPluginSettings(context *ui.Context, window Window) {
+func (section *Section) buildPluginSettings(context *ui.Context) {
 	sheet := section.settingsSheet
 	if sheet == nil {
 		return
@@ -54,7 +55,7 @@ func (section *Section) buildPluginSettings(context *ui.Context, window Window) 
 	dismissed := context.Sheet(sheet.title, ui.SheetOptions{Width: ui.Fixed(pluginSettingsWidth)}, func() {
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 20, Padding: ui.Padding{Top: 4, Bottom: 12}}, func() {
 			for _, setting := range sheet.plugin.Settings {
-				sheet.buildSetting(context, window, setting)
+				sheet.buildSetting(context, setting)
 			}
 		})
 		context.Box(ui.Layout{Width: ui.Grow(), Gap: 12, AlignY: ui.Center}, func() {
@@ -64,25 +65,25 @@ func (section *Section) buildPluginSettings(context *ui.Context, window Window) 
 		})
 	})
 	if dismissed || closing {
-		sheet.saveDrafts(window)
+		sheet.saveDrafts()
 		section.settingsSheet = nil
 	}
 }
 
 // buildSetting is one setting: a switch for a boolean, or else a field or a list of choices.
-func (sheet *pluginSettings) buildSetting(context *ui.Context, window Window, setting manifest.Setting) {
+func (sheet *pluginSettings) buildSetting(context *ui.Context, setting manifest.Setting) {
 	context.Push(setting.ID)
 	defer context.Pop()
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 8}, func() {
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 2}, func() {
-			sheet.buildSettingTitle(context, window, setting)
+			sheet.buildSettingTitle(context, setting)
 			sheet.buildDescription(context, setting.ID)
 		})
 		switch setting.Type {
 		case manifest.SettingChoice:
-			sheet.buildChoice(context, window, setting)
+			sheet.buildChoice(context, setting)
 		case manifest.SettingText, manifest.SettingSecret:
-			sheet.buildField(context, window, setting)
+			sheet.buildField(context, setting)
 		}
 	})
 }
@@ -97,7 +98,7 @@ func (sheet *pluginSettings) buildDescription(context *ui.Context, id string) {
 }
 
 // buildSettingTitle is a setting's title, with its switch at the right for a boolean.
-func (sheet *pluginSettings) buildSettingTitle(context *ui.Context, window Window, setting manifest.Setting) {
+func (sheet *pluginSettings) buildSettingTitle(context *ui.Context, setting manifest.Setting) {
 	if setting.Type != manifest.SettingBoolean {
 		context.Text(titleOf(setting), ui.TextStyle{Weight: draw2d.Medium})
 		return
@@ -105,7 +106,7 @@ func (sheet *pluginSettings) buildSettingTitle(context *ui.Context, window Windo
 	on, _ := sheet.plugin.Values[setting.ID].(bool)
 	// the setting's own scope tells its switch from the others, so the title alone names it
 	if context.Toggle(titleOf(setting), &on) {
-		_ = window.ChoosePluginSetting(sheet.plugin, setting.ID, on) // the window tells what failed
+		_ = sheet.installed.Choose(sheet.plugin, setting.ID, on) // Choose says what failed
 	}
 }
 
@@ -118,11 +119,11 @@ func titleOf(setting manifest.Setting) string {
 }
 
 // buildChoice is the list of a setting's choices, saved as one is chosen.
-func (sheet *pluginSettings) buildChoice(context *ui.Context, window Window, setting manifest.Setting) {
+func (sheet *pluginSettings) buildChoice(context *ui.Context, setting manifest.Setting) {
 	chosen := sheet.choices[setting.ID]
 	if context.Select("##choice", &chosen, setting.Choices) {
-		if window.ChoosePluginSetting(sheet.plugin, setting.ID, setting.Choices[chosen]) != nil {
-			return // the window told what failed; the list shows the value kept again
+		if sheet.installed.Choose(sheet.plugin, setting.ID, setting.Choices[chosen]) != nil {
+			return // Choose said what failed; the list shows the value kept again
 		}
 		sheet.choices[setting.ID] = chosen
 	}
@@ -130,32 +131,32 @@ func (sheet *pluginSettings) buildChoice(context *ui.Context, window Window, set
 
 // buildField is the field of a text or a secret; it saves once left, not at each key, as each save
 // starts the plugin's program again.
-func (sheet *pluginSettings) buildField(context *ui.Context, window Window, setting manifest.Setting) {
+func (sheet *pluginSettings) buildField(context *ui.Context, setting manifest.Setting) {
 	draft := sheet.drafts[setting.ID]
 	options := ui.TextFieldOptions{Label: titleOf(setting), Secret: setting.Type == manifest.SettingSecret}
 	if context.TextFieldWith("##field", &draft, options) {
 		sheet.drafts[setting.ID] = draft
 	}
 	if !context.FieldFocused("##field") {
-		sheet.saveDraft(window, setting.ID)
+		sheet.saveDraft(setting.ID)
 	}
 }
 
 // saveDrafts saves every field's draft as the sheet closes: the last one may not have been left yet.
-func (sheet *pluginSettings) saveDrafts(window Window) {
+func (sheet *pluginSettings) saveDrafts() {
 	for id := range sheet.drafts {
-		sheet.saveDraft(window, id)
+		sheet.saveDraft(id)
 	}
 }
 
 // saveDraft saves a field that differs from the value kept; one that fails goes back to it, so it
 // is not tried again each frame.
-func (sheet *pluginSettings) saveDraft(window Window, id string) {
+func (sheet *pluginSettings) saveDraft(id string) {
 	kept, _ := sheet.plugin.Values[id].(string)
 	if sheet.drafts[id] == kept {
 		return
 	}
-	if err := window.ChoosePluginSetting(sheet.plugin, id, sheet.drafts[id]); err != nil {
+	if err := sheet.installed.Choose(sheet.plugin, id, sheet.drafts[id]); err != nil {
 		sheet.drafts[id] = kept
 	}
 }

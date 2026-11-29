@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	ui "github.com/akrck02/go-ui"
 )
@@ -77,7 +78,6 @@ func (application *Window) startThemes(settings Settings) {
 	if settings.IconThemesFolder != "" {
 		application.appearance.IconThemesFolder = settings.IconThemesFolder
 	}
-	application.pluginPictures = theme.NewPictures(application.tellProblem)
 }
 
 // ThemeName is the name of the theme chosen, to start in it the next time.
@@ -86,4 +86,9 @@ func (application *Window) ThemeName() string { return application.appearance.Th
 // applyTheme gives the window's theme to the interface.
 func (application *Window) applyTheme(context *ui.Context) {
 	context.Theme = application.appearance.Look().Theme
+}
+
+// startSettingsScreen makes the settings' screen, once the keymap and the plugins are made.
+func (application *Window) startSettingsScreen() {
+	application.settingsScreen = settings.New(&application.commands, application.keySections, &application.plugins)
 }

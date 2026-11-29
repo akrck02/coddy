@@ -161,17 +161,6 @@ func TestAVersionControlPluginThatCrashesShowsItsCodeInItsProjectAndNothingElse(
 	}
 }
 
-func TestTheWindowAsksToStartAgainOnlyAfterARestart(test *testing.T) {
-	application := newReader(Settings{Synchronous: true})
-	if application.RestartAsked() {
-		test.Fatal("a window nobody restarted asks to start again")
-	}
-	application.Restart()
-	if !application.RestartAsked() {
-		test.Error("a window restarted does not ask to start again")
-	}
-}
-
 func TestASettingsLongDescriptionWrapsInsideItsSheet(test *testing.T) {
 	plugin := &plugins.Plugin{Manifest: manifest.Manifest{Name: "lamp", Settings: []manifest.Setting{{ID: "wick",
 		Title: "Wick", Type: manifest.SettingText, Description: strings.Repeat("A wick lit along the pier at night. ", 6)}}}}

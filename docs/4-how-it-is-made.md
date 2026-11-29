@@ -137,7 +137,9 @@ of order decides between them. The help writes each key from the press itself (`
 so what it shows cannot drift from what runs.
 
 The window gathers every binding into one table, a `shortcut.Table`, once, and again when a profile
-changes. Each command says where it works (a `shortcut.Place` the window names) and which mode it is
+changes. A `shortcut.Keymap` holds the table with the profiles of keys, so it is never stale: the
+window runs its commands, and the settings' keys section, made with it, changes their keys without
+asking the window. Each command says where it works (a `shortcut.Place` the window names) and which mode it is
 kept to, so the table alone finds a key's conflicts and what a new key takes from. The order
 is the order of precedence, from the inside out: the mode's own keys, then the finder's, the
 settings' and the editor's, then the window's. `Table.Pressed` gives the first command whose key was
@@ -245,7 +247,7 @@ What is kept, and what makes it stale:
 | Labels, counts, the branch, line numbers, the file's crumbs, the mode's progress | `kept.Value` (`kept.Words` for words) | the value they are made from changes |
 | Rows, their decorations and badges, the header | `sidebar.Rebuild` | the projects, the filter or the mode change (`Rebuilds` counts it) |
 | The trees per filter typed | `sidebar` (`treeCache`) | kept for the last 4 filters, so Backspace is instant |
-| The command table (`shortcut.Table`) | `window.startModes` | never: it is made once, when the window starts |
+| The command table (`shortcut.Table`) | `shortcut.Keymap` | a profile is chosen, made, removed, or one of its keys changes |
 | Markdown laid out | `viewer`, with `viewer/formatted` | the text's `document.TextVersion` changes |
 | The documents read | `workspace` | the file's time or size on disk changed, checked when it is opened |
 | What each file declares (the tree's letters) | `workspace`, by project path | the project is read again |

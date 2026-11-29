@@ -22,6 +22,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/servers"
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
+	"github.com/akrck02/coddy/editor/internal/ui/settings/plugincards"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/statusbar"
@@ -154,21 +155,20 @@ type Window struct {
 	serversPanel *servers.Panel
 	// appearance is the themes the settings offer, those painting the window, and their pictures
 	appearance theme.Appearance
-	// pluginPictures keep the pictures of the plugins' badges
-	pluginPictures *theme.Pictures
-	tell           func(problem error)
+	// plugins are the plugins installed, as the settings show and change them
+	plugins plugincards.Installed
+	tell    func(problem error)
 	// settingsScreen shows the settings in place of the sidebar and the viewer, when open
 	settingsScreen settings.Screen
 	// counted is the mode's progress as counted last, kept as it changes far less often than frames
 	// are drawn; statusBar is the bar at the bottom, with its words
 	counted   kept.Value[progressKey, progressCount]
 	statusBar statusbar.Bar
-	// commands are every command, in the order keys are matched, with the keys of the profile chosen
-	commands shortcut.Table
+	// commands are every command, in the order keys are matched, with the keys of the profile chosen,
+	// and the profiles of keys the settings change
+	commands shortcut.Keymap
 	// frame is the frame being built, for actions that use the clipboard or the whole screen
 	frame *ui.Context
-	// keyProfiles are the person's profiles of keys and the one chosen
-	keyProfiles shortcut.Profiles
 	// overlays are the dialogs drawn over the window: see overlaysOf
 	overlays []overlay
 	// folder is a folder chosen in the sidebar, shown in the file's place
@@ -201,8 +201,6 @@ type Window struct {
 	hover     navigation.HoverCard
 	// pointer is where the pointer was in the last frame, for a card shown under it
 	pointerX, pointerY float32
-	// restartAsked is set by Restart: the program starts again once the window closes
-	restartAsked bool
 }
 
 // New makes a reader for these settings, with its modes in the rail's order, then the plugins'.
@@ -228,7 +226,9 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
 	application.sidebar = newSidebar(settings)
 	application.startThemes(settings)
+	application.plugins = plugincards.NewInstalled(settings.Plugins, settings.PluginsFolder, application.work, application.toast.Say, application.tellProblem)
 	application.startModes(modes, settings.Mode)
+	application.startSettingsScreen()
 	application.viewer = viewer.New()
 	if settings.Synchronous {
 		application.viewer.ColourPause = 0 // one frame, or a test: colour at once

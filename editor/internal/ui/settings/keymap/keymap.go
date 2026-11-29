@@ -1,6 +1,6 @@
 // Package keymap is the keys section of the settings: every action with its keys, the profiles of
-// keys, and a key recorded to change one. What it shows and changes comes from the window, through
-// Window.
+// keys, and a key recorded to change one. It changes the keys of the window's shortcut.Keymap, given
+// when it is made.
 package keymap
 
 import (
@@ -33,29 +33,6 @@ type Section struct {
 	Rows        []Row
 }
 
-// Window is what the keys section shows and changes.
-type Window interface {
-	Look() theme.Look
-	Keys() pane.Keys
-	// KeySections are the actions and their keys, a section for each topic
-	KeySections() []Section
-	// KeyProfiles are the names of the profiles of keys, Coddy's own first; KeyProfile is the one
-	// chosen, and ChooseKeyProfile chooses another
-	KeyProfiles() []string
-	KeyProfile() string
-	ChooseKeyProfile(name string)
-	// NewKeyProfile makes a profile, a copy of the one chosen, and chooses it; RenameKeyProfile
-	// and RemoveKeyProfile rename and delete the one chosen
-	NewKeyProfile(name string) error
-	RenameKeyProfile(name string) error
-	RemoveKeyProfile() error
-	// KeyConflict describes the action the keys already run where the action of id works, "" for
-	// none; SetKey makes them id's key at slot, taking them from the other; ResetKeys gives Coddy's back
-	KeyConflict(id string, press shortcut.Press) string
-	SetKey(id string, slot int, press shortcut.Press) error
-	ResetKeys(id string) error
-}
-
 // Row is an action as the keys screen shows it.
 type Row struct {
 	// ID names the action to change its keys; "" for a key the editor answers itself, which stays
@@ -71,8 +48,12 @@ type Row struct {
 
 // Editor is the keys section, and what it keeps between frames.
 type Editor struct {
-	search string
-	// topic is the section shown, a place in the window's KeySections
+	// keymap is the window's commands and profiles of keys, which the section changes
+	keymap *shortcut.Keymap
+	// sections lists the commands by topic, as the window names its topics and places
+	sections func() []Section
+	search   string
+	// topic is the section shown, a place in sections
 	topic int
 	// recording is the action whose key is being changed, "" while none is, and slot which of its keys
 	recording string
@@ -88,29 +69,34 @@ type Editor struct {
 	nameProblem string
 }
 
+// NewEditor is the keys section of a keymap, its commands listed by sections.
+func NewEditor(keymap *shortcut.Keymap, sections func() []Section) Editor {
+	return Editor{keymap: keymap, sections: sections}
+}
+
 // Build is the keys section: the profile chosen, a search field, the topics and their actions;
 // in a profile of the person's, a click on a key changes it.
-func (editor *Editor) Build(context *ui.Context, window Window) {
-	editable := window.KeyProfile() != shortcut.BuiltIn
+func (editor *Editor) Build(context *ui.Context, look theme.Look, keys pane.Keys) {
+	editable := editor.keymap.Chosen() != shortcut.BuiltIn
 	if editor.recording != "" && editor.conflict == "" {
-		editor.record(window)
+		editor.record(keys)
 	}
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(keysListWidth), Gap: 24}, func() {
-		editor.buildProfiles(context, window, editable)
+		editor.buildProfiles(context, editable)
 		context.Frame(ui.Layout{Width: ui.Grow(), Padding: ui.PadXY(12, 2), Gap: 8, AlignY: ui.Center},
 			ui.Look{Fill: context.Theme.Sunken, Radius: 8}, func() {
 				context.IconSized("search", keyIconSize, context.Theme.InkQuiet)
 				context.EntryField("Search the keys", &editor.search,
 					ui.TextFieldOptions{Placeholder: "Search an action or a key", Plain: true})
 			})
-		editor.buildTopics(context, window, editable)
+		editor.buildTopics(context, look, editable)
 	})
 }
 
 // buildTopics is a chip for each topic and the actions of the one chosen; while a search finds
 // nothing in it, the first topic that has some is shown.
-func (editor *Editor) buildTopics(context *ui.Context, window Window, editable bool) {
-	sections := window.KeySections()
+func (editor *Editor) buildTopics(context *ui.Context, look theme.Look, editable bool) {
+	sections := editor.sections()
 	found := make([][]Row, len(sections))
 	for index, section := range sections {
 		found[index] = matching(section, editor.search)
@@ -128,7 +114,7 @@ func (editor *Editor) buildTopics(context *ui.Context, window Window, editable b
 		defer context.Pop()
 		for index, section := range sections {
 			count := strconv.Itoa(len(found[index]))
-			if controls.TabChip(context, window.Look(), section.Icon, section.Title, count, index == editor.topic) {
+			if controls.TabChip(context, look, section.Icon, section.Title, count, index == editor.topic) {
 				editor.topic = index
 			}
 		}
@@ -137,7 +123,7 @@ func (editor *Editor) buildTopics(context *ui.Context, window Window, editable b
 		context.Text("No action or key matches “"+editor.search+"”", ui.TextStyle{Color: context.Theme.InkSoft})
 		return
 	}
-	editor.buildSection(context, window, sections[editor.topic], found[editor.topic], editable)
+	editor.buildSection(context, sections[editor.topic], found[editor.topic], editable)
 }
 
 // matching are a section's rows whose action, place or keys hold the words searched for, all of
@@ -158,7 +144,7 @@ func matching(section Section, search string) []Row {
 }
 
 // buildSection is the actions of a topic: a card with a row for each, a hairline between rows.
-func (editor *Editor) buildSection(context *ui.Context, window Window, section Section, rows []Row, editable bool) {
+func (editor *Editor) buildSection(context *ui.Context, section Section, rows []Row, editable bool) {
 	palette := context.Theme
 	card := ui.Look{Fill: palette.Sunken, Radius: 10}
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.PadXY(16, 4)}, card, func() {
@@ -168,13 +154,13 @@ func (editor *Editor) buildSection(context *ui.Context, window Window, section S
 			if index > 0 {
 				context.Frame(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(1)}, ui.Look{Fill: palette.Line}, nil)
 			}
-			editor.buildRow(context, window, row, editable && row.ID != "")
+			editor.buildRow(context, row, editable && row.ID != "")
 		}
 	})
 }
 
 // buildRow is an action: its icon, what it does and where, and its keys on the right.
-func (editor *Editor) buildRow(context *ui.Context, window Window, row Row, editable bool) {
+func (editor *Editor) buildRow(context *ui.Context, row Row, editable bool) {
 	palette := context.Theme
 	context.Push(row.ID + row.Description)
 	defer context.Pop()
@@ -192,17 +178,17 @@ func (editor *Editor) buildRow(context *ui.Context, window Window, row Row, edit
 					context.Text(row.Where, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet})
 				}
 			})
-			editor.buildCaps(context, window, row, editable)
+			editor.buildCaps(context, row, editable)
 		})
 		if editor.recording == row.ID && row.ID != "" {
-			editor.buildWaiting(context, window)
+			editor.buildWaiting(context)
 		}
 	})
 }
 
 // buildCaps is an action's keys as caps; in a profile of the person's each is a button that
 // records new keys, and a changed action has one that gives Coddy's back.
-func (editor *Editor) buildCaps(context *ui.Context, window Window, row Row, editable bool) {
+func (editor *Editor) buildCaps(context *ui.Context, row Row, editable bool) {
 	palette := context.Theme
 	// a wide gap, not a dot, between keys, so none is left alone where the line wraps
 	context.Box(ui.Layout{Width: ui.Fixed(keyCapsWidth), Gap: alternativeKeysGap, Wrap: true, AlignX: ui.End, AlignY: ui.Center}, func() {
@@ -218,7 +204,7 @@ func (editor *Editor) buildCaps(context *ui.Context, window Window, row Row, edi
 		}
 		if editable && row.Changed && context.ToolButton("rotate-ccw", "", "Give it Coddy's keys again", false) {
 			editor.stopRecording()
-			editor.problem = problemWords(window.ResetKeys(row.ID))
+			editor.problem = problemWords(editor.keymap.ResetKeys(row.ID))
 		}
 	})
 }

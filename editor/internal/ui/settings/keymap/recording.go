@@ -2,6 +2,7 @@ package keymap
 
 import (
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	ui "github.com/akrck02/go-ui"
 )
@@ -11,7 +12,7 @@ func (editor *Editor) Recording() bool { return editor.recording != "" }
 
 // buildWaiting is the line under an action being recorded: why the keys were refused, or which
 // action they would take from.
-func (editor *Editor) buildWaiting(context *ui.Context, window Window) {
+func (editor *Editor) buildWaiting(context *ui.Context) {
 	palette := context.Theme
 	if editor.conflict == "" {
 		if editor.problem != "" {
@@ -30,15 +31,15 @@ func (editor *Editor) buildWaiting(context *ui.Context, window Window) {
 		if context.PrimaryButton("Use it") {
 			id, slot, press := editor.recording, editor.slot, editor.pending
 			editor.stopRecording()
-			editor.problem = problemWords(window.SetKey(id, slot, press))
+			editor.problem = problemWords(editor.keymap.ChangeKey(id, slot, press))
 		}
 	})
 }
 
 // record reads the keys pressed for the action being changed: Esc stops, a chord that could be
 // typed by mistake is refused, and one that runs another action waits for an answer.
-func (editor *Editor) record(window Window) {
-	press, found := shortcut.Recorded(window.Keys())
+func (editor *Editor) record(keys pane.Keys) {
+	press, found := shortcut.Recorded(keys)
 	if !found {
 		return
 	}
@@ -50,13 +51,13 @@ func (editor *Editor) record(window Window) {
 		editor.problem = controls.KeyCapWords(shortcut.Label(press)) + " would type: hold " + modifiers() + " with it, or use a function key"
 		return
 	}
-	if conflict := window.KeyConflict(editor.recording, press); conflict != "" {
+	if conflict := editor.keymap.Conflict(editor.recording, press); conflict != "" {
 		editor.pending, editor.conflict = press, conflict
 		return
 	}
 	id, slot := editor.recording, editor.slot
 	editor.stopRecording()
-	editor.problem = problemWords(window.SetKey(id, slot, press))
+	editor.problem = problemWords(editor.keymap.ChangeKey(id, slot, press))
 }
 
 // stopRecording forgets the key being changed and what waited on it.

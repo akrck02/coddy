@@ -20,7 +20,7 @@ const (
 )
 
 // buildProfiles is the card of profiles, with the buttons that make, rename and delete one.
-func (editor *Editor) buildProfiles(context *ui.Context, window Window, editable bool) {
+func (editor *Editor) buildProfiles(context *ui.Context, editable bool) {
 	palette := context.Theme
 	card := ui.Look{Fill: palette.Sunken, Radius: 10}
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.Pad(16), Gap: 12}, card, func() {
@@ -28,14 +28,14 @@ func (editor *Editor) buildProfiles(context *ui.Context, window Window, editable
 			context.IconSized("keyboard", keyIconSize, palette.InkSoft)
 			context.Text("Profile", ui.TextStyle{Weight: draw2d.Bold})
 			context.Box(ui.Layout{Width: ui.Grow(), Gap: 6, Wrap: true, Padding: ui.Padding{Left: 8}}, func() {
-				for _, name := range window.KeyProfiles() {
+				for _, name := range editor.keymap.Names() {
 					look := ui.ChipLook{Fill: palette.Surface, Ink: palette.InkSoft}
-					if name == window.KeyProfile() {
+					if name == editor.keymap.Chosen() {
 						look = ui.ChipLook{Fill: palette.PrimaryTint, Ink: palette.Primary}
 					}
 					if context.Chip("", name, look) {
 						editor.stopRecording()
-						window.ChooseKeyProfile(name)
+						editor.keymap.Choose(name)
 					}
 				}
 			})
@@ -43,11 +43,11 @@ func (editor *Editor) buildProfiles(context *ui.Context, window Window, editable
 				editor.openNaming(namingNew, "")
 			}
 			if editable && context.ToolButton("pencil", "", "Rename this profile", false) {
-				editor.openNaming(renaming, window.KeyProfile())
+				editor.openNaming(renaming, editor.keymap.Chosen())
 			}
 			if editable && context.ToolButton("trash-2", "", "Delete this profile", false) {
 				editor.stopRecording()
-				editor.problem = problemWords(window.RemoveKeyProfile())
+				editor.problem = problemWords(editor.keymap.Remove())
 			}
 		})
 		hint := "Click a key, then press the new one; Esc stops. A key that types a letter needs " + modifiers() + "."
@@ -68,7 +68,7 @@ func (editor *Editor) openNaming(what naming, name string) {
 func (editor *Editor) Naming() bool { return editor.naming != notNaming }
 
 // BuildNaming is the sheet that names a new profile, or the one chosen, when it is open.
-func (editor *Editor) BuildNaming(context *ui.Context, window Window) {
+func (editor *Editor) BuildNaming(context *ui.Context) {
 	if editor.naming == notNaming {
 		return
 	}
@@ -80,7 +80,7 @@ func (editor *Editor) BuildNaming(context *ui.Context, window Window) {
 	dismissed := context.Sheet(title, ui.SheetOptions{Width: ui.Fixed(profileSheetWidth)}, func() {
 		palette := context.Theme
 		if editor.naming == namingNew {
-			context.Text("It starts as a copy of "+window.KeyProfile()+".", ui.TextStyle{Color: palette.InkSoft})
+			context.Text("It starts as a copy of "+editor.keymap.Chosen()+".", ui.TextStyle{Color: palette.InkSoft})
 		}
 		submitted := context.EntryField("Profile name", &editor.name, ui.TextFieldOptions{Placeholder: "The profile's name"})
 		if editor.nameProblem != "" {
@@ -89,7 +89,7 @@ func (editor *Editor) BuildNaming(context *ui.Context, window Window) {
 		context.Box(ui.Layout{Width: ui.Grow(), Padding: ui.Padding{Top: 8}}, func() {
 			context.Spacer()
 			if context.PrimaryButton(button) || submitted {
-				done = editor.saveName(window)
+				done = editor.saveName()
 			}
 		})
 	})
@@ -99,11 +99,11 @@ func (editor *Editor) BuildNaming(context *ui.Context, window Window) {
 }
 
 // saveName makes or renames the profile with the name typed, and tells whether it could.
-func (editor *Editor) saveName(window Window) bool {
+func (editor *Editor) saveName() bool {
 	name := strings.TrimSpace(editor.name)
-	err := window.NewKeyProfile(name)
+	err := editor.keymap.New(name)
 	if editor.naming == renaming {
-		err = window.RenameKeyProfile(name)
+		err = editor.keymap.Rename(name)
 	}
 	editor.nameProblem = problemWords(err)
 	return err == nil

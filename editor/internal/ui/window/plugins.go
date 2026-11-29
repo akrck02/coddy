@@ -2,14 +2,9 @@ package window
 
 import (
 	"context"
-	"errors"
 	"path/filepath"
-	"time"
 
-	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/plugins"
-	"github.com/akrck02/coddy/editor/internal/plugins/keyring"
-	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/sdk"
 	ui "github.com/akrck02/go-ui"
 	platform "github.com/akrck02/go-ui/window"
@@ -25,94 +20,8 @@ type made struct {
 	label string // the menu item, made once: "Open lamp.pdf"
 }
 
-// Plugins are the plugins installed, on or off, for the settings and to remember those on.
+// Plugins are the plugins installed, on or off, to remember those on.
 func (application *Window) Plugins() []*plugins.Plugin { return application.settings.Plugins }
-
-// OpenPluginsFolder shows the folder plugins are installed in, in the computer's file manager,
-// making it first when no plugin was installed yet.
-func (application *Window) OpenPluginsFolder() {
-	folder := application.settings.PluginsFolder
-	if err := plugins.MakeFolder(folder); err != nil {
-		application.toast.Say("The plugins folder could not be made: " + err.Error())
-		return
-	}
-	if !platform.OpenLink(folder) {
-		application.toast.Say("No program here opens " + folder)
-	}
-}
-
-// TurnPlugin turns a plugin on or off. Its language servers join or leave at the next start.
-func (application *Window) TurnPlugin(plugin *plugins.Plugin, on bool) { plugin.Turn(on) }
-
-// noKeyringNote is what the toast says when a secret cannot be saved for want of a keyring: a
-// thing to install, not a failure of the person's.
-const noKeyringNote = "Secrets are kept only in the system's keyring, and there is none here to keep this one: " +
-	"on Linux, install secret-tool (libsecret)."
-
-// ChoosePluginSetting sets one of a plugin's settings and saves it; its program starts again with
-// it at its next use. What failed is told in a toast too.
-func (application *Window) ChoosePluginSetting(plugin *plugins.Plugin, id string, value any) error {
-	err := plugin.Choose(id, value)
-	switch {
-	case errors.Is(err, keyring.NotAvailable):
-		application.toast.Say(noKeyringNote)
-	case err != nil:
-		application.toast.Say(err.Error())
-	}
-	return err
-}
-
-// Restart closes the window, as closing it would, keeping what it keeps, and asks the program to
-// start again: plugins turned on or off take part from the start.
-func (application *Window) Restart() {
-	application.restartAsked = true
-	platform.Quit()
-}
-
-// RestartAsked tells whether the window was closed to start again, for the program to do so.
-func (application *Window) RestartAsked() bool { return application.restartAsked }
-
-// installWait is how long a program's install may take: go install builds it from its source
-const installWait = 10 * time.Minute
-
-// InstallMissing installs, in the background and one after another, the programs a plugin misses
-// that Coddy can install itself, then looks again for what it misses and says how it went.
-func (application *Window) InstallMissing(plugin *plugins.Plugin) {
-	if plugin.Installing {
-		return
-	}
-	var runnable []plugins.Missing // a copy: the frame goroutine changes the plugin's own list
-	for _, missing := range plugin.Missing {
-		if missing.Runnable {
-			runnable = append(runnable, missing)
-		}
-	}
-	plugin.Installing = true
-	application.work.Run("install for "+plugin.Name, func(stop context.Context) func() {
-		installing, cancel := context.WithTimeout(stop, installWait)
-		defer cancel()
-		err := installEach(installing, runnable)
-		return func() {
-			plugin.Installing = false
-			plugin.CheckRequirements()
-			if err != nil {
-				application.toast.Say(err.Error())
-				return
-			}
-			application.toast.Say("Installed what " + plugin.Name + " needs")
-		}
-	})
-}
-
-// installEach runs the install of each program, stopping at the first that fails.
-func installEach(stop context.Context, missing []plugins.Missing) error {
-	for _, each := range missing {
-		if err := install.Run(stop, each.Command, each.Environment); err != nil {
-			return err
-		}
-	}
-	return nil
-}
 
 // stopPlugins ends every plugin's program, as the window closes.
 func (application *Window) stopPlugins() {
@@ -175,5 +84,5 @@ func (application *Window) showActionResult(plugin *plugins.Plugin, result sdk.A
 	}
 }
 
-// PluginPictures keep the pictures of the plugins' badges, for the settings.
-func (application *Window) PluginPictures() *theme.Pictures { return application.pluginPictures }
+// RestartAsked tells whether the window was closed to start again, for the program to do so.
+func (application *Window) RestartAsked() bool { return application.plugins.RestartAsked() }

@@ -7,6 +7,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -79,19 +80,19 @@ func handInstallAdvice(program, command string) string {
 }
 
 // buildPrerequisites is the sheet of a plugin's prerequisites, each missing program a numbered step.
-func (section *Section) buildPrerequisites(context *ui.Context, window Window) {
+func (section *Section) buildPrerequisites(context *ui.Context, look theme.Look) {
 	sheet := section.prerequisites
 	if sheet == nil {
 		return
 	}
 	dismissed := context.Sheet("Prerequisites", ui.SheetOptions{Width: ui.Fixed(prerequisitesWidth)}, func() {
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 12, Padding: ui.Padding{Top: 4, Bottom: 12}}, func() {
-			buildPrerequisitesHeading(context, window, sheet)
+			section.buildPrerequisitesHeading(context, sheet)
 			for _, step := range sheet.steps {
-				buildPrerequisite(context, window, step)
+				buildPrerequisite(context, look, step)
 			}
 		})
-		buildPrerequisitesFooter(context, window, sheet.plugin)
+		section.buildPrerequisitesFooter(context, sheet.plugin)
 	})
 	if dismissed || len(sheet.plugin.Missing) == 0 && !sheet.plugin.Installing {
 		section.prerequisites = nil
@@ -99,10 +100,10 @@ func (section *Section) buildPrerequisites(context *ui.Context, window Window) {
 }
 
 // buildPrerequisitesHeading is the top of the sheet: the plugin's badge and what it waits for.
-func buildPrerequisitesHeading(context *ui.Context, window Window, sheet *prerequisites) {
+func (section *Section) buildPrerequisitesHeading(context *ui.Context, sheet *prerequisites) {
 	palette := context.Theme
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 14, AlignY: ui.Center, Padding: ui.Padding{Bottom: 4}}, func() {
-		buildBadge(context, window, sheet.plugin.Badge)
+		section.buildBadge(context, sheet.plugin.Badge)
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 4}, func() {
 			context.Text("Almost ready", ui.TextStyle{Size: palette.TextSize + 3, Weight: draw2d.Bold})
 			controls.Wrapped(context, sheet.intro, ui.TextStyle{Color: palette.InkSoft})
@@ -111,11 +112,11 @@ func buildPrerequisitesHeading(context *ui.Context, window Window, sheet *prereq
 }
 
 // buildPrerequisite is one missing program as a step on a card of its own.
-func buildPrerequisite(context *ui.Context, window Window, step prerequisite) {
+func buildPrerequisite(context *ui.Context, look theme.Look, step prerequisite) {
 	palette := context.Theme
 	context.Push(step.program)
 	defer context.Pop()
-	card := ui.Look{Fill: window.Look().Editor, Border: palette.Line, BorderWidth: 1, Radius: 10}
+	card := ui.Look{Fill: look.Editor, Border: palette.Line, BorderWidth: 1, Radius: 10}
 	context.Frame(ui.Layout{Width: ui.Grow(), Padding: ui.Pad(14), Gap: 12}, card, func() {
 		buildStepNumber(context, step.number)
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 8}, func() {
@@ -155,7 +156,7 @@ func buildCommand(context *ui.Context, step prerequisite) {
 }
 
 // buildPrerequisitesFooter is the sheet's last row while Coddy can install something.
-func buildPrerequisitesFooter(context *ui.Context, window Window, plugin *plugins.Plugin) {
+func (section *Section) buildPrerequisitesFooter(context *ui.Context, plugin *plugins.Plugin) {
 	if !plugin.Installable && !plugin.Installing {
 		return
 	}
@@ -166,7 +167,7 @@ func buildPrerequisitesFooter(context *ui.Context, window Window, plugin *plugin
 			return
 		}
 		if context.PrimaryIconButton("download", "Install") {
-			window.InstallMissing(plugin)
+			section.installed.InstallMissing(plugin)
 		}
 	})
 }
