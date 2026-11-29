@@ -86,13 +86,13 @@ func answersOf(handlers Handlers) map[string]Answer {
 		answers[ModeFrameMethod] = handlers.DrawMode
 	}
 	if source := handlers.ReviewSource; source != nil {
-		add(answers, ReviewListMethod, func(asked FolderParams) ([]Review, error) { return source.List(asked.Folder) })
+		add(answers, ReviewListMethod, source.List)
 		add(answers, ReviewCommentsMethod, source.Comments)
 	}
 	if control := handlers.VersionControl; control != nil {
-		add(answers, BranchMethod, func(asked FolderParams) (string, error) { return control.Branch(asked.Folder) })
-		add(answers, DefaultBaseMethod, func(asked FolderParams) (string, error) { return control.DefaultBase(asked.Folder) })
-		add(answers, FilesMethod, func(asked FolderParams) ([]string, error) { return control.Files(asked.Folder) })
+		add(answers, BranchMethod, control.Branch)
+		add(answers, DefaultBaseMethod, control.DefaultBase)
+		add(answers, FilesMethod, control.Files)
 		add(answers, ChangesMethod, control.Changes)
 		add(answers, ReadMethod, control.Read)
 		add(answers, DiffMethod, control.Diff)

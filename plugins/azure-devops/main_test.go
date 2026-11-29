@@ -105,7 +105,7 @@ func newHarbour(test *testing.T) (*harbour, *azure) {
 
 func TestThePullRequestsAreListedWithTheirBranches(test *testing.T) {
 	server, plugin := newHarbour(test)
-	reviews, err := plugin.List(server.folder)
+	reviews, err := plugin.List(sdk.FolderParams{Folder: server.folder})
 	want := []sdk.Review{
 		{ID: "7", Title: "Brighter lamp", Author: "keeper", BaseRef: "main", HeadRef: "feature/brighter"},
 		{ID: "9", Title: "Softer wick", Author: "harbour", BaseRef: "release/2", HeadRef: "softer"},
@@ -132,7 +132,7 @@ func TestOnlyTheCommentsPeopleWroteOnFilesAreGiven(test *testing.T) {
 
 func TestTheTokenIsSentAsBasicAuthenticationWithoutAUser(test *testing.T) {
 	server, plugin := newHarbour(test)
-	if _, err := plugin.List(server.folder); err != nil {
+	if _, err := plugin.List(sdk.FolderParams{Folder: server.folder}); err != nil {
 		test.Fatal(err)
 	}
 	want := "Basic " + base64.StdEncoding.EncodeToString([]byte(":lamp-oil"))
@@ -145,11 +145,11 @@ func TestTheTokenIsSentAsBasicAuthenticationWithoutAUser(test *testing.T) {
 func TestTheSettingsTokenComesBeforeTheEnvironments(test *testing.T) {
 	server, plugin := newHarbour(test)
 	test.Setenv(tokenVariable, "harbour-token")
-	if _, err := plugin.List(server.folder); err != nil || server.authorization != authorization("lamp-oil") {
+	if _, err := plugin.List(sdk.FolderParams{Folder: server.folder}); err != nil || server.authorization != authorization("lamp-oil") {
 		test.Errorf("with both, the header is %q (%v)", server.authorization, err)
 	}
 	plugin.token = ""
-	if _, err := plugin.List(server.folder); err != nil || server.authorization != authorization("harbour-token") {
+	if _, err := plugin.List(sdk.FolderParams{Folder: server.folder}); err != nil || server.authorization != authorization("harbour-token") {
 		test.Errorf("with only the environment's, the header is %q (%v)", server.authorization, err)
 	}
 }
@@ -158,7 +158,7 @@ func TestWithoutATokenNothingIsAsked(test *testing.T) {
 	server, plugin := newHarbour(test)
 	test.Setenv(tokenVariable, "")
 	plugin.token = ""
-	if _, err := plugin.List(server.folder); !failure.Is(err, NoToken) || server.authorization != "" {
+	if _, err := plugin.List(sdk.FolderParams{Folder: server.folder}); !failure.Is(err, NoToken) || server.authorization != "" {
 		test.Errorf("without a token, the list gave %v, and the server was asked with %q", err, server.authorization)
 	}
 }
@@ -168,12 +168,12 @@ func TestATokenRefusedIsUnauthorized(test *testing.T) {
 	server, plugin := newHarbour(test)
 	for _, status := range []int{http.StatusUnauthorized, http.StatusNonAuthoritativeInfo} {
 		server.status = status
-		if _, err := plugin.List(server.folder); !failure.Is(err, Unauthorized) {
+		if _, err := plugin.List(sdk.FolderParams{Folder: server.folder}); !failure.Is(err, Unauthorized) {
 			test.Errorf("a %d gave %v, want azure-devops.unauthorized", status, err)
 		}
 	}
 	server.status = http.StatusInternalServerError
-	if _, err := plugin.List(server.folder); !failure.Is(err, RequestFailed) {
+	if _, err := plugin.List(sdk.FolderParams{Folder: server.folder}); !failure.Is(err, RequestFailed) {
 		test.Errorf("a 500 gave %v, want azure-devops.request-failed", err)
 	}
 }
@@ -181,7 +181,7 @@ func TestATokenRefusedIsUnauthorized(test *testing.T) {
 func TestAFolderWithoutAnAzureRemoteIsNotAzure(test *testing.T) {
 	plugin := newAzure()
 	plugin.configure(map[string]any{"token": "lamp-oil"})
-	if _, err := plugin.List(test.TempDir()); !failure.Is(err, NotAzure) {
+	if _, err := plugin.List(sdk.FolderParams{Folder: test.TempDir()}); !failure.Is(err, NotAzure) {
 		test.Errorf("a folder without a remote gave %v, want azure-devops.not-azure", err)
 	}
 }

@@ -60,10 +60,10 @@ type pull struct {
 
 // List gives the open pull requests the setting "pullRequests" chose. Each head is pull/N/head,
 // which can be fetched even when the pull request comes from a fork.
-func (plugin *github) List(folder string) ([]sdk.Review, error) {
+func (plugin *github) List(asked sdk.FolderParams) ([]sdk.Review, error) {
 	var pulls []pull
 	arguments := append([]string{"pr", "list", "--state", "open", "--limit", "100", "--json", pullFields}, pullFilters[plugin.pulls]...)
-	if err := ghJSON(folder, &pulls, arguments...); err != nil {
+	if err := ghJSON(asked.Folder, &pulls, arguments...); err != nil {
 		return nil, err
 	}
 	reviews := make([]sdk.Review, len(pulls))

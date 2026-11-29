@@ -32,7 +32,7 @@ esac
 
 func TestThePullRequestsAreListedWithAHeadThatCanBeFetched(test *testing.T) {
 	fakeGh(test)
-	reviews, err := (&github{}).List(test.TempDir())
+	reviews, err := (&github{}).List(sdk.FolderParams{Folder: test.TempDir()})
 	want := sdk.Review{ID: "12", Title: "Brighter lamp", Author: "keeper", BaseRef: "main", HeadRef: "pull/12/head"}
 	if err != nil || len(reviews) != 1 || reviews[0] != want {
 		test.Errorf("the pull requests are %+v (%v)", reviews, err)
@@ -43,7 +43,7 @@ func TestThePullRequestsListedAreThoseTheSettingsChose(test *testing.T) {
 	fakeGh(test)
 	plugin := &github{}
 	plugin.configure(map[string]any{"pullRequests": minePulls})
-	reviews, err := plugin.List(test.TempDir())
+	reviews, err := plugin.List(sdk.FolderParams{Folder: test.TempDir()})
 	if err != nil || len(reviews) != 1 || reviews[0].ID != "14" {
 		test.Errorf("the person's own pull requests are %+v (%v)", reviews, err)
 	}

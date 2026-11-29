@@ -19,10 +19,10 @@ const (
 
 type fakeControl struct{}
 
-func (fakeControl) Branch(string) (string, error)      { return "trunk", nil }
-func (fakeControl) DefaultBase(string) (string, error) { return base, nil }
+func (fakeControl) Branch(sdk.FolderParams) (string, error)      { return "trunk", nil }
+func (fakeControl) DefaultBase(sdk.FolderParams) (string, error) { return base, nil }
 
-func (fakeControl) Files(folder string) ([]string, error) { return filesIn(folder) }
+func (fakeControl) Files(asked sdk.FolderParams) ([]string, error) { return filesIn(asked.Folder) }
 
 func (fakeControl) Changes(asked sdk.CompareParams) ([]sdk.Change, error) {
 	if _, err := os.Stat(filepath.Join(asked.Folder, marker, "crash")); err == nil {

@@ -70,8 +70,8 @@ type person struct {
 }
 
 // List gives the active pull requests of the folder's repository; each head is its source branch.
-func (plugin *azure) List(folder string) ([]sdk.Review, error) {
-	found, err := plugin.repositoryOf(folder)
+func (plugin *azure) List(asked sdk.FolderParams) ([]sdk.Review, error) {
+	found, err := plugin.repositoryOf(asked.Folder)
 	if err != nil {
 		return nil, err
 	}

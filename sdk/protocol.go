@@ -125,11 +125,12 @@ type DiffParams struct {
 	OldPath string `json:"oldPath,omitempty"`
 }
 
-// VersionControl is what a plugin that contributes a version control answers.
+// VersionControl is what a plugin that contributes a version control answers: each method is
+// the handler of the request of its name, given that request's params.
 type VersionControl interface {
-	Branch(folder string) (string, error)
-	DefaultBase(folder string) (string, error)
-	Files(folder string) ([]string, error)
+	Branch(asked FolderParams) (string, error)
+	DefaultBase(asked FolderParams) (string, error)
+	Files(asked FolderParams) ([]string, error)
 	Changes(asked CompareParams) ([]Change, error)
 	Read(asked ReadParams) (string, error)
 	Diff(asked DiffParams) (string, error)
@@ -175,8 +176,9 @@ type ReviewComment struct {
 	Text   string `json:"text"`
 }
 
-// ReviewSource is what a plugin that contributes a review source answers.
+// ReviewSource is what a plugin that contributes a review source answers: each method is the
+// handler of its request, given that request's params.
 type ReviewSource interface {
-	List(folder string) ([]Review, error)
+	List(asked FolderParams) ([]Review, error)
 	Comments(asked ReviewParams) ([]ReviewComment, error)
 }

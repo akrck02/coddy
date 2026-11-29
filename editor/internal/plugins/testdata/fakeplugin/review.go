@@ -9,7 +9,7 @@ import (
 // fakeReviews has pull request #7 with one comment; asked the comments of #8, it ends.
 type fakeReviews struct{}
 
-func (fakeReviews) List(string) ([]sdk.Review, error) {
+func (fakeReviews) List(sdk.FolderParams) ([]sdk.Review, error) {
 	return []sdk.Review{{ID: "7", Title: "Brighter lamp", Author: "keeper", BaseRef: "main", HeadRef: "feature/brighter"}}, nil
 }
 
