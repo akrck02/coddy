@@ -9,11 +9,14 @@ import (
 	"time"
 )
 
+// fakeImportLog is how the fake server names the projects it imports, as kotlin-lsp does.
+var fakeImportLog = ImportLog{Method: "intellij/importLog", Prefix: "Importing with Gradle: "}
+
 // fake is the fake server's entry in a table of servers, logging to a file of the test.
 func fake(test *testing.T, onePerWindow bool, environment ...string) (Server, string) {
 	log := filepath.Join(test.TempDir(), "log")
 	return Server{Name: "fake", Command: fakeServer(test), Languages: []string{"go"}, RootMarkers: []string{"go.mod"},
-		OnePerWindow: onePerWindow, Environment: append(environment, "FAKE_LSP_LOG="+log)}, log
+		OnePerWindow: onePerWindow, Environment: append(environment, "FAKE_LSP_LOG="+log), Import: Import{Log: fakeImportLog}}, log
 }
 
 func TestAClientFollowsANameAcrossFolders(test *testing.T) {

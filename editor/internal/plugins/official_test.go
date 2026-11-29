@@ -27,7 +27,8 @@ func TestTheOfficialLanguagePluginsRunTheirServersAsCoddyDidBefore(test *testing
 		"kotlin": {Name: "kotlin-lsp", Command: "kotlin-lsp", Arguments: []string{"--stdio"}, DataFlag: "--system-path",
 			Languages: []string{"kotlin"}, OnePerWindow: true, Install: "brew install JetBrains/utils/kotlin-lsp",
 			Index: languageserver.Index{Folder: "indexes", Keep: 1, Option: "indexDir", Retired: []string{"rocks"}, NeedsFree: 10 << 30}, ReadsAll: true,
-			Import: languageserver.Import{Models: &languageserver.ModelExport{Command: "exportWorkspace", File: "workspace.json", Option: "buildTools", Tool: "json"}, OwnHome: true, After: []string{"jdtls"}}, Ready: languageserver.Readiness{AfterWork: true},
+			Import: languageserver.Import{Models: &languageserver.ModelExport{Command: "exportWorkspace", File: "workspace.json", Option: "buildTools", Tool: "json"}, OwnHome: true, After: []string{"jdtls"},
+				Log: languageserver.ImportLog{Method: "intellij/importLog", Prefix: "Importing with Gradle: "}}, Ready: languageserver.Readiness{AfterWork: true},
 			Memory: languageserver.Memory{Most: "2g", Variable: "IJ_JAVA_OPTIONS"}},
 	}
 	for name, server := range want {

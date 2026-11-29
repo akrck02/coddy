@@ -117,7 +117,7 @@ func (client *Client) noteStatus(params json.RawMessage) {
 	client.changed()
 }
 
-// noteImport keeps the projects kotlin-lsp says it imports (intellij/importLog).
+// noteImport keeps the project a server says it imports, by its Import.Log, and logs the message.
 func (client *Client) noteImport(params json.RawMessage) {
 	var logged struct {
 		Message string `json:"message"`
@@ -126,8 +126,9 @@ func (client *Client) noteImport(params json.RawMessage) {
 		return
 	}
 	client.noteLog(params)
-	_, folder, found := strings.Cut(logged.Message, "Importing with Gradle: ")
-	if !found {
+	prefix := client.Server.Import.Log.Prefix
+	_, folder, found := strings.Cut(logged.Message, prefix)
+	if !found || prefix == "" {
 		return
 	}
 	client.lock.Lock()

@@ -111,6 +111,7 @@ Gradle builds needs more, and the official Java and Kotlin plugins show each fie
 | `memory.most`, with `flag` or `variable` | runs on a JVM whose memory Coddy caps (`-server-memory` changes it) |
 | `index.folder`, `keep`, `option`, `retired`, `needsFreeGigabytes` | builds one index per set of projects, which Coddy keeps few of |
 | `import.ownHome`, `after` | imports its projects' builds: give its build tool a home and daemons of its own, wait for another import |
+| `import.log.method`, `prefix` | names each project as it begins to import it, in a notification whose message starts with `prefix`: Coddy shows the import project by project |
 | `import.models.command`, `file`, `option`, `tool` | exports the model it imported (a command writing `file`), and reads it back from a folder through a build tool named in an initialization option: Coddy keeps each project's model while its build is unchanged |
 
 Why kotlin-lsp needs its index fields: it builds one index per set of folders it starts with,

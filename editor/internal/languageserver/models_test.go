@@ -61,7 +61,8 @@ func TestAProjectIsReadFromItsModelWhileItsBuildIsUnchanged(test *testing.T) {
 
 func TestAProjectReadFromItsModelCountsAsDone(test *testing.T) {
 	client := &Client{folders: map[string]bool{"/lamp": true, "/keeper": true}, imported: map[string]time.Time{},
-		standIns: map[string]string{"/lamp": "/data/models/1"}, working: map[string]*work{}}
+		standIns: map[string]string{"/lamp": "/data/models/1"}, working: map[string]*work{},
+		Server: Server{Import: Import{Log: fakeImportLog}}}
 	client.noteImport([]byte(`{"message": "Importing with Gradle: /keeper"}`))
 	if progress := client.Progress(); progress.Done != 2 || progress.Total != 2 {
 		test.Errorf("done %d of %d", progress.Done, progress.Total)
@@ -69,5 +70,14 @@ func TestAProjectReadFromItsModelCountsAsDone(test *testing.T) {
 	client.noteImport([]byte(`{"message": "Importing with Gradle: /data/models/1"}`))
 	if _, found := client.imported["/lamp"]; !found {
 		test.Error("a stand-in imported is not counted as its project")
+	}
+}
+
+func TestAnImportLogWithoutAPrefixNamesNoProject(test *testing.T) {
+	client := &Client{folders: map[string]bool{"/lamp": true}, imported: map[string]time.Time{}, working: map[string]*work{},
+		Server: Server{Import: Import{Log: ImportLog{Method: "intellij/importLog"}}}}
+	client.noteImport([]byte(`{"message": "/lamp"}`))
+	if len(client.imported) != 0 || len(client.log) != 1 {
+		test.Errorf("imported %v and logged %v, want no project and the message logged", client.imported, client.log)
 	}
 }

@@ -24,6 +24,8 @@ type Import struct {
 	OwnHome bool
 	// After are the servers whose import it waits for: two imports at once take too much memory.
 	After []string
+	// Log is how the server names each project as it begins to import it; left empty, it names none.
+	Log ImportLog
 	// Help is what knows the build tool and the model; a part left nil gives none of its help.
 	Help ImportHelp
 }
@@ -35,6 +37,14 @@ type ModelExport struct {
 	File    string // the model's file in that folder, and in the folder a project is read from
 	Option  string // the initialization option that names each such folder's build tool
 	Tool    string // the build tool, named in Option, that reads File
+}
+
+// ImportLog is a notification whose message names a project a server begins to import, after
+// Prefix (kotlin-lsp's intellij/importLog: "Importing with Gradle: <folder>"). A plugin.json
+// declares it as is; an empty Prefix names no project.
+type ImportLog struct {
+	Method string `json:"method"`
+	Prefix string `json:"prefix"`
 }
 
 // ImportHelp is the help a server's imports get from what knows their build tool and model.

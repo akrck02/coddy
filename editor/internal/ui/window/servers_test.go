@@ -48,6 +48,7 @@ func fakeServer(test *testing.T) string {
 func fakeGo(test *testing.T, log string, environment ...string) []languageserver.Server {
 	return []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"},
 		RootMarkers: []string{"go.mod"}, Install: "go build fakeserver",
+		Import:      languageserver.Import{Log: languageserver.ImportLog{Method: "intellij/importLog", Prefix: "Importing with Gradle: "}},
 		Environment: append([]string{"FAKE_LSP_LOG=" + log}, environment...)}}
 }
 

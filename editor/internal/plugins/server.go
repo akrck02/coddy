@@ -70,6 +70,8 @@ type ServerImport struct {
 	OwnHome bool `json:"ownHome"`
 	// After are the servers whose import this one waits for before it starts.
 	After []string `json:"after"`
+	// Log is the notification naming each project the server begins to import, after Prefix.
+	Log languageserver.ImportLog `json:"log"`
 }
 
 // ServerModels are a server's words for the model it imported (languageserver.ModelExport).
@@ -109,7 +111,8 @@ func (declared LanguageServer) server(command []string) languageserver.Server {
 		Memory:   languageserver.Memory{Most: declared.Memory.Most, Flag: declared.Memory.Flag, Variable: declared.Memory.Variable},
 		Index: languageserver.Index{Folder: declared.Index.Folder, Keep: declared.Index.Keep, Option: declared.Index.Option,
 			Retired: declared.Index.Retired, NeedsFree: declared.Index.NeedsFreeGigabytes * bytesPerGigabyte},
-		Import: languageserver.Import{Models: declared.Import.models(), OwnHome: declared.Import.OwnHome, After: declared.Import.After},
+		Import: languageserver.Import{Models: declared.Import.models(), OwnHome: declared.Import.OwnHome, After: declared.Import.After,
+			Log: declared.Import.Log},
 	}
 }
 

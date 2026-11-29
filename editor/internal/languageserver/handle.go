@@ -4,6 +4,10 @@ import "encoding/json"
 
 // handle answers the server's own requests. It never applies an edit: no server changes a file.
 func (client *Client) handle(method string, params json.RawMessage) (any, error) {
+	if method == client.Server.Import.Log.Method && method != "" {
+		client.noteImport(params)
+		return nil, nil
+	}
 	switch method {
 	case "workspace/applyEdit":
 		return map[string]any{"applied": false, "failureReason": "coddy does not let a language server edit files"}, nil
@@ -11,8 +15,6 @@ func (client *Client) handle(method string, params json.RawMessage) (any, error)
 		client.noteProgress(params)
 	case "language/status":
 		client.noteStatus(params)
-	case "intellij/importLog":
-		client.noteImport(params)
 	case "window/logMessage", "window/showMessage":
 		client.noteLog(params)
 	case "workspace/configuration":

@@ -44,7 +44,11 @@
           "tool": "json"
         },
         "ownHome": true,
-        "after": ["jdtls"]
+        "after": ["jdtls"],
+        "log": {
+          "method": "intellij/importLog",
+          "prefix": "Importing with Gradle: "
+        }
       }
     }
   }
