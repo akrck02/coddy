@@ -99,24 +99,61 @@ func (panel *Panel) BuildButton(context *ui.Context) {
 // buildWorkWords says beside the mark what the first server at work does, how far it is and about
 // how long it has left: "Kotlin · importing 9/16 · ~1 min", "+1" when another works too.
 func (panel *Panel) buildWorkWords(context *ui.Context, views []fleet.View) {
-	palette := context.Theme
-	var working []fleet.View
-	for _, view := range views {
-		if view.Client != nil && (view.State == fleet.Working || view.State == fleet.Starting) {
-			working = append(working, view)
-		}
-	}
-	if len(working) == 0 {
+	words := panel.workWordsOf(views, time.Now())
+	if words.status == "" {
 		return
 	}
-	context.Text(panel.shortStatus(working[0]), ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
+	palette := context.Theme
+	context.Text(words.status, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
 	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet}
-	if left := timeLeft(working[0], time.Now()); left != "" {
-		context.Text(left, quiet)
+	if words.left != "" {
+		context.Text(words.left, quiet)
 	}
-	if len(working) > 1 {
-		context.Text("+"+strconv.Itoa(len(working)-1), quiet)
+	if words.others != "" {
+		context.Text(words.others, quiet)
 	}
+}
+
+// workWords are the words beside the servers' mark: what the first server at work does, about how
+// long it has left, and how many others work; all "" while none works.
+type workWords struct{ status, left, others string }
+
+// workKey is all the work words are made from, so they are made again only when it changes: at
+// most once a second, as the time left moves, while the bar is drawn each frame.
+type workKey struct {
+	name, headline       string
+	done, total, percent int
+	lastReading          time.Duration
+	elapsedSeconds       int64
+	others               int
+}
+
+// workWordsOf are the work words for the views, made again only when what they say changed.
+func (panel *Panel) workWordsOf(views []fleet.View, now time.Time) workWords {
+	first, others := -1, 0
+	for index, view := range views {
+		if view.Client != nil && (view.State == fleet.Working || view.State == fleet.Starting) {
+			if first < 0 {
+				first = index
+			} else {
+				others++
+			}
+		}
+	}
+	if first < 0 {
+		return workWords{}
+	}
+	view := views[first]
+	done, total := fleet.ProjectsDone(view.Progress)
+	key := workKey{name: view.Name, headline: view.Headline, done: done, total: total, percent: view.Progress.Percent,
+		lastReading: view.Client.LastReading(), elapsedSeconds: int64(now.Sub(view.Progress.Started).Seconds()), others: others}
+	return panel.workWords.Of(key, func(key workKey) workWords {
+		words := workWords{status: panel.shortStatus(view), left: timeLeft(view, now)}
+		if key.others > 0 {
+			words.others = "+" + strconv.Itoa(key.others)
+		}
+		return words
+	})
 }
 
 // buildLeftOutCount warns, beside the servers' button, of the projects the servers leave out; a

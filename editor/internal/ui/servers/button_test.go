@@ -2,7 +2,9 @@ package servers
 
 import (
 	"testing"
+	"time"
 
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 )
 
@@ -25,5 +27,26 @@ func TestTheServersButtonSaysTheReadersMode(test *testing.T) {
 		if mode != each.mode || fraction != each.fraction || broken != each.broken {
 			test.Errorf("%+v is mode %d at %v (broken %t), want %d at %v (%t)", each.views, mode, fraction, broken, each.mode, each.fraction, each.broken)
 		}
+	}
+}
+
+// The bar is drawn every frame while a server works, so its words must cost nothing until they change.
+func TestTheWorkWordsAreMadeOnlyWhenWhatTheySayChanges(test *testing.T) {
+	servers := fleet.New(fleet.Settings{Table: []languageserver.Server{{Name: "kotlin-lsp", Languages: []string{"kotlin"}}}}, nil, nil, nil)
+	panel := New(nil, servers)
+	started := time.Date(2026, 11, 9, 10, 0, 0, 0, time.UTC)
+	working := fleet.View{Name: "kotlin-lsp", Client: &languageserver.Client{}, State: fleet.Working, Headline: "Importing · 9 of 16 projects",
+		Progress: languageserver.Progress{Phase: "importing", Percent: -1, Done: 9, Total: 16, Started: started}}
+	views := []fleet.View{working, working}
+	now := started.Add(40 * time.Second)
+	if words := panel.workWordsOf(views, now); words.status != "Kotlin · importing 9/16" || words.left != "" || words.others != "+1" {
+		test.Errorf("the bar says %+v", words)
+	}
+	if allocations := testing.AllocsPerRun(100, func() { panel.workWordsOf(views, now) }); allocations != 0 {
+		test.Errorf("words unchanged cost %v allocations a frame, want 0", allocations)
+	}
+	views[0].Progress.Done, views[0].Headline = 10, "Importing · 10 of 16 projects"
+	if words := panel.workWordsOf(views, now); words.status != "Kotlin · importing 10/16" {
+		test.Errorf("after a project more the bar says %q", words.status)
 	}
 }
