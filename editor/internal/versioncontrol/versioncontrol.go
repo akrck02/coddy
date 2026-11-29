@@ -1,6 +1,10 @@
 package versioncontrol
 
-import "context"
+import (
+	"context"
+	"os"
+	"path/filepath"
+)
 
 // VersionControl is what every version control gives: changes and both sides of a file. Optional
 // powers (History, Counter, Fingerprinter, Searcher, Fetcher) are interfaces of their own.
@@ -49,4 +53,15 @@ type Searcher interface {
 // Fetcher is a version control that brings in a pull request's head and base without checking them out.
 type Fetcher interface {
 	Fetch(stop context.Context, folder, head, base string) (headCommit, baseRevision string, err error)
+}
+
+// ReadOnDisk reads a project's file as it is on disk now, whatever the version control.
+func ReadOnDisk(folder, path string) ([]byte, error) {
+	return os.ReadFile(filepath.Join(folder, filepath.FromSlash(path)))
+}
+
+// LineCounts is how many lines a change adds and removes; a binary file has none.
+type LineCounts struct {
+	Added, Removed int
+	Binary         bool
 }

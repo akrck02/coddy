@@ -56,3 +56,9 @@ func (workspace *Workspace) Forget(reference FileReference) {
 
 // ForgetDocuments forgets every document, so they are read again.
 func (workspace *Workspace) ForgetDocuments() { workspace.documents.forgetAll() }
+
+// FileReference names a file of the workspace: its project's index and its path in it.
+type FileReference struct {
+	Project int
+	Path    string
+}

@@ -115,3 +115,28 @@ func sizeOf(document *document.Document) int {
 	}
 	return size
 }
+
+// DocumentMegabytes is how much memory the documents kept may take.
+func (workspace *Workspace) DocumentMegabytes() int {
+	return workspace.documents.budget / bytesPerMegabyte
+}
+
+// SetDocumentMegabytes sets the documents' budget, rounded to a step within its bounds (0 is the
+// default), and forgets the least recently opened until they fit.
+func (workspace *Workspace) SetDocumentMegabytes(megabytes int) {
+	workspace.documents.setBudget(budgetOf(megabytes) * bytesPerMegabyte)
+}
+
+// budgetOf rounds a budget asked to one a person may choose.
+func budgetOf(megabytes int) int {
+	if megabytes <= 0 {
+		return DefaultDocumentMegabytes
+	}
+	stepped := (megabytes + DocumentMegabytesStep/2) / DocumentMegabytesStep * DocumentMegabytesStep
+	return min(max(stepped, DocumentMegabytesLeast), DocumentMegabytesMost)
+}
+
+// DocumentUse is how many documents are kept, and about how many bytes they take.
+func (workspace *Workspace) DocumentUse() (documents, bytes int) {
+	return workspace.documents.order.Len(), workspace.documents.used
+}

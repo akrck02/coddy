@@ -113,17 +113,10 @@ func hunkStart(field, sign string) (int, error) {
 	return start, nil
 }
 
-// LineCounts is how many lines a change adds and removes; a binary file has none.
-type LineCounts struct {
-	Added, Removed int
-	Binary         bool
-}
-
 // IsBinary guesses whether a file is not text, as git does: a zero byte early on.
 func IsBinary(content []byte) bool {
-	start := content
-	if len(start) > 8000 {
-		start = start[:8000]
-	}
-	return bytes.IndexByte(start, 0) >= 0
+	return bytes.IndexByte(content[:min(len(content), binarySniff)], 0) >= 0
 }
+
+// binarySniff is how much of a file's start is checked for a zero byte, as git does.
+const binarySniff = 8000 // bytes

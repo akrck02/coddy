@@ -1,7 +1,6 @@
 package versioncontrol
 
 import (
-	"bytes"
 	"context"
 	"os"
 	"path"
@@ -32,9 +31,6 @@ type SearchOptions struct {
 
 // largestSearched is the largest file read without a Searcher: larger ones are data, not code.
 const largestSearched = 1 << 20 // bytes
-
-// binarySniff is how much of a file's start is checked for a NUL byte, as git does.
-const binarySniff = 8000 // bytes
 
 // Search finds the lines of a project's text files that hold a text, ignoring case unless it has
 // a capital. Without a Searcher it reads each file, skipping binary ones and those over a megabyte.
@@ -78,7 +74,7 @@ func readSearched(control VersionControl, folder, path string, workingTree bool)
 	} else {
 		content, err = control.ReadAt(folder, LastCommit, path)
 	}
-	if err != nil || len(content) > largestSearched || bytes.IndexByte(content[:min(len(content), binarySniff)], 0) >= 0 {
+	if err != nil || len(content) > largestSearched || IsBinary(content) {
 		return nil, err
 	}
 	return content, nil

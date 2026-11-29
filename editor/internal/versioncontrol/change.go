@@ -2,11 +2,6 @@
 // in. Git, in versioncontrol/git, is the built-in one; a plugin can give another.
 package versioncontrol
 
-import (
-	"os"
-	"path/filepath"
-)
-
 // Status is what happened to a file in a development.
 type Status int
 
@@ -85,9 +80,4 @@ func StatusOf(letter byte) Status {
 		return TypeChanged
 	}
 	return Modified
-}
-
-// ReadOnDisk reads a project's file as it is on disk now, whatever the version control.
-func ReadOnDisk(folder, path string) ([]byte, error) {
-	return os.ReadFile(filepath.Join(folder, filepath.FromSlash(path)))
 }
