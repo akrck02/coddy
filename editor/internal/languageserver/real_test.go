@@ -139,6 +139,10 @@ func TestKotlinLspFollowsANameAcrossFiles(test *testing.T) {
 	}
 }
 
+// modelsKeptWait is how long the first start may take to import, settle and keep its model: with
+// every test running at once, the import alone may take two minutes.
+const modelsKeptWait = 5 * time.Minute
+
 func TestKotlinLspReadsAProjectFromItsModelTheSecondTime(test *testing.T) {
 	server := realServer(test, "kotlin-lsp")
 	folder := project(test, map[string]string{
@@ -149,11 +153,10 @@ func TestKotlinLspReadsAProjectFromItsModelTheSecondTime(test *testing.T) {
 	})
 	data := test.TempDir()
 	first := startedAndFollowing(test, server, folder, data)
-	for wait := 0; wait < 120; wait++ {
+	for deadline := time.Now().Add(modelsKeptWait); time.Now().Before(deadline); time.Sleep(time.Second) {
 		if _, _, kept, _ := first.Models(); !kept.IsZero() {
 			break
 		}
-		time.Sleep(time.Second)
 	}
 	fromModel, imported, kept, why := first.Models()
 	first.Stop()
