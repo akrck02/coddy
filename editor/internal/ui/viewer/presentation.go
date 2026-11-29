@@ -1,5 +1,7 @@
 package viewer
 
+import "github.com/akrck02/coddy/editor/internal/project/diff"
+
 // presentation is one way to show a file, chosen when the mode or file changes, not while painting.
 type presentation interface {
 	// layOut works out the rows to show and the runs ] and [ step to.
@@ -43,7 +45,7 @@ type wholeFilePresentation struct{}
 func (wholeFilePresentation) layOut(view *Viewer) {
 	view.countChanges()
 	for number := 1; number <= len(view.lines()); number++ {
-		if view.Marks[number] != NoMark && view.Marks[number-1] == NoMark {
+		if view.Marks[number] != diff.NoMark && view.Marks[number-1] == diff.NoMark {
 			view.Hunks = append(view.Hunks, number-1)
 		}
 	}

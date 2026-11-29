@@ -11,6 +11,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/language/jvm"
 	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 
@@ -254,7 +255,7 @@ func TestTheFilesModeShowsAChangedFileWholeWithItsChangesMarked(test *testing.T)
 	if view.Mode != viewer.FileView || view.RowCount() != 6 {
 		test.Fatalf("lamp.go opened in mode %d with %d rows, want the whole file of 5 lines and an empty one", view.Mode, view.RowCount())
 	}
-	if view.Marks[4] != viewer.ModifiedMark {
+	if view.Marks[4] != diff.ModifiedMark {
 		test.Errorf("the changed line 4 is marked %d, want modified", view.Marks[4])
 	}
 	if len(view.Hunks) != 1 || view.Hunks[0] != 3 {

@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
@@ -113,15 +114,15 @@ func (view *Viewer) paintFileLine(painter painting, index int, top, baseline flo
 }
 
 // paintMark paints a gutter mark: a bar for a line added or changed, a wedge where lines went.
-func (view *Viewer) paintMark(drawing *draw2d.List, look theme.Look, mark Mark, x, top float32) {
+func (view *Viewer) paintMark(drawing *draw2d.List, look theme.Look, mark diff.Mark, x, top float32) {
 	switch mark {
-	case AddedMark:
+	case diff.AddedMark:
 		drawing.Rectangle(draw2d.Rectangle{X: x, Y: top, Width: gutterMarkWidth, Height: view.List.RowHeight}, 0, look.Created, draw2d.Color{}, 0)
-	case ModifiedMark:
+	case diff.ModifiedMark:
 		drawing.Rectangle(draw2d.Rectangle{X: x, Y: top, Width: gutterMarkWidth, Height: view.List.RowHeight}, 0, look.Modified, draw2d.Color{}, 0)
-	case RemovedAbove:
+	case diff.RemovedAbove:
 		drawing.Rectangle(draw2d.Rectangle{X: x - 1, Y: top - 2, Width: 8, Height: 4}, 2, look.Deleted, draw2d.Color{}, 0)
-	case RemovedBelow:
+	case diff.RemovedBelow:
 		drawing.Rectangle(draw2d.Rectangle{X: x - 1, Y: top + view.List.RowHeight - 2, Width: 8, Height: 4}, 2, look.Deleted, draw2d.Color{}, 0)
 	}
 }

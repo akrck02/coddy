@@ -1,6 +1,7 @@
 package viewer
 
 import (
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 )
@@ -27,10 +28,10 @@ func (wholeFilePresentation) barMarks(view *Viewer) barMarks {
 	marks := barMarks{rows: count}
 	for number := 1; number <= count; number++ {
 		switch view.Marks[number] {
-		case NoMark:
-		case AddedMark:
+		case diff.NoMark:
+		case diff.AddedMark:
 			marks.add(number-1, createdBarMark)
-		case ModifiedMark:
+		case diff.ModifiedMark:
 			marks.add(number-1, modifiedBarMark)
 		default:
 			marks.add(number-1, deletedBarMark)

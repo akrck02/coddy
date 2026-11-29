@@ -1,4 +1,4 @@
-package viewer
+package diff
 
 import "testing"
 

@@ -60,6 +60,7 @@ editor/                        a module of its own: Coddy, built on the sdk
     configuration/             Coddy's own folder, where it keeps what it remembers between runs
     project/                   one project as Coddy reads it: its branch, base, changes and files
       document/                a file opened: its two sides, coloured, its diff, and saving it
+      diff/                    a diff as shown: its rows and folds, its hunks, the gutter's marks
       tree/                    the tree of a project's folders, and the Layout a language gives it
       builds/                  what a project's builds publish and depend on, and a build Reader
     workspace/                 what is open: folders, projects, their bases, the documents read

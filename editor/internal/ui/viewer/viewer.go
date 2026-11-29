@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -105,7 +106,7 @@ type Viewer struct {
 	unfolded    map[Mode]bool
 	openedFolds map[int]bool // folds opened by hand, by where they start in the diff
 
-	rows []Row                     // the diff's rows as shown
+	rows []diff.Row                // the diff's rows as shown
 	diff []versioncontrol.DiffLine // the diff the rows show: the file's, or the file unchanged for its uses
 	// Uses are where the file uses a name searched, by line from 1; nil when no mode searches one
 	Uses  map[int][]Span
@@ -119,7 +120,7 @@ type Viewer struct {
 	GoToColumn int // the character of the line GoTo to put the caret at, from 0
 	MarkedLine int
 	// Marks are the file view's gutter marks: lines added or changed, and where some were removed
-	Marks map[int]Mark
+	Marks map[int]diff.Mark
 	// Comments are a pull request's comments on the file, by line as it is now (from 1)
 	Comments map[int]string
 

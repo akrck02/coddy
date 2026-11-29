@@ -2,12 +2,13 @@ package viewer
 
 import (
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
 // paintFold paints the row that stands for lines folded away.
-func (view *Viewer) paintFold(painter painting, row Row, top, baseline float32) {
+func (view *Viewer) paintFold(painter painting, row diff.Row, top, baseline float32) {
 	palette, area := painter.context.Theme, painter.area
 	rowArea := draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.List.RowHeight}
 	painter.drawing.Rectangle(rowArea, 0, painter.look.Hover.WithAlpha(0.6), draw2d.Color{}, 0)

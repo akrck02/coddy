@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
@@ -85,5 +86,5 @@ func (view *Viewer) PointOf(place Place) (x, y float32) {
 	return x, y
 }
 
-// Span is a range of columns in a line, from Start up to End.
-type Span struct{ Start, End int }
+// Span is a range of columns in a line, from Start up to End: a change's, or a name's use.
+type Span = diff.Span

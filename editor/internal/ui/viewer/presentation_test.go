@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -84,7 +85,7 @@ func TestTheWholeFileShowsEveryLineAndStepsToItsMarkedRuns(test *testing.T) {
 	if view.Mode != FileView || view.RowCount() != presentedLines || view.showsRows() {
 		test.Fatalf("the whole file shows in mode %d with %d rows, want its %d lines", view.Mode, view.RowCount(), presentedLines)
 	}
-	if len(view.Hunks) != 1 || view.Hunks[0] != changedLine-1 || view.Marks[changedLine] != ModifiedMark {
+	if len(view.Hunks) != 1 || view.Hunks[0] != changedLine-1 || view.Marks[changedLine] != diff.ModifiedMark {
 		test.Errorf("the whole file's runs are %v and line 10 is marked %v, want one run at row 9, modified", view.Hunks, view.Marks[changedLine])
 	}
 	view.StepHunk(1)

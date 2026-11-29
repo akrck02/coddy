@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -14,9 +15,9 @@ type changesPresentation struct{}
 func (changesPresentation) layOut(view *Viewer) {
 	view.countChanges()
 	document := view.Document
-	view.rows, view.diff = DiffRows(document.Diff, view.foldContext(), view.openedFolds), document.Diff
-	view.Hunks = HunkStarts(view.rows)
-	view.Inline = InlineChanges(view.rows, func(line versioncontrol.DiffLine) []rune {
+	view.rows, view.diff = diff.Rows(document.Diff, view.foldContext(), view.openedFolds), document.Diff
+	view.Hunks = diff.HunkStarts(view.rows)
+	view.Inline = diff.InlineChanges(view.rows, func(line versioncontrol.DiffLine) []rune {
 		if line.Kind == versioncontrol.Removal {
 			return []rune(lineAt(document.OldLines, line.OldNumber).Text())
 		}

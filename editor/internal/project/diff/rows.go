@@ -1,4 +1,6 @@
-package viewer
+// Package diff is a file's diff as it is shown: its rows, with unchanged lines far from a change
+// folded, where its runs of changes start, the gutter's marks and the changed middle of a line.
+package diff
 
 import "github.com/akrck02/coddy/editor/internal/versioncontrol"
 
@@ -13,9 +15,9 @@ type Row struct {
 // IsFold tells whether the row stands for hidden lines.
 func (row Row) IsFold() bool { return row.Folded > 0 }
 
-// DiffRows folds unchanged lines further than context from a change, but the folds opened (by
+// Rows folds unchanged lines further than context from a change, but the folds opened (by
 // their start in the diff). A negative context shows all.
-func DiffRows(diff []versioncontrol.DiffLine, context int, opened map[int]bool) []Row {
+func Rows(diff []versioncontrol.DiffLine, context int, opened map[int]bool) []Row {
 	rows := make([]Row, 0, len(diff))
 	if context < 0 {
 		for _, line := range diff {
@@ -72,7 +74,7 @@ func nearChanges(diff []versioncontrol.DiffLine, context int) []bool {
 	return near
 }
 
-// FocusRows is DiffRows for an unchanged file of count lines, folding around the lines in focus
+// FocusRows is Rows for an unchanged file of count lines, folding around the lines in focus
 // (from 1); it also gives the diff the folds count in.
 func FocusRows(count int, focus map[int]bool, context int, opened map[int]bool) ([]Row, []versioncontrol.DiffLine) {
 	diff := make([]versioncontrol.DiffLine, count)
