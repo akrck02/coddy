@@ -29,6 +29,8 @@ type Installed struct {
 	Folder string
 	// Pictures keep the pictures of the plugins' badges across frames
 	Pictures *theme.Pictures
+	// badges are the plugins' badges, made once
+	badges map[*plugins.Plugin]badge
 	// work runs the installs in the background; say tells a person how something went
 	work *work.Queue
 	say  func(note string)
@@ -39,7 +41,7 @@ type Installed struct {
 // NewInstalled is the plugins installed in folder, installing on queue and telling with say what
 // failed; tell is told the badges' pictures that could not be read.
 func NewInstalled(installed []*plugins.Plugin, folder string, queue *work.Queue, say func(note string), tell func(error)) Installed {
-	return Installed{Plugins: installed, Folder: folder, Pictures: theme.NewPictures(tell), work: queue, say: say}
+	return Installed{Plugins: installed, Folder: folder, Pictures: theme.NewPictures(tell), badges: badgesOf(installed), work: queue, say: say}
 }
 
 // OpenFolder shows the folder plugins are installed in, in the computer's file manager, making it

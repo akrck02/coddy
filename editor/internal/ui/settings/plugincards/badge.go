@@ -1,18 +1,18 @@
-package plugins
+package plugincards
 
 import (
 	"hash/fnv"
 	"path/filepath"
-	"slices"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
-// Badge is the picture that stands for a plugin in the settings, resolved once when it is read.
-type Badge struct {
+// badge is the picture that stands for a plugin on its card, made once when the section is made.
+type badge struct {
 	// Icon is one of Lucide's names.
 	Icon string
 	// File is the absolute path of an icon file inside the plugin's folder.
@@ -37,16 +37,26 @@ var badgeColours = []draw2d.Color{
 	draw2d.MustHex("#b0623a"), // clay
 }
 
-// badgeOf refuses an icon file outside the folder, leaving the Initial's badge.
-func badgeOf(name, icon, folder string) Badge {
-	badge := Badge{Initial: initialOf(name), Colour: badgeColour(name)}
+// badgeOf is a plugin's badge: its logo, its Lucide icon or its icon file, else its initial. An
+// icon file outside the plugin's folder is refused, leaving the initial's badge.
+func badgeOf(plugin *plugins.Plugin) badge {
+	made := badge{Initial: initialOf(plugin.Name), Colour: badgeColour(plugin.Name), Source: plugin.Logo}
 	switch {
-	case !manifest.IsIconFile(icon):
-		badge.Icon = icon
-	case folder != "":
-		badge.File, _ = iconFile(folder, icon) // a refused file leaves the Initial's badge
+	case !manifest.IsIconFile(plugin.Icon):
+		made.Icon = plugin.Icon
+	case plugin.Folder != "":
+		made.File, _ = iconFile(plugin.Folder, plugin.Icon) // a refused file leaves the initial's badge
 	}
-	return badge
+	return made
+}
+
+// badgesOf are the badges of the plugins installed, by plugin.
+func badgesOf(installed []*plugins.Plugin) map[*plugins.Plugin]badge {
+	badges := make(map[*plugins.Plugin]badge, len(installed))
+	for _, plugin := range installed {
+		badges[plugin] = badgeOf(plugin)
+	}
+	return badges
 }
 
 // badgeColour hashes the name, so a plugin keeps its colour across runs and computers.
@@ -71,14 +81,4 @@ func iconFile(folder, icon string) (path string, inside bool) {
 		return "", false
 	}
 	return filepath.Join(folder, icon), true
-}
-
-const coddyAuthor = "Coddy"
-
-// coddyPlugins are the plugins in Coddy's own repository, in plugins/.
-var coddyPlugins = []string{"go", "java", "kotlin", "github", "azure-devops", "python"}
-
-// isVerified tells whether a plugin is built in, or from Coddy's repository and saying so.
-func isVerified(plugin *Plugin) bool {
-	return plugin.BuiltIn || (plugin.Author == coddyAuthor && slices.Contains(coddyPlugins, plugin.Name))
 }

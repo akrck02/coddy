@@ -103,7 +103,7 @@ func (section *Section) buildPrerequisites(context *ui.Context, look theme.Look)
 func (section *Section) buildPrerequisitesHeading(context *ui.Context, sheet *prerequisites) {
 	palette := context.Theme
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 14, AlignY: ui.Center, Padding: ui.Padding{Bottom: 4}}, func() {
-		section.buildBadge(context, sheet.plugin.Badge)
+		section.buildBadge(context, section.installed.badges[sheet.plugin])
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 4}, func() {
 			context.Text("Almost ready", ui.TextStyle{Size: palette.TextSize + 3, Weight: draw2d.Bold})
 			wrapped(context, sheet.intro, ui.TextStyle{Color: palette.InkSoft})

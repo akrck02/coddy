@@ -30,8 +30,7 @@ func Find(folder string, off []string) []*Plugin {
 		if err != nil {
 			declared.Name = entry.Name()
 		}
-		plugin := &Plugin{Manifest: declared, Folder: pluginFolder, On: !slices.Contains(off, declared.Name),
-			Badge: badgeOf(declared.Name, declared.Icon, pluginFolder)}
+		plugin := &Plugin{Manifest: declared, Folder: pluginFolder, On: !slices.Contains(off, declared.Name)}
 		if err == nil {
 			err = plugin.readSettings(settingsFolderOf(folder))
 		}

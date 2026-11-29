@@ -241,3 +241,40 @@ func TestAPluginIsReadyOnlyWhenOnAndMissingNothing(test *testing.T) {
 		test.Error("a plugin turned off is ready")
 	}
 }
+
+func TestAManifestWhoseIconFileLeavesItsFolderIsRefused(test *testing.T) {
+	folder := test.TempDir()
+	installPlugin(test, folder, "escape", `{"name": "escape", "icon": "../../icon.svg", "command": ["escape"], "speaks": "coddy"}`)
+	installPlugin(test, folder, "drawn", `{"name": "drawn", "author": "Someone", "icon": "icon.svg", "command": ["drawn"], "speaks": "coddy"}`)
+	found := Find(folder, nil)
+	if len(found) != 2 {
+		test.Fatalf("found %d plugins, want 2", len(found))
+	}
+	drawn, escape := found[0], found[1]
+	if drawn.Failed() || drawn.Author != "Someone" {
+		test.Errorf("the plugin with its own icon is %q by %q", drawn.State(), drawn.Author)
+	}
+	if !errors.Is(escape.failed, manifest.Invalid) {
+		test.Errorf("the plugin whose icon leaves its folder is %q", escape.State())
+	}
+}
+
+func TestOnlyWhatJoinsAtTheStartWaitsForARestart(test *testing.T) {
+	cases := []struct {
+		name  string
+		added manifest.Contributions
+		waits bool
+	}{
+		{"a language server", manifest.Contributions{LanguageServer: &manifest.LanguageServer{}}, true},
+		{"a version control", manifest.Contributions{VersionControl: &manifest.VersionControlContribution{}}, true},
+		{"a mode", manifest.Contributions{Mode: &manifest.ModeContribution{}}, true},
+		{"an action", manifest.Contributions{Actions: []manifest.Action{{ID: "export"}}}, false},
+		{"a review source", manifest.Contributions{ReviewSource: &manifest.ReviewSourceContribution{}}, false},
+	}
+	for _, each := range cases {
+		plugin := &Plugin{Manifest: manifest.Manifest{Contributes: each.added}}
+		if plugin.NeedsRestart() != each.waits {
+			test.Errorf("turning %s on waits for a restart: %v, want %v", each.name, plugin.NeedsRestart(), each.waits)
+		}
+	}
+}

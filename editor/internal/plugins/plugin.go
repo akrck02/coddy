@@ -6,6 +6,7 @@ package plugins
 import (
 	"errors"
 	"os/exec"
+	"slices"
 	"sync"
 
 	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
@@ -25,7 +26,8 @@ const (
 type Plugin struct {
 	manifest.Manifest
 	Folder string
-	Badge  Badge
+	// Logo is the SVG that stands for a built-in plugin, nil for the others.
+	Logo []byte
 	// BuiltIn is compiled into Coddy: it has no folder and no program.
 	BuiltIn bool
 	// On is changed only on the frame goroutine, with Turn.
@@ -90,4 +92,14 @@ func (plugin *Plugin) Verified() bool { return isVerified(plugin) }
 func (plugin *Plugin) NeedsRestart() bool {
 	added := plugin.Contributes
 	return added.LanguageServer != nil || added.VersionControl != nil || added.Mode != nil
+}
+
+const coddyAuthor = "Coddy"
+
+// coddyPlugins are the plugins in Coddy's own repository, in plugins/.
+var coddyPlugins = []string{"go", "java", "kotlin", "github", "azure-devops", "python"}
+
+// isVerified tells whether a plugin is built in, or from Coddy's repository and saying so.
+func isVerified(plugin *Plugin) bool {
+	return plugin.BuiltIn || (plugin.Author == coddyAuthor && slices.Contains(coddyPlugins, plugin.Name))
 }

@@ -32,8 +32,7 @@ func BuiltIn(off []string) []*Plugin {
 			"windows": {"winget install --id Git.Git --exact"},
 		}}},
 		Contributes: manifest.Contributions{VersionControl: &manifest.VersionControlContribution{Name: "Git", Marker: git.Marker}}}}
-	builtIn.Badge = badgeOf(builtIn.Name, builtIn.Icon, "")
-	builtIn.Badge.Source = gitLogo
+	builtIn.Logo = gitLogo
 	builtIn.Turn(!slices.Contains(off, gitName))
 	builtIn.CheckRequirements()
 	return []*Plugin{builtIn}

@@ -91,7 +91,7 @@ func (section *Section) buildPlugin(context *ui.Context, look theme.Look, plugin
 func (section *Section) buildPluginTitle(context *ui.Context, look theme.Look, plugin *plugins.Plugin, ink draw2d.Color) {
 	palette := context.Theme
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 12, AlignY: ui.Center}, func() {
-		section.buildBadge(context, plugin.Badge)
+		section.buildBadge(context, section.installed.badges[plugin])
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 4}, func() {
 			context.Box(ui.Layout{Gap: 8, AlignY: ui.Center}, func() {
 				context.Text(plugin.Name, ui.TextStyle{Size: palette.TextSize + 1, Weight: draw2d.Bold, Color: ink})
@@ -117,7 +117,7 @@ func buildWorkingDot(context *ui.Context, look theme.Look) {
 
 // buildBadge is the picture that stands for a plugin: its own file, its Lucide icon on a wash of
 // its colour, or its initial on its colour.
-func (section *Section) buildBadge(context *ui.Context, badge plugins.Badge) {
+func (section *Section) buildBadge(context *ui.Context, badge badge) {
 	square := ui.Layout{Width: ui.Fixed(badgeSize), Height: ui.Fixed(badgeSize), AlignX: ui.Center, AlignY: ui.Center}
 	if badge.Source != nil {
 		if picture := section.installed.Pictures.SourcePicture(badge.Initial+"builtin", badge.Source, badgeSize*pictureDensity); picture != nil {
