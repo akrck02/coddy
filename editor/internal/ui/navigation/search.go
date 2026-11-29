@@ -55,12 +55,6 @@ type Search struct {
 	waitingFor *languageserver.Client
 }
 
-// candidate is a place of another file that holds the name, to check.
-type candidate struct {
-	path, project string
-	at            languageserver.Position
-}
-
 // Busy tells whether the file's server was still reading the projects, to be asked again once done.
 func (search *Search) Busy() bool { return search.busy }
 
