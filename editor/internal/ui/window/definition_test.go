@@ -92,8 +92,8 @@ func TestACancelledJumpLeavesNoTrail(test *testing.T) {
 	typeText(window, "x") // an edit not saved, in the comment: going to another file asks first
 	application.GoToDefinition(keeperUse)
 	window.Frames(1)
-	if !application.questions.unsavedOpen || application.trail.Behind() != 0 || application.viewer.GoToColumn != 0 {
+	if !application.questions.unsaved.Open || application.trail.Behind() != 0 || application.viewer.GoToColumn != 0 {
 		test.Errorf("while asking, the trail has %d places back and the column %d is set (asking %t)",
-			application.trail.Behind(), application.viewer.GoToColumn, application.questions.unsavedOpen)
+			application.trail.Behind(), application.viewer.GoToColumn, application.questions.unsaved.Open)
 	}
 }

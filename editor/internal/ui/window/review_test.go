@@ -37,12 +37,12 @@ func TestAPullRequestChosenShowsItsChangesAgainstItsBaseAndItsComments(test *tes
 	}
 	application.listReviews(plugin)
 	dialog := application.reviewing
-	if !dialog.open || len(dialog.labels) != 1 || !strings.Contains(dialog.labels[0], "Brighter lamp") {
-		test.Fatalf("the pull requests listed are %v (%q)", dialog.labels, application.toast.Text())
+	if !dialog.list.Open || len(dialog.list.Rows) != 1 || !strings.Contains(dialog.list.Rows[0], "Brighter lamp") {
+		test.Fatalf("the pull requests listed are %v (%q)", dialog.list.Rows, application.toast.Text())
 	}
 	window.Frames(1)
-	if !slices.Contains(window.Texts(), dialog.labels[0]) {
-		test.Errorf("the dialog does not show %q", dialog.labels[0])
+	if !slices.Contains(window.Texts(), dialog.list.Rows[0]) {
+		test.Errorf("the dialog does not show %q", dialog.list.Rows[0])
 	}
 	application.chooseReview(plugin, dialog.project, dialog.reviews[0])
 	window.Frames(2)

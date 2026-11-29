@@ -2,6 +2,8 @@ package window
 
 import (
 	"context"
+	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
+	ui "github.com/akrck02/go-ui"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -206,4 +208,42 @@ func (application *Window) openChosenFolder(folder string) {
 		application.workspace.Clear()
 		application.openFolders([]string{folder})
 	})
+}
+
+// openBaseDialog asks what to compare against: for the project of the file open, or of the row
+// selected, or for every project.
+func (application *Window) openBaseDialog() {
+	project := ""
+	if application.viewer.IsOpen() {
+		project = application.viewer.Project.Path
+	} else if row, ok := application.sidebar.SelectedRow(); ok && row.Project >= 0 {
+		project = application.workspace.Projects[row.Project].Path
+	}
+	ref := application.workspace.Base
+	if base, chosen := application.workspace.BaseOf(project); project != "" && chosen {
+		ref = base
+	}
+	application.base.OpenFor(project, ref)
+}
+
+// buildBaseDialog shows the base dialog, and compares against the base chosen.
+func (application *Window) buildBaseDialog(context *ui.Context) {
+	if chosen, asked := application.base.Build(context); asked {
+		application.applyBase(chosen)
+	}
+}
+
+// applyBase compares every project, or the one chosen, against the base, leaving the pull request
+// reviewed in each project it compares again.
+func (application *Window) applyBase(chosen dialogs.Comparison) {
+	if chosen.Project == "" {
+		application.workspace.SetBaseForAll(chosen.Ref)
+		application.reloadAll()
+		return
+	}
+	application.workspace.SetBase(chosen.Project, chosen.Ref)
+	if index := application.workspace.ProjectIndex(chosen.Project); index >= 0 {
+		application.reload(index)
+	}
+	application.projectsChanged()
 }

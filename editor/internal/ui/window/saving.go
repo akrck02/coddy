@@ -2,6 +2,7 @@ package window
 
 import (
 	"errors"
+	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
 
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -12,9 +13,9 @@ import (
 // questions are the two dialogs about edits: unsaved edits that would be lost (then runs once
 // they are safe), and a file changed on disk since it was read.
 type questions struct {
-	unsavedOpen  bool
-	then         func()
-	conflictOpen bool
+	unsaved  dialogs.Question
+	then     func()
+	conflict dialogs.Question
 }
 
 // Unsaved tells whether a file has edits not saved: only the file open can.
@@ -29,7 +30,10 @@ func (application *Window) keepingEdits(then func()) {
 		then()
 		return
 	}
-	application.questions.unsavedOpen, application.questions.then = true, then
+	name := workspace.BaseName(application.viewer.Reference.Path)
+	application.questions.unsaved = dialogs.Question{Open: true, Title: "Save the changes to " + name + "?",
+		Caption: "Your changes are lost if you don't save them.", Answers: [2]string{"Save", "Don't save"}}
+	application.questions.then = then
 }
 
 // toggleWorkingTree counts the changes not committed yet, or the commits only; the files are read
@@ -59,7 +63,8 @@ func (application *Window) write(read document.Stamp) bool {
 	content := view.Edit.Text()
 	stamp, err := document.Save(view.Project, view.Reference.Path, content, read)
 	if errors.Is(err, document.ChangedOnDisk) {
-		application.questions.conflictOpen = true
+		application.questions.conflict = dialogs.Question{Open: true, Title: workspace.BaseName(view.Reference.Path) + " changed on disk",
+			Caption: "Someone changed the file since it was read.", Answers: [2]string{"Keep mine", "Take theirs"}}
 		return false
 	}
 	if err != nil {
@@ -100,23 +105,24 @@ func (application *Window) doWhatWasAsked() {
 	}
 }
 
-// buildQuestions shows the dialog about edits that is open, if one is.
+// buildQuestions shows the dialog about edits that is open, if one is, and does what it is answered.
 func (application *Window) buildQuestions(context *ui.Context) {
 	asked := &application.questions
-	name := workspace.BaseName(application.viewer.Reference.Path)
-	if asked.unsavedOpen {
-		application.ask(context, "Save the changes to "+name+"?", "Your changes are lost if you don't save them.",
-			[2]string{"Save", "Don't save"}, &asked.unsavedOpen, application.answerUnsaved)
+	switch asked.unsaved.Build(context) {
+	case dialogs.First:
+		application.answerUnsaved(true)
+	case dialogs.Second:
+		application.answerUnsaved(false)
+	case dialogs.Cancelled:
+		asked.then = nil
 	}
-	if asked.conflictOpen {
-		application.ask(context, name+" changed on disk", "Someone changed the file since it was read.",
-			[2]string{"Keep mine", "Take theirs"}, &asked.conflictOpen, func(first bool) {
-				if first {
-					application.keepMine()
-				} else {
-					application.takeTheirs()
-				}
-			})
+	switch asked.conflict.Build(context) {
+	case dialogs.First:
+		application.keepMine()
+	case dialogs.Second:
+		application.takeTheirs()
+	case dialogs.Cancelled:
+		asked.then = nil
 	}
 }
 
@@ -132,37 +138,8 @@ func (application *Window) answerUnsaved(save bool) {
 		application.questions.then = nil
 	case application.save():
 		application.doWhatWasAsked()
-	case !application.questions.conflictOpen:
+	case !application.questions.conflict.Open:
 		application.questions.then = nil
-	}
-}
-
-// ask shows a question with two answers and Cancel; answer hears whether the first was chosen.
-func (application *Window) ask(context *ui.Context, title, caption string, answers [2]string, open *bool, answer func(first bool)) {
-	chosen := 0
-	dismissed := context.Sheet(title, ui.SheetOptions{}, func() {
-		context.Caption(caption)
-		context.Row(func() {
-			context.Spacer()
-			if context.Button("Cancel") {
-				*open = false
-				application.questions.then = nil
-			}
-			if context.Button(answers[1]) {
-				chosen = 2
-			}
-			if context.PrimaryButton(answers[0]) {
-				chosen = 1
-			}
-		})
-	})
-	if dismissed {
-		*open = false
-		application.questions.then = nil
-	}
-	if chosen > 0 {
-		*open = false
-		answer(chosen == 1)
 	}
 }
 

@@ -3,6 +3,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
 	"sync/atomic"
 
 	"github.com/akrck02/coddy/editor/internal/project/builds"
@@ -144,7 +145,7 @@ type Window struct {
 	viewer    viewer.Viewer
 	fileTitle title.Title // the file open's name above it
 	finder    finder.Finder
-	base      baseDialog
+	base      dialogs.Base
 	focus     focusedPane
 	// sidebarFolded hides the sidebar; focusBefore is where the keyboard was in the last frame, to
 	// bring the sidebar back when the keyboard goes to it

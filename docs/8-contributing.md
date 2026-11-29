@@ -40,7 +40,7 @@ editor/                        a module of its own: Coddy, built on the sdk
   cmd/coddy/                   the program: flags, the modes it registers, the window
   internal/
     ui/                        the interface: a folder, not a package
-      window/                  the window: layout, mode rail, commands, dialogs
+      window/                  the window: layout, mode rail, commands, what each dialog chosen does
       servers/                 the language servers' button, its list and their panel
       statusbar/               the bar at the bottom: changed files, projects, progress, branch
       viewer/                  a file's view: whole, as its changes, or as the uses of a name
@@ -65,6 +65,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       kept/                    a value made from data and kept until the data changes, such as Words
       controls/                Coddy's own controls two panes or more draw: action buttons, key caps, crumbs, tab chips, rows, file icons
       linewrap/                long lines broken to a width, for cards and panels
+      dialogs/                 the sheets over the window: the base, a list to choose from, a question
       theme/                   colour themes and icon themes in Zed's format, and Lucide's icons
     action/                    what Coddy can do, by name: an action, when it can, what it does; the catalog
     configuration/             Coddy's own folder, where it keeps what it remembers between runs

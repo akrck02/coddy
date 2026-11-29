@@ -185,7 +185,7 @@ func openingShortcuts() []binding {
 	return []binding{
 		{name: "⌘O asks for the system's folder chooser", press: pressing(input.KeyO, input.KeySuper), holds: chooserAsked},
 		{name: "⌘⇧B opens the base dialog", press: pressing(input.KeyB, input.KeySuper, input.KeyShift),
-			holds: func(application *Window) string { return unless(application.base.open, "the base dialog is closed") }},
+			holds: func(application *Window) string { return unless(application.base.Open, "the base dialog is closed") }},
 		{name: "⌘F finds a text in the files of a project", press: pressing(input.KeyF, input.KeySuper),
 			holds: func(application *Window) string {
 				return unless(application.finder.Open && application.finder.Scope == finder.ContentScope, "the finder is not open on content")

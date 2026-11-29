@@ -53,7 +53,7 @@ func TestSavingAFileChangedOnDiskAsks(test *testing.T) {
 	typeText(window, "x")
 	os.WriteFile(path, []byte("theirs\n"), 0o644)
 	press(window, input.KeyS, input.KeySuper)
-	if !application.questions.conflictOpen {
+	if !application.questions.conflict.Open {
 		test.Fatal("saving over a file changed on disk did not ask")
 	}
 	if content, _ := os.ReadFile(path); string(content) != "theirs\n" {
@@ -82,7 +82,7 @@ func TestClosingAnEditedFileAsks(test *testing.T) {
 	other := workspace.FileReference{Project: 0, Path: "src/lamp.go"}
 	application.openFile(other)
 	window.Frames(2)
-	if !application.questions.unsavedOpen || application.viewer.Reference == other {
+	if !application.questions.unsaved.Open || application.viewer.Reference == other {
 		test.Fatal("opening another file did not ask about the edits")
 	}
 	answer(test, window, "Cancel")
@@ -104,7 +104,7 @@ func TestQuittingWithEditsAsks(test *testing.T) {
 	application, window, _ := editingKeeper(test)
 	typeText(window, "x")
 	press(window, input.KeyQ, input.KeySuper)
-	if !application.questions.unsavedOpen {
+	if !application.questions.unsaved.Open {
 		test.Error("⌘Q with edits not saved did not ask")
 	}
 }
@@ -135,7 +135,7 @@ func TestSavingAfterReadingAgainStillAsksAboutAChangeOnDisk(test *testing.T) {
 	os.WriteFile(path, []byte("theirs\n"), 0o644)
 	press(window, input.KeyR, input.KeySuper)
 	press(window, input.KeyS, input.KeySuper)
-	if !application.questions.conflictOpen {
+	if !application.questions.conflict.Open {
 		test.Error("after ⌘R, saving overwrote a change on disk without asking")
 	}
 	if content, _ := os.ReadFile(path); string(content) != "theirs\n" {
@@ -147,7 +147,7 @@ func TestCountingOnlyCommitsAsksBeforeLosingEdits(test *testing.T) {
 	application, window, _ := editingKeeper(test)
 	typeText(window, "x")
 	press(window, input.KeyW, input.KeySuper, input.KeyShift)
-	if !application.questions.unsavedOpen || !application.workspace.WorkingTree {
+	if !application.questions.unsaved.Open || !application.workspace.WorkingTree {
 		test.Fatal("⌘⇧W read the files again without asking about the edits")
 	}
 	answer(test, window, "Cancel")

@@ -87,7 +87,9 @@ program's `Window.Build` (`editor/internal/ui/window/build.go`) is that descript
 5. **Draw the overlays.** The dialogs over the window are one list, `overlaysOf`
    (`editor/internal/ui/window/overlays.go`): the finder, the base dialog, the servers' panel,
    the questions. Each says whether it is open and how it is drawn. `ModalOpen` walks the same
-   list, so a new dialog is one line, and the panes stop taking keys while it is up.
+   list, so a new dialog is one line, and the panes stop taking keys while it is up. The sheets
+   themselves are in `editor/internal/ui/dialogs`: each shows what it is given and tells what was
+   chosen, and the window does what that means.
 6. **Notes and toasts** go last, on top of everything.
 
 The sidebar, the code and the finder's results are not boxes of Go UI but lists the program

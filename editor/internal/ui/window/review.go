@@ -2,6 +2,7 @@ package window
 
 import (
 	"context"
+	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -21,11 +22,10 @@ const reviewTitle = "Review a pull request…"
 
 // reviewDialog lists the open pull requests of a project, to choose one to review.
 type reviewDialog struct {
-	open    bool
+	list    dialogs.Choice // each pull request in words, made when they are listed
 	plugin  *plugins.Plugin
 	project string // the project's path
 	reviews []sdk.Review
-	labels  []string // each pull request in words, made when they are listed
 }
 
 // buildReviewItems are the menu's items of the review sources on.
@@ -82,25 +82,14 @@ func (application *Window) showReviews(plugin *plugins.Plugin, path string, revi
 	for index, each := range reviews {
 		labels[index] = "#" + each.ID + "  " + each.Title + " · " + each.Author + " (" + each.BaseRef + ")"
 	}
-	application.reviewing = reviewDialog{open: true, plugin: plugin, project: path, reviews: reviews, labels: labels}
+	application.reviewing = reviewDialog{plugin: plugin, project: path, reviews: reviews,
+		list: dialogs.Choice{Open: true, Title: "Review a pull request", Icon: "git-pull-request", Rows: labels}}
 }
 
 // buildReviewDialog lists the pull requests; choosing one reviews it.
 func (application *Window) buildReviewDialog(context *ui.Context) {
 	dialog := &application.reviewing
-	chosen := -1
-	dismissed := context.Sheet("Review a pull request", ui.SheetOptions{}, func() {
-		for index, label := range dialog.labels {
-			if context.Selectable("git-pull-request", label, false) {
-				chosen = index
-			}
-		}
-	})
-	if dismissed {
-		dialog.open = false
-	}
-	if chosen >= 0 {
-		dialog.open = false
+	if chosen, found := dialog.list.Build(context); found {
 		application.chooseReview(dialog.plugin, dialog.project, dialog.reviews[chosen])
 	}
 }

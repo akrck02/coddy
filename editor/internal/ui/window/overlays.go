@@ -13,10 +13,10 @@ type overlay struct {
 func overlaysOf(application *Window) []overlay {
 	return []overlay{
 		{func() bool { return application.finder.Open }, func(context *ui.Context) { application.finder.Build(context, application) }},
-		{func() bool { return application.base.open }, application.buildBaseDialog},
-		{func() bool { return application.reviewing.open }, application.buildReviewDialog},
+		{func() bool { return application.base.Open }, application.buildBaseDialog},
+		{func() bool { return application.reviewing.list.Open }, application.buildReviewDialog},
 		{application.serversPanel.IsOpen, application.serversPanel.BuildPanel},
-		{func() bool { return application.questions.unsavedOpen || application.questions.conflictOpen }, application.buildQuestions},
+		{func() bool { return application.questions.unsaved.Open || application.questions.conflict.Open }, application.buildQuestions},
 	}
 }
 
