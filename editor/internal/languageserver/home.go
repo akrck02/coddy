@@ -39,30 +39,11 @@ func (client *Client) releaseDaemons() {
 			importing = true
 			continue
 		}
-		if importing && client.settled(time.Now()) {
+		if importing && client.report.settled(time.Now()) {
 			importing = false
-			stopped := client.Server.Import.Help.Home.StopDaemons(client.data)
-			client.lock.Lock()
-			client.released, client.releasedAt = stopped, time.Now()
-			client.lock.Unlock()
-			client.changed()
+			client.report.noteReleased(client.Server.Import.Help.Home.StopDaemons(client.data))
 		}
 	}
-}
-
-// settled tells whether a server has been ready and idle for importSettle, with no import begun
-// meanwhile: kotlin-lsp is ready as it starts and imports before it reports any work.
-func (client *Client) settled(now time.Time) bool {
-	client.lock.Lock()
-	defer client.lock.Unlock()
-	if !client.isReady() || len(client.working) > 0 {
-		return false
-	}
-	quiet := later(client.readyAt, client.idleAt)
-	for _, began := range client.imported {
-		quiet = later(quiet, began)
-	}
-	return now.Sub(quiet) >= importSettle
 }
 
 // Daemons is how many daemons of the server's own build tool home run now; 0 when it has no home.
@@ -71,11 +52,4 @@ func (client *Client) Daemons() int {
 		return 0
 	}
 	return client.Server.Import.Help.Home.Daemons(client.data)
-}
-
-// Released are how many daemons the reader stopped after the last import, and when.
-func (client *Client) Released() (int, time.Time) {
-	client.lock.Lock()
-	defer client.lock.Unlock()
-	return client.released, client.releasedAt
 }

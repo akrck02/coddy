@@ -63,7 +63,7 @@ func TestEachSetOfFoldersHasAnIndexOfItsOwn(test *testing.T) {
 	if filepath.Dir(both) != filepath.Join(data, server.Index.Folder) || !indexName.MatchString(filepath.Base(both)) {
 		test.Errorf("the index is at %s, not one PruneIndexes knows", both)
 	}
-	options := (&Client{Server: server, data: data}).initializationOptions([]string{"/code/lamp"})
+	options := newClient(server, "", nil, data, nil).initializationOptions([]string{"/code/lamp"})
 	if options[server.Index.Option] != indexFolder(data, server, []string{"/code/lamp"}) {
 		test.Errorf("the server is told to keep its index at %v", options[server.Index.Option])
 	}

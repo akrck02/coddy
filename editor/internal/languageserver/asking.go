@@ -34,9 +34,9 @@ const askTries = 3
 // ask sends a request at once, since a server still reading answers what it has read. An empty
 // answer is asked again once the server is ready, or idle: kotlin-lsp answers empty while importing.
 func (client *Client) ask(requestContext context.Context, method string, params any, empty func(json.RawMessage) bool) (json.RawMessage, error) {
-	client.noteAsked()
-	defer client.noteAsked()
-	if !client.isReady() {
+	client.report.noteAsked()
+	defer client.report.noteAsked()
+	if !client.report.isReady() {
 		var raw json.RawMessage
 		if err := client.conn.Call(requestContext, method, params, &raw); err == nil && !empty(raw) {
 			return raw, nil
@@ -58,24 +58,4 @@ func (client *Client) ask(requestContext context.Context, method string, params 
 			return nil, err
 		}
 	}
-}
-
-// noteAsked notes that the server was asked something, or answered.
-func (client *Client) noteAsked() {
-	client.lock.Lock()
-	client.askedAt = time.Now()
-	client.lock.Unlock()
-}
-
-// QuietSince is when the server was last asked, answered or ended its work; at least its start.
-func (client *Client) QuietSince() time.Time {
-	client.lock.Lock()
-	defer client.lock.Unlock()
-	quiet := client.started
-	for _, moment := range []time.Time{client.readyAt, client.idleAt, client.askedAt} {
-		if moment.After(quiet) {
-			quiet = moment
-		}
-	}
-	return quiet
 }

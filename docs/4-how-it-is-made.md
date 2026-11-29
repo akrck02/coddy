@@ -178,6 +178,10 @@ repository, asking a server, searching) runs elsewhere, through a `work.Queue`
   draws only when something happens, so without this the result would wait for the next key.
   A language server's client calls `wake` too, the moment what it says of itself changes; while
   one is at work, the servers' views ask for a frame as each second starts, so its clock moves.
+  The client keeps what a server says in a report of its own, which lets go of its lock before
+  it calls `wake`: whoever is woken may ask what changed straight away. The documents and the
+  workspace folders it told the server have a lock each, so sending a file never waits for a
+  progress note.
 
 In tests and captures the queue is *synchronous*: every job runs at once, and the one frame shows
 its result.

@@ -49,7 +49,7 @@ func (client *Client) rememberReading() {
 				readyAt = now
 				continue
 			}
-			took := int(readyAt.Sub(client.started).Seconds())
+			took := int(readyAt.Sub(client.report.started).Seconds())
 			_ = os.WriteFile(filepath.Join(client.data, readingFile), []byte(strconv.Itoa(max(took, 1))), 0o644) // only a guess for next time
 			return
 		}

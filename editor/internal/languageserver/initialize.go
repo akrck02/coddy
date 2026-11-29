@@ -14,9 +14,9 @@ func (client *Client) initialize(requestContext context.Context, root string, fo
 	}
 	workspaceFolders, given := make([]map[string]string, len(folders)), make([]string, len(folders))
 	for index, folder := range folders {
-		given[index] = client.serverFolder(folder)
+		given[index] = client.models.folderOf(folder)
 		workspaceFolders[index] = map[string]string{"uri": FileURI(given[index]), "name": filepath.Base(folder)}
-		client.folders[folder] = true
+		client.folderSet.change(folder, true)
 	}
 	params := map[string]any{
 		"processId":        os.Getpid(),
@@ -49,7 +49,7 @@ func (client *Client) initialize(requestContext context.Context, root string, fo
 func (client *Client) initializationOptions(folders []string) map[string]any {
 	server := client.Server
 	ownIndex := server.Index.Option != "" && client.data != ""
-	if server.Settings == nil && !server.FoldersInOptions && !ownIndex && len(client.standIns) == 0 {
+	if server.Settings == nil && !server.FoldersInOptions && !ownIndex && len(client.models.standIns) == 0 {
 		return server.Options
 	}
 	options := maps.Clone(server.Options)
@@ -62,13 +62,13 @@ func (client *Client) initializationOptions(folders []string) map[string]any {
 	if ownIndex {
 		options[server.Index.Option] = indexFolder(client.data, server, folders)
 	}
-	if len(client.standIns) > 0 {
-		options[server.Import.Models.Option] = client.buildTools()
+	if len(client.models.standIns) > 0 {
+		options[server.Import.Models.Option] = client.models.buildTools(server.Import.Models.Tool)
 	}
 	if server.FoldersInOptions {
 		uris := make([]string, len(folders))
 		for index, folder := range folders {
-			uris[index] = FileURI(client.serverFolder(folder))
+			uris[index] = FileURI(client.models.folderOf(folder))
 		}
 		options["workspaceFolders"] = uris
 	}

@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
 )
@@ -28,16 +27,15 @@ func TestAProjectIsReadFromItsModelWhileItsBuildIsUnchanged(test *testing.T) {
 	write(test, lamp, map[string]string{"build.gradle.kts": "plugins {}\n"})
 	write(test, keeper, map[string]string{"build.gradle.kts": "plugins {}\n"})
 	server, _ := serverNamed("kotlin-lsp")
-	keeping := &Client{Server: server, data: data}
-	if err := keeping.keepModel(lamp, gradle.Fingerprint(lamp), map[string]any{"modules": []any{}}); err != nil {
+	keeping := keptModels{data: data, file: server.Import.Models.File}
+	if err := keeping.keep(lamp, gradle.Fingerprint(lamp), map[string]any{"modules": []any{}}); err != nil {
 		test.Fatal(err)
 	}
-	client := &Client{Server: server, data: data}
-	client.chooseModels([]string{lamp, keeper})
-	if client.serverFolder(lamp) != modelFolder(data, lamp) || client.serverFolder(keeper) != keeper {
-		test.Fatalf("lamp is given as %s, keeper as %s", client.serverFolder(lamp), client.serverFolder(keeper))
+	client := newClient(server, "", []string{lamp, keeper}, data, nil)
+	if client.models.folderOf(lamp) != modelFolder(data, lamp) || client.models.folderOf(keeper) != keeper {
+		test.Fatalf("lamp is given as %s, keeper as %s", client.models.folderOf(lamp), client.models.folderOf(keeper))
 	}
-	if _, err := os.Stat(filepath.Join(client.serverFolder(lamp), server.Import.Models.File)); err != nil {
+	if _, err := os.Stat(filepath.Join(client.models.folderOf(lamp), server.Import.Models.File)); err != nil {
 		test.Error("lamp's stand-in holds no model")
 	}
 	options := client.initializationOptions([]string{lamp, keeper})
@@ -48,21 +46,21 @@ func TestAProjectIsReadFromItsModelWhileItsBuildIsUnchanged(test *testing.T) {
 	if len(tools) != 1 || tools[FileURI(modelFolder(data, lamp))] != server.Import.Models.Tool {
 		test.Errorf("the server is told to read %v", options[server.Import.Models.Option])
 	}
-	if client.toImport[keeper] == "" || client.toImport[lamp] != "" {
-		test.Errorf("to import: %v", client.toImport)
+	if client.models.toImport[keeper] == "" || client.models.toImport[lamp] != "" {
+		test.Errorf("to import: %v", client.models.toImport)
 	}
 	write(test, lamp, map[string]string{"build.gradle.kts": "plugins { kotlin(\"jvm\") }\n"})
-	again := &Client{Server: server, data: data}
-	again.chooseModels([]string{lamp})
-	if again.serverFolder(lamp) != lamp {
+	again := newClient(server, "", []string{lamp}, data, nil)
+	if again.models.folderOf(lamp) != lamp {
 		test.Error("a project whose build changed is still read from its old model")
 	}
 }
 
 func TestAProjectReadFromItsModelCountsAsDone(test *testing.T) {
-	client := &Client{folders: map[string]bool{"/lamp": true, "/keeper": true}, imported: map[string]time.Time{},
-		standIns: map[string]string{"/lamp": "/data/models/1"}, working: map[string]*work{},
-		Server: Server{Import: Import{Log: fakeImportLog}}}
+	client := newClient(Server{Import: Import{Log: fakeImportLog}}, "", nil, "", nil)
+	client.folderSet.change("/lamp", true)
+	client.folderSet.change("/keeper", true)
+	client.models.standIns = map[string]string{"/lamp": "/data/models/1"}
 	client.noteImport([]byte(`{"message": "Importing with Gradle: /keeper"}`))
 	if progress := client.Progress(); progress.Done != 2 || progress.Total != 2 {
 		test.Errorf("done %d of %d", progress.Done, progress.Total)
@@ -74,8 +72,8 @@ func TestAProjectReadFromItsModelCountsAsDone(test *testing.T) {
 }
 
 func TestAnImportLogWithoutAPrefixNamesNoProject(test *testing.T) {
-	client := &Client{folders: map[string]bool{"/lamp": true}, imported: map[string]time.Time{}, working: map[string]*work{},
-		Server: Server{Import: Import{Log: ImportLog{Method: "intellij/importLog"}}}}
+	client := newClient(Server{Import: Import{Log: ImportLog{Method: "intellij/importLog"}}}, "", nil, "", nil)
+	client.folderSet.change("/lamp", true)
 	client.noteImport([]byte(`{"message": "/lamp"}`))
 	if len(client.imported) != 0 || len(client.log) != 1 {
 		test.Errorf("imported %v and logged %v, want no project and the message logged", client.imported, client.log)

@@ -26,33 +26,41 @@ const (
 	exportFolder    = "export"      // in modelsFolder, where the server writes the whole model
 )
 
-// chooseModels splits the projects into those read from a kept model and those to import.
-func (client *Client) chooseModels(projects []string) {
-	client.standIns, client.toImport = map[string]string{}, map[string]string{}
-	for _, project := range projects {
-		fingerprint := client.Server.Import.Help.Builds.Fingerprint(project)
-		switch {
-		case client.hasModel(project, fingerprint):
-			client.standIns[project] = modelFolder(client.data, project)
-		case fingerprint != "":
-			client.toImport[project] = fingerprint
-		}
-	}
+// keptModels are the projects read from a kept model, by their stand-in folder, and those to
+// import, by the fingerprint of their build files. Both are fixed as the server starts.
+type keptModels struct {
+	data     string // the server's data folder
+	file     string // the model's file in a stand-in folder
+	standIns map[string]string
+	toImport map[string]string
 }
 
-// serverFolder is the folder a project is given to the server as: its stand-in, or itself.
-func (client *Client) serverFolder(project string) string {
-	client.lock.Lock()
-	defer client.lock.Unlock()
-	if standIn, found := client.standIns[project]; found {
+// chooseModels splits the projects into those read from a kept model and those to import.
+func chooseModels(dataFolder string, export *ModelExport, builds Builds, projects []string) keptModels {
+	models := keptModels{data: dataFolder, file: export.File, standIns: map[string]string{}, toImport: map[string]string{}}
+	for _, project := range projects {
+		fingerprint := builds.Fingerprint(project)
+		switch {
+		case models.has(project, fingerprint):
+			models.standIns[project] = modelFolder(dataFolder, project)
+		case fingerprint != "":
+			models.toImport[project] = fingerprint
+		}
+	}
+	return models
+}
+
+// folderOf is the folder a project is given to the server as: its stand-in, or itself.
+func (models keptModels) folderOf(project string) string {
+	if standIn, found := models.standIns[project]; found {
 		return standIn
 	}
 	return project
 }
 
 // projectOf is the project a folder the server names stands for: itself, unless it is a stand-in.
-func (client *Client) projectOf(folder string) string {
-	for project, standIn := range client.standIns {
+func (models keptModels) projectOf(folder string) string {
+	for project, standIn := range models.standIns {
 		if standIn == folder {
 			return project
 		}
@@ -61,10 +69,10 @@ func (client *Client) projectOf(folder string) string {
 }
 
 // buildTools tells the server to read each stand-in folder with the build tool that reads models.
-func (client *Client) buildTools() map[string]string {
+func (models keptModels) buildTools(tool string) map[string]string {
 	tools := map[string]string{}
-	for _, standIn := range client.standIns {
-		tools[FileURI(standIn)] = client.Server.Import.Models.Tool
+	for _, standIn := range models.standIns {
+		tools[FileURI(standIn)] = tool
 	}
 	return tools
 }
@@ -75,23 +83,23 @@ func modelFolder(dataFolder, project string) string {
 	return filepath.Join(dataFolder, modelsFolder, hex.EncodeToString(hash[:]))
 }
 
-// hasModel tells whether a project has a model kept with the fingerprint its build files have now.
-func (client *Client) hasModel(project, fingerprint string) bool {
+// has tells whether a project has a model kept with the fingerprint its build files have now.
+func (models keptModels) has(project, fingerprint string) bool {
 	if fingerprint == "" {
 		return false
 	}
-	folder := modelFolder(client.data, project)
+	folder := modelFolder(models.data, project)
 	kept, err := os.ReadFile(filepath.Join(folder, fingerprintFile))
 	if err != nil || strings.TrimSpace(string(kept)) != fingerprint {
 		return false
 	}
-	_, err = os.Stat(filepath.Join(folder, client.Server.Import.Models.File))
+	_, err = os.Stat(filepath.Join(folder, models.file))
 	return err == nil
 }
 
-// keepModel keeps a project's model with the fingerprint of the build files it is of.
-func (client *Client) keepModel(project, fingerprint string, model map[string]any) error {
-	folder := modelFolder(client.data, project)
+// keep keeps a project's model with the fingerprint of the build files it is of.
+func (models keptModels) keep(project, fingerprint string, model map[string]any) error {
+	folder := modelFolder(models.data, project)
 	content, err := json.Marshal(model)
 	if err != nil {
 		return err
@@ -99,7 +107,7 @@ func (client *Client) keepModel(project, fingerprint string, model map[string]an
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(folder, client.Server.Import.Models.File), content, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(folder, models.file), content, 0o644); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(folder, fingerprintFile), []byte(fingerprint+"\n"), 0o644)
@@ -109,21 +117,14 @@ func (client *Client) keepModel(project, fingerprint string, model map[string]an
 func (client *Client) keepModels() {
 	ticker := time.NewTicker(importCheck)
 	defer ticker.Stop()
-	for !client.settled(time.Now()) {
+	for !client.report.settled(time.Now()) {
 		select {
 		case <-client.exited:
 			return
 		case <-ticker.C:
 		}
 	}
-	err := client.exportModels()
-	client.lock.Lock()
-	client.modelsAt, client.modelsErr = time.Now(), ""
-	if err != nil {
-		client.modelsErr = err.Error()
-	}
-	client.lock.Unlock()
-	client.changed()
+	client.report.noteModels(client.exportModels())
 }
 
 // exportModels asks the server for the model it imported and keeps each project's part of it. A
@@ -150,9 +151,9 @@ func (client *Client) exportModels() error {
 	if err != nil {
 		return failure.Wrap(BadModel, export.File, err)
 	}
-	for project, fingerprint := range client.toImport {
+	for project, fingerprint := range client.models.toImport {
 		if part, modules := client.Server.Import.Help.Parts.Part(whole, project); modules > 0 {
-			if err := client.keepModel(project, fingerprint, part); err != nil {
+			if err := client.models.keep(project, fingerprint, part); err != nil {
 				return failure.Wrap(BadModel, project, err)
 			}
 		}
@@ -180,7 +181,6 @@ func (client *Client) anyProjectIn(whole map[string]any) bool {
 // Models says how many projects were read from their model and how many imported, when models
 // were kept last, and why not ("" when they were).
 func (client *Client) Models() (fromModel, imported int, keptAt time.Time, why string) {
-	client.lock.Lock()
-	defer client.lock.Unlock()
-	return len(client.standIns), len(client.toImport), client.modelsAt, client.modelsErr
+	keptAt, why = client.report.modelsKept()
+	return len(client.models.standIns), len(client.models.toImport), keptAt, why
 }
