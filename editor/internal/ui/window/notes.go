@@ -3,7 +3,7 @@ package window
 import (
 	"context"
 
-	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/linewrap"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -32,7 +32,7 @@ func (application *Window) buildLeftOutNote(context *ui.Context) {
 	palette := context.Theme
 	size := palette.SmallTextSize + 1
 	measure := func(text string) float32 { return context.Measurer().MeasureText(text, size, draw2d.Regular, 1).Width }
-	lines := controls.WrapLines([]string{application.LeftOut(project)}, leftOutNoteWidth-24, measure)
+	lines := linewrap.Lines([]string{application.LeftOut(project)}, leftOutNoteWidth-24, measure)
 	width, _ := context.Size()
 	options := ui.LayerOptions{AlignX: ui.Start, AlignY: ui.Start, Width: ui.Fixed(leftOutNoteWidth),
 		Padding: ui.Padding{Left: max(min(x+8, width-leftOutNoteWidth-8), 8), Top: y + 18}}
@@ -97,7 +97,7 @@ func (application *Window) buildHover(context *ui.Context) {
 	palette := context.Theme
 	size := palette.SmallTextSize + 1
 	measure := func(text string) float32 { return context.Measurer().MeasureText(text, size, draw2d.Regular, 1).Width }
-	lines := limitLines(controls.WrapLines(navigation.HoverLines(card.Text), cardWidth-2*hoverPaddingX, measure))
+	lines := limitLines(linewrap.Lines(navigation.HoverLines(card.Text), cardWidth-2*hoverPaddingX, measure))
 	if len(lines) == 0 {
 		return
 	}

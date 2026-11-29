@@ -6,7 +6,6 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
-	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -94,7 +93,7 @@ func (sheet *pluginSettings) buildDescription(context *ui.Context, id string) {
 	if len(words) == 0 {
 		return
 	}
-	controls.Wrapped(context, words, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
+	wrapped(context, words, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
 }
 
 // buildSettingTitle is a setting's title, with its switch at the right for a boolean.

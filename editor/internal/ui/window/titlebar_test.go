@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/input"
 	"github.com/akrck02/go-ui/uitest"
 )
@@ -86,7 +86,7 @@ func TestTheBarSitsOverTheViewerAlone(test *testing.T) {
 	if search.Rect.X < sidebarRight {
 		test.Errorf("the search begins at %v, over the sidebar ending at %v", search.Rect.X, sidebarRight)
 	}
-	if search.Rect.Y+search.Rect.Height > controls.BarHeight || filter.Rect.Y > controls.BarHeight+20 {
+	if search.Rect.Y+search.Rect.Height > pane.BarHeight || filter.Rect.Y > pane.BarHeight+20 {
 		test.Errorf("the search is at %v, the sidebar's filter at %v: the sidebar does not begin at the top", search.Rect, filter.Rect)
 	}
 	refresh, err := window.Element("Settings (⌘,)")

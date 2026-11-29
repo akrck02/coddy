@@ -3,6 +3,8 @@
 package settings
 
 import (
+	"strings"
+
 	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
@@ -145,7 +147,7 @@ func (screen *Screen) buildSectionHead(context *ui.Context) {
 			name = each.name
 		}
 	}
-	context.Box(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(controls.BarHeight), Padding: ui.PadXY(controls.BarPadding, 0), AlignY: ui.Center}, func() {
+	context.Box(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(pane.BarHeight), Padding: ui.PadXY(pane.BarPadding, 0), AlignY: ui.Center}, func() {
 		context.Text(name, ui.TextStyle{Weight: draw2d.Medium})
 		context.Spacer()
 		controls.ActionButton(context, screen.closeBinding(), false)
@@ -167,4 +169,15 @@ func (screen *Screen) Bindings() []shortcut.Binding {
 			return screen.Open && !screen.plugins.SheetOpen() &&
 				!screen.keys.Recording() && !screen.keys.Naming()
 		}, Do: func() { screen.Open = false }}, Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()}}}
+}
+
+// note is a small note under a part of a screen; a word too long for a line ends in "…".
+func note(context *ui.Context, note string) {
+	style := ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft}
+	space := context.Measurer().MeasureText(" ", style.Size, style.Weight, 0).Width
+	context.Frame(ui.Layout{Width: ui.Grow(), Gap: space, Wrap: true}, ui.Look{Clip: true}, func() {
+		for _, word := range strings.Fields(note) {
+			context.Text(word, style)
+		}
+	})
 }

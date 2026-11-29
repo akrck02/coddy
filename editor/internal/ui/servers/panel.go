@@ -10,7 +10,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
-	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/linewrap"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -84,7 +84,7 @@ func (panel *Panel) buildServerCard(context *ui.Context, view fleet.View) {
 		quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 		if view.Client == nil {
 			measure := func(text string) float32 { return context.TextWidth(text, quiet) }
-			for _, line := range controls.WrapLines([]string{view.Why}, serversPanelWidth-60, measure) {
+			for _, line := range linewrap.Lines([]string{view.Why}, serversPanelWidth-60, measure) {
 				context.Text(line, quiet)
 			}
 			return
@@ -295,7 +295,7 @@ func buildLeftOut(context *ui.Context, left []fleet.LeftOutProject) {
 		context.Box(ui.Layout{Width: ui.Grow(), Gap: 12}, func() {
 			context.Box(ui.Layout{Width: ui.Fixed(200)}, func() { context.Text(project.Name, ui.TextStyle{Size: palette.SmallTextSize}) })
 			context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow()}, func() {
-				for _, line := range controls.WrapLines([]string{english.Capitalised(project.Why) + "."}, serversPanelWidth-290, measure) {
+				for _, line := range linewrap.Lines([]string{english.Capitalised(project.Why) + "."}, serversPanelWidth-290, measure) {
 					context.Text(line, small)
 				}
 			})

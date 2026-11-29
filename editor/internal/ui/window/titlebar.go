@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer/title"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -30,8 +31,8 @@ func (application *Window) buildTitleBar(context *ui.Context) {
 	if file {
 		buttons += application.viewer.ButtonsWidth(context, compact, application.mode.ShowsChanges()) + 13
 	}
-	room := barWidth - 2*controls.BarPadding - barGap - buttons
-	context.Box(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(controls.BarHeight), Padding: ui.PadXY(controls.BarPadding, 0), Gap: barGap, AlignY: ui.Center}, func() {
+	room := barWidth - 2*pane.BarPadding - barGap - buttons
+	context.Box(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(pane.BarHeight), Padding: ui.PadXY(pane.BarPadding, 0), Gap: barGap, AlignY: ui.Center}, func() {
 		context.Box(ui.Layout{Width: ui.Grow(), Gap: 6, AlignY: ui.Center}, func() {
 			if application.showsFolder() {
 				application.folder.buildTitle(context)

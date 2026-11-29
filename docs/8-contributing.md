@@ -61,9 +61,10 @@ editor/                        a module of its own: Coddy, built on the sdk
         uses/                  the uses mode: every use of a name across the projects in sight
         pluginmode/            a mode a plugin gives, its screen drawn by the plugin
       shortcut/                the keys' contract: bindings, chords, profiles, the command table and its keymap
-      pane/                    what a pane reads and scrolls with: its models, the keys pressed, the toast, a scrolling list
+      pane/                    what a pane reads and scrolls with: its models, the keys pressed, the toast, a scrolling list, a bar's size
       kept/                    a value made from data and kept until the data changes, such as Words
-      controls/                Coddy's own controls: action buttons, key caps, crumbs, rows, file icons
+      controls/                Coddy's own controls two panes or more draw: action buttons, key caps, crumbs, tab chips, rows, file icons
+      linewrap/                long lines broken to a width, for cards and panels
       theme/                   colour themes and icon themes in Zed's format, and Lucide's icons
     action/                    what Coddy can do, by name: an action, when it can, what it does; the catalog
     configuration/             Coddy's own folder, where it keeps what it remembers between runs

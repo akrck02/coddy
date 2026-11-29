@@ -195,3 +195,10 @@ func (list *Scroller) PaintBar(drawing *draw2d.List, colour draw2d.Color) {
 func Within(index, count int) int {
 	return min(max(index, 0), max(count-1, 0))
 }
+
+// BarHeight is the height of a bar over a pane, as the title bar over the file, in pixels, and
+// BarPadding the room it keeps at each side.
+const (
+	BarHeight  = 36
+	BarPadding = 12
+)

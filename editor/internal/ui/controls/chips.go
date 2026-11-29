@@ -34,13 +34,6 @@ func TabChip(context *ui.Context, look theme.Look, icon, name, count string, cho
 	return clicked
 }
 
-// Tag is a small word on a wash of its colour: a state beside a name.
-func Tag(context *ui.Context, word string, colour draw2d.Color) {
-	context.Frame(ui.Layout{Padding: ui.PadXY(8, 2)}, ui.Look{Fill: colour.WithAlpha(0.15), Radius: 10}, func() {
-		context.Text(word, ui.TextStyle{Size: context.Theme.SmallTextSize, Weight: draw2d.Medium, Color: colour})
-	})
-}
-
 // WarningInk is the soft amber of a warning's icon and words. It is Coddy's own, not the theme's:
 // themes give their Warning colour to modified files, blue in some.
 var WarningInk = draw2d.Color{0.85, 0.6, 0.15, 1}

@@ -5,7 +5,6 @@ import (
 	"strconv"
 
 	"github.com/akrck02/coddy/editor/internal/format/english"
-	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -82,7 +81,7 @@ func (section *memory) build(context *ui.Context, models pane.Models) {
 	palette := context.Theme
 	soft := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	context.Text("Files kept in memory", ui.TextStyle{Weight: draw2d.Bold})
-	controls.Note(context, "Each file you open is kept with its two versions, its changes and its colours, so going back to it is instant. "+
+	note(context, "Each file you open is kept with its two versions, its changes and its colours, so going back to it is instant. "+
 		"When the memory chosen is full, the file opened longest ago is forgotten, and read again if you open it.")
 	chosen := section.slideBudget(models)
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(memorySliderWidth), Gap: 8}, func() {

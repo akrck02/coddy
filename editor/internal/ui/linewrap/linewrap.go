@@ -1,10 +1,12 @@
-package controls
+// Package linewrap breaks lines of text to a width, between words or after a comma or an opening
+// bracket, as a card or a panel draws a long note or a signature.
+package linewrap
 
 import "strings"
 
-// WrapLines breaks lines wider than width between words, or after a comma or opening bracket;
+// Lines breaks lines wider than width between words, or after a comma or opening bracket;
 // a word wider than width alone is cut. measure gives how wide a text is drawn.
-func WrapLines(lines []string, width float32, measure func(string) float32) []string {
+func Lines(lines []string, width float32, measure func(string) float32) []string {
 	var wrapped []string
 	for _, line := range lines {
 		for measure(line) > width && strings.TrimSpace(line) != "" {

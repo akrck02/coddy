@@ -1,10 +1,12 @@
 package controls
 
 import (
-	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"path"
 
+	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
+	ui "github.com/akrck02/go-ui"
 )
 
 // FileIcon is the icon a file, by its name or its path, is drawn with: the icon theme's picture,
@@ -46,4 +48,17 @@ func DrawIcon(list *draw2d.List, look theme.Look, icon theme.Icon, x, y, size fl
 		}
 	}
 	list.Icon(icon.Name, x, y, size, icon.Ink)
+}
+
+// StatusColour is a status's colour: green for new, amber for changed, red for deleted.
+func StatusColour(palette ui.Theme, status versioncontrol.Status) draw2d.Color {
+	switch status {
+	case versioncontrol.Added:
+		return palette.Positive
+	case versioncontrol.Deleted:
+		return palette.Danger
+	case versioncontrol.Unchanged:
+		return palette.Ink
+	}
+	return palette.Warning
 }

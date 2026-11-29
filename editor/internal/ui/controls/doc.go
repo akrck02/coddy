@@ -1,5 +1,7 @@
 // Package controls are the pieces of Coddy's screens that only a code reader needs: action
-// buttons, key caps, path crumbs, row backgrounds, file icons. What any program would use is Go UI's.
+// buttons, key caps, path crumbs, tab chips, row backgrounds, and a file's icon and status colour.
+// What any program would use is Go UI's. A piece lives here once two panes draw it; one pane's
+// own stays in that pane.
 //
 // Every control keeps to one contract, so a screen reads the same whoever wrote it:
 //

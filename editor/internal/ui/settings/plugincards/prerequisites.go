@@ -106,7 +106,7 @@ func (section *Section) buildPrerequisitesHeading(context *ui.Context, sheet *pr
 		section.buildBadge(context, sheet.plugin.Badge)
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 4}, func() {
 			context.Text("Almost ready", ui.TextStyle{Size: palette.TextSize + 3, Weight: draw2d.Bold})
-			controls.Wrapped(context, sheet.intro, ui.TextStyle{Color: palette.InkSoft})
+			wrapped(context, sheet.intro, ui.TextStyle{Color: palette.InkSoft})
 		})
 	})
 }
@@ -122,9 +122,9 @@ func buildPrerequisite(context *ui.Context, look theme.Look, step prerequisite) 
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 8}, func() {
 			context.Box(ui.Layout{Gap: 8, AlignY: ui.Center}, func() {
 				context.Text(step.program, ui.TextStyle{Size: palette.TextSize + 1, Weight: draw2d.Bold})
-				controls.Tag(context, "Not installed", controls.WarningInk)
+				tag(context, "Not installed", controls.WarningInk)
 			})
-			controls.Wrapped(context, step.advice, ui.TextStyle{Color: palette.InkSoft})
+			wrapped(context, step.advice, ui.TextStyle{Color: palette.InkSoft})
 			if step.command != "" {
 				buildCommand(context, step)
 			}
@@ -148,7 +148,7 @@ func buildCommand(context *ui.Context, step prerequisite) {
 	strip := ui.Look{Fill: palette.Sunken, Radius: 8}
 	context.Frame(ui.Layout{Width: ui.Grow(), Padding: ui.Padding{Left: 12, Right: 4, Top: 6, Bottom: 6}, Gap: 8, AlignY: ui.Center}, strip, func() {
 		context.Text("$", ui.TextStyle{Weight: draw2d.Mono, Color: palette.InkQuiet})
-		controls.Wrapped(context, step.commandWords, code)
+		wrapped(context, step.commandWords, code)
 		if context.ToolButton("copy", "Copy", "Copy the command", false) {
 			context.Copy(step.command)
 		}
@@ -169,5 +169,12 @@ func (section *Section) buildPrerequisitesFooter(context *ui.Context, plugin *pl
 		if context.PrimaryIconButton("download", "Install") {
 			section.installed.InstallMissing(plugin)
 		}
+	})
+}
+
+// tag is a small word on a wash of its colour: a state beside a name.
+func tag(context *ui.Context, word string, colour draw2d.Color) {
+	context.Frame(ui.Layout{Padding: ui.PadXY(8, 2)}, ui.Look{Fill: colour.WithAlpha(0.15), Radius: 10}, func() {
+		context.Text(word, ui.TextStyle{Size: context.Theme.SmallTextSize, Weight: draw2d.Medium, Color: colour})
 	})
 }
