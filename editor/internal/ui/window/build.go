@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/notes"
 	"github.com/akrck02/coddy/editor/internal/ui/titlebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer/title"
 	"time"
@@ -230,4 +231,19 @@ func (application *Window) FileButtonsWidth(context *ui.Context, compact bool) f
 func (application *Window) BuildMenuItems(context *ui.Context) {
 	application.buildPluginItems(context)
 	application.buildReviewItems(context)
+}
+
+// buildNotes are the notes of the pointer resting: a hover card, or why a project is left out.
+func (application *Window) buildNotes(context *ui.Context) {
+	if application.ModalOpen() {
+		return
+	}
+	look := application.appearance.Look()
+	notes.BuildHover(context, look, application.hover)
+	if application.sidebarFolded {
+		return
+	}
+	if project, found := application.sidebar.PointedLeftOut(context.Pointer()); found {
+		notes.BuildLeftOut(context, look, application.LeftOut(project))
+	}
 }

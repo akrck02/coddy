@@ -204,3 +204,30 @@ func (application *Window) wordSearch() versioncontrol.SearchOptions {
 	sort.Strings(options.Files)
 	return options
 }
+
+// Hover asks the server of the file open about the name the pointer rests on, and drops the card
+// once the pointer leaves it. It says nothing when there is no server: resting is not asking.
+func (application *Window) Hover(place viewer.Place, resting bool) {
+	if !resting {
+		application.work.Cancel("hover")
+		application.hover = navigation.HoverCard{}
+		return
+	}
+	asked, why := application.runningServer(false)
+	if why != "" {
+		return
+	}
+	at := application.positionOf(place)
+	application.hover = navigation.HoverCard{Place: place, Resting: true, X: application.pointerX, Y: application.pointerY}
+	application.work.Run("hover", func(stop context.Context) func() {
+		requestContext, cancel := context.WithTimeout(stop, navigation.RequestWait)
+		defer cancel()
+		asked.TellFirst()
+		text, err := asked.Client.Hover(requestContext, asked.Path, at)
+		return func() {
+			if err == nil && application.hover.Resting && application.hover.Place == place {
+				application.hover.Text = text
+			}
+		}
+	})
+}
