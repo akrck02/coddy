@@ -1,8 +1,6 @@
 package navigation
 
 import (
-	"strconv"
-
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 )
 
@@ -24,10 +22,4 @@ func OutsideName(libraries Libraries, uri, path string) string {
 		return uri
 	}
 	return path
-}
-
-// placeKey names a place by its file, line and character.
-func placeKey(location languageserver.Location) string {
-	start := location.Range.Start
-	return languageserver.PathOf(location.URI) + ":" + strconv.Itoa(start.Line) + ":" + strconv.Itoa(start.Character)
 }

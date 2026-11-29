@@ -24,8 +24,8 @@ func WordAt(line string, column int) string {
 	return string(characters[start:end])
 }
 
-// wordColumns are where a name stands as a whole word in a line, in bytes: git grep gives the first only.
-func wordColumns(line, name string) []int {
+// WordColumns are where a name stands as a whole word in a line, in bytes: git grep gives the first only.
+func WordColumns(line, name string) []int {
 	var columns []int
 	for from := 0; from <= len(line)-len(name); {
 		at := strings.Index(line[from:], name)

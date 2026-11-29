@@ -1,3 +1,7 @@
+// Package navigation follows names through the code: asking a server about the file open, the
+// declarations it gives and the libraries they lie in, hovers and the words under the caret. The
+// uses of a name across projects are its part usesearch, and the way back its part trail. It
+// imports no pane.
 package navigation
 
 import (

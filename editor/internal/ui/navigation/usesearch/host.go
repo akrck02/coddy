@@ -1,13 +1,14 @@
-// Package navigation follows names through the code: declarations, hovers and uses across the
-// projects open; the way back is its part trail. It asks the servers through its Host, and imports no pane.
-package navigation
+// Package usesearch finds the uses of a name across the projects open: the file's server's, then
+// every place another project holds the name, each checked with its own server. It asks the window
+// through its Host, and imports no pane.
+package usesearch
 
 import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
 )
 
-// Host is what navigation asks of the window it runs in.
+// Host is what the search of uses asks of the window it runs in.
 type Host interface {
 	// Projects are the projects open, in the sidebar's order.
 	Projects() []*project.Project

@@ -24,10 +24,12 @@ bottom up and never meet a name you have not seen yet.
 cmd/coddy                                               the program: flags, preferences, wiring
 ui/mode/files · review · uses · pluginmode              the modes
 ui/window                                               the shell: layout, focus, keys, overlays
+ui/navigation/usesearch                                 the uses of a name, across the projects
 ui/navigation                                           following names, across the panes
 ui/navigation/trail                                     the way back, and forward again
 ui/mode                                                 what a mode is, and what it may do
 ui/viewer · sidebar · finder · settings · statusbar     the panes
+ui/settings/keymap · settings/plugincards               the settings' keys and plugins sections
 ui/viewer/formatted                                     Markdown laid out, for the viewer
 ui/shortcut · controls · pane · kept                    what every pane shares
 ui/theme                                                the colours and the icons
@@ -73,7 +75,7 @@ program's `Window.Build` (`editor/internal/ui/window/build.go`) is that descript
 2. **Handle the keys.** One action runs (see below), the open file takes what was typed, the
    folds follow the caret.
 3. **Tell the servers.** `fleet.Serve` gets the file open and tells its server only if the text
-   changed since it was told; `navigation.Uses.Advance` moves a search of uses a step on.
+   changed since it was told; `usesearch.Uses.Advance` moves a search of uses a step on.
 4. **Describe the panes.** The mode rail, the sidebar, the title bar and the viewer (or the
    hint of a folder chosen in the sidebar, or a mode's own page), then the status bar.
 5. **Draw the overlays.** The dialogs over the window are one list, `overlaysOf`
@@ -222,7 +224,7 @@ a jar. Each build tool is a package of its own beside it, so what a tool knows l
 `jvm/gradle` reads Gradle's builds and gives servers the help they need with Gradle (a Gradle home
 of their own, its daemons stopped, a fingerprint of the build files), and `jvm/maven` reads Maven's.
 No package imports `jvm`, `gradle` or `maven` but `main` (and `jvm` its two tools): each part of Coddy declares
-the little it needs (`tree.Layout`, `builds.Reader`, `languageserver.Home`, `languageserver.Builds`, `languageserver.ModelParts`, `navigation.Libraries`, `navigation.Mentions`,
+the little it needs (`tree.Layout`, `builds.Reader`, `languageserver.Home`, `languageserver.Builds`, `languageserver.ModelParts`, `navigation.Libraries`, `usesearch.Mentions`,
 `tree.Declarations`), and `main` gives it `jvm`'s, `gradle`'s and `maven`'s. Another language with
 such needs is a package beside `jvm` and a few lines in `main`.
 

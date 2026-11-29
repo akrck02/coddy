@@ -18,6 +18,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation/trail"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/servers"
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
@@ -113,7 +114,7 @@ type Settings struct {
 	// Libraries finds the source of what a server points to in a library, such as a class in a jar.
 	Libraries navigation.Libraries
 	// Mentions finds the probable uses of a name before the servers confirm them.
-	Mentions navigation.Mentions
+	Mentions usesearch.Mentions
 }
 
 // focusedPane is the part of the window the keyboard moves in.
@@ -192,7 +193,7 @@ type Window struct {
 	// until the answer comes
 	waiting *languageserver.Client
 	// uses makes the lists of uses, checked place by place across projects
-	uses      navigation.Uses
+	uses      usesearch.Uses
 	themeSet  bool
 	questions questions
 	servers   *fleet.Fleet
@@ -223,7 +224,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		application, application.work, wake)
 	application.serversPanel = servers.New(application, application.servers)
 	application.overlays = overlaysOf(application)
-	application.uses = navigation.NewUses(application, application.work)
+	application.uses = usesearch.NewUses(application, application.work)
 	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
 	application.sidebar = newSidebar(settings)
 	application.startThemes(settings)

@@ -8,6 +8,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
@@ -24,12 +25,12 @@ func (application *Window) usesAsked() {
 		return
 	}
 	name := navigation.WordAt(application.viewer.LineText(place.Line), place.Column)
-	application.searchUses(navigation.Question{Name: name, Home: application.viewer.Reference.Project,
+	application.searchUses(usesearch.Question{Name: name, Home: application.viewer.Reference.Project,
 		Asked: asked, At: application.positionOf(place)})
 }
 
 // searchUses searches the uses of a name at a place of a file its server reads.
-func (application *Window) searchUses(question navigation.Question) {
+func (application *Window) searchUses(question usesearch.Question) {
 	asked, at := question.Asked, question.At
 	projects, options := application.inSightProjects(), application.wordSearch()
 	application.waitFor(asked.Client)
@@ -37,11 +38,11 @@ func (application *Window) searchUses(question navigation.Question) {
 		requestContext, cancel := context.WithTimeout(stop, navigation.RequestWait)
 		defer cancel()
 		asked.TellFirst()
-		answer := navigation.Answer{Busy: !asked.Client.Ready()}
+		answer := usesearch.Answer{Busy: !asked.Client.Ready()}
 		locations, err := asked.Client.References(requestContext, asked.Path, at)
 		answer.Locations = locations
 		answer.Declared, _ = asked.Client.Definition(requestContext, asked.Path, at) // no declaration: only the server's uses are listed
-		answer.Hits = navigation.Grep(stop, application.work, projects, question.Name, options)
+		answer.Hits = usesearch.Grep(stop, application.work, projects, question.Name, options)
 		return func() {
 			application.waiting = nil
 			if err != nil {

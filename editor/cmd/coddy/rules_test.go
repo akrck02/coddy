@@ -159,7 +159,7 @@ func internalPackages(test *testing.T) []string {
 
 // A pane asks the window for what it needs through an interface of its own.
 func TestNoPaneImportsTheWindow(test *testing.T) {
-	for _, pane := range []string{"ui/theme", "ui/controls", "ui/pane", "ui/kept", "ui/shortcut", "ui/viewer", "ui/sidebar", "ui/finder", "ui/settings", "ui/navigation"} {
+	for _, pane := range []string{"ui/theme", "ui/controls", "ui/pane", "ui/kept", "ui/shortcut", "ui/viewer", "ui/sidebar", "ui/finder", "ui/settings", "ui/settings/keymap", "ui/settings/plugincards", "ui/navigation", "ui/navigation/usesearch"} {
 		if found := importsAny(test, pane, "github.com/akrck02/coddy/editor/internal/ui/window"); found != "" {
 			test.Errorf("%s imports %s", pane, found)
 		}

@@ -50,7 +50,8 @@ editor/                        a module of its own: Coddy, built on the sdk
       settings/                the settings screen: its sections, the appearance and the memory
         keymap/                the keys section: every action's keys, the profiles, a key recorded
         plugincards/           the plugins section: a card per plugin, its settings, what it needs
-      navigation/              following names: declarations, hovers, uses across projects
+      navigation/              following names: asking a server, declarations, libraries, hovers, words
+        usesearch/             the uses of a name across the projects, each place checked by its server
         trail/                 the places followed, to go back to and forward again
       mode/                    what a mode is, and what it asks of the window
         files/                 the files mode: read any file
@@ -97,7 +98,7 @@ How these lean on each other, floor by floor, is in [how it is made](4-how-it-is
 | Test | It checks |
 |---|---|
 | `TestNothingOutsideTheInterfaceImportsIt` | no package outside `ui/` imports one inside it, nor Go UI |
-| `TestNoPaneImportsTheWindow` | no pane, nor `navigation`, imports `window` |
+| `TestNoPaneImportsTheWindow` | no pane, nor `navigation` and their parts, imports `window` |
 | `TestTheWindowImportsNoMode` | `window` imports none of `files`, `review`, `uses` and `pluginmode` |
 | `TestOnlyThePluginsKnowGit` | no package but `plugins` imports `versioncontrol/git` |
 | `TestOnlyMainKnowsJava` | no package imports `language/jvm`, `jvm/gradle` or `jvm/maven` but `jvm` itself: `main` hands them out |

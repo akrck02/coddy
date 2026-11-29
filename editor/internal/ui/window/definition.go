@@ -6,6 +6,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation/trail"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
@@ -52,7 +53,7 @@ func (application *Window) GoToDefinition(place viewer.Place) {
 		return
 	}
 	at := application.positionOf(place)
-	question := navigation.Question{Name: navigation.WordAt(application.viewer.LineText(place.Line), place.Column),
+	question := usesearch.Question{Name: navigation.WordAt(application.viewer.LineText(place.Line), place.Column),
 		Home: application.viewer.Reference.Project, Asked: asked, At: at}
 	from, _ := application.here()
 	application.waitFor(asked.Client)

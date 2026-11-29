@@ -7,6 +7,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
@@ -27,10 +28,10 @@ func (application *Window) ClientFor(project, path string) (*languageserver.Clie
 
 // ShowUses shows the uses found so far: in the uses mode, turning it on when the search starts
 // (opening), or in the finder.
-func (application *Window) ShowUses(search *navigation.Search, note string, opening bool) {
+func (application *Window) ShowUses(search *usesearch.Search, note string, opening bool) {
 	holder, held := application.usesHolder()
 	if !held {
-		listed := navigation.Listed(application, search)
+		listed := usesearch.Listed(application, search)
 		if opening {
 			application.finder.ShowUsesFrom(application, "uses of "+search.Name, search.Home, listed)
 		} else {
@@ -39,7 +40,7 @@ func (application *Window) ShowUses(search *navigation.Search, note string, open
 		application.finder.Note = note
 		return
 	}
-	holder.SetUses(search.Name, search.Home, navigation.ModeUses(application, search), note)
+	holder.SetUses(search.Name, search.Home, usesearch.ModeUses(application, search), note)
 	if opening {
 		application.setMode(holder)
 	}
@@ -138,7 +139,7 @@ func (application *Window) usersFound(locations []languageserver.Location, path 
 		if languageserver.PathOf(location.URI) == path && location.Range.Start.Line == declared.Selection.Start.Line {
 			continue
 		}
-		if user, known := navigation.ModeUseOf(application, location); known {
+		if user, known := usesearch.ModeUseOf(application, location); known {
 			users = append(users, user)
 		}
 	}

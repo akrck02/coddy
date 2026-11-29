@@ -1,9 +1,10 @@
-package navigation
+package usesearch
 
 import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
@@ -20,7 +21,7 @@ const (
 // Uses searches the uses of names across the projects open, one search at a time.
 type Uses struct {
 	// Libraries finds the source of what a library declares; nil leaves places in libraries.
-	Libraries Libraries
+	Libraries navigation.Libraries
 	// Mentions finds the probable uses before their servers answer; nil shows none.
 	Mentions Mentions
 	host     Host
@@ -43,7 +44,7 @@ func (uses *Uses) Begin(question Question, answer Answer) {
 	}
 	if len(answer.Declared) > 0 {
 		projects := uses.host.Projects()
-		search.declaration, _ = FromLibrary(uses.Libraries, projects, answer.Declared[0], search.Name)
+		search.declaration, _ = navigation.FromLibrary(uses.Libraries, projects, answer.Declared[0], search.Name)
 		_, search.known = workspace.ReferenceOf(projects, languageserver.PathOf(search.declaration.URI))
 	}
 	if search.known {

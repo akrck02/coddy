@@ -1,13 +1,15 @@
-package navigation
+package usesearch
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
@@ -15,7 +17,7 @@ import (
 type Question struct {
 	Name  string
 	Home  int
-	Asked Asking
+	Asked navigation.Asking
 	At    languageserver.Position
 }
 
@@ -96,4 +98,10 @@ func (search *Search) note() string {
 		words = append(words, fmt.Sprintf("%d in files no server reads", search.unchecked))
 	}
 	return strings.Join(words, " · ")
+}
+
+// placeKey names a place by its file, line and character.
+func placeKey(location languageserver.Location) string {
+	start := location.Range.Start
+	return languageserver.PathOf(location.URI) + ":" + strconv.Itoa(start.Line) + ":" + strconv.Itoa(start.Character)
 }

@@ -1,9 +1,10 @@
-package navigation
+package usesearch
 
 import (
 	"context"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 )
 
 // Advance asks each idle server about its next batch of places, starting servers as needed; it runs
@@ -69,9 +70,9 @@ func (uses *Uses) checkPlaces(search *Search, key string, client *languageserver
 
 // askDeclaration asks a server where the name at a place is declared, opening the file for it if needed.
 func askDeclaration(stop context.Context, client *languageserver.Client, place candidate) []languageserver.Location {
-	requestContext, cancel := context.WithTimeout(stop, RequestWait)
+	requestContext, cancel := context.WithTimeout(stop, navigation.RequestWait)
 	defer cancel()
-	defer OpenFor(client, place.path)()
+	defer navigation.OpenFor(client, place.path)()
 	asking, done := context.WithTimeout(requestContext, checkWait)
 	defer done()
 	locations, _ := client.Definition(asking, place.path, place.at) // a place the server cannot answer is no use
@@ -86,7 +87,7 @@ func (uses *Uses) keepChecked(search *Search, places []candidate, answers [][]la
 		search.checked++
 		delete(search.probable, placeKey(placeLocation(place, search.Name)))
 		for _, answer := range answers[index] {
-			mapped, fromLibrary := FromLibrary(uses.Libraries, projects, answer, search.Name)
+			mapped, fromLibrary := navigation.FromLibrary(uses.Libraries, projects, answer, search.Name)
 			sameLine := mapped.Range.Start.Line == search.declaration.Range.Start.Line
 			if languageserver.PathOf(mapped.URI) == declaration && (sameLine || fromLibrary) {
 				use := placeLocation(place, search.Name)
@@ -103,7 +104,7 @@ func (uses *Uses) askAgain(search *Search) {
 	search.busy = false
 	asked, at := search.Asked, search.At
 	uses.work.Run("references again", func(stop context.Context) func() {
-		requestContext, cancel := context.WithTimeout(stop, RequestWait)
+		requestContext, cancel := context.WithTimeout(stop, navigation.RequestWait)
 		defer cancel()
 		locations, err := asked.Client.References(requestContext, asked.Path, at)
 		return func() { uses.answeredAgain(search, locations, err) }

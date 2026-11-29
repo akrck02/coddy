@@ -7,7 +7,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/language"
 )
 
-// Imports tells whether a Java or Kotlin file surely names a declaration (navigation.Mentions):
+// Imports tells whether a Java or Kotlin file surely names a declaration (usesearch.Mentions):
 // both import names by package, so a file in the declaration's package, or importing it, does.
 var Imports = imports{}
 

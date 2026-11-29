@@ -1,4 +1,4 @@
-package navigation
+package usesearch
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/editor/internal/work"
 )
@@ -54,7 +55,7 @@ func candidatesOf(search *Search, hits map[string][]versioncontrol.Hit) []candid
 	for project, found := range hits {
 		for _, hit := range found {
 			path := filepath.Join(project, filepath.FromSlash(hit.Path))
-			for _, column := range wordColumns(hit.Text, search.Name) {
+			for _, column := range navigation.WordColumns(hit.Text, search.Name) {
 				at := languageserver.Position{Line: hit.Line - 1, Character: languageserver.UTF16Column(hit.Text, len([]rune(hit.Text[:column])))}
 				if _, known := search.found[placeKey(languageserver.Location{URI: languageserver.FileURI(path), Range: languageserver.Range{Start: at}})]; !known {
 					places = append(places, candidate{path: path, project: project, at: at})

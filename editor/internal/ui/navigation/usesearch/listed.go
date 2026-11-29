@@ -1,4 +1,4 @@
-package navigation
+package usesearch
 
 import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
