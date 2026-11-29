@@ -27,7 +27,9 @@ func TestARecordThatCannotBeWrittenCarriesItsCode(test *testing.T) {
 	snapshot := Take(project.Load(context.Background(), repository, options), "jdtls")
 	os.WriteFile(filepath.Join(repository, ".classpath"), []byte("by the server"), 0o644)
 	project := project.Load(context.Background(), repository, options)
-	err := Open(filepath.Join(blocker, "wrote.json")).SortOut(project, &snapshot, true)
+	record := Open(filepath.Join(blocker, "wrote.json"))
+	record.KeepSnapshot(repository, &snapshot)
+	err := record.SortOut(project, true)
 	if !errors.Is(err, RecordNotKept) {
 		test.Errorf("a record in a folder that is a file gave %v, want the code %v", err, RecordNotKept)
 	}

@@ -135,7 +135,7 @@ func TestAMissingServerIsNamed(test *testing.T) {
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "nols is not installed: brew install nols") {
 		test.Errorf("the window shows %q", shown)
 	}
-	if application.servers.Snapshot(application.workspace.Projects[0].Path) != nil {
+	if application.servers.Written().Snapshot(application.workspace.Projects[0].Path) != nil {
 		test.Error("a server that never ran left a snapshot, which would take later changes for its own")
 	}
 	if serversSay(application) != "nols Not installed" {

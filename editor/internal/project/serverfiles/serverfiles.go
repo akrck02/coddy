@@ -43,17 +43,21 @@ func textOf(fingerprint string) string {
 	return fingerprint[strings.LastIndexByte(fingerprint, ':')+1:]
 }
 
-// Record keeps the files language servers wrote, on disk, so they stay the servers' after a restart.
+// Record keeps the files language servers wrote, on disk, so they stay the servers' after a
+// restart, and what each project held before a server first started in it.
 type Record struct {
 	path  string
 	mutex sync.Mutex
 	files map[string]map[string]project.ServerFile // project → file → what wrote it
+	// snapshots are what each project held when a server first started in it, by its path; they
+	// are not kept on disk, as the record is
+	snapshots map[string]*Snapshot
 }
 
 // Open reads the record from a file; a missing or damaged file starts empty, and an empty
 // path keeps nothing on disk.
 func Open(path string) *Record {
-	written := &Record{path: path, files: map[string]map[string]project.ServerFile{}}
+	written := &Record{path: path, files: map[string]map[string]project.ServerFile{}, snapshots: map[string]*Snapshot{}}
 	if path == "" {
 		return written
 	}
@@ -71,12 +75,31 @@ func DefaultPath() string {
 	return configuration.Path("servers-wrote.json")
 }
 
-// SortOut moves the files servers wrote out of a project's changes into ServerFiles. Only an
-// uncommitted file the reader did not save can be a server's; anything else stays the person's.
-func (written *Record) SortOut(loaded *project.Project, snapshot *Snapshot, workingTree bool) error {
+// KeepSnapshot keeps what a project held before a server started in it, unless it has one
+// already: a later one would take what a server wrote already as the person's.
+func (written *Record) KeepSnapshot(path string, snapshot *Snapshot) {
+	written.mutex.Lock()
+	defer written.mutex.Unlock()
+	if _, taken := written.snapshots[path]; !taken {
+		written.snapshots[path] = snapshot
+	}
+}
+
+// Snapshot is what a project held when a server first started in it, nil when none has.
+func (written *Record) Snapshot(path string) *Snapshot {
+	written.mutex.Lock()
+	defer written.mutex.Unlock()
+	return written.snapshots[path]
+}
+
+// SortOut moves the files servers wrote out of a project's changes into ServerFiles, against
+// what it held before a server first started in it. Only an uncommitted file the reader did not
+// save can be a server's; anything else stays the person's.
+func (written *Record) SortOut(loaded *project.Project, workingTree bool) error {
 	loaded.ServerFiles = nil
 	written.mutex.Lock()
 	defer written.mutex.Unlock()
+	snapshot := written.snapshots[loaded.Path]
 	known := written.files[loaded.Path]
 	if !workingTree || (snapshot == nil && len(known) == 0) {
 		return nil

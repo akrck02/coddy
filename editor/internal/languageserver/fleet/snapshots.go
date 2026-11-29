@@ -30,8 +30,6 @@ func takeSnapshots(server string, options map[string]project.LoadOptions) map[st
 // wrote already as the person's.
 func (fleet *Fleet) keepSnapshots(snapshots map[string]*serverfiles.Snapshot) {
 	for path, snapshot := range snapshots {
-		if _, taken := fleet.snapshots[path]; !taken {
-			fleet.snapshots[path] = snapshot
-		}
+		fleet.written.KeepSnapshot(path, snapshot)
 	}
 }

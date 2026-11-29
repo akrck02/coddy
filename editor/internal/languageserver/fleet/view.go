@@ -62,8 +62,7 @@ type LeftOutProject struct{ Name, Why string }
 
 // shownViews are the views made last and what they were made from, so an unchanged frame makes nothing.
 type shownViews struct {
-	made     bool
-	revision int    // the fleet's revision
+	made     bool   // false once what they are made from changed (touched)
 	versions uint64 // the running servers' versions, added up: each only grows
 	second   int64  // the second the views were made in, while a server is at work; else 0
 	projects []*project.Project
@@ -75,13 +74,13 @@ type shownViews struct {
 func (fleet *Fleet) Views() []View {
 	shown := &fleet.shown
 	versions, second, projects := fleet.runningVersions(), shown.workingSecond(), fleet.models.Workspace.Projects
-	if shown.made && shown.revision == fleet.revision && shown.versions == versions && shown.second == second &&
+	if shown.made && shown.versions == versions && shown.second == second &&
 		slices.Equal(shown.projects, projects) {
 		return shown.views
 	}
 	shown.views = fleet.makeViews()
 	before := shown.second
-	shown.made, shown.revision, shown.versions, shown.second = true, fleet.revision, versions, shown.workingSecond()
+	shown.made, shown.versions, shown.second = true, versions, shown.workingSecond()
 	shown.projects = append(shown.projects[:0], projects...)
 	if shown.second != 0 && shown.second != before {
 		fleet.wakeNextSecond() // once a second: a remake within it has a frame coming already
@@ -95,8 +94,8 @@ func (fleet *Fleet) wakeNextSecond() {
 	time.AfterFunc(now.Truncate(time.Second).Add(time.Second).Sub(now), fleet.wake)
 }
 
-// touched tells the views that a map they are made from changed.
-func (fleet *Fleet) touched() { fleet.revision++ }
+// touched tells the views that what they are made from changed, so the next frame makes them again.
+func (fleet *Fleet) touched() { fleet.shown.made = false }
 
 // runningVersions are the running servers' versions added up: as each only grows, the sum changes with any.
 func (fleet *Fleet) runningVersions() uint64 {

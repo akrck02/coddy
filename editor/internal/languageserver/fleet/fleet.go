@@ -70,8 +70,7 @@ type Fleet struct {
 	servers map[string]*standing
 	version int  // grows with each text told, for every file and server
 	stopped bool // the window closed: a server that starts now stops at once
-	// snapshots are what each project held when a server started in it, by folder
-	snapshots    map[string]*serverfiles.Snapshot
+	// written is what servers wrote in the repositories, and what each project held before
 	written      *serverfiles.Record
 	roots        map[string]serverPlace // where the server of each file asked runs, cached as finding it reads the disk
 	sight        sight
@@ -80,9 +79,7 @@ type Fleet struct {
 	measuredAt   time.Time
 	// cannotImport says, by project folder, why an importing server leaves it out; cached
 	cannotImport map[string]string
-	// revision grows each time what the views are made from changes (touched)
-	revision int
-	shown    shownViews
+	shown        shownViews
 }
 
 // place is one server in one root, by Key, from its start to its stop and its rest.
@@ -127,8 +124,8 @@ type standing struct {
 func New(settings Settings, models Models, queue *work.Queue, wake func()) *Fleet {
 	return &Fleet{Rest: DefaultRest, FreeSpace: machine.FreeSpace, models: models, work: queue, wake: wake, table: settings.Table, help: settings.Import,
 		data: settings.Data, places: map[string]*place{}, servers: map[string]*standing{},
-		snapshots: map[string]*serverfiles.Snapshot{}, written: serverfiles.Open(settings.Wrote),
-		roots: map[string]serverPlace{}, sight: sight{adding: map[string]bool{}, projects: map[string][]string{}},
+		written: serverfiles.Open(settings.Wrote),
+		roots:   map[string]serverPlace{}, sight: sight{adding: map[string]bool{}, projects: map[string][]string{}},
 		cannotImport: map[string]string{}}
 }
 
@@ -213,9 +210,6 @@ func (fleet *Fleet) Failed(name string) string { return fleet.standingOf(name).f
 
 // Crashes is how many times a server, by name, stopped on its own.
 func (fleet *Fleet) Crashes(name string) int { return fleet.standingOf(name).crashes }
-
-// Snapshot is what a project held when a server first started in it, nil when none has.
-func (fleet *Fleet) Snapshot(project string) *serverfiles.Snapshot { return fleet.snapshots[project] }
 
 // Written is what servers wrote in the repositories, kept across starts of the reader.
 func (fleet *Fleet) Written() *serverfiles.Record { return fleet.written }
