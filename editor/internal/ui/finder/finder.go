@@ -3,7 +3,6 @@
 package finder
 
 import (
-	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -11,7 +10,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -29,27 +27,18 @@ const (
 
 // Window is what the finder needs from the window it opens over.
 type Window interface {
-	Look() theme.Look
-	Keys() pane.Keys
-	Projects() []*project.Project
 	// Candidates are every file the names search can find.
 	Candidates() []Candidate
 	// Searchable tells whether the content search looks in a project: read, shown and entered, if any.
 	Searchable(project int) bool
-	// WorkingTree tells whether the changes not committed yet count.
-	WorkingTree() bool
-	// Synchronous tells whether work runs at once, for a capture or a test, without a typing pause.
-	Synchronous() bool
-	// Run, Cancel and Read are the window's background work: see its work.
-	Run(key string, do func(stop context.Context) func())
-	Cancel(key string)
-	Read(stop context.Context, reading func()) bool
 	// OpenAt opens a file at a line, shows it in the sidebar and gives it the keyboard.
 	OpenAt(file workspace.FileReference, line int)
 }
 
 // Finder finds a file by part of its name or a text it holds, in any project, and opens it at the line.
 type Finder struct {
+	models pane.Models
+
 	Open      bool
 	focusNext bool
 	Scope     Scope
@@ -88,9 +77,9 @@ type ContentHit struct {
 }
 
 // newContentHit is a hit of a project of the window, with the words its row shows.
-func newContentHit(window Window, project int, change versioncontrol.Change, changed bool, hit versioncontrol.Hit, length int) ContentHit {
+func newContentHit(projects []*project.Project, project int, change versioncontrol.Change, changed bool, hit versioncontrol.Hit, length int) ContentHit {
 	return ContentHit{project: project, changed: changed, status: change.Status, Hit: hit, length: length,
-		where: fmt.Sprintf("%s/%s:%d", window.Projects()[project].Name, hit.Path, hit.Line),
+		where: fmt.Sprintf("%s/%s:%d", projects[project].Name, hit.Path, hit.Line),
 		text:  strings.ReplaceAll(hit.Text, "\t", "    ")}
 }
 
@@ -110,6 +99,9 @@ const (
 	contentSearch     = "content search" // the key of the search running, which a newer one replaces
 	finderPanelRadius = 14
 )
+
+// New is a finder that reads and acts on the models.
+func New(models pane.Models) Finder { return Finder{models: models} }
 
 // Show opens the finder on a scope, with nothing typed, searching every project.
 func (finder *Finder) Show(scope Scope) {
@@ -164,7 +156,7 @@ func (finder *Finder) Build(context *ui.Context, window Window) {
 		return
 	}
 	palette := context.Theme
-	look := window.Look()
+	look := finder.models.Appearance.Look()
 	options := ui.LayerOptions{AlignX: ui.Center, AlignY: ui.Start, Padding: ui.Padding{Top: 64}, Width: ui.Fixed(760)}
 	dismissed := context.Modal("finder", options, func() {
 		panel := ui.Look{Fill: palette.Surface, Border: look.Chosen, BorderWidth: 1, Radius: finderPanelRadius, Shadow: true}
@@ -186,12 +178,12 @@ func (finder *Finder) buildPanel(context *ui.Context, window Window) {
 	finder.list.RowHeight = finder.source().rowHeight()
 	finder.list.Count = count
 	finder.list.Reveal(finder.selected)
-	onBar := finder.list.Follow(context, window.Keys(), context.Theme.ScrollStep)
+	onBar := finder.list.Follow(context, *finder.models.Keys, context.Theme.ScrollStep)
 	x, y := context.Pointer()
 	if index := finder.list.RowAt(x, y); index >= 0 && !onBar {
 		context.SetPointer(ui.PointerHand)
 	}
-	if index := finder.list.RowAt(x, y); index >= 0 && !onBar && window.Keys().Clicked() {
+	if index := finder.list.RowAt(x, y); index >= 0 && !onBar && finder.models.Keys.Clicked() {
 		finder.selected = index
 		submitted = true
 	}
@@ -210,7 +202,7 @@ func (finder *Finder) buildPanel(context *ui.Context, window Window) {
 // buildQuery is the field typed in, with the names/content switch on its right; it tells whether Enter was pressed.
 func (finder *Finder) buildQuery(context *ui.Context, window Window) bool {
 	palette := context.Theme
-	look := window.Look()
+	look := finder.models.Appearance.Look()
 	submitted := false
 	pill := ui.Look{Fill: look.Hover.WithAlpha(0.7), Radius: 20, Border: palette.Primary.WithAlpha(0.5), BorderWidth: 1}
 	context.Frame(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(40), Padding: ui.Padding{Left: 14, Right: 5}, Gap: 10, AlignY: ui.Center}, pill, func() {

@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
@@ -46,12 +47,12 @@ func (finder *Finder) UpdateUses(window Window, uses []Use) {
 func (finder *Finder) setUses(window Window, uses []Use) {
 	finder.references = finder.references[:0]
 	for _, use := range uses {
-		if use.Project < 0 || use.Project >= len(window.Projects()) {
+		if use.Project < 0 || use.Project >= len(finder.models.Workspace.Projects) {
 			continue
 		}
-		change, changed := window.Projects()[use.Project].ChangeOf(use.Path)
+		change, changed := finder.models.Workspace.Projects[use.Project].ChangeOf(use.Path)
 		hit := versioncontrol.Hit{Path: use.Path, Line: use.Line, Column: use.Column, Text: use.Text}
-		finder.references = append(finder.references, newContentHit(window, use.Project, change, changed, hit, use.Length))
+		finder.references = append(finder.references, newContentHit(finder.models.Workspace.Projects, use.Project, change, changed, hit, use.Length))
 	}
 	sort.SliceStable(finder.references, func(first, second int) bool {
 		one, other := finder.references[first], finder.references[second]
@@ -72,14 +73,14 @@ func (finder *Finder) setUses(window Window, uses []Use) {
 }
 
 // narrowed are the uses whose project, file or line hold the query, ignoring case.
-func narrowed(uses []ContentHit, query string, window Window) []ContentHit {
+func narrowed(uses []ContentHit, query string, projects []*project.Project) []ContentHit {
 	query = strings.ToLower(strings.TrimSpace(query))
 	if query == "" {
 		return uses
 	}
 	var kept []ContentHit
 	for _, use := range uses {
-		where := path.Join(window.Projects()[use.project].Name, use.Path)
+		where := path.Join(projects[use.project].Name, use.Path)
 		if strings.Contains(strings.ToLower(where+" "+use.Text), query) {
 			kept = append(kept, use)
 		}

@@ -1,4 +1,4 @@
-package controls
+package pane
 
 import (
 	"strings"

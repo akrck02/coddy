@@ -12,7 +12,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
-	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
@@ -187,8 +186,11 @@ type Window struct {
 	declarationsWanted []workspace.FileReference
 	tap                *pane.Tap
 	keys               pane.Keys
+	// models are the workspace, the work, the appearance, the keys and the toast, as each pane is
+	// given them when it is made
+	models pane.Models
 	// toast is the note at the bottom of the window
-	toast controls.Toast
+	toast pane.Toast
 	// waiting is the server a question asked waits for, still reading the projects, to say so
 	// until the answer comes
 	waiting *languageserver.Client
@@ -218,6 +220,9 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		sidebarFolded: settings.SidebarFolded,
 	}
 	application.workspace.SetDocumentMegabytes(settings.DocumentMegabytes)
+	application.models = pane.Models{Workspace: &application.workspace, Work: application.work, Appearance: &application.appearance,
+		Keys: &application.keys, Toast: &application.toast}
+	application.finder = finder.New(application.models)
 	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},
 		application, application.work, wake)
 	application.serversPanel = servers.New(application, application.servers)

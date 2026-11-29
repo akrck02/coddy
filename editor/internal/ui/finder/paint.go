@@ -36,10 +36,10 @@ func (finder *Finder) paint(context *ui.Context, window Window, drawing *draw2d.
 		case hovered:
 			state = controls.RowHovered
 		}
-		controls.PaintRowBackground(drawing, window.Look(), rowArea, finderRowRadius, state)
+		controls.PaintRowBackground(drawing, finder.models.Appearance.Look(), rowArea, finderRowRadius, state)
 		finder.source().paintRow(finder, context, window, drawing, index, rowArea)
 	}
-	finder.list.PaintBar(drawing, window.Look().ScrollThumb)
+	finder.list.PaintBar(drawing, finder.models.Appearance.Look().ScrollThumb)
 	drawing.PopClip()
 }
 
@@ -51,9 +51,9 @@ func (finder *Finder) paintName(context *ui.Context, window Window, drawing *dra
 	metrics := measurer.MeasureText("Ag", size, draw2d.Regular, 1)
 	baseline := row.Y + (row.Height+metrics.Ascent-metrics.Descent)/2
 	candidate := match.Candidate
-	project := window.Projects()[candidate.Project]
+	project := finder.models.Workspace.Projects[candidate.Project]
 	change, changed := project.ChangeOf(candidate.Path)
-	controls.DrawIcon(drawing, window.Look(), controls.FileIcon(candidate.Path, window.Look()), row.X+12, row.Y+(row.Height-16)/2, 16)
+	controls.DrawIcon(drawing, finder.models.Appearance.Look(), controls.FileIcon(candidate.Path, finder.models.Appearance.Look()), row.X+12, row.Y+(row.Height-16)/2, 16)
 	nameInk := palette.Ink
 	if changed {
 		nameInk = controls.StatusColour(palette, change.Status)
@@ -78,7 +78,7 @@ func (finder *Finder) paintHit(context *ui.Context, window Window, drawing *draw
 	const codeSize = 13
 	code := measurer.MeasureText("M", codeSize, draw2d.Mono, 1)
 	small := measurer.MeasureText("Ag", palette.SmallTextSize, draw2d.Regular, 1)
-	controls.DrawIcon(drawing, window.Look(), controls.FileIcon(hit.Path, window.Look()), row.X+12, row.Y+9, 16)
+	controls.DrawIcon(drawing, finder.models.Appearance.Look(), controls.FileIcon(hit.Path, finder.models.Appearance.Look()), row.X+12, row.Y+9, 16)
 	left := row.X + 40
 	drawing.PushClip(draw2d.Rectangle{X: row.X, Y: row.Y, Width: row.Width - 8, Height: row.Height})
 	before := hit.Text[:min(hit.Column, len(hit.Text))]
@@ -94,7 +94,7 @@ func (finder *Finder) paintHit(context *ui.Context, window Window, drawing *draw
 	matchX := left + float32(utf8.RuneCountInString(text[start:min(column, len(text))]))*code.Width
 	wash := draw2d.Rectangle{X: matchX - 1, Y: row.Y + 6, Width: float32(found)*code.Width + 2, Height: code.Ascent + code.Descent + 4}
 	drawing.Rectangle(wash, 3, palette.Primary.WithAlpha(0.3), draw2d.Color{}, 0)
-	drawing.Text(shown, left, codeBaseline, codeSize, draw2d.Mono, window.Look().Syntax.RoleColour(highlight.Plain))
+	drawing.Text(shown, left, codeBaseline, codeSize, draw2d.Mono, finder.models.Appearance.Look().Syntax.RoleColour(highlight.Plain))
 	where := hit.where
 	whereInk := palette.InkQuiet
 	if hit.changed {

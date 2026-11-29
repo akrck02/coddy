@@ -1,13 +1,13 @@
 package finder
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
+	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -15,33 +15,17 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 )
 
-// fakeWindow is a window of one project that runs its work at once and keeps the file it opened.
+// fakeWindow is a window of one project that keeps the file it opened; the finder's models are
+// real ones, a workspace of that project and a queue that runs its work at once.
 type fakeWindow struct {
-	projects   []*project.Project
+	models     pane.Models
 	candidates []Candidate
 	opened     workspace.FileReference
 	openedLine int
 }
 
-func (window *fakeWindow) Look() theme.Look             { return theme.Look{} }
-func (window *fakeWindow) Keys() pane.Keys              { return pane.Keys{} }
-func (window *fakeWindow) Projects() []*project.Project { return window.projects }
-func (window *fakeWindow) Candidates() []Candidate      { return window.candidates }
-func (window *fakeWindow) Searchable(project int) bool  { return true }
-func (window *fakeWindow) WorkingTree() bool            { return true }
-func (window *fakeWindow) Synchronous() bool            { return true }
-func (window *fakeWindow) Cancel(key string)            {}
-
-func (window *fakeWindow) Read(stop context.Context, reading func()) bool {
-	reading()
-	return true
-}
-
-func (window *fakeWindow) Run(key string, do func(stop context.Context) func()) {
-	if done := do(context.Background()); done != nil {
-		done()
-	}
-}
+func (window *fakeWindow) Candidates() []Candidate     { return window.candidates }
+func (window *fakeWindow) Searchable(project int) bool { return true }
 
 func (window *fakeWindow) OpenAt(file workspace.FileReference, line int) {
 	window.opened, window.openedLine = file, line
@@ -61,8 +45,11 @@ func newFakeWindow(test *testing.T) *fakeWindow {
 			test.Fatalf("git %v: %v %s", arguments, err, output)
 		}
 	}
+	opened := workspace.New("", true)
+	opened.Projects = []*project.Project{{Name: "lighthouse", Path: folder, Control: git.Control}}
+	appearance := theme.NewAppearance(nil, "", true, nil, "", nil)
 	return &fakeWindow{
-		projects: []*project.Project{{Name: "lighthouse", Path: folder, Control: git.Control}},
+		models: pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &pane.Keys{}, Toast: &pane.Toast{}},
 		candidates: []Candidate{
 			{Project: 0, Path: "lamp.go", Label: "lighthouse/lamp.go"},
 			{Project: 0, Path: "tower.md", Label: "lighthouse/tower.md"},
@@ -72,7 +59,7 @@ func newFakeWindow(test *testing.T) *fakeWindow {
 
 func TestTheNamesSourceFindsAFileByPartOfItsNameAndOpensItAtItsTop(test *testing.T) {
 	window := newFakeWindow(test)
-	var finder Finder
+	finder := New(window.models)
 	finder.Show(NamesScope)
 	finder.Query = "lamp"
 	finder.refresh(window)
@@ -87,7 +74,7 @@ func TestTheNamesSourceFindsAFileByPartOfItsNameAndOpensItAtItsTop(test *testing
 
 func TestTheContentSourceFindsTheLinesThatHoldTheTextAndOpensOneAtItsLine(test *testing.T) {
 	window := newFakeWindow(test)
-	var finder Finder
+	finder := New(window.models)
 	finder.Show(ContentScope)
 	finder.Query = "Keeper"
 	finder.refresh(window)
@@ -102,7 +89,7 @@ func TestTheContentSourceFindsTheLinesThatHoldTheTextAndOpensOneAtItsLine(test *
 
 func TestTheContentSourceWaitsForTwoLetters(test *testing.T) {
 	window := newFakeWindow(test)
-	var finder Finder
+	finder := New(window.models)
 	finder.Show(ContentScope)
 	finder.Query = "K"
 	finder.refresh(window)
@@ -113,7 +100,7 @@ func TestTheContentSourceWaitsForTwoLetters(test *testing.T) {
 
 func TestTheReferencesSourceNarrowsTheUsesByFileOrLine(test *testing.T) {
 	window := newFakeWindow(test)
-	var finder Finder
+	finder := New(window.models)
 	finder.ShowUses(window, "uses of Keeper", []Use{
 		{Project: 0, Path: "lamp.go", Line: 4, Column: 5, Length: 6, Text: "func Keeper() {}"},
 		{Project: 0, Path: "tower.go", Line: 9, Column: 1, Length: 6, Text: "Keeper()"},

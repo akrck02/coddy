@@ -133,7 +133,7 @@ func (referencesSource) field(finder *Finder) (string, string) {
 }
 
 func (referencesSource) find(finder *Finder, window Window) {
-	finder.Hits = narrowed(finder.references, finder.Query, window)
+	finder.Hits = narrowed(finder.references, finder.Query, finder.models.Workspace.Projects)
 }
 
 func (referencesSource) summary(finder *Finder) (string, string) {
