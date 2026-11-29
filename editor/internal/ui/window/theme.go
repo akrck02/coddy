@@ -70,12 +70,41 @@ func (application *Window) ChooseTheme(context *ui.Context, chosen theme.Theme) 
 	application.applyTheme(context)
 }
 
-// PluginPictures keep the pictures of the plugins' badges, for the settings.
-func (application *Window) PluginPictures() *theme.Pictures { return application.pluginPictures }
-
 // tellProblem tells of a picture that cannot be drawn, when the window was given how.
 func (application *Window) tellProblem(problem error) {
 	if application.tell != nil {
 		application.tell(problem)
 	}
+}
+
+// startThemes chooses the theme and the icon theme the window starts in, among those offered.
+func (application *Window) startThemes(settings Settings) {
+	application.themes = settings.Themes
+	if len(application.themes) == 0 {
+		application.themes = theme.BuiltIn()
+	}
+	application.theme = theme.Find(application.themes, settings.Theme, settings.Dark)
+	application.iconThemes, application.tell = settings.IconThemes, settings.Tell
+	application.iconPictures = map[string]*theme.Pictures{}
+	application.pluginPictures = theme.NewPictures(application.tellProblem)
+	application.iconTheme = findIconTheme(application.iconThemes, settings.IconTheme)
+	application.setLook()
+}
+
+// setLook paints the window in the theme chosen, its files and folders drawn with the icon theme
+// chosen, if any.
+func (application *Window) setLook() {
+	application.look = application.theme.Look
+	if application.iconTheme != nil {
+		application.look.Icons, application.look.Pictures = application.iconTheme, application.IconPictures(application.iconTheme)
+	}
+}
+
+// ThemeName is the name of the theme chosen, to start in it the next time.
+func (application *Window) ThemeName() string { return application.theme.Name }
+
+// applyTheme sets the window's look and gives its theme to the interface.
+func (application *Window) applyTheme(context *ui.Context) {
+	application.setLook()
+	context.Theme = application.look.Theme
 }

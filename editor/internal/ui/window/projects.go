@@ -3,6 +3,7 @@ package window
 import (
 	"context"
 
+	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
@@ -144,4 +145,100 @@ func (application *Window) setOnlyChanged(only bool) {
 	} else {
 		application.toast = "Every project and file"
 	}
+}
+
+// Folders are the folders opened, to remember them for the next time.
+func (application *Window) Folders() []string { return application.workspace.Folders }
+
+// enterCurrentProject takes the sidebar into the project of the selected row, or of the file open.
+func (application *Window) enterCurrentProject() {
+	if row, ok := application.sidebar.SelectedRow(); ok && row.Project >= 0 && application.focus == sidebarPane {
+		application.sidebar.Enter(application, row.Project)
+		return
+	}
+	if application.viewer.IsOpen() {
+		application.sidebar.Enter(application, application.viewer.Reference.Project)
+	}
+}
+
+// findInProject opens the finder on the content of the project you are in: the one entered, the
+// one of the row chosen in the sidebar, or the one of the file open; with none, every project.
+func (application *Window) findInProject() {
+	project := application.currentProject()
+	if project < 0 {
+		application.finder.Show(finder.ContentScope)
+		return
+	}
+	application.finder.ShowIn(finder.ContentScope, project, application.workspace.Projects[project].Name)
+}
+
+// currentProject is the place of the project you are in, -1 for none.
+func (application *Window) currentProject() int {
+	if application.sidebar.Entered != "" {
+		return application.projectIndex(application.sidebar.Entered)
+	}
+	if row, found := application.sidebar.SelectedRow(); found && row.Project >= 0 && application.focus == sidebarPane {
+		return row.Project
+	}
+	if application.viewer.IsOpen() {
+		return application.viewer.Reference.Project
+	}
+	return -1
+}
+
+// The system's folder chooser: its title, the job that waits for it, and what Coddy says where
+// the computer has none.
+const (
+	openFolderTitle = "Open a folder"
+	chooseFolderJob = "choose a folder"
+	noFolderChooser = "This computer offers no folder chooser: give the folders to coddy when it starts"
+)
+
+// OpenFolder asks for a folder of repositories to open, with the system's own chooser, starting
+// in the folder opened last; with no chooser, it says how else to open one.
+func (application *Window) OpenFolder() {
+	choose := application.settings.ChooseFolder
+	start := ""
+	if folders := application.workspace.Folders; len(folders) > 0 {
+		start = folders[len(folders)-1]
+	}
+	application.Run(chooseFolderJob, func(stop context.Context) func() {
+		answer := make(chan string, 1)
+		if choose == nil || !choose(openFolderTitle, start, func(folder string) { answer <- folder }) {
+			return func() { application.toast = noFolderChooser }
+		}
+		select {
+		case folder := <-answer:
+			if folder == "" {
+				return nil // closed without a folder
+			}
+			return func() { application.openChosenFolder(folder) }
+		case <-stop.Done():
+			return nil
+		}
+	})
+}
+
+// openChosenFolder makes a folder chosen in the system's chooser the workspace, in place of the
+// one open: the folder itself when it is a repository or holds none, else the repositories in it.
+func (application *Window) openChosenFolder(folder string) {
+	application.keepingEdits(func() {
+		application.workspace.Clear()
+		application.openFolders([]string{folder})
+	})
+}
+
+// markedVersionControls are the version controls of the plugins on, with their markers: git first,
+// unless turned off. A plugin turned on later reads only the folders opened after it.
+func (application *Window) markedVersionControls() []workspace.Marked {
+	var marked []workspace.Marked
+	if !plugins.GitOff(application.settings.Plugins) {
+		marked = append(marked, workspace.Marked{Marker: plugins.GitMarker, Control: plugins.Git})
+	}
+	for _, plugin := range application.settings.Plugins {
+		if control := plugin.Contributes.VersionControl; plugin.Ready() && !plugin.BuiltIn && control != nil {
+			marked = append(marked, workspace.Marked{Marker: control.Marker, Control: plugin.VersionControl()})
+		}
+	}
+	return marked
 }

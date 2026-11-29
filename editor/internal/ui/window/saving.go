@@ -165,3 +165,19 @@ func (application *Window) ask(context *ui.Context, title, caption string, answe
 		answer(chosen == 1)
 	}
 }
+
+func workingTreeNote(on bool) string {
+	if on {
+		return "Counting the changes not committed yet"
+	}
+	return "Comparing the last commit only"
+}
+
+// leavingFor runs going once unsaved edits are kept or dropped; a cancel does nothing.
+func (application *Window) leavingFor(reference workspace.FileReference, going func()) {
+	if application.viewer.Reference != reference {
+		application.keepingEdits(going)
+		return
+	}
+	going()
+}

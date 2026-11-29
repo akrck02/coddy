@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/akrck02/coddy/editor/internal/format"
+	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -27,7 +28,7 @@ func (application *Window) buildStatusBar(context *ui.Context) {
 		if !application.workspace.WorkingTree {
 			context.Text("commits only", ui.TextStyle{Size: palette.SmallTextSize, Color: palette.Warning})
 		}
-		application.buildServersButton(context)
+		application.serversPanel.BuildButton(context)
 		if application.settings.ReadOnly {
 			context.Text("read-only", small)
 		}
@@ -120,4 +121,31 @@ func projectsWords(parts [2]int) string {
 
 func aheadWords(state branchState) string {
 	return fmt.Sprintf("%s is %s ahead of %s", state.branch, format.Count(state.ahead, "commit"), state.base)
+}
+
+// progress is how far the mode on has gone in its work, for the status bar, and its words. It is
+// counted again only when the sidebar's rows are made again, as only then can it change.
+func (application *Window) progress() (done, total int, words string) {
+	counted := &application.counted
+	rebuilds := application.sidebar.Rebuilds()
+	if counted.rebuilds != rebuilds || counted.mode != application.mode || !counted.made {
+		counted.done, counted.total, counted.words = 0, 0, ""
+		if application.powers.progress != nil {
+			counted.done, counted.total = application.powers.progress.Progress()
+		}
+		if header := application.powers.header; header != nil && counted.total > 0 {
+			counted.words = header.Header()
+		}
+		counted.rebuilds, counted.mode, counted.made = rebuilds, application.mode, true
+	}
+	return counted.done, counted.total, counted.words
+}
+
+// progressCount is the mode's progress as it was counted last, and when.
+type progressCount struct {
+	made        bool
+	rebuilds    int
+	mode        mode.Mode
+	done, total int
+	words       string
 }

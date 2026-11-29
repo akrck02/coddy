@@ -41,6 +41,7 @@ editor/                        a module of its own: Coddy, built on the sdk
   internal/
     ui/                        the interface: a folder, not a package
       window/                  the window: layout, mode rail, commands, dialogs
+      servers/                 the language servers' button, its list and their panel
       viewer/                  a file's view: whole, as its changes, or as the uses of a name
       sidebar/                 the projects' tree, its filter and the rows' decorations
       finder/                  finding files by name, lines by content, and the uses of a name
@@ -84,7 +85,7 @@ How these lean on each other, floor by floor, is in [how it is made](4-how-it-is
 |---|---|
 | `TestNothingOutsideTheInterfaceImportsIt` | no package outside `ui/` imports one inside it, nor Go UI |
 | `TestNoPaneImportsTheWindow` | no pane, nor `navigation`, imports `window` |
-| `TestTheWindowImportsNoMode` | `window` imports none of `files`, `review` and `uses` |
+| `TestTheWindowImportsNoMode` | `window` imports none of `files`, `review`, `uses` and `pluginmode` |
 | `TestOnlyThePluginsKnowGit` | no package but `plugins` imports `versioncontrol/git` |
 | `TestOnlyMainKnowsJava` | no package imports `language/jvm`: `main` hands it out |
 | `TestTheThemeKnowsNeitherTheControlsNorVersionControl` | `theme` imports neither `controls` nor `versioncontrol` |

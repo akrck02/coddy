@@ -1,7 +1,10 @@
 package window
 
 import (
+	"fmt"
+
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -98,4 +101,42 @@ func (application *Window) modeButtonsWidth() float32 {
 		return 3 * toolWidth
 	}
 	return 2 * toolWidth
+}
+
+func (application *Window) title() string {
+	switch len(application.workspace.Folders) {
+	case 0:
+		return "Coddy"
+	case 1:
+		return workspace.BaseName(application.workspace.Folders[0])
+	}
+	return fmt.Sprintf("%s and %d more", workspace.BaseName(application.workspace.Folders[0]), len(application.workspace.Folders)-1)
+}
+
+// menuName is what the menu's button, an icon alone, is called by a screen reader
+const menuName = "More"
+
+// buildMenu is the menu of what is done less often, such as opening a folder or closing.
+func (application *Window) buildMenu(context *ui.Context) {
+	context.MenuButton("ellipsis", "##"+menuName, func() {
+		open := application.Binding("open-folder")
+		open.Description = "Open folder…"
+		controls.ActionItem(context, open)
+		reload := application.Binding("reload")
+		reload.Description = "Read the projects again"
+		controls.ActionItem(context, reload)
+		status, statusIcon := "Hide git status", "eye-off"
+		if application.sidebar.HidesStatus {
+			status, statusIcon = "Show git status", "eye"
+		}
+		if context.MenuItem(statusIcon, status, "") {
+			application.sidebar.HidesStatus = !application.sidebar.HidesStatus
+		}
+		application.buildPluginItems(context)
+		application.buildReviewItems(context)
+		context.Separator()
+		if context.MenuItem("x", "Close all projects", "") {
+			application.closeAll()
+		}
+	})
 }

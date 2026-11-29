@@ -1,14 +1,12 @@
 package window
 
 import (
-	"fmt"
-	"github.com/akrck02/coddy/editor/internal/action"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	ui "github.com/akrck02/go-ui"
 )
 
 // startModes gives each mode its window and turns on the one named, or the first.
@@ -83,90 +81,34 @@ func (application *Window) nextMode() {
 	}
 }
 
-// modeCommands are the keys that turn the modes on: ⌘1 to ⌘9, the first nine, and ⌘⇧0 the next.
-func (application *Window) modeCommands() []command {
-	var result []command
-	for index, each := range application.modes {
-		if index >= 9 {
-			break // the number keys run out; the rail and ⌘⇧0 still reach the rest
-		}
-		chosen := each
-		result = append(result, command{topic: topicModes, Binding: shortcut.Binding{Action: action.Action{ID: "mode-" + modeID(chosen), Icon: chosen.Icon(), Description: chosen.Name() + " mode",
-			Do: func() { application.setMode(chosen) }}, Keys: keys(fmt.Sprint("Command+", index+1))}})
-	}
-	return append(result, command{topic: topicModes, Binding: shortcut.Binding{Action: action.Action{ID: "next-mode", Icon: "repeat", Description: "The next mode",
-		Do: func() { application.nextMode() }}, Keys: keys("Command+Shift+0")}})
-}
+// modeRailWidth is the mode rail's width.
+const modeRailWidth = 48
 
-// modesOwnCommands are the keys the modes declare, each kept to its mode, its ID named after it.
-func (application *Window) modesOwnCommands() []command {
-	var result []command
-	for _, each := range application.modes {
-		owner := each
-		keyed, hasKeys := each.(mode.WithBindings)
-		if !hasKeys {
-			continue // checked once: the actions are listed when the modes start
-		}
-		for _, binding := range keyed.Bindings() {
-			own := binding.Applies
-			binding.ID = modeID(owner) + "-" + binding.ID
-			if binding.Icon == "" {
-				binding.Icon = owner.Icon()
+// buildModeRail is the strip on the far left that chooses the mode, one key each. The settings
+// are no mode: while they show, none is marked, and choosing one leaves them.
+func (application *Window) buildModeRail(context *ui.Context) {
+	palette := context.Theme
+	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(modeRailWidth), Height: ui.Grow(), Padding: ui.PadXY(0, 10), Gap: 6, AlignX: ui.Center}, func() {
+		for _, place := range application.modes {
+			chosen := application.mode == place && !application.settingsScreen.Open
+			ink, normal := palette.InkQuiet, ui.Look{Radius: 8}
+			if chosen {
+				ink, normal = palette.Ink, ui.Look{Fill: application.look.Chosen, Radius: 8}
 			}
-			binding.Applies = func() bool { return application.mode == owner && (own == nil || own()) }
-			result = append(result, command{Binding: binding, topic: topicModes, owner: owner.Name()})
+			hovered := normal
+			if !chosen {
+				hovered.Fill = application.look.Hover
+			}
+			layout := ui.Layout{Width: ui.Fixed(36), Height: ui.Fixed(36), AlignX: ui.Center, AlignY: ui.Center}
+			if context.Clickable(place.Description(), layout, ui.Looks{Normal: normal, Hovered: hovered, Pressed: hovered}, func() {
+				context.IconSized(place.Icon(), 20, ink)
+			}) {
+				application.settingsScreen.Open = false
+				application.setMode(place)
+			}
+			context.Tooltip(place.Description())
 		}
-	}
-	return result
-}
-
-// modeID is a mode's name as an id of its commands: "Review" is "review", "Uses of" is "uses-of".
-func modeID(each mode.Mode) string {
-	return strings.ToLower(strings.Join(strings.Fields(each.Name()), "-"))
-}
-
-// OwnBinding is an action the mode on declared, with the keys of the profile chosen.
-func (application *Window) OwnBinding(id string) shortcut.Binding {
-	return application.Binding(modeID(application.mode) + "-" + id)
-}
-
-// ownCommands are the keys of the mode on that are kept to it.
-func (application *Window) ownCommands() []command {
-	var own []command
-	for _, each := range application.modesOwnCommands() {
-		if each.owner == application.mode.Name() {
-			own = append(own, each)
-		}
-	}
-	return own
-}
-
-// allCommands are every command in the order tried, made when the modes start or a key changes.
-func (application *Window) allCommands() []command { return application.commandTable }
-
-// progress is how far the mode on has gone in its work, for the status bar, and its words. It is
-// counted again only when the sidebar's rows are made again, as only then can it change.
-func (application *Window) progress() (done, total int, words string) {
-	counted := &application.counted
-	rebuilds := application.sidebar.Rebuilds()
-	if counted.rebuilds != rebuilds || counted.mode != application.mode || !counted.made {
-		counted.done, counted.total, counted.words = 0, 0, ""
-		if application.powers.progress != nil {
-			counted.done, counted.total = application.powers.progress.Progress()
-		}
-		if header := application.powers.header; header != nil && counted.total > 0 {
-			counted.words = header.Header()
-		}
-		counted.rebuilds, counted.mode, counted.made = rebuilds, application.mode, true
-	}
-	return counted.done, counted.total, counted.words
-}
-
-// progressCount is the mode's progress as it was counted last, and when.
-type progressCount struct {
-	made        bool
-	rebuilds    int
-	mode        mode.Mode
-	done, total int
-	words       string
+		context.Spacer()
+		application.buildFoldButton(context)
+	})
 }

@@ -15,7 +15,7 @@ func overlaysOf(application *Window) []overlay {
 		{func() bool { return application.finder.Open }, func(context *ui.Context) { application.finder.Build(context, application) }},
 		{func() bool { return application.base.open }, application.buildBaseDialog},
 		{func() bool { return application.reviewing.open }, application.buildReviewDialog},
-		{func() bool { return application.serversOpen }, application.buildServers},
+		{application.serversPanel.IsOpen, application.serversPanel.BuildPanel},
 		{func() bool { return application.questions.unsavedOpen || application.questions.conflictOpen }, application.buildQuestions},
 	}
 }

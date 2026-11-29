@@ -8,18 +8,6 @@ import (
 // Editing tells whether the keyboard is in the file being edited.
 func (application *Window) Editing() bool { return application.editing() }
 
-// ReadOnly tells whether editing is off for every file.
-func (application *Window) ReadOnly() bool { return application.settings.ReadOnly }
-
-// setReadOnly turns editing off for every file, or on again; unsaved edits stay.
-func (application *Window) setReadOnly(on bool) {
-	application.settings.ReadOnly = on
-	application.toast = "Editing on: type in a file opened whole"
-	if on {
-		application.toast = "Read-only: files are only read"
-	}
-}
-
 // The steps of the command that cuts, copies and pastes, one per key.
 const (
 	cutting = iota + 1
@@ -51,4 +39,19 @@ func (application *Window) typeInTheFile(context *ui.Context, commandRan bool) {
 		return
 	}
 	application.viewer.TypeText(application, application.keys)
+}
+
+// copyPath puts the open file's path, from the project's top, on the clipboard.
+func (application *Window) copyPath(context *ui.Context) {
+	if !application.viewer.IsOpen() {
+		return
+	}
+	path := application.viewer.Project.Name + "/" + application.viewer.Reference.Path
+	context.Copy(path)
+	application.toast = "Copied " + path
+}
+
+// editing tells whether the keyboard is in a whole, editable file in the viewer.
+func (application *Window) editing() bool {
+	return !application.settings.ReadOnly && application.focus == viewerPane && application.viewer.Editable()
 }

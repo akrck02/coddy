@@ -1,9 +1,10 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/action"
 	"slices"
 	"strings"
+
+	"github.com/akrck02/coddy/editor/internal/action"
 
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"

@@ -9,9 +9,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/plugins/keyring"
-	"github.com/akrck02/coddy/editor/internal/ui/mode"
-	"github.com/akrck02/coddy/editor/internal/ui/mode/pluginmode"
-	"github.com/akrck02/coddy/editor/internal/workspace"
+	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/sdk"
 	ui "github.com/akrck02/go-ui"
 	platform "github.com/akrck02/go-ui/window"
@@ -116,33 +114,6 @@ func installEach(stop context.Context, missing []plugins.Missing) error {
 	return nil
 }
 
-// markedVersionControls are the version controls of the plugins on, with their markers: git first,
-// unless turned off. A plugin turned on later reads only the folders opened after it.
-func (application *Window) markedVersionControls() []workspace.Marked {
-	var marked []workspace.Marked
-	if !plugins.GitOff(application.settings.Plugins) {
-		marked = append(marked, workspace.Marked{Marker: plugins.GitMarker, Control: plugins.Git})
-	}
-	for _, plugin := range application.settings.Plugins {
-		if control := plugin.Contributes.VersionControl; plugin.Ready() && !plugin.BuiltIn && control != nil {
-			marked = append(marked, workspace.Marked{Marker: control.Marker, Control: plugin.VersionControl()})
-		}
-	}
-	return marked
-}
-
-// pluginModes are the modes of the plugins on, for the rail. A plugin turned on later adds its
-// mode at the next start, as its language servers.
-func pluginModes(installed []*plugins.Plugin) []mode.Mode {
-	var modes []mode.Mode
-	for _, plugin := range installed {
-		if plugin.Ready() && plugin.Contributes.Mode != nil {
-			modes = append(modes, pluginmode.New(plugin))
-		}
-	}
-	return modes
-}
-
 // stopPlugins ends every plugin's program, as the window closes.
 func (application *Window) stopPlugins() {
 	for _, plugin := range application.settings.Plugins {
@@ -203,3 +174,6 @@ func (application *Window) showActionResult(plugin *plugins.Plugin, result sdk.A
 		application.toast = result.Note
 	}
 }
+
+// PluginPictures keep the pictures of the plugins' badges, for the settings.
+func (application *Window) PluginPictures() *theme.Pictures { return application.pluginPictures }

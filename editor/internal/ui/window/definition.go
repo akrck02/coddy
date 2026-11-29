@@ -5,10 +5,8 @@ import (
 	"path/filepath"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
-	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
-	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // here is the spot the person is at: the file open and the line to come back to.
@@ -115,19 +113,6 @@ func (application *Window) goToLocation(from navigation.Spot, location languages
 	})
 }
 
-// LineOf is a line of a file, from 0, as the reader has it: edits included when it is the file open.
-func (application *Window) LineOf(path string, line int) string {
-	view := &application.viewer
-	if view.IsOpen() && view.Project != nil && filepath.Join(view.Project.Path, filepath.FromSlash(view.Reference.Path)) == path {
-		return view.LineText(line)
-	}
-	lines := document.Lines(path)
-	if line < 0 || line >= len(lines) {
-		return ""
-	}
-	return lines[line]
-}
-
 // stepTrail goes back (-1) or forward (1) on the trail, once unsaved edits are kept or dropped.
 func (application *Window) stepTrail(step int) {
 	target, found := application.trail.Next(step)
@@ -145,13 +130,4 @@ func (application *Window) stepTrail(step int) {
 		application.trail.Take(step, current, isOpen)
 		application.openFileAt(reference, target.Line)
 	})
-}
-
-// leavingFor runs going once unsaved edits are kept or dropped; a cancel does nothing.
-func (application *Window) leavingFor(reference workspace.FileReference, going func()) {
-	if application.viewer.Reference != reference {
-		application.keepingEdits(going)
-		return
-	}
-	going()
 }

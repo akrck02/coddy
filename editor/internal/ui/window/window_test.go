@@ -14,7 +14,9 @@ import (
 	"github.com/akrck02/coddy/editor/internal/workspace"
 
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
+	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/files"
+	"github.com/akrck02/coddy/editor/internal/ui/mode/pluginmode"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/review"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
@@ -400,10 +402,11 @@ func TestTheFinderFindsATextAndOpensItsLine(test *testing.T) {
 	}
 }
 
-// newReader makes a reader with the program's two modes, keeping the viewed marks only in memory,
+// newReader makes a reader with the program's two modes and those of its plugins, keeping the viewed marks only in memory,
 // and no language server unless a test gives one.
 func newReader(settings Settings) *Window {
-	reader, err := New(withJava(settings), files.New(), review.New(""))
+	modes := append([]mode.Mode{files.New(), review.New("")}, pluginmode.Modes(settings.Plugins)...)
+	reader, err := New(withJava(settings), modes...)
 	if err != nil {
 		panic(err) // the two modes are given: this cannot happen
 	}

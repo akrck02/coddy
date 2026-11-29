@@ -53,7 +53,7 @@ func TestTheServersPanelShowsWhatAServerTakesAndStopsIt(test *testing.T) {
 	window := newWindow(test, application)
 	key := "fakels " + application.workspace.Projects[0].Path
 	client := application.servers.Running(key)
-	application.serversOpen = true
+	application.serversPanel.Open()
 	for attempt := 0; attempt < 200 && application.servers.Usage(key) == ""; attempt++ {
 		time.Sleep(10 * time.Millisecond)
 		window.Frames(1)

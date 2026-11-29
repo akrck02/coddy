@@ -22,7 +22,9 @@ import (
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
+	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/files"
+	"github.com/akrck02/coddy/editor/internal/ui/mode/pluginmode"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/review"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/uses"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
@@ -59,11 +61,9 @@ func main() {
 	asked := registerFlags()
 	flag.Parse()
 	options.Fonts = systemFonts(*asked.codeFont)
-	reader, err := window.New(settingsOf(asked, options),
-		files.New(),
-		review.New(review.DefaultReviewedPath()),
-		uses.New(jvmBuilds),
-	)
+	settings := settingsOf(asked, options)
+	modes := []mode.Mode{files.New(), review.New(review.DefaultReviewedPath()), uses.New(jvmBuilds)}
+	reader, err := window.New(settings, append(modes, pluginmode.Modes(settings.Plugins)...)...)
 	if err != nil {
 		log.Fatal(err)
 	}

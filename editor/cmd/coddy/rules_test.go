@@ -220,7 +220,7 @@ func TestJavaKnowsNothingOfTheLanguageServers(test *testing.T) {
 
 // A mode is one package and one line in main.
 func TestTheWindowImportsNoMode(test *testing.T) {
-	modes := []string{"github.com/akrck02/coddy/editor/internal/ui/mode/files", "github.com/akrck02/coddy/editor/internal/ui/mode/review", "github.com/akrck02/coddy/editor/internal/ui/mode/uses"}
+	modes := []string{"github.com/akrck02/coddy/editor/internal/ui/mode/files", "github.com/akrck02/coddy/editor/internal/ui/mode/review", "github.com/akrck02/coddy/editor/internal/ui/mode/uses", "github.com/akrck02/coddy/editor/internal/ui/mode/pluginmode"}
 	if found := importsAny(test, "ui/window", modes...); found != "" {
 		test.Errorf("window imports %s", found)
 	}

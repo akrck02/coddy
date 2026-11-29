@@ -309,3 +309,32 @@ func TestTheFileLeftIsClosedOnItsServer(test *testing.T) {
 		test.Error("opening beam.go did not close lamp.go on the server")
 	}
 }
+
+func TestAProjectLeftOutOfTheServersIsToldWithWhy(test *testing.T) {
+	folder, log := makeRepository(test), filepath.Join(test.TempDir(), "log")
+	addHarbour(test, folder)
+	wrapper := filepath.Join(folder, "harbour", "gradle", "wrapper")
+	_ = os.MkdirAll(wrapper, 0o755)
+	_ = os.WriteFile(filepath.Join(wrapper, "gradle-wrapper.properties"),
+		[]byte("distributionUrl=https\\://services.gradle.org/distributions/gradle-4.10.3-bin.zip\n"), 0o644)
+	servers := []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
+		ReadsAll: true, Import: languageserver.Import{OwnHome: true}, Environment: []string{"FAKE_LSP_LOG=" + log}}}
+	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true,
+		Open: "lighthouse/src/lamp.go", Servers: servers})
+	test.Cleanup(application.servers.Stop)
+	newWindow(test, application).Frames(2)
+	if count := application.LeftOutCount(); count != 1 {
+		test.Errorf("the status bar counts %d projects left out, want harbour", count)
+	}
+	harbour := application.ProjectIndex(filepath.Join(folder, "harbour"))
+	if why := application.LeftOut(harbour); !strings.HasPrefix(why, "Its build needs Gradle 4.10.3") || !strings.Contains(why, "marked ?") {
+		test.Errorf("the sidebar's mark says %q", why)
+	}
+	if why := application.LeftOut(application.ProjectIndex(filepath.Join(folder, "lighthouse"))); why != "" {
+		test.Errorf("a project the server reads is marked left out: %q", why)
+	}
+	views := application.servers.Views()
+	if len(views) == 0 || len(views[0].LeftOut) != 1 || views[0].LeftOut[0].Name != "harbour" {
+		test.Errorf("the servers panel lists as left out %+v", views)
+	}
+}

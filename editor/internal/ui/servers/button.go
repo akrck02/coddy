@@ -1,4 +1,4 @@
-package window
+package servers
 
 import (
 	"math"
@@ -73,32 +73,32 @@ func modeTitle(mode serversMode) (string, string) {
 	return "Text only", "no server answers, so uses are found by their text, marked ?"
 }
 
-// buildServersButton is the status bar's button for the language servers: a bolt, crossed out while
+// BuildButton is the status bar's button for the language servers: a bolt, crossed out while
 // only the text answers, ringed with their progress, green once ready, dotted when one cannot run.
-func (application *Window) buildServersButton(context *ui.Context) {
-	views := application.servers.Views()
+func (panel *Panel) BuildButton(context *ui.Context) {
+	views := panel.fleet.Views()
 	mode, fraction, broken := modeOf(views)
 	palette := context.Theme
-	hovered := ui.Look{Fill: application.look.Hover, Radius: 4}
+	hovered := ui.Look{Fill: panel.window.Look().Hover, Radius: 4}
 	layout := ui.Layout{Padding: ui.PadXY(6, 2), Gap: 5, AlignY: ui.Center}
 	if context.Clickable("Language servers", layout, ui.Looks{Hovered: hovered, Pressed: hovered}, func() {
-		application.buildModeMark(context, mode, fraction, broken)
-		application.buildWorkWords(context, views)
+		panel.buildModeMark(context, mode, fraction, broken)
+		panel.buildWorkWords(context, views)
 	}) {
-		application.serversListed = !application.serversListed
+		panel.listed = !panel.listed
 	}
-	context.Popover("servers list", &application.serversListed, ui.Look{Fill: palette.Surface, Radius: 8, Shadow: true}, func() {
-		application.buildServersList(context, views, mode)
+	context.Popover("servers list", &panel.listed, ui.Look{Fill: palette.Surface, Radius: 8, Shadow: true}, func() {
+		panel.buildServersList(context, views, mode)
 	})
-	if !application.serversListed {
+	if !panel.listed {
 		context.Tooltip(modeWords(mode))
 	}
-	application.buildLeftOutCount(context)
+	panel.buildLeftOutCount(context)
 }
 
 // buildWorkWords says beside the mark what the first server at work does, how far it is and about
 // how long it has left: "Kotlin · importing 9/16 · ~1 min", "+1" when another works too.
-func (application *Window) buildWorkWords(context *ui.Context, views []fleet.View) {
+func (panel *Panel) buildWorkWords(context *ui.Context, views []fleet.View) {
 	palette := context.Theme
 	var working []fleet.View
 	for _, view := range views {
@@ -109,7 +109,7 @@ func (application *Window) buildWorkWords(context *ui.Context, views []fleet.Vie
 	if len(working) == 0 {
 		return
 	}
-	context.Text(application.shortStatus(working[0]), ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
+	context.Text(panel.shortStatus(working[0]), ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
 	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet}
 	if left := timeLeft(working[0], time.Now()); left != "" {
 		context.Text(left, quiet)
@@ -121,19 +121,19 @@ func (application *Window) buildWorkWords(context *ui.Context, views []fleet.Vie
 
 // buildLeftOutCount warns, beside the servers' button, of the projects the servers leave out; a
 // click shows the servers panel, which says why.
-func (application *Window) buildLeftOutCount(context *ui.Context) {
-	count := application.leftOutCount()
+func (panel *Panel) buildLeftOutCount(context *ui.Context) {
+	count := panel.window.LeftOutCount()
 	if count == 0 {
 		return
 	}
 	palette := context.Theme
-	hovered := ui.Look{Fill: application.look.Hover, Radius: 4}
+	hovered := ui.Look{Fill: panel.window.Look().Hover, Radius: 4}
 	layout := ui.Layout{Padding: ui.PadXY(6, 2), Gap: 5, AlignY: ui.Center}
 	if context.Clickable("Projects left out", layout, ui.Looks{Hovered: hovered, Pressed: hovered}, func() {
 		context.IconSized("triangle-alert", 13, palette.Warning)
 		context.Text(strconv.Itoa(count)+" left out", ui.TextStyle{Size: palette.SmallTextSize, Color: palette.Warning})
 	}) {
-		application.serversOpen = true
+		panel.open = true
 	}
 	context.Tooltip(format.Count(count, "project") + " the language servers cannot read: their uses are found by their text")
 }
@@ -142,7 +142,7 @@ func (application *Window) buildLeftOutCount(context *ui.Context) {
 const markSize = 20
 
 // buildModeMark draws the bolt and its ring for the mode.
-func (application *Window) buildModeMark(context *ui.Context, mode serversMode, fraction float32, broken bool) {
+func (panel *Panel) buildModeMark(context *ui.Context, mode serversMode, fraction float32, broken bool) {
 	palette := context.Theme
 	icon, colour := "zap-off", palette.InkQuiet
 	switch mode {
@@ -151,9 +151,9 @@ func (application *Window) buildModeMark(context *ui.Context, mode serversMode, 
 	case serversFull:
 		icon, colour = "zap", palette.Positive
 	}
-	ring := &application.ring
+	ring := &panel.ring
 	context.Paint(ui.Layout{Width: ui.Fixed(markSize), Height: ui.Fixed(markSize)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
-		track := application.look.Hover.Mix(palette.Ink, 0.12)
+		track := panel.window.Look().Hover.Mix(palette.Ink, 0.12)
 		if mode != textOnly {
 			drawing.Stroke(ring.part(1), area.X, area.Y, 1, 1.6, track)
 		}
@@ -210,7 +210,7 @@ const serversListWidth = 340
 
 // buildServersList is the popover of the servers' button: the mode in words, each server with its
 // state, and the way to the servers panel.
-func (application *Window) buildServersList(context *ui.Context, views []fleet.View, mode serversMode) {
+func (panel *Panel) buildServersList(context *ui.Context, views []fleet.View, mode serversMode) {
 	palette := context.Theme
 	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	clipped := ui.Look{Clip: true}
@@ -221,24 +221,24 @@ func (application *Window) buildServersList(context *ui.Context, views []fleet.V
 			context.Text(format.Capitalised(explanation), quiet)
 		})
 		for _, view := range views {
-			application.buildServerLine(context, view, quiet)
+			panel.buildServerLine(context, view, quiet)
 		}
 		if len(views) == 0 {
 			context.Text("None runs: one starts when a file of its language opens.", quiet)
 		}
 		if context.Button("Details…") {
-			application.serversListed, application.serversOpen = false, true
+			panel.listed, panel.open = false, true
 		}
 	})
 }
 
 // buildServerLine is a server in the list: its dot, language and name, and what it does under them.
-func (application *Window) buildServerLine(context *ui.Context, view fleet.View, quiet ui.TextStyle) {
+func (panel *Panel) buildServerLine(context *ui.Context, view fleet.View, quiet ui.TextStyle) {
 	palette := context.Theme
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 2}, func() {
 		context.Box(ui.Layout{Width: ui.Grow(), Gap: 8, AlignY: ui.Center}, func() {
 			buildDot(context, view.State, 8)
-			context.Text(application.languageOf(view.Name), ui.TextStyle{Weight: draw2d.Medium})
+			context.Text(panel.languageOf(view.Name), ui.TextStyle{Weight: draw2d.Medium})
 			context.Text(view.Name, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet, Weight: draw2d.Mono})
 		})
 		context.Frame(ui.Layout{Width: ui.Grow(), Padding: ui.Padding{Left: 16}}, ui.Look{Clip: true}, func() {

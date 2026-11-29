@@ -1,4 +1,4 @@
-package window
+package servers
 
 import (
 	"fmt"
@@ -10,6 +10,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -24,37 +25,37 @@ const (
 	serversLogWidth = 100
 )
 
-// buildServers is the servers panel: for each language server, what it does, each project it
+// BuildPanel is the servers panel: for each language server, what it does, each project it
 // reads with how far it is and how long it took, and its last messages.
-func (application *Window) buildServers(context *ui.Context) {
-	if !application.serversOpen {
+func (panel *Panel) BuildPanel(context *ui.Context) {
+	if !panel.open {
 		return
 	}
-	application.servers.Measure(time.Now())
+	panel.fleet.Measure(time.Now())
 	dismissed := context.Sheet("Language servers", ui.SheetOptions{Width: ui.Fixed(serversPanelWidth)}, func() {
 		_, windowHeight := context.Size()
 		context.ScrollArea("servers", ui.Layout{Width: ui.Grow(), Height: ui.Fixed(max(windowHeight-serversRoomAround, 200))}, func() {
 			context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 12}, func() {
-				application.buildServerList(context)
+				panel.buildServerList(context)
 			})
 		})
 		context.Row(func() {
 			context.Spacer()
 			if context.PrimaryButton("Close") {
-				application.serversOpen = false
+				panel.open = false
 			}
 		})
 	})
 	if dismissed {
-		application.serversOpen = false
+		panel.open = false
 	}
 }
 
 // buildServerList shows a card for every server the window knows of, whatever its state.
-func (application *Window) buildServerList(context *ui.Context) {
-	views := application.servers.Views()
+func (panel *Panel) buildServerList(context *ui.Context) {
+	views := panel.fleet.Views()
 	for _, view := range views {
-		application.buildServerCard(context, view)
+		panel.buildServerCard(context, view)
 	}
 	if len(views) == 0 {
 		context.Caption("No language server runs: one starts when a file of its language is opened.")
@@ -63,8 +64,8 @@ func (application *Window) buildServerList(context *ui.Context) {
 
 // languageOf is the language a server reads, as people call it ("Java" for jdtls); its own name
 // for one the window does not know.
-func (application *Window) languageOf(name string) string {
-	if server, found := application.servers.Named(name); found && len(server.Languages) > 0 {
+func (panel *Panel) languageOf(name string) string {
+	if server, found := panel.fleet.Named(name); found && len(server.Languages) > 0 {
 		return language.NameOfServerLanguage(server.Languages[0])
 	}
 	return name
@@ -72,24 +73,24 @@ func (application *Window) languageOf(name string) string {
 
 // buildServerCard is one server: its state, a few words of what it does and how far it is, and
 // on asking, its projects and its last messages.
-func (application *Window) buildServerCard(context *ui.Context, view fleet.View) {
+func (panel *Panel) buildServerCard(context *ui.Context, view fleet.View) {
 	palette := context.Theme
 	card := ui.Look{Fill: palette.Sunken, Radius: 8}
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.Pad(14), Gap: 8}, card, func() {
-		application.buildCardHead(context, view)
+		panel.buildCardHead(context, view)
 		if view.State == fleet.Working && view.Fraction >= 0 { // a bar of a length nobody knows would say 0 %
-			application.buildBar(context, view.Fraction, dotColour(palette, view.State))
+			panel.buildBar(context, view.Fraction, dotColour(palette, view.State))
 		}
 		quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 		if view.Client == nil {
 			measure := func(text string) float32 { return context.TextWidth(text, quiet) }
-			for _, line := range wrapLines([]string{view.Why}, serversPanelWidth-60, measure) {
+			for _, line := range controls.WrapLines([]string{view.Why}, serversPanelWidth-60, measure) {
 				context.Text(line, quiet)
 			}
 			return
 		}
-		context.Text(application.cardFacts(view), quiet)
-		application.buildGradleLine(context, view)
+		context.Text(panel.cardFacts(view), quiet)
+		panel.buildGradleLine(context, view)
 		buildModelsLine(context, view)
 		buildLeftOut(context, view.LeftOut)
 		if activity := strings.TrimSpace(view.Progress.Detail); activity != "" && view.State != fleet.Ready {
@@ -97,17 +98,17 @@ func (application *Window) buildServerCard(context *ui.Context, view fleet.View)
 				context.Text(fitted, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet})
 			}
 		}
-		application.buildCardDetails(context, view)
+		panel.buildCardDetails(context, view)
 	})
 }
 
 // buildCardHead is a card's first line: the state's dot, the name, the few words, the time it has
 // worked, and the button that stops a running server.
-func (application *Window) buildCardHead(context *ui.Context, view fleet.View) {
+func (panel *Panel) buildCardHead(context *ui.Context, view fleet.View) {
 	palette := context.Theme
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 10, AlignY: ui.Center}, func() {
 		buildDot(context, view.State, 10)
-		context.Text(application.languageOf(view.Name), ui.TextStyle{Weight: draw2d.Bold})
+		context.Text(panel.languageOf(view.Name), ui.TextStyle{Weight: draw2d.Bold})
 		context.Text(view.Name, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet, Weight: draw2d.Mono})
 		context.Text(view.Headline, ui.TextStyle{Color: palette.InkSoft})
 		context.Spacer()
@@ -118,49 +119,49 @@ func (application *Window) buildCardHead(context *ui.Context, view fleet.View) {
 			context.Text(elapsed, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet, Weight: draw2d.Mono})
 		}
 		if view.Installable && context.PrimaryButton("Install##"+view.Name) {
-			application.servers.Install(view.Name)
+			panel.fleet.Install(view.Name)
 		}
 		if view.Client != nil && context.Button("Stop##"+view.Key) {
-			application.servers.Pause(view.Key, view.Client) // the next question starts it again
+			panel.fleet.Pause(view.Key, view.Client) // the next question starts it again
 		}
 	})
 }
 
 // cardFacts are a running server's facts in a line: its projects, what it takes, when it started.
-func (application *Window) cardFacts(view fleet.View) string {
+func (panel *Panel) cardFacts(view fleet.View) string {
 	facts := format.Count(len(view.Progress.Projects), "project")
-	if usage := application.servers.Usage(view.Key); usage != "" {
+	if usage := panel.fleet.Usage(view.Key); usage != "" {
 		facts += " · " + usage
 	}
 	return facts + " · since " + view.Progress.Started.Format("15:04")
 }
 
 // buildCardDetails is the link that shows a server's projects and its last messages, and them.
-func (application *Window) buildCardDetails(context *ui.Context, view fleet.View) {
-	if application.serverDetails == nil {
-		application.serverDetails = map[string]bool{}
+func (panel *Panel) buildCardDetails(context *ui.Context, view fleet.View) {
+	if panel.details == nil {
+		panel.details = map[string]bool{}
 	}
-	open := application.serverDetails[view.Name]
+	open := panel.details[view.Name]
 	label, icon := "Show details", "chevron-right"
 	if open {
 		label, icon = "Hide details", "chevron-down"
 	}
 	palette := context.Theme
-	hovered := ui.Look{Fill: application.look.Hover, Radius: 4}
+	hovered := ui.Look{Fill: panel.window.Look().Hover, Radius: 4}
 	if context.Clickable("details "+view.Name, ui.Layout{Padding: ui.PadXY(4, 2), Gap: 4, AlignY: ui.Center}, ui.Looks{Hovered: hovered, Pressed: hovered}, func() {
 		context.IconSized(icon, 12, palette.Primary)
 		context.Text(label, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.Primary})
 	}) {
-		application.serverDetails[view.Name] = !open
+		panel.details[view.Name] = !open
 	}
 	if open {
-		application.buildServerProjects(context, view.Progress.Projects)
-		application.buildServerLog(context, view.Progress.Log)
+		panel.buildServerProjects(context, view.Progress.Projects)
+		panel.buildServerLog(context, view.Progress.Log)
 	}
 }
 
 // buildServerProjects lists the projects a server reads, with how far it is with each.
-func (application *Window) buildServerProjects(context *ui.Context, projects []languageserver.ProjectProgress) {
+func (panel *Panel) buildServerProjects(context *ui.Context, projects []languageserver.ProjectProgress) {
 	palette := context.Theme
 	small := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	for _, project := range projects {
@@ -177,7 +178,7 @@ func (application *Window) buildServerProjects(context *ui.Context, projects []l
 }
 
 // buildServerLog shows a server's last messages, errors in the warning colour.
-func (application *Window) buildServerLog(context *ui.Context, log []languageserver.Message) {
+func (panel *Panel) buildServerLog(context *ui.Context, log []languageserver.Message) {
 	if len(log) == 0 {
 		return
 	}
@@ -198,13 +199,13 @@ func (application *Window) buildServerLog(context *ui.Context, log []languageser
 
 // buildGradleLine says what a server that imports Gradle builds does with Gradle: its daemons
 // running, or those the reader stopped once it was done importing.
-func (application *Window) buildGradleLine(context *ui.Context, view fleet.View) {
+func (panel *Panel) buildGradleLine(context *ui.Context, view fleet.View) {
 	if !view.Client.Server.Import.OwnHome {
 		return
 	}
 	palette := context.Theme
 	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
-	running := application.servers.Daemons(view.Key)
+	running := panel.fleet.Daemons(view.Key)
 	released, at := view.Client.Released()
 	switch {
 	case running > 0:
@@ -278,7 +279,7 @@ func buildLeftOut(context *ui.Context, left []fleet.LeftOutProject) {
 		context.Box(ui.Layout{Width: ui.Grow(), Gap: 12}, func() {
 			context.Box(ui.Layout{Width: ui.Fixed(200)}, func() { context.Text(project.Name, ui.TextStyle{Size: palette.SmallTextSize}) })
 			context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow()}, func() {
-				for _, line := range wrapLines([]string{format.Capitalised(project.Why) + "."}, serversPanelWidth-290, measure) {
+				for _, line := range controls.WrapLines([]string{format.Capitalised(project.Why) + "."}, serversPanelWidth-290, measure) {
 					context.Text(line, small)
 				}
 			})
@@ -313,10 +314,10 @@ func buildDot(context *ui.Context, state fleet.State, size float32) {
 }
 
 // buildBar is how far a server is, as a thin bar across its card.
-func (application *Window) buildBar(context *ui.Context, fraction float32, colour draw2d.Color) {
+func (panel *Panel) buildBar(context *ui.Context, fraction float32, colour draw2d.Color) {
 	palette := context.Theme
 	context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(4)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
-		drawing.Rectangle(area, 2, application.look.Hover.Mix(palette.Ink, 0.12), draw2d.Color{}, 0)
+		drawing.Rectangle(area, 2, panel.window.Look().Hover.Mix(palette.Ink, 0.12), draw2d.Color{}, 0)
 		if fraction > 0 {
 			done := area
 			done.Width = area.Width * min(fraction, 1)

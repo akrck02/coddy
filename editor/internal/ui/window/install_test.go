@@ -37,7 +37,7 @@ func TestAMissingServerIsInstalledFromThePanelAndStarts(test *testing.T) {
 	if !application.servers.Missing("fakels") {
 		test.Fatal("a server that is not on the computer is not missing")
 	}
-	application.serversOpen = true
+	application.serversPanel.Open()
 	window.Frames(2)
 	if err := window.Click("Install"); err != nil {
 		test.Fatal(err)
@@ -64,7 +64,7 @@ func TestAServerWhoseInstallerIsNotHereOffersNoButton(test *testing.T) {
 	application := readerWithServers(test, "lighthouse/src/lamp.go", absentServer("no-such-installer-here install lampls"))
 	window := newWindow(test, application)
 	window.Frames(2)
-	application.serversOpen = true
+	application.serversPanel.Open()
 	window.Frames(2)
 	if hasButton(window, "Install") {
 		test.Error("the panel offers to install a server whose installer is not on the computer")

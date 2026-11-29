@@ -18,6 +18,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/servers"
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
@@ -147,14 +148,8 @@ type Window struct {
 	sidebarFolded bool
 	focusBefore   focusedPane
 
-	// serversOpen shows the servers panel: what each language server does, project by project
-	serversOpen bool
-	// serversListed shows the status bar's popover of the servers and their states
-	serversListed bool
-	// ring is the servers' mark's ring, kept between frames (serversbutton.go)
-	ring markRing
-	// serverDetails are the servers whose card shows its projects and messages, by name
-	serverDetails map[string]bool
+	// serversPanel is the status bar's servers button, its list and the servers panel
+	serversPanel *servers.Panel
 	// themes are the themes the settings offer, and theme the one painting the window
 	themes []theme.Theme
 	theme  theme.Theme
@@ -247,12 +242,13 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 	application.workspace.SetDocumentMegabytes(settings.DocumentMegabytes)
 	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},
 		application, application.work, wake)
+	application.serversPanel = servers.New(application, application.servers)
 	application.overlays = overlaysOf(application)
 	application.uses = navigation.NewUses(application, application.work)
 	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
 	application.sidebar = newSidebar(settings)
 	application.startThemes(settings)
-	application.startModes(append(modes, pluginModes(settings.Plugins)...), settings.Mode)
+	application.startModes(modes, settings.Mode)
 	application.viewer = viewer.New()
 	if settings.Synchronous {
 		application.viewer.ColourPause = 0 // one frame, or a test: colour at once
@@ -272,35 +268,6 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 // Driver is what lets the reader see the keys: give it to window.Options.Driver.
 func (application *Window) Driver() uidrive.Driver { return application.tap }
 
-// Folders are the folders opened, to remember them for the next time.
-func (application *Window) Folders() []string { return application.workspace.Folders }
-
-// startThemes chooses the theme and the icon theme the window starts in, among those offered.
-func (application *Window) startThemes(settings Settings) {
-	application.themes = settings.Themes
-	if len(application.themes) == 0 {
-		application.themes = theme.BuiltIn()
-	}
-	application.theme = theme.Find(application.themes, settings.Theme, settings.Dark)
-	application.iconThemes, application.tell = settings.IconThemes, settings.Tell
-	application.iconPictures = map[string]*theme.Pictures{}
-	application.pluginPictures = theme.NewPictures(application.tellProblem)
-	application.iconTheme = findIconTheme(application.iconThemes, settings.IconTheme)
-	application.setLook()
-}
-
-// setLook paints the window in the theme chosen, its files and folders drawn with the icon theme
-// chosen, if any.
-func (application *Window) setLook() {
-	application.look = application.theme.Look
-	if application.iconTheme != nil {
-		application.look.Icons, application.look.Pictures = application.iconTheme, application.IconPictures(application.iconTheme)
-	}
-}
-
-// ThemeName is the name of the theme chosen, to start in it the next time.
-func (application *Window) ThemeName() string { return application.theme.Name }
-
 // Closed tells the reader its window has closed, so work still running does not wake it, and
 // stops the language servers and the plugins.
 func (application *Window) Closed() {
@@ -308,25 +275,6 @@ func (application *Window) Closed() {
 	application.servers.Stop()
 	application.stopPlugins()
 }
-
-// newSidebar is the sidebar as the settings start it: its filter of changes and git's status.
-func newSidebar(settings Settings) sidebar.Sidebar {
-	made := sidebar.New()
-	made.SetChangedFilter(settings.OnlyChanged)
-	made.HidesStatus = settings.HidesStatus
-	made.Layouts = settings.Layouts
-	return made
-}
-
-// HidesStatus tells whether git's status is left out of the sidebar, to remember it.
-func (application *Window) HidesStatus() bool { return application.sidebar.HidesStatus }
-
-// ShowsStatus tells whether git's status is shown now, in the sidebar and the file open: unless
-// it is hidden, and always in a mode that lists only the changes.
-func (application *Window) ShowsStatus() bool { return application.sidebar.ShowsStatus() }
-
-// OnlyChanged tells whether only the projects with changes are shown, to remember it.
-func (application *Window) OnlyChanged() bool { return application.onlyChanged }
 
 // windowOpen is set from the window's first frame until it closes: only then can it be woken.
 // Work that ends before the first frame needs no waking, as that frame takes its result.
