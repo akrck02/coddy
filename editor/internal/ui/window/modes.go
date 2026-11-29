@@ -14,7 +14,7 @@ func (application *Window) startModes(modes []mode.Mode, name string) {
 	application.modes = modes
 	chosen := modes[0]
 	for _, each := range modes {
-		each.Start(application)
+		each.Start(application, application.models)
 		if strings.EqualFold(each.Name(), name) {
 			chosen = each
 		}

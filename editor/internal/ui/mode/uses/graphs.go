@@ -68,7 +68,7 @@ func (uses *Mode) nameScene() scene {
 func (uses *Mode) placeProject(graph *scene, project, side int, top float32, outer *float32) float32 {
 	centre := graph.boxes[0]
 	files := uses.filesOf(project)
-	width := max(float32(180), textWidth(uses.window.Projects()[project].Name)+30)
+	width := max(float32(180), textWidth(uses.models.Workspace.Projects[project].Name)+30)
 	for _, file := range files {
 		width = max(width, textWidth(uses.fileLabel(file))+70)
 	}
@@ -78,7 +78,7 @@ func (uses *Mode) placeProject(graph *scene, project, side int, top float32, out
 		x = centre.x - sideGap - width
 	}
 	graph.boxes = append(graph.boxes, box{x: x, y: top, width: width, height: height,
-		label: uses.window.Projects()[project].Name, kind: groupBox, target: -1})
+		label: uses.models.Workspace.Projects[project].Name, kind: groupBox, target: -1})
 	for row, file := range files {
 		indexes := uses.byFile[file]
 		graph.boxes = append(graph.boxes, box{x: x + 10, y: top + groupTop + float32(row)*(fileHeight+6),
@@ -130,8 +130,8 @@ func (uses *Mode) filesOf(project int) []workspace.FileReference {
 // opens it a level further: who uses the declaration its use is in.
 func (uses *Mode) buildNameGraph(context *ui.Context) {
 	graph := uses.keptNameScene()
-	keys := uses.window.Keys()
-	if clicked := uses.graphs.name.build(context, keys, uses.window.Look(), graph); clicked >= 0 {
+	keys := *uses.models.Keys
+	if clicked := uses.graphs.name.build(context, keys, uses.models.Appearance.Look(), graph); clicked >= 0 {
 		chosen := graph.boxes[clicked]
 		switch {
 		case chosen.reveals:

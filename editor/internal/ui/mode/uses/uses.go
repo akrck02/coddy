@@ -13,6 +13,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
@@ -33,6 +34,7 @@ type Mode struct {
 	// readers read the projects' builds, for the graph of what depends on what
 	readers []builds.Reader
 	window  mode.Window
+	models  pane.Models
 	name    string
 	home    int
 	uses    []mode.Use // in the order n goes through them
@@ -65,7 +67,9 @@ func (uses *Mode) Description() string {
 }
 
 // Start gives the mode its window.
-func (uses *Mode) Start(window mode.Window) { uses.window = window }
+func (uses *Mode) Start(window mode.Window, models pane.Models) {
+	uses.window, uses.models = window, models
+}
 
 // ChangesOnly is false: the files listed are those with uses, changed or not.
 func (uses *Mode) ChangesOnly() bool { return false }
@@ -142,7 +146,7 @@ func (uses *Mode) sortUses() {
 // projectRanks ranks each project: 0 for the name's own, 1 with changes, 2 for the others.
 func (uses *Mode) projectRanks() map[int]int {
 	ranks := map[int]int{}
-	for index, project := range uses.window.Projects() {
+	for index, project := range uses.models.Workspace.Projects {
 		switch {
 		case index == uses.home:
 			ranks[index] = 0
@@ -184,7 +188,7 @@ func (uses *Mode) ListedFiles(project int) ([]string, bool) {
 // ProjectOrder lists the projects as the uses go: the name's own, those with changes, the others.
 func (uses *Mode) ProjectOrder() []int {
 	rank := uses.projectRanks()
-	order := make([]int, len(uses.window.Projects()))
+	order := make([]int, len(uses.models.Workspace.Projects))
 	for index := range order {
 		order[index] = index
 	}
@@ -317,7 +321,7 @@ func (uses *Mode) Bindings() []shortcut.Binding {
 // step goes to the next use (step 1) or the previous one (-1), going round, opening its file.
 func (uses *Mode) step(step int) {
 	if len(uses.uses) == 0 {
-		uses.window.Toast("No uses: press ⌥F7 on a name")
+		uses.models.Toast.Say("No uses: press ⌥F7 on a name")
 		return
 	}
 	next := uses.current + step
@@ -353,7 +357,7 @@ func (uses *Mode) goToUnseen() {
 			return
 		}
 	}
-	uses.window.Toast("Every use has been seen")
+	uses.models.Toast.Say("Every use has been seen")
 }
 
 // searchAgain makes the search again, when the window can.
@@ -362,7 +366,7 @@ func (uses *Mode) searchAgain() {
 		host.SearchUsesAgain()
 		return
 	}
-	uses.window.Toast("No search to make again: press ⌥F7 on a name")
+	uses.models.Toast.Say("No search to make again: press ⌥F7 on a name")
 }
 
 // headerOf says how many uses were seen, and how many are only probable: "1 of 4 seen · 1 probable".

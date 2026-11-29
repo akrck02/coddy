@@ -46,7 +46,7 @@ func (uses *Mode) Covers() bool { return uses.name != "" && uses.view != listVie
 // buildTabs is the bar over the viewer: the name searched, how far the search is, and the views.
 func (uses *Mode) buildTabs(context *ui.Context) {
 	palette := context.Theme
-	look := uses.window.Look()
+	look := uses.models.Appearance.Look()
 	context.Frame(ui.Layout{Width: ui.Grow(), Padding: ui.PadXY(16, 6), Gap: 10, AlignY: ui.Center}, ui.Look{Fill: look.Editor}, func() {
 		context.IconSized("scan-search", 14, palette.InkQuiet)
 		context.Text(uses.name, ui.TextStyle{Weight: draw2d.Bold})
@@ -74,7 +74,7 @@ func (uses *Mode) viewTip(index int, description string) string {
 // BuildInsteadOfAFile shows, while no file is open, how to search, or what the search found.
 func (uses *Mode) BuildInsteadOfAFile(context *ui.Context) bool {
 	palette := context.Theme
-	look := uses.window.Look()
+	look := uses.models.Appearance.Look()
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow(), Padding: ui.PadXY(40, 32), Gap: 6},
 		ui.Look{Fill: look.Editor}, func() {
 			context.Text("Uses", ui.TextStyle{Size: palette.HeadingSize, Weight: draw2d.Bold})

@@ -46,7 +46,7 @@ func (uses *Mode) open(file workspace.FileReference) {
 		book[file] = &opened{declaration: declaration, users: users}
 		uses.graphs.name.fitted = false
 		if len(users) == 0 {
-			uses.window.Toast("No one else uses " + declaration)
+			uses.models.Toast.Say("No one else uses " + declaration)
 		}
 	})
 	if !asked {
@@ -91,7 +91,7 @@ func (uses *Mode) placeCallers(graph *scene, fileBox int, side int, below *float
 	for _, caller := range files {
 		label := path.Base(caller.Path)
 		if caller.Project != file.Project {
-			label = uses.window.Projects()[caller.Project].Name + " · " + label
+			label = uses.models.Workspace.Projects[caller.Project].Name + " · " + label
 		}
 		width := max(180, textWidth(label)+70)
 		x := beside.x + beside.width + callerGap

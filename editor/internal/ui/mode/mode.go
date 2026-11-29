@@ -3,7 +3,6 @@
 package mode
 
 import (
-	"context"
 	"github.com/akrck02/coddy/editor/internal/project/diff"
 
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
@@ -12,7 +11,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
-	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	ui "github.com/akrck02/go-ui"
 )
@@ -24,8 +22,8 @@ type Mode interface {
 	Icon() string
 	// Description is the rail's tooltip: the mode's name, its key and what it is for.
 	Description() string
-	// Start gives the mode the window it works in, once, before the first frame.
-	Start(window Window)
+	// Start gives the mode the window it works in and the models it reads, once, before the first frame.
+	Start(window Window, models pane.Models)
 	ShowsChanges() bool // opens a changed file on its changes, not whole
 }
 
@@ -85,10 +83,9 @@ type Cover interface {
 	Covers() bool
 }
 
-// Window is what a mode needs from the window it works in.
+// Window is what a mode needs from the window it works in, besides the pane.Models it is given:
+// the workspace, the work, the look, the keys and the toast.
 type Window interface {
-	Look() theme.Look
-	Projects() []*project.Project
 	// Hidden tells whether a project is left out of the lists.
 	Hidden(project *project.Project) bool
 	// ChangedFiles are the files the development changed, in the order n goes through them;
@@ -102,17 +99,10 @@ type Window interface {
 	// keyboard, else the one open; inViewer tells whether it is the one open.
 	Target() (file workspace.FileReference, inViewer bool, found bool)
 	Loading() bool
-	// Toast shows a short note at the bottom of the window.
-	Toast(words string)
 	// RevealLine opens a file at a line, from 1, marked, and shows it in the sidebar.
 	RevealLine(file workspace.FileReference, line int)
 	// Relist lists the files again, as what the mode lists changed.
 	Relist()
-	// Keys are the frame's keys and pointer, for a mode that draws something of its own.
-	Keys() pane.Keys
 	// OwnBinding is one of the mode's declared actions, by its ID, with the chosen profile's keys.
 	OwnBinding(id string) shortcut.Binding
-	// Run starts background work under a key, replacing the work under that key still running;
-	// what it returns runs on the interface's goroutine.
-	Run(key string, do func(stop context.Context) func())
 }

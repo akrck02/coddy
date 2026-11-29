@@ -6,12 +6,14 @@ import (
 	"fmt"
 
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 )
 
 // Mode is the files mode.
 type Mode struct {
 	window mode.Window
+	models pane.Models
 }
 
 // New makes the files mode.
@@ -29,7 +31,9 @@ func (files *Mode) Description() string {
 }
 
 // Start gives the mode its window.
-func (files *Mode) Start(window mode.Window) { files.window = window }
+func (files *Mode) Start(window mode.Window, models pane.Models) {
+	files.window, files.models = window, models
+}
 
 // ChangesOnly is false: every file is listed, unless g asks for the changed ones.
 func (files *Mode) ChangesOnly() bool { return false }

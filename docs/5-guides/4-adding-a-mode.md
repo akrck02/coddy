@@ -9,7 +9,9 @@ and reviewing changes. A mode is one package and one line in `main`.
    `editor/internal/ui/mode/files/files.go`, is the smallest example.
 2. Answer what every mode answers. `ChangesOnly` and `ShowsChanges` decide what is listed and how a
    file opens. `Decorate(row)` says what a row shows beside its name.
-3. Reach the window through the `mode.Window` it is given in `Start`, never by importing `window`.
+3. Reach the window through the `mode.Window` it is given in `Start`, never by importing `window`;
+   read the workspace, run slow work, and look up the theme, the keys and the toast through the
+   `pane.Models` given beside it.
 4. Register it in `editor/cmd/coddy/main.go`, after the others:
    `window.New(settings, files.New(), review.New(path), usages.New())`. It takes the next place on
    the rail and the next number key.

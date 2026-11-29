@@ -8,6 +8,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/coddy/sdk/screen"
@@ -26,6 +27,7 @@ const defaultIcon = "puzzle"
 type Mode struct {
 	plugin *plugins.Plugin
 	window mode.Window
+	models pane.Models
 	// frame is the last frame the plugin drew, shown until it draws another
 	frame remote.Frame
 	// area is where the screen was painted last, in window pixels
@@ -57,7 +59,9 @@ func (pluginMode *Mode) Description() string {
 	return pluginMode.Name() + ": a mode of the " + pluginMode.plugin.Name + " plugin"
 }
 
-func (pluginMode *Mode) Start(window mode.Window) { pluginMode.window = window }
+func (pluginMode *Mode) Start(window mode.Window, models pane.Models) {
+	pluginMode.window, pluginMode.models = window, models
+}
 
 func (pluginMode *Mode) ShowsChanges() bool { return false }
 
@@ -94,7 +98,7 @@ func (pluginMode *Mode) noteInput(context *ui.Context) {
 	inside := x >= area.X && y >= area.Y && x < area.X+area.Width && y < area.Y+area.Height
 	given := remote.Input{PointerX: x - area.X, PointerY: y - area.Y, PointerDown: context.Pressing() && (inside || pluginMode.last.PointerDown)}
 	if inside {
-		_, given.Wheel = pluginMode.window.Keys().Wheel()
+		_, given.Wheel = pluginMode.models.Keys.Wheel()
 	}
 	wasInside := pluginMode.last.PointerX >= 0 && pluginMode.last.PointerY >= 0 && pluginMode.last.PointerX < area.Width && pluginMode.last.PointerY < area.Height
 	moved := given.PointerX != pluginMode.last.PointerX || given.PointerY != pluginMode.last.PointerY
@@ -124,12 +128,12 @@ func (pluginMode *Mode) askNext() {
 	}
 	params := screen.Params{
 		Width: pluginMode.area.Width, Height: pluginMode.area.Height,
-		Theme: pluginMode.window.Look().Theme, Input: pluginMode.waiting[0], Folders: pluginMode.folders(),
+		Theme: pluginMode.models.Appearance.Look().Theme, Input: pluginMode.waiting[0], Folders: pluginMode.folders(),
 	}
 	pluginMode.waiting = pluginMode.waiting[1:]
 	pluginMode.asking, pluginMode.sentWidth, pluginMode.sentHeight = true, params.Width, params.Height
 	plugin := pluginMode.plugin
-	pluginMode.window.Run("plugin mode "+plugin.Name, func(stop context.Context) func() {
+	pluginMode.models.Work.Run("plugin mode "+plugin.Name, func(stop context.Context) func() {
 		result, err := plugins.Ask(stop, plugin, screen.FrameMethod, params)
 		return func() { pluginMode.take(result, err) }
 	})
@@ -140,7 +144,7 @@ func (pluginMode *Mode) take(result screen.Result, err error) {
 	pluginMode.asking = false
 	pluginMode.plugin.Tell(err)
 	if err != nil {
-		pluginMode.window.Toast(err.Error())
+		pluginMode.models.Toast.Say(err.Error())
 		return // the last frame stays
 	}
 	pluginMode.frame = result.Frame
@@ -154,7 +158,7 @@ func (pluginMode *Mode) take(result screen.Result, err error) {
 
 func (pluginMode *Mode) folders() []string {
 	var folders []string
-	for _, project := range pluginMode.window.Projects() {
+	for _, project := range pluginMode.models.Workspace.Projects {
 		folders = append(folders, project.Path)
 	}
 	return folders
@@ -162,9 +166,9 @@ func (pluginMode *Mode) folders() []string {
 
 // open opens a place the plugin chose, if it is in a project open.
 func (pluginMode *Mode) open(place screen.Place) {
-	reference, found := workspace.ReferenceOf(pluginMode.window.Projects(), place.Path)
+	reference, found := workspace.ReferenceOf(pluginMode.models.Workspace.Projects, place.Path)
 	if !found {
-		pluginMode.window.Toast(place.Path + " is in no project open")
+		pluginMode.models.Toast.Say(place.Path + " is in no project open")
 		return
 	}
 	pluginMode.window.RevealLine(reference, place.Line)

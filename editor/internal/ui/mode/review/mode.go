@@ -8,6 +8,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
@@ -19,6 +20,7 @@ import (
 // each marked as viewed once read, with how much is left on every project.
 type Mode struct {
 	window   mode.Window
+	models   pane.Models
 	reviewed *Reviewed
 }
 
@@ -37,7 +39,9 @@ func (review *Mode) Description() string {
 }
 
 // Start gives the mode its window.
-func (review *Mode) Start(window mode.Window) { review.window = window }
+func (review *Mode) Start(window mode.Window, models pane.Models) {
+	review.window, review.models = window, models
+}
 
 // ChangesOnly is always true: only what changed is reviewed.
 func (review *Mode) ChangesOnly() bool { return true }
@@ -55,7 +59,7 @@ func (review *Mode) Header() string {
 
 // Progress counts the changed files viewed, and all of them, in the projects shown.
 func (review *Mode) Progress() (viewed, total int) {
-	for _, project := range review.window.Projects() {
+	for _, project := range review.models.Workspace.Projects {
 		if review.window.Hidden(project) {
 			continue
 		}
@@ -68,7 +72,7 @@ func (review *Mode) Progress() (viewed, total int) {
 
 // IsViewed tells whether a changed file was marked as viewed as its text is now.
 func (review *Mode) IsViewed(file workspace.FileReference) bool {
-	projects := review.window.Projects()
+	projects := review.models.Workspace.Projects
 	if file.Project < 0 || file.Project >= len(projects) {
 		return false
 	}
@@ -82,7 +86,7 @@ func (review *Mode) Decorate(row sidebar.Row) sidebar.Decoration {
 	case sidebar.FileRow:
 		return review.decorateFile(row)
 	case sidebar.ProjectRow:
-		viewed, total := review.reviewed.Progress(review.window.Projects()[row.Project])
+		viewed, total := review.reviewed.Progress(review.models.Workspace.Projects[row.Project])
 		ink := sidebar.QuietInk
 		if viewed == total {
 			ink = sidebar.PositiveInk
@@ -102,7 +106,7 @@ func (review *Mode) decorateFile(row sidebar.Row) sidebar.Decoration {
 	if viewed {
 		decoration.Mark = sidebar.DoneMark
 	}
-	counts := review.window.Projects()[row.Project].Counts[row.Path]
+	counts := review.models.Workspace.Projects[row.Project].Counts[row.Path]
 	if counts.Binary {
 		decoration.Words = []sidebar.Word{{Text: "bin", Ink: sidebar.QuietInk}}
 		return decoration
@@ -135,22 +139,22 @@ func (review *Mode) FileButton(file workspace.FileReference) (viewer.Button, boo
 // Press marks a changed file as viewed, or not; marking it viewed with moveOn opens the next one
 // not viewed yet.
 func (review *Mode) Press(file workspace.FileReference, moveOn bool) {
-	projects := review.window.Projects()
+	projects := review.models.Workspace.Projects
 	if file.Project < 0 || file.Project >= len(projects) {
 		return
 	}
 	project := projects[file.Project]
 	if _, changed := project.ChangeOf(file.Path); !changed {
-		review.window.Toast("Only changed files are reviewed")
+		review.models.Toast.Say("Only changed files are reviewed")
 		return
 	}
 	viewed := !review.IsViewed(file)
 	if err := review.reviewed.SetViewed(project, file.Path, viewed); err != nil {
-		review.window.Toast("Could not keep the mark: " + err.Error())
+		review.models.Toast.Say("Could not keep the mark: " + err.Error())
 	}
 	review.window.Relist() // the rows' ticks and the counts are made with the rows
 	if viewed && moveOn && !review.openNextUnviewed(file) {
-		review.window.Toast("Every changed file has been viewed")
+		review.models.Toast.Say("Every changed file has been viewed")
 	}
 }
 
@@ -195,7 +199,7 @@ func (review *Mode) BuildInsteadOfAFile(context *ui.Context) bool {
 
 func (review *Mode) projectsWithChanges() int {
 	count := 0
-	for _, project := range review.window.Projects() {
+	for _, project := range review.models.Workspace.Projects {
 		if len(project.Changes) > 0 {
 			count++
 		}
@@ -206,7 +210,7 @@ func (review *Mode) projectsWithChanges() int {
 // buildOverview lists each changed project, its branch, its changes and how much was viewed.
 func (review *Mode) buildOverview(context *ui.Context) {
 	palette := context.Theme
-	look := review.window.Look()
+	look := review.models.Appearance.Look()
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow()}, ui.Look{Fill: look.Editor}, func() {
 		context.ScrollArea("overview", ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow(), Padding: ui.PadXY(40, 32), Gap: 6}, func() {
 			viewed, total := review.Progress()
@@ -215,7 +219,7 @@ func (review *Mode) buildOverview(context *ui.Context) {
 				ui.TextStyle{Color: palette.InkSoft})
 			context.Caption("⌘⇧V marks the file open as viewed and opens the next one · ⌘⇧N / ⌘⇧M go through the changed files · ⇧⇧ finds any file")
 			context.Box(ui.Layout{Height: ui.Fixed(16)}, nil)
-			for index, project := range review.window.Projects() {
+			for index, project := range review.models.Workspace.Projects {
 				if len(project.Changes) == 0 {
 					continue
 				}
@@ -230,7 +234,7 @@ func (review *Mode) buildOverview(context *ui.Context) {
 
 func (review *Mode) buildOverviewRow(context *ui.Context, index int, project *project.Project) {
 	palette := context.Theme
-	look := review.window.Look()
+	look := review.models.Appearance.Look()
 	viewed, total := review.reviewed.Progress(project)
 	normal := ui.Look{Fill: palette.Surface, Radius: 8, Border: look.Hover, BorderWidth: 1}
 	hovered := normal
@@ -269,7 +273,7 @@ func buildCounts(context *ui.Context, project *project.Project) {
 // buildProjectProgress is a bar of the files viewed in a project, green once all are.
 func (review *Mode) buildProjectProgress(context *ui.Context, viewed, total int) {
 	palette := context.Theme
-	track := review.window.Look().Hover.Mix(palette.Ink, 0.12)
+	track := review.models.Appearance.Look().Hover.Mix(palette.Ink, 0.12)
 	colour := palette.InkQuiet
 	if viewed == total {
 		colour = palette.Positive

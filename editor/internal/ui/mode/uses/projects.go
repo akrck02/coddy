@@ -21,7 +21,7 @@ const (
 // readBuilds reads, in the background, what each project's build depends on, once per set of
 // projects read.
 func (uses *Mode) readBuilds() {
-	projects := uses.window.Projects()
+	projects := uses.models.Workspace.Projects
 	if uses.graphs.reading || slices.Equal(uses.graphs.readFor, projects) {
 		return // a project read again is a new one, so the same pointers are the same projects
 	}
@@ -36,7 +36,7 @@ func (uses *Mode) readBuilds() {
 	readFor := append([]*project.Project(nil), projects...)
 	readers := uses.readers
 	uses.graphs.reading = true
-	uses.window.Run("read builds", func(stop context.Context) func() {
+	uses.models.Work.Run("read builds", func(stop context.Context) func() {
 		read := make([]builds.Build, len(asked))
 		for index, each := range asked {
 			read[index] = builds.Read(each.path, each.files, readers)
@@ -90,7 +90,7 @@ func (uses *Mode) layers(inSight []int) [][]int {
 // keptProjectsScene is the projects graph, laid out again only when the builds or the projects shown change.
 func (uses *Mode) keptProjectsScene() scene {
 	shown := uses.graphs.projectsShown[:0]
-	for _, project := range uses.window.Projects() {
+	for _, project := range uses.models.Workspace.Projects {
 		shown = append(shown, !uses.window.Hidden(project))
 	}
 	uses.graphs.projectsShown = shown
@@ -106,7 +106,7 @@ func (uses *Mode) keptProjectsScene() scene {
 // depends on; those with changes edged, those that use the name lit. A box's target is its project.
 func (uses *Mode) projectsScene() scene {
 	var inSight []int
-	for index, project := range uses.window.Projects() {
+	for index, project := range uses.models.Workspace.Projects {
 		if !uses.window.Hidden(project) && index < len(uses.graphs.links) {
 			inSight = append(inSight, index)
 		}
@@ -119,7 +119,7 @@ func (uses *Mode) projectsScene() scene {
 	placed := map[int]int{} // the box of each project
 	for depth, layer := range uses.layers(inSight) {
 		sort.Slice(layer, func(first, second int) bool {
-			return uses.window.Projects()[layer[first]].Name < uses.window.Projects()[layer[second]].Name
+			return uses.models.Workspace.Projects[layer[first]].Name < uses.models.Workspace.Projects[layer[second]].Name
 		})
 		uses.placeLayer(&graph, placed, layer, float32(depth)*(projectTop+layerGap), counts)
 	}
@@ -137,7 +137,7 @@ func (uses *Mode) projectsScene() scene {
 func (uses *Mode) placeLayer(graph *scene, placed map[int]int, layer []int, y float32, counts map[int]int) {
 	widths, total := make([]float32, len(layer)), float32(0)
 	for index, project := range layer {
-		widths[index] = textWidth(uses.window.Projects()[project].Name) + 36
+		widths[index] = textWidth(uses.models.Workspace.Projects[project].Name) + 36
 		if counts[project] > 0 {
 			widths[index] += textWidth(fmt.Sprint(counts[project])) + 10
 		}
@@ -145,7 +145,7 @@ func (uses *Mode) placeLayer(graph *scene, placed map[int]int, layer []int, y fl
 	}
 	x := -total / 2
 	for index, project := range layer {
-		model := uses.window.Projects()[project]
+		model := uses.models.Workspace.Projects[project]
 		kind := plainBox
 		switch {
 		case counts[project] > 0 && len(model.Changes) > 0:
@@ -175,9 +175,9 @@ func (uses *Mode) buildProjectsGraph(context *ui.Context) {
 		return
 	}
 	graph := uses.keptProjectsScene()
-	if clicked := uses.graphs.projects.build(context, uses.window.Keys(), uses.window.Look(), graph); clicked >= 0 {
-		project := uses.window.Projects()[graph.boxes[clicked].target]
-		uses.window.Toast(project.Name + " publishes " + strings.Join(uses.graphs.builds[graph.boxes[clicked].target].Publishes, ", "))
+	if clicked := uses.graphs.projects.build(context, *uses.models.Keys, uses.models.Appearance.Look(), graph); clicked >= 0 {
+		project := uses.models.Workspace.Projects[graph.boxes[clicked].target]
+		uses.models.Toast.Say(project.Name + " publishes " + strings.Join(uses.graphs.builds[graph.boxes[clicked].target].Publishes, ", "))
 	}
 	context.Caption(uses.notUnderstood() + "Edged: changed · lit: uses " + uses.name + " · the wheel zooms · drag to move · 0 fits it in again")
 }

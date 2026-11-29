@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	ui "github.com/akrck02/go-ui"
@@ -17,7 +18,7 @@ func (bareMode) ChangesOnly() bool                       { return false }
 func (bareMode) Decorate(sidebar.Row) sidebar.Decoration { return sidebar.Decoration{} }
 func (bareMode) Icon() string                            { return "folder" }
 func (bareMode) Description() string                     { return "Bare: the files, nothing more" }
-func (bareMode) Start(mode.Window)                       {}
+func (bareMode) Start(mode.Window, pane.Models)          {}
 func (bareMode) ShowsChanges() bool                      { return false }
 
 func TestAPowerAModeLacksIsNotOffered(test *testing.T) {

@@ -1,13 +1,13 @@
 package uses
 
 import (
-	"context"
 	"strconv"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -21,13 +21,10 @@ import (
 
 // window is a window of projects for the mode to work in, noting what it is asked.
 type window struct {
-	projects []*project.Project
+	models   pane.Models
 	revealed []mode.Use
-	toast    string
 }
 
-func (fake *window) Look() theme.Look                        { return theme.BuiltIn()[0].Look }
-func (fake *window) Projects() []*project.Project            { return fake.projects }
 func (fake *window) Hidden(*project.Project) bool            { return false }
 func (fake *window) ChangedFiles() []workspace.FileReference { return nil }
 func (fake *window) Shows(workspace.FileReference) bool      { return true }
@@ -36,14 +33,11 @@ func (fake *window) FocusViewer()                            {}
 func (fake *window) Target() (workspace.FileReference, bool, bool) {
 	return workspace.FileReference{}, false, false
 }
-func (fake *window) Loading() bool      { return false }
-func (fake *window) Toast(words string) { fake.toast = words }
-func (fake *window) Relist()            {}
-func (fake *window) Keys() pane.Keys    { return pane.Keys{} }
+func (fake *window) Loading() bool { return false }
+func (fake *window) Relist()       {}
 func (fake *window) OwnBinding(id string) shortcut.Binding {
 	return shortcut.Binding{Action: action.Action{ID: id, Description: id}}
 }
-func (fake *window) Run(_ string, do func(stop context.Context) func()) { do(context.Background())() }
 func (fake *window) RevealLine(file workspace.FileReference, line int) {
 	fake.revealed = append(fake.revealed, mode.Use{File: file, Line: line})
 }
@@ -60,15 +54,24 @@ func (fake *window) UsersOf(use mode.Use, done func(string, []mode.Use)) bool {
 	return true
 }
 
+// models are a workspace of the projects, a queue that runs its work at once, the first built-in
+// theme, no keys and a toast, as the window gives a mode.
+func models(projects []*project.Project) pane.Models {
+	opened := workspace.New("", true)
+	opened.Projects = projects
+	appearance := theme.NewAppearance(nil, theme.BuiltIn()[0].Name, true, nil, "", nil)
+	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &pane.Keys{}, Toast: &pane.Toast{}}
+}
+
 // lamps is the uses mode with the uses of Lamp in three projects, harbour with changes.
 func lamps() (*Mode, *window) {
-	fake := &window{projects: []*project.Project{
+	fake := &window{models: models([]*project.Project{
 		{Name: "quay", Path: "/quay"},
 		{Name: "lighthouse", Path: "/lighthouse"},
 		{Name: "harbour", Path: "/harbour", Changes: []versioncontrol.Change{{Path: "Keeper.java"}}},
-	}}
+	})}
 	uses := New(nil)
-	uses.Start(fake)
+	uses.Start(fake, fake.models)
 	uses.SetUses("Lamp", 1, []mode.Use{
 		{File: workspace.FileReference{Project: 0, Path: "Quay.java"}, Line: 4, Start: 4, End: 8},
 		{File: workspace.FileReference{Project: 2, Path: "Keeper.java"}, Line: 9, Start: 2, End: 6},
@@ -185,8 +188,8 @@ func TestAFileOfTheNameGraphOpensALevelFurther(test *testing.T) {
 		}
 	}
 	uses.open(keeper)
-	if graph := uses.nameScene(); len(graph.arrows) != 3 || fake.toast != "" {
-		test.Errorf("closed again it has %d arrows, and toasts %q", len(graph.arrows), fake.toast)
+	if graph := uses.nameScene(); len(graph.arrows) != 3 || fake.models.Toast.Text() != "" {
+		test.Errorf("closed again it has %d arrows, and toasts %q", len(graph.arrows), fake.models.Toast.Text())
 	}
 }
 
