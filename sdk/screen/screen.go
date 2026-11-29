@@ -6,9 +6,7 @@ import (
 	"encoding/json"
 
 	"github.com/akrck02/coddy/sdk"
-	"github.com/akrck02/coddy/sdk/jsonrpc"
 	"github.com/akrck02/go-renderer/draw2d"
-	"github.com/akrck02/go-renderer/failure"
 	"github.com/akrck02/go-renderer/opengl/overlay"
 	ui "github.com/akrck02/go-ui"
 	"github.com/akrck02/go-ui/remote"
@@ -41,8 +39,10 @@ type Place struct {
 
 type Screen struct {
 	surface *remote.Surface
-	asked   Params
-	open    *Place
+	// answer decodes mode/frame's params for Frame, made once so a frame makes no closure
+	answer sdk.Answer
+	asked  Params
+	open   *Place
 }
 
 // New is a screen that draws build, measuring text in the fonts Coddy draws in, so its lines fit.
@@ -58,6 +58,7 @@ func New(build func(context *ui.Context, screen *Screen)) (*Screen, error) {
 func NewWithMeasurer(build func(context *ui.Context, screen *Screen), measurer draw2d.Measurer) *Screen {
 	screen := &Screen{}
 	screen.surface = remote.NewSurface(func(context *ui.Context) { build(context, screen) }, measurer)
+	screen.answer = sdk.On(FrameMethod, func(params Params) (Result, error) { return screen.Frame(params), nil })
 	return screen
 }
 
@@ -74,10 +75,4 @@ func (screen *Screen) Frame(params Params) Result {
 }
 
 // Answer answers mode/frame: give it to sdk.Handlers.DrawMode.
-func (screen *Screen) Answer(raw json.RawMessage) (any, error) {
-	var params Params
-	if err := json.Unmarshal(raw, &params); err != nil {
-		return nil, failure.Wrap(jsonrpc.BadMessage, sdk.ModeFrameMethod, err)
-	}
-	return screen.Frame(params), nil
-}
+func (screen *Screen) Answer(params json.RawMessage) (any, error) { return screen.answer(params) }

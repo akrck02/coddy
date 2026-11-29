@@ -45,8 +45,9 @@ read and write through. Coddy talks to language servers and to plugins with the 
 `jsonrpc.Conn`, and a plugin answers with it too, so one connection is written and tested once.
 Each method of the protocol is an `sdk.Request`, its name typed with what it is asked and what it
 answers, as vscode-jsonrpc's `RequestType` types the Language Server Protocol's. Coddy asks any of
-them with one function, `plugins.Ask`. The sdk answers them with handlers of those very types, so
-the compiler keeps both sides to the same messages. The official plugins are the third module, `plugins/`, built on the sdk alone. The editor and the
+them with one function, `plugins.Ask`. The sdk answers each through `sdk.On`, which decodes its
+params for a handler of those very types, so the compiler keeps both sides to the same messages.
+Serving starts by making a table of these answers by method, once. The official plugins are the third module, `plugins/`, built on the sdk alone. The editor and the
 plugins both depend on the sdk and never on each other, and Go keeps them from reaching into the
 editor's `editor/internal/`. The [contributing guide](8-contributing.md)
 says in one line what each one holds; `editor/cmd/coddy/rules_test.go` checks the floors that

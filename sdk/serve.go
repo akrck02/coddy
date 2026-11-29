@@ -24,7 +24,26 @@ type Handlers struct {
 	RunAction      RunAction
 	VersionControl VersionControl
 	ReviewSource   ReviewSource
-	DrawMode       DrawMode
+	// DrawMode answers mode/frame: give it screen.Screen.Answer, so only plugins with a screen
+	// depend on go-ui.
+	DrawMode Answer
+}
+
+// Answer answers a request from its params as they came; On makes one from a handler of the
+// request's own types.
+type Answer func(params json.RawMessage) (any, error)
+
+// On is the Answer of a request by a handler of its types: it decodes the params for handle, and
+// refuses those it cannot read with jsonrpc.BadMessage. It is vscode-jsonrpc's onRequest, the
+// other half of Request.
+func On[Asked, Answered any](request Request[Asked, Answered], handle func(Asked) (Answered, error)) Answer {
+	return func(params json.RawMessage) (any, error) {
+		var asked Asked
+		if err := json.Unmarshal(params, &asked); err != nil {
+			return nil, failure.Wrap(jsonrpc.BadMessage, string(request), err)
+		}
+		return handle(asked)
+	}
 }
 
 // Serve answers Coddy over standard input and output until Coddy closes them. The program must
@@ -34,11 +53,12 @@ func Serve(handlers Handlers) error { return ServeOver(os.Stdin, os.Stdout, hand
 // ServeOver is Serve over any reader and writer, for tests. Requests are answered one at a time,
 // so handlers need no locks of their own.
 func ServeOver(reader io.Reader, writer io.Writer, handlers Handlers) error {
+	answers := answersOf(handlers)
 	var oneAtATime sync.Mutex
 	conn := jsonrpc.NewConn(reader, writer, func(method string, params json.RawMessage) (any, error) {
 		oneAtATime.Lock()
 		defer oneAtATime.Unlock()
-		return resultOf(handlers, method, params)
+		return resultOf(answers, method, params)
 	})
 	<-conn.Done()
 	if errors.Is(conn.Err(), io.EOF) {
@@ -47,63 +67,53 @@ func ServeOver(reader io.Reader, writer io.Writer, handlers Handlers) error {
 	return conn.Err()
 }
 
-func resultOf(handlers Handlers, method string, params json.RawMessage) (any, error) {
-	switch {
-	case method == string(InitializeMethod):
-		return initialized(handlers.Initialize, params)
-	case method == string(RunActionMethod) && handlers.RunAction != nil:
-		return answered(RunActionMethod, params, handlers.RunAction)
-	case method == ModeFrameMethod && handlers.DrawMode != nil:
-		return handlers.DrawMode(params)
-	case handlers.ReviewSource != nil && (method == string(ReviewListMethod) || method == string(ReviewCommentsMethod)):
-		return reviewResult(handlers.ReviewSource, method, params)
-	case handlers.VersionControl != nil:
-		return versionControlResult(handlers.VersionControl, method, params)
+// resultOf answers a request with the answer of its method, if the plugin has one.
+func resultOf(answers map[string]Answer, method string, params json.RawMessage) (any, error) {
+	answer, found := answers[method]
+	if !found {
+		return nil, failure.Wrap(jsonrpc.UnknownMethod, method, nil)
 	}
-	return nil, failure.Wrap(jsonrpc.UnknownMethod, method, nil)
+	return answer(params)
 }
 
-func initialized(initialize Initialize, params json.RawMessage) (any, error) {
-	if initialize != nil {
-		var asked InitializeParams
-		// unreadable params mean no settings: the version answered tells Coddy if the protocol matches
-		_ = json.Unmarshal(params, &asked)
-		initialize(asked.Settings)
+// answersOf are the answers of the handlers given, by method, made once as serving starts.
+func answersOf(handlers Handlers) map[string]Answer {
+	answers := map[string]Answer{string(InitializeMethod): initialized(handlers.Initialize)}
+	if handlers.RunAction != nil {
+		add(answers, RunActionMethod, handlers.RunAction)
 	}
-	return InitializeResult{ProtocolVersion: ProtocolVersion}, nil
+	if handlers.DrawMode != nil {
+		answers[ModeFrameMethod] = handlers.DrawMode
+	}
+	if source := handlers.ReviewSource; source != nil {
+		add(answers, ReviewListMethod, func(asked FolderParams) ([]Review, error) { return source.List(asked.Folder) })
+		add(answers, ReviewCommentsMethod, source.Comments)
+	}
+	if control := handlers.VersionControl; control != nil {
+		add(answers, BranchMethod, func(asked FolderParams) (string, error) { return control.Branch(asked.Folder) })
+		add(answers, DefaultBaseMethod, func(asked FolderParams) (string, error) { return control.DefaultBase(asked.Folder) })
+		add(answers, FilesMethod, func(asked FolderParams) ([]string, error) { return control.Files(asked.Folder) })
+		add(answers, ChangesMethod, control.Changes)
+		add(answers, ReadMethod, control.Read)
+		add(answers, DiffMethod, control.Diff)
+	}
+	return answers
 }
 
-func versionControlResult(control VersionControl, method string, params json.RawMessage) (any, error) {
-	switch method {
-	case string(BranchMethod):
-		return answered(BranchMethod, params, func(asked FolderParams) (string, error) { return control.Branch(asked.Folder) })
-	case string(DefaultBaseMethod):
-		return answered(DefaultBaseMethod, params, func(asked FolderParams) (string, error) { return control.DefaultBase(asked.Folder) })
-	case string(FilesMethod):
-		return answered(FilesMethod, params, func(asked FolderParams) ([]string, error) { return control.Files(asked.Folder) })
-	case string(ChangesMethod):
-		return answered(ChangesMethod, params, control.Changes)
-	case string(ReadMethod):
-		return answered(ReadMethod, params, control.Read)
-	case string(DiffMethod):
-		return answered(DiffMethod, params, control.Diff)
-	}
-	return nil, failure.Wrap(jsonrpc.UnknownMethod, method, nil)
+// add answers a request with a handler of its types.
+func add[Asked, Answered any](answers map[string]Answer, request Request[Asked, Answered], handle func(Asked) (Answered, error)) {
+	answers[string(request)] = On(request, handle)
 }
 
-func reviewResult(source ReviewSource, method string, params json.RawMessage) (any, error) {
-	if method == string(ReviewListMethod) {
-		return answered(ReviewListMethod, params, func(asked FolderParams) ([]Review, error) { return source.List(asked.Folder) })
+// initialized answers initialize with the protocol's version, giving the settings to initialize.
+func initialized(initialize Initialize) Answer {
+	return func(params json.RawMessage) (any, error) {
+		if initialize != nil {
+			var asked InitializeParams
+			// unreadable params mean no settings: the version answered tells Coddy if the protocol matches
+			_ = json.Unmarshal(params, &asked)
+			initialize(asked.Settings)
+		}
+		return InitializeResult{ProtocolVersion: ProtocolVersion}, nil
 	}
-	return answered(ReviewCommentsMethod, params, source.Comments)
-}
-
-// answered decodes a request's params and answers them with handle, which the compiler holds to
-// the request's types.
-func answered[Asked, Answer any](request Request[Asked, Answer], params json.RawMessage, handle func(Asked) (Answer, error)) (any, error) {
-	var asked Asked
-	if err := json.Unmarshal(params, &asked); err != nil {
-		return nil, failure.Wrap(jsonrpc.BadMessage, string(request), err)
-	}
-	return handle(asked)
 }

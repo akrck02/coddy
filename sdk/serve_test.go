@@ -78,9 +78,9 @@ func TestARequestThePluginDoesNotAnswerIsAnErrorReplyNotAnEnd(test *testing.T) {
 }
 
 func TestEachErrorCarriesItsCode(test *testing.T) {
-	_, unknown := resultOf(Handlers{}, "tree/list", nil)
+	_, unknown := resultOf(answersOf(Handlers{}), "tree/list", nil)
 	run := func(ActionParams) (ActionResult, error) { return ActionResult{}, nil }
-	_, badParams := resultOf(Handlers{RunAction: run}, string(RunActionMethod), []byte(`"not an object"`))
+	_, badParams := resultOf(answersOf(Handlers{RunAction: run}), string(RunActionMethod), []byte(`"not an object"`))
 	if !failure.Is(unknown, jsonrpc.UnknownMethod) {
 		test.Errorf("a request not answered gave %v", unknown)
 	}
