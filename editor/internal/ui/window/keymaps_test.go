@@ -220,3 +220,24 @@ func firstLine(text string) string {
 	line, _, _ := strings.Cut(text, "\n")
 	return line
 }
+
+// A key changed is written to its profile, so the next start of Coddy runs it; a key removed from
+// another command stays removed too.
+func TestAKeyChangedIsStillThereAfterARestart(test *testing.T) {
+	application, _ := keysReader(test)
+	newWindow(test, application)
+	if err := application.commands.ChangeKey("open-folder", 0, pressOf(test, "Command+F")); err != nil {
+		test.Fatal(err)
+	}
+	chooser := &folderChooser{}
+	restarted := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true,
+		KeymapsFolder: application.keymapsFolder(), KeyProfile: application.KeyProfile(), ChooseFolder: chooser.choose})
+	window := newWindow(test, restarted)
+	press(window, input.KeyF, input.KeySuper)
+	if chooser.opened != 1 {
+		test.Error("⌘F, written as the key to open a folder, did not open the chooser after a restart")
+	}
+	if found, _ := restarted.commands.Command("find-text-in-project"); len(found.Keys) != 0 {
+		test.Errorf("after a restart the search in a project has %v again, want no key", labels(found.Keys))
+	}
+}
