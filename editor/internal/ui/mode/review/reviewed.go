@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"sync"
 
 	"github.com/akrck02/coddy/editor/internal/configuration"
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -14,10 +13,10 @@ import (
 )
 
 // Reviewed remembers the files marked as viewed by their text, so a file that changes again is
-// not viewed; it is kept in a file of the reader's own, never in the repositories.
+// not viewed; it is kept in a file of the reader's own, never in the repositories. Like the mode
+// that holds it, it is only touched from the interface's goroutine.
 type Reviewed struct {
 	path   string
-	mutex  sync.Mutex
 	marked map[string]map[string]string // repository → file → the fingerprint it was viewed at
 }
 
@@ -48,8 +47,6 @@ func (reviewed *Reviewed) IsViewed(project *project.Project, path string) bool {
 	if !known {
 		return false
 	}
-	reviewed.mutex.Lock()
-	defer reviewed.mutex.Unlock()
 	return reviewed.marked[project.Path][path] == fingerprint
 }
 
@@ -59,7 +56,6 @@ func (reviewed *Reviewed) SetViewed(project *project.Project, path string, viewe
 	if !known {
 		return nil
 	}
-	reviewed.mutex.Lock()
 	files := reviewed.marked[project.Path]
 	if files == nil {
 		files = map[string]string{}
@@ -71,7 +67,6 @@ func (reviewed *Reviewed) SetViewed(project *project.Project, path string, viewe
 		delete(files, path)
 	}
 	content, err := json.MarshalIndent(reviewed.marked, "", "  ")
-	reviewed.mutex.Unlock()
 	if err != nil {
 		return failure.Wrap(MarksNotKept, reviewed.path, err)
 	}
