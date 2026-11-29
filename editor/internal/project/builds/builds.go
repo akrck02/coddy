@@ -21,8 +21,10 @@ type Build struct {
 type Reader interface {
 	// Files are the names of its build files: "pom.xml".
 	Files() []string
-	// Read adds to a build what its files say; folder names the project when its build does not.
-	Read(build *Build, folder string, files []File)
+	// OutputFolders are the folders its tool writes, whose files are never read: "target".
+	OutputFolders() []string
+	// Read is what its files say; folder names the project when its build does not.
+	Read(folder string, files []File) Build
 }
 
 // File is a build file, its path relative to the project and with slashes.
@@ -31,24 +33,26 @@ type File struct {
 	Content []byte
 }
 
-// notBuildFolders are folders whose files a build or a tool wrote: never a build to read.
-var notBuildFolders = []string{"build", "target", "node_modules"}
-
-// Read reads a project's build files among its files, at any depth outside a build's output.
+// Read reads a project's build files among its files, at any depth outside hidden folders and
+// each reader's output.
 func Read(folder string, files []string, readers []Reader) Build {
 	var build Build
 	for _, reader := range readers {
-		reader.Read(&build, folder, readFiles(folder, files, reader.Files()))
+		read := reader.Read(folder, readFiles(folder, files, reader))
+		build.Publishes = append(build.Publishes, read.Publishes...)
+		build.Depends = append(build.Depends, read.Depends...)
+		build.NotUnderstood = append(build.NotUnderstood, read.NotUnderstood...)
 	}
 	build.tidy()
 	return build
 }
 
-// readFiles reads the build files of the given names; an unreadable one is left out, as if missing.
-func readFiles(folder string, files, names []string) []File {
+// readFiles reads a reader's build files; an unreadable one is left out, as if missing.
+func readFiles(folder string, files []string, reader Reader) []File {
 	var read []File
+	names, outputs := reader.Files(), reader.OutputFolders()
 	for _, path := range files {
-		if inBuildOutput(path) || !slices.Contains(names, filepath.Base(path)) {
+		if leftOut(path, outputs) || !slices.Contains(names, filepath.Base(path)) {
 			continue
 		}
 		content, err := os.ReadFile(filepath.Join(folder, filepath.FromSlash(path)))
@@ -59,10 +63,10 @@ func readFiles(folder string, files, names []string) []File {
 	return read
 }
 
-// inBuildOutput tells whether a file is in a folder a tool wrote, or a hidden one.
-func inBuildOutput(path string) bool {
+// leftOut tells whether a file is in a hidden folder or one of the outputs.
+func leftOut(path string, outputs []string) bool {
 	for _, part := range strings.Split(path, "/") {
-		if slices.Contains(notBuildFolders, part) || strings.HasPrefix(part, ".") {
+		if slices.Contains(outputs, part) || strings.HasPrefix(part, ".") {
 			return true
 		}
 	}

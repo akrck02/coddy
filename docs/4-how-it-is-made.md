@@ -4,6 +4,16 @@ This page is for someone who wants to understand how Coddy works inside before c
 the end you will know how its packages lean on each other, how a frame is drawn, which work runs
 off the frame, and what is kept between frames and why.
 
+## 🧩 The idea: small contracts
+
+Coddy is built from simple, coherent contracts, so an implementation can be written without
+worrying about the rest, and the editor can grow through plugins, later versions and forks. A
+generic package holds only its contract and what is true for every implementation: `builds`
+knows no build system, `versioncontrol` no version control, `tree` no language. What one tool
+knows (Gradle's `build` folder, git's commands) lives in its implementation. Contracts take data
+and give a value back, ask only what every implementation can give, and leave a power only some
+have to an interface of its own, which the caller checks for and does without.
+
 ## 🧱 The packages, in layers
 
 Think of the code as a building: each floor rests on the ones below and never on those above.

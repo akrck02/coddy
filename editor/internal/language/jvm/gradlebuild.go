@@ -24,13 +24,20 @@ var (
 	gradleOther = regexp.MustCompile(`(?m)^\s*(?:api|implementation|compileOnly|runtimeOnly)\s*\(?\s*(libs\.[\w.]+|[a-z]\w*\([^)]*\))`)
 )
 
-var gradleFiles = []string{"settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts"}
+var (
+	gradleFiles   = []string{"settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts"}
+	gradleOutputs = []string{"build"}
+)
 
 // Files are Gradle's settings and build files, in Groovy and in Kotlin.
 func (gradle) Files() []string { return gradleFiles }
 
+// OutputFolders is where Gradle writes what it builds.
+func (gradle) OutputFolders() []string { return gradleOutputs }
+
 // Read reads the project's name (its folder's when the settings say none) and group; it publishes group:name.
-func (gradle) Read(build *builds.Build, folder string, files []builds.File) {
+func (gradle) Read(folder string, files []builds.File) builds.Build {
+	var build builds.Build
 	group, name := "", filepath.Base(folder)
 	for _, file := range files {
 		text := string(file.Content)
@@ -40,7 +47,7 @@ func (gradle) Read(build *builds.Build, folder string, files []builds.File) {
 			}
 			continue
 		}
-		group = readGradle(build, text, group)
+		group = readGradle(&build, text, group)
 		if found := gradleArtifact.FindStringSubmatch(text); found != nil {
 			build.Publishes = append(build.Publishes, group+":"+found[1])
 		}
@@ -48,6 +55,7 @@ func (gradle) Read(build *builds.Build, folder string, files []builds.File) {
 	if group != "" {
 		build.Publishes = append(build.Publishes, group+":"+name)
 	}
+	return build
 }
 
 // readGradle reads a Gradle build: its group, if it says one, and its dependencies.

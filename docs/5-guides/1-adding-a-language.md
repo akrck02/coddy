@@ -48,7 +48,9 @@ declare, how their builds are read. Java and Kotlin's is `editor/internal/langua
 of Coddy declares what it needs (`tree.Layout` for the tree, `builds.Reader` for builds, a
 function reading a `language.ClassKind` for the badges), and `cmd/coddy/main.go` gives it `jvm`'s.
 A new language does the same: a package beside `jvm`, implementing what it needs, and its lines
-in `main`. `TestOnlyMainKnowsJava` shows the rule: nothing but `main` imports such a package.
+in `main`. A `builds.Reader`, for instance, says three things: the names of its build files
+(`pom.xml`), the folders its tool writes and that are never read (`target`), and what its files
+publish and depend on. Everything a build system knows stays in its reader. `TestOnlyMainKnowsJava` shows the rule: nothing but `main` imports such a package.
 
 An icon theme chosen in the settings (Catppuccin's, say) draws its own icons over `Icon`; the
 table's icon is the built-in one.

@@ -26,16 +26,24 @@ type pom struct {
 	} `xml:"dependencies>dependency"`
 }
 
-var mavenFiles = []string{"pom.xml"}
+var (
+	mavenFiles   = []string{"pom.xml"}
+	mavenOutputs = []string{"target"}
+)
 
 // Files is Maven's one build file.
 func (maven) Files() []string { return mavenFiles }
 
+// OutputFolders is where Maven writes what it builds.
+func (maven) OutputFolders() []string { return mavenOutputs }
+
 // Read reads each pom of the project; the folder is not needed, as a pom names its artifact.
-func (maven) Read(build *builds.Build, folder string, files []builds.File) {
+func (maven) Read(folder string, files []builds.File) builds.Build {
+	var build builds.Build
 	for _, file := range files {
-		readPom(build, file.Content)
+		readPom(&build, file.Content)
 	}
+	return build
 }
 
 // readPom reads what a pom publishes, its group from its parent's when it has none.
