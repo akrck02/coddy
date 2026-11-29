@@ -1,7 +1,6 @@
 package viewer
 
 import (
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
@@ -23,8 +22,8 @@ func (view *Viewer) layOut() {
 func (view *Viewer) countChanges() {
 	document := view.Document
 	if document.Changed {
-		view.Added, view.Gone = codebase.Counts(document.Diff)
-		view.Marks = codebase.LineMarks(document.Diff)
+		view.Added, view.Gone = Counts(document.Diff)
+		view.Marks = LineMarks(document.Diff)
 	}
 }
 

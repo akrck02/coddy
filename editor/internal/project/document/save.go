@@ -1,4 +1,4 @@
-package codebase
+package document
 
 import (
 	"crypto/sha256"
@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/go-renderer/failure"
 )
 
@@ -20,7 +21,7 @@ type Stamp struct {
 }
 
 // StampOf reads a file's stamp now; a missing file has an empty one.
-func StampOf(project *Project, path string) (Stamp, error) {
+func StampOf(project *project.Project, path string) (Stamp, error) {
 	full, err := pathIn(project, path)
 	if err != nil {
 		return Stamp{}, err
@@ -37,7 +38,7 @@ func StampOf(project *Project, path string) (Stamp, error) {
 
 // Save writes a file whole, never half, keeping its permissions; the only write inside a
 // repository. It refuses when the file changed since read, and returns the new stamp.
-func Save(project *Project, path, content string, read Stamp) (Stamp, error) {
+func Save(project *project.Project, path, content string, read Stamp) (Stamp, error) {
 	full, err := pathIn(project, path)
 	if err != nil {
 		return Stamp{}, err
@@ -105,7 +106,7 @@ func writeWhole(full string, content []byte) error {
 
 // pathIn is a file's full path, refusing one that leads out of the project. Links are followed,
 // so a save writes the target; a link to nothing is refused.
-func pathIn(project *Project, path string) (string, error) {
+func pathIn(project *project.Project, path string) (string, error) {
 	full := filepath.Join(project.Path, filepath.FromSlash(path))
 	if filepath.IsAbs(path) || !inside(project.Path, full) {
 		return "", failure.Wrap(OutsideTheProject, path, nil)

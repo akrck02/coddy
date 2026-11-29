@@ -2,13 +2,15 @@ package uses
 
 import (
 	"context"
-	"github.com/akrck02/coddy/editor/internal/action"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"strconv"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/builds"
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/coddy/editor/internal/project/builds"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/workspace"
+
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
@@ -19,20 +21,20 @@ import (
 
 // window is a window of projects for the mode to work in, noting what it is asked.
 type window struct {
-	projects []*codebase.Project
+	projects []*project.Project
 	revealed []mode.Use
 	toast    string
 }
 
-func (fake *window) Look() theme.Look                       { return theme.BuiltIn()[0].Look }
-func (fake *window) Projects() []*codebase.Project          { return fake.projects }
-func (fake *window) Hidden(*codebase.Project) bool          { return false }
-func (fake *window) ChangedFiles() []codebase.FileReference { return nil }
-func (fake *window) Shows(codebase.FileReference) bool      { return true }
-func (fake *window) Reveal(codebase.FileReference)          {}
-func (fake *window) FocusViewer()                           {}
-func (fake *window) Target() (codebase.FileReference, bool, bool) {
-	return codebase.FileReference{}, false, false
+func (fake *window) Look() theme.Look                        { return theme.BuiltIn()[0].Look }
+func (fake *window) Projects() []*project.Project            { return fake.projects }
+func (fake *window) Hidden(*project.Project) bool            { return false }
+func (fake *window) ChangedFiles() []workspace.FileReference { return nil }
+func (fake *window) Shows(workspace.FileReference) bool      { return true }
+func (fake *window) Reveal(workspace.FileReference)          {}
+func (fake *window) FocusViewer()                            {}
+func (fake *window) Target() (workspace.FileReference, bool, bool) {
+	return workspace.FileReference{}, false, false
 }
 func (fake *window) Loading() bool      { return false }
 func (fake *window) Toast(words string) { fake.toast = words }
@@ -42,7 +44,7 @@ func (fake *window) OwnBinding(id string) shortcut.Binding {
 	return shortcut.Binding{Action: action.Action{ID: id, Description: id}}
 }
 func (fake *window) Run(_ string, do func(stop context.Context) func()) { do(context.Background())() }
-func (fake *window) RevealLine(file codebase.FileReference, line int) {
+func (fake *window) RevealLine(file workspace.FileReference, line int) {
 	fake.revealed = append(fake.revealed, mode.Use{File: file, Line: line})
 }
 
@@ -51,16 +53,16 @@ func (fake *window) SearchUsesAgain() {}
 // UsersOf says the Keeper class is used by quay's Dock, twice, and lighthouse's Lens.
 func (fake *window) UsersOf(use mode.Use, done func(string, []mode.Use)) bool {
 	done("Keeper", []mode.Use{
-		{File: codebase.FileReference{Project: 0, Path: "Dock.java"}, Line: 5},
-		{File: codebase.FileReference{Project: 1, Path: "Lens.java"}, Line: 8},
-		{File: codebase.FileReference{Project: 0, Path: "Dock.java"}, Line: 7},
+		{File: workspace.FileReference{Project: 0, Path: "Dock.java"}, Line: 5},
+		{File: workspace.FileReference{Project: 1, Path: "Lens.java"}, Line: 8},
+		{File: workspace.FileReference{Project: 0, Path: "Dock.java"}, Line: 7},
 	})
 	return true
 }
 
 // lamps is the uses mode with the uses of Lamp in three projects, harbour with changes.
 func lamps() (*Mode, *window) {
-	fake := &window{projects: []*codebase.Project{
+	fake := &window{projects: []*project.Project{
 		{Name: "quay", Path: "/quay"},
 		{Name: "lighthouse", Path: "/lighthouse"},
 		{Name: "harbour", Path: "/harbour", Changes: []versioncontrol.Change{{Path: "Keeper.java"}}},
@@ -68,10 +70,10 @@ func lamps() (*Mode, *window) {
 	uses := New(nil)
 	uses.Start(fake)
 	uses.SetUses("Lamp", 1, []mode.Use{
-		{File: codebase.FileReference{Project: 0, Path: "Quay.java"}, Line: 4, Start: 4, End: 8},
-		{File: codebase.FileReference{Project: 2, Path: "Keeper.java"}, Line: 9, Start: 2, End: 6},
-		{File: codebase.FileReference{Project: 1, Path: "Lamp.java"}, Line: 3, Start: 13, End: 17},
-		{File: codebase.FileReference{Project: 2, Path: "Keeper.java"}, Line: 2, Start: 7, End: 11},
+		{File: workspace.FileReference{Project: 0, Path: "Quay.java"}, Line: 4, Start: 4, End: 8},
+		{File: workspace.FileReference{Project: 2, Path: "Keeper.java"}, Line: 9, Start: 2, End: 6},
+		{File: workspace.FileReference{Project: 1, Path: "Lamp.java"}, Line: 3, Start: 13, End: 17},
+		{File: workspace.FileReference{Project: 2, Path: "Keeper.java"}, Line: 2, Start: 7, End: 11},
 	}, "")
 	return uses, fake
 }
@@ -162,7 +164,7 @@ func TestACanvasFitsItsSceneAndFindsTheBoxUnderThePointer(test *testing.T) {
 
 func TestAFileOfTheNameGraphOpensALevelFurther(test *testing.T) {
 	uses, fake := lamps()
-	keeper := codebase.FileReference{Project: 2, Path: "Keeper.java"}
+	keeper := workspace.FileReference{Project: 2, Path: "Keeper.java"}
 	uses.open(keeper)
 	graph := uses.nameScene()
 	var callers []box
@@ -201,7 +203,7 @@ func hasLabel(graph scene, label string) bool {
 func TestUsesNoServerConfirmedAreCountedApart(test *testing.T) {
 	uses, _ := lamps()
 	found := append([]mode.Use{}, uses.uses...)
-	found = append(found, mode.Use{File: codebase.FileReference{Project: 2, Path: "Pier.kt"}, Line: 5, Start: 10, End: 14, Probable: true})
+	found = append(found, mode.Use{File: workspace.FileReference{Project: 2, Path: "Pier.kt"}, Line: 5, Start: 10, End: 14, Probable: true})
 	uses.SetUses("Lamp", 1, found, "")
 	harbour := uses.Decorate(sidebar.Row{Kind: sidebar.ProjectRow, Project: 2})
 	if len(harbour.Words) == 0 || harbour.Words[0].Text != "2+1?" {
@@ -210,7 +212,7 @@ func TestUsesNoServerConfirmedAreCountedApart(test *testing.T) {
 	if header := uses.Header(); header != "0 of 5 seen · 1 probable" {
 		test.Errorf("the header says %q", header)
 	}
-	pier := codebase.FileReference{Project: 2, Path: "Pier.kt"}
+	pier := workspace.FileReference{Project: 2, Path: "Pier.kt"}
 	if uses.fileCount(pier) != "1?" || uses.fileKind(pier) != plainBox {
 		test.Errorf("Pier.kt's box says %q, drawn as %d", uses.fileCount(pier), uses.fileKind(pier))
 	}

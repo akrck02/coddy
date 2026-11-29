@@ -3,13 +3,14 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/action"
-	"github.com/akrck02/coddy/editor/internal/builds"
-	ui "github.com/akrck02/go-ui"
 	"sync/atomic"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/coddy/editor/internal/project/builds"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
+	ui "github.com/akrck02/go-ui"
+
 	"github.com/akrck02/coddy/editor/internal/execution/work"
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/lsp"
@@ -99,7 +100,7 @@ type Settings struct {
 	// Java and Kotlin. Without it a project is a tree of its folders and no build is read.
 
 	// Layouts are the kinds of project laid out as an IDE of their language shows them.
-	Layouts []codebase.Layout
+	Layouts []tree.Layout
 	// ReadClassKind reads what a class file of a folder declares, for its badge.
 	ReadClassKind func(folder, path string) language.ClassKind
 	// BuildReaders read what a project's builds publish and depend on, for the uses mode.
@@ -127,7 +128,7 @@ type Window struct {
 	workspace    workspace.Workspace
 	loading      int
 	candidates   []finder.Candidate
-	changedOrder []codebase.FileReference
+	changedOrder []workspace.FileReference
 	work         *work.Queue
 	// made is the file a plugin's action made last, which the menu offers to open
 	made made
@@ -202,8 +203,8 @@ type Window struct {
 	look     theme.Look
 	// classKinds are what the Java and Kotlin files declare, read as they come into sight;
 	// kindsWanted are those asked for since the last frame
-	classKinds  map[codebase.FileReference]language.ClassKind
-	kindsWanted []codebase.FileReference
+	classKinds  map[workspace.FileReference]language.ClassKind
+	kindsWanted []workspace.FileReference
 	tap         *pane.Tap
 	keys        pane.Keys
 	toast       string // a note to show, taken by the next frame
@@ -240,7 +241,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		onlyChanged:   settings.OnlyChanged,
 		focus:         sidebarPane,
 		sidebarFolded: settings.SidebarFolded,
-		classKinds:    map[codebase.FileReference]language.ClassKind{},
+		classKinds:    map[workspace.FileReference]language.ClassKind{},
 	}
 	application.workspace.SetDocumentMegabytes(settings.DocumentMegabytes)
 	application.servers = servers.New(servers.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Gradle: settings.Gradle},

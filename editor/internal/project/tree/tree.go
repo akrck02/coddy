@@ -1,4 +1,5 @@
-package codebase
+// Package tree lays a project's files out as folders, as on disk or as a language's Layout says.
+package tree
 
 import (
 	"path"
@@ -19,8 +20,8 @@ type Folder struct {
 	IsProject bool
 }
 
-// BuildTree makes a tree of folders from file paths, counting the changed ones in each folder.
-func BuildTree(paths []string, isChanged func(path string) bool) *Folder {
+// Build makes a tree of folders from file paths, counting the changed ones in each folder.
+func Build(paths []string, isChanged func(path string) bool) *Folder {
 	root := BuildFolders(paths, isChanged)
 	for _, child := range root.Folders {
 		compress(child)
@@ -28,8 +29,8 @@ func BuildTree(paths []string, isChanged func(path string) bool) *Folder {
 	return root
 }
 
-// BuildTreeAround makes a plain folder's tree with an empty folder at each place of a project inside it.
-func BuildTreeAround(paths, places []string, isChanged func(path string) bool) *Folder {
+// BuildAround makes a plain folder's tree with an empty folder at each place of a project inside it.
+func BuildAround(paths, places []string, isChanged func(path string) bool) *Folder {
 	root := BuildFolders(paths, isChanged)
 	byPath := map[string]*Folder{}
 	indexFolders(root, byPath)

@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/language"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
@@ -18,7 +18,7 @@ var sourceRoot = regexp.MustCompile(`(^|/)src/([A-Za-z0-9_-]+)/(java|kotlin|groo
 // IsProject tells whether a project's files are laid out as Gradle or Maven lay them out.
 func IsProject(paths []string) bool {
 	for _, path := range paths {
-		if isBuildFile(codebase.BaseName(path)) || strings.Contains(path, "src/main/java/") || strings.Contains(path, "src/main/kotlin/") {
+		if isBuildFile(tree.BaseName(path)) || strings.Contains(path, "src/main/java/") || strings.Contains(path, "src/main/kotlin/") {
 			return true
 		}
 	}
@@ -27,39 +27,39 @@ func IsProject(paths []string) bool {
 
 // BuildTree makes a project's tree as IntelliJ shows it: modules and source roots marked, and
 // packages holding only one package joined with dots ("com.example.lighthouse.lamp").
-func BuildTree(paths []string, isChanged func(path string) bool) *codebase.Folder {
-	root := codebase.BuildFolders(paths, isChanged)
-	markRoles(root, codebase.PlainFolder)
+func BuildTree(paths []string, isChanged func(path string) bool) *tree.Folder {
+	root := tree.BuildFolders(paths, isChanged)
+	markRoles(root, tree.PlainFolder)
 	return root
 }
 
 // markRoles marks each folder's role from where it is, and joins the packages of source roots.
-func markRoles(folder *codebase.Folder, inside codebase.FolderRole) {
+func markRoles(folder *tree.Folder, inside tree.FolderRole) {
 	for _, path := range folder.Files {
-		if isBuildFile(codebase.BaseName(path)) && folder.Path != "" {
-			folder.Role = codebase.ModuleFolder
+		if isBuildFile(tree.BaseName(path)) && folder.Path != "" {
+			folder.Role = tree.ModuleFolder
 		}
 	}
 	for _, child := range folder.Folders {
 		switch {
-		case inside == codebase.SourceRoot || inside == codebase.TestRoot:
-			child.Role = codebase.PackageFolder
+		case inside == tree.SourceRoot || inside == tree.TestRoot:
+			child.Role = tree.PackageFolder
 			compactPackages(child)
 			markRoles(child, inside)
 			continue
-		case inside == codebase.PlainFolder:
+		case inside == tree.PlainFolder:
 			if match := sourceRoot.FindStringSubmatch(child.Path); match != nil {
 				test := strings.Contains(strings.ToLower(match[2]), "test")
 				resources := match[3] == "resources" || match[3] == "res" || match[3] == "assets"
 				switch {
 				case resources && test:
-					child.Role = codebase.TestResourceRoot
+					child.Role = tree.TestResourceRoot
 				case resources:
-					child.Role = codebase.ResourceRoot
+					child.Role = tree.ResourceRoot
 				case test:
-					child.Role = codebase.TestRoot
+					child.Role = tree.TestRoot
 				default:
-					child.Role = codebase.SourceRoot
+					child.Role = tree.SourceRoot
 				}
 				markRoles(child, child.Role)
 				continue
@@ -70,7 +70,7 @@ func markRoles(folder *codebase.Folder, inside codebase.FolderRole) {
 }
 
 // compactPackages joins a package with its only package while it holds no files, with a dot.
-func compactPackages(folder *codebase.Folder) {
+func compactPackages(folder *tree.Folder) {
 	for len(folder.Files) == 0 && len(folder.Folders) == 1 {
 		only := folder.Folders[0]
 		folder.Name += "." + only.Name
@@ -84,7 +84,7 @@ var declaration = regexp.MustCompile(`(?m)^[ \t]*(?:(?:public|private|protected|
 
 // KindOf reads what a source file declares under its own name (Lamp for Lamp.java).
 func KindOf(path string, content []byte) language.ClassKind {
-	name := codebase.BaseName(path)
+	name := tree.BaseName(path)
 	if dot := strings.LastIndexByte(name, '.'); dot > 0 {
 		name = name[:dot]
 	}

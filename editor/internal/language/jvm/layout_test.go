@@ -3,17 +3,17 @@ package jvm
 import (
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
 )
 
 func TestAGradleOrMavenProjectIsLaidOutAsIntelliJShowsIt(test *testing.T) {
 	for _, build := range []string{"build.gradle", "pom.xml"} {
 		paths := []string{build, "core/" + build, "core/src/main/java/com/example/lamp/Light.java"}
-		layout := codebase.LayoutOf([]codebase.Layout{Layout}, paths)
+		layout := tree.LayoutOf([]tree.Layout{Layout}, paths)
 		if layout != Layout {
 			test.Fatalf("a project with %s took %T, want the Java layout", build, layout)
 		}
-		if core := layout.Tree(paths, nil).Folders[0]; core.Role != codebase.ModuleFolder {
+		if core := layout.Tree(paths, nil).Folders[0]; core.Role != tree.ModuleFolder {
 			test.Errorf("in a project with %s, core has role %d, want a module", build, core.Role)
 		}
 	}

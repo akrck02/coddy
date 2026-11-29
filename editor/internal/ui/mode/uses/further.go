@@ -5,8 +5,8 @@ import (
 	"path"
 	"sort"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // opened is a file of the name graph opened a level further: the declaration a use of it is in, a
@@ -21,7 +21,7 @@ const callerGap = 120 // between a file and the files that use its declaration
 
 // open opens a file of the name graph a level further, asking its server who uses the declaration
 // a use of it is in; or closes it again.
-func (uses *Mode) open(file codebase.FileReference) {
+func (uses *Mode) open(file workspace.FileReference) {
 	uses.forgetNameScene()
 	if uses.graphs.opened[file] != nil {
 		delete(uses.graphs.opened, file)
@@ -33,7 +33,7 @@ func (uses *Mode) open(file codebase.FileReference) {
 		return
 	}
 	if uses.graphs.opened == nil {
-		uses.graphs.opened = map[codebase.FileReference]*opened{}
+		uses.graphs.opened = map[workspace.FileReference]*opened{}
 	}
 	book := uses.graphs.opened // a new search starts another
 	book[file] = &opened{asking: true}
@@ -56,7 +56,7 @@ func (uses *Mode) open(file codebase.FileReference) {
 
 // askedUse is the use of a file to ask about: the one n went to, if it is there, or else its last,
 // as the first is most often an import, in no declaration.
-func (uses *Mode) askedUse(file codebase.FileReference) mode.Use {
+func (uses *Mode) askedUse(file workspace.FileReference) mode.Use {
 	if uses.current >= 0 && uses.current < len(uses.uses) && uses.uses[uses.current].File == file {
 		return uses.uses[uses.current]
 	}
@@ -65,7 +65,7 @@ func (uses *Mode) askedUse(file codebase.FileReference) mode.Use {
 }
 
 // fileLabel is a file box's label: its name, and the declaration it was opened on.
-func (uses *Mode) fileLabel(file codebase.FileReference) string {
+func (uses *Mode) fileLabel(file workspace.FileReference) string {
 	label := path.Base(file.Path)
 	switch further := uses.graphs.opened[file]; {
 	case further == nil:
@@ -107,9 +107,9 @@ func (uses *Mode) placeCallers(graph *scene, fileBox int, side int, below *float
 }
 
 // callerFiles are the files of some uses, by project and path, and the uses of each.
-func callerFiles(users []mode.Use) ([]codebase.FileReference, map[codebase.FileReference][]mode.Use) {
-	byFile := map[codebase.FileReference][]mode.Use{}
-	var files []codebase.FileReference
+func callerFiles(users []mode.Use) ([]workspace.FileReference, map[workspace.FileReference][]mode.Use) {
+	byFile := map[workspace.FileReference][]mode.Use{}
+	var files []workspace.FileReference
 	for _, user := range users {
 		if byFile[user.File] == nil {
 			files = append(files, user.File)

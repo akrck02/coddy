@@ -2,33 +2,35 @@ package finder
 
 import (
 	"context"
-	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
+	"github.com/akrck02/coddy/editor/internal/workspace"
+
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 )
 
 // fakeWindow is a window of one project that runs its work at once and keeps the file it opened.
 type fakeWindow struct {
-	projects   []*codebase.Project
+	projects   []*project.Project
 	candidates []Candidate
-	opened     codebase.FileReference
+	opened     workspace.FileReference
 	openedLine int
 }
 
-func (window *fakeWindow) Look() theme.Look              { return theme.Look{} }
-func (window *fakeWindow) Keys() pane.Keys               { return pane.Keys{} }
-func (window *fakeWindow) Projects() []*codebase.Project { return window.projects }
-func (window *fakeWindow) Candidates() []Candidate       { return window.candidates }
-func (window *fakeWindow) Searchable(project int) bool   { return true }
-func (window *fakeWindow) WorkingTree() bool             { return true }
-func (window *fakeWindow) Synchronous() bool             { return true }
-func (window *fakeWindow) Cancel(key string)             {}
+func (window *fakeWindow) Look() theme.Look             { return theme.Look{} }
+func (window *fakeWindow) Keys() pane.Keys              { return pane.Keys{} }
+func (window *fakeWindow) Projects() []*project.Project { return window.projects }
+func (window *fakeWindow) Candidates() []Candidate      { return window.candidates }
+func (window *fakeWindow) Searchable(project int) bool  { return true }
+func (window *fakeWindow) WorkingTree() bool            { return true }
+func (window *fakeWindow) Synchronous() bool            { return true }
+func (window *fakeWindow) Cancel(key string)            {}
 
 func (window *fakeWindow) Read(stop context.Context, reading func()) bool {
 	reading()
@@ -41,7 +43,7 @@ func (window *fakeWindow) Run(key string, do func(stop context.Context) func()) 
 	}
 }
 
-func (window *fakeWindow) OpenAt(file codebase.FileReference, line int) {
+func (window *fakeWindow) OpenAt(file workspace.FileReference, line int) {
 	window.opened, window.openedLine = file, line
 }
 
@@ -60,7 +62,7 @@ func newFakeWindow(test *testing.T) *fakeWindow {
 		}
 	}
 	return &fakeWindow{
-		projects: []*codebase.Project{{Name: "lighthouse", Path: folder, Control: git.Control}},
+		projects: []*project.Project{{Name: "lighthouse", Path: folder, Control: git.Control}},
 		candidates: []Candidate{
 			{Project: 0, Path: "lamp.go", Label: "lighthouse/lamp.go"},
 			{Project: 0, Path: "tower.md", Label: "lighthouse/tower.md"},

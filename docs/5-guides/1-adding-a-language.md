@@ -45,7 +45,7 @@ extension is already another language's. Code elsewhere asks the table (`languag
 
 Some languages need code, not only a line: how an IDE lays their projects out, what their files
 declare, how their builds are read. Java and Kotlin's is `editor/internal/language/jvm`. Each part
-of Coddy declares what it needs (`codebase.Layout` for the tree, `builds.Reader` for builds, a
+of Coddy declares what it needs (`tree.Layout` for the tree, `builds.Reader` for builds, a
 function reading a `language.ClassKind` for the badges), and `cmd/coddy/main.go` gives it `jvm`'s.
 A new language does the same: a package beside `jvm`, implementing what it needs, and its lines
 in `main`. `TestOnlyMainKnowsJava` shows the rule: nothing but `main` imports such a package.

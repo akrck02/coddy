@@ -7,8 +7,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/language"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 )
 
 // Jars finds, among the open projects, the source of a class a server points into a jar: in a
@@ -19,12 +20,12 @@ type jars struct{}
 
 // SourceOf is the source file of a class among the projects, and the line (from 0) and character
 // where the name is declared: the jar's lines need not be the source's.
-func (jars) SourceOf(projects []*codebase.Project, packageName, class, name string, jarLine int) (path string, line, column int, found bool) {
+func (jars) SourceOf(projects []*project.Project, packageName, class, name string, jarLine int) (path string, line, column int, found bool) {
 	source, found := sourceOfClass(projects, strings.ReplaceAll(packageName, ".", "/"), class)
 	if !found {
 		return "", 0, 0, false
 	}
-	lines := codebase.LinesOfFile(source)
+	lines := document.Lines(source)
 	line = declarationLine(lines, name, jarLine)
 	if line < len(lines) {
 		column = max(wordColumn(lines[line], name), 0)
@@ -34,7 +35,7 @@ func (jars) SourceOf(projects []*codebase.Project, packageName, class, name stri
 
 // sourceOfClass is the source of a class in a folder of packages: Class.java, Class.kt, Name.kt for
 // NameKt, or else any Kotlin file there that declares it.
-func sourceOfClass(projects []*codebase.Project, folder, class string) (string, bool) {
+func sourceOfClass(projects []*project.Project, folder, class string) (string, bool) {
 	kotlin := kotlinExtension()
 	var names []string
 	for _, extension := range language.ClassExtensions() {
@@ -80,7 +81,7 @@ func memberDeclaration(name string) *regexp.Regexp {
 }
 
 // sourceOf is the open project file whose path ends with a class's path, main sources first.
-func sourceOf(projects []*codebase.Project, classPath string) (string, bool) {
+func sourceOf(projects []*project.Project, classPath string) (string, bool) {
 	var other string
 	for _, project := range projects {
 		for _, file := range project.Files {

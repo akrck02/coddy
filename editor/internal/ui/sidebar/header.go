@@ -1,7 +1,7 @@
 package sidebar
 
 import (
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -77,7 +77,7 @@ func (sidebar *Sidebar) buildEnteredHeader(context *ui.Context, window Window) {
 }
 
 // enteredCount is what the mode counts in the project entered, and its style.
-func (sidebar *Sidebar) enteredCount(context *ui.Context, index int, project *codebase.Project) (string, ui.TextStyle) {
+func (sidebar *Sidebar) enteredCount(context *ui.Context, index int, project *project.Project) (string, ui.TextStyle) {
 	palette := context.Theme
 	count, countStyle := "", ui.TextStyle{Size: palette.SmallTextSize, Weight: draw2d.Mono, Color: palette.Warning}
 	if len(project.Changes) == 0 {

@@ -1,25 +1,27 @@
 package workspace
 
 import (
-	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project/document"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
+
+	"github.com/akrck02/coddy/editor/internal/project"
 )
 
 // workspaceWithFile is a workspace with one project, a plain folder holding one file.
-func workspaceWithFile(test *testing.T, content string) (Workspace, codebase.FileReference, string) {
+func workspaceWithFile(test *testing.T, content string) (Workspace, FileReference, string) {
 	folder := test.TempDir()
 	path := filepath.Join(folder, "harbour.txt")
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		test.Fatal(err)
 	}
 	opened := newWithGit("", true)
-	opened.Projects = []*codebase.Project{{Name: "harbour", Path: folder}}
-	return opened, codebase.FileReference{Project: 0, Path: "harbour.txt"}, path
+	opened.Projects = []*project.Project{{Name: "harbour", Path: folder}}
+	return opened, FileReference{Project: 0, Path: "harbour.txt"}, path
 }
 
 func TestADocumentChangedOnDiskIsReadAgain(test *testing.T) {
@@ -37,10 +39,10 @@ func TestADocumentChangedOnDiskIsReadAgain(test *testing.T) {
 }
 
 func TestACacheOverItsBudgetForgetsTheLeastRecentlyUsedDocument(test *testing.T) {
-	document := &codebase.Document{Text: "a line of text"}
+	document := &document.Document{Text: "a line of text"}
 	size := sizeOf(document)
 	cache := newDocumentCache(2 * size)
-	first, second, third := codebase.FileReference{Path: "first"}, codebase.FileReference{Path: "second"}, codebase.FileReference{Path: "third"}
+	first, second, third := FileReference{Path: "first"}, FileReference{Path: "second"}, FileReference{Path: "third"}
 	cache.keep(Read{Reference: first, Document: document})
 	cache.keep(Read{Reference: second, Document: document})
 	cache.take(first, diskStamp{}) // the first is now the most recently used
@@ -48,7 +50,7 @@ func TestACacheOverItsBudgetForgetsTheLeastRecentlyUsedDocument(test *testing.T)
 	if _, kept := cache.take(second, diskStamp{}); kept {
 		test.Error("the least recently used document is kept past the budget")
 	}
-	for _, reference := range []codebase.FileReference{first, third} {
+	for _, reference := range []FileReference{first, third} {
 		if _, kept := cache.take(reference, diskStamp{}); !kept {
 			test.Errorf("%s is forgotten, though it was used more recently", reference.Path)
 		}
@@ -62,11 +64,11 @@ func TestASmallerBudgetForgetsTheLeastRecentlyUsedDocumentsAtOnce(test *testing.
 	opened := newWithGit("", true)
 	opened.SetDocumentMegabytes(64)
 	text := strings.Repeat("a line of text that fills the cache\n", 30000) // about a megabyte
-	references := []codebase.FileReference{{Path: "first"}, {Path: "second"}, {Path: "third"}}
+	references := []FileReference{{Path: "first"}, {Path: "second"}, {Path: "third"}}
 	for _, reference := range references {
-		opened.documents.keep(Read{Reference: reference, Document: &codebase.Document{Text: text}})
+		opened.documents.keep(Read{Reference: reference, Document: &document.Document{Text: text}})
 	}
-	opened.documents.setBudget(2 * sizeOf(&codebase.Document{Text: text}))
+	opened.documents.setBudget(2 * sizeOf(&document.Document{Text: text}))
 	if documents, _ := opened.DocumentUse(); documents != 2 {
 		test.Fatalf("after the budget shrank to two documents, %d are kept", documents)
 	}
@@ -89,7 +91,7 @@ func TestABudgetIsKeptWithinItsEndsInWholeSteps(test *testing.T) {
 func TestAProjectReadAgainForgetsItsDocuments(test *testing.T) {
 	opened, reference, _ := workspaceWithFile(test, "one boat\n")
 	opened.Keep(ReadDocument(opened.Projects[0], reference, true))
-	opened.Loaded(&codebase.Project{Name: "harbour", Path: opened.Projects[0].Path, Loaded: true})
+	opened.Loaded(&project.Project{Name: "harbour", Path: opened.Projects[0].Path, Loaded: true})
 	if !opened.Projects[0].Loaded {
 		test.Error("the project read is not put in the place of the old one")
 	}

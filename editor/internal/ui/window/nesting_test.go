@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // folderWithLooseFiles is makeRepository's folder, with a loose file and a folder of no
@@ -80,7 +80,7 @@ func TestAFileOfARepositoryInsideTheTreeIsRevealed(test *testing.T) {
 	window := newWindow(test, application)
 	lighthouse := application.ProjectIndex(filepath.Join(folder, "lighthouse"))
 	application.sidebar.SetExpanded(application.sidebar.Rows[0], false)
-	application.Reveal(codebase.FileReference{Project: lighthouse, Path: "src/lamp.go"})
+	application.Reveal(workspace.FileReference{Project: lighthouse, Path: "src/lamp.go"})
 	window.Frame()
 	row, found := application.sidebar.SelectedRow()
 	if !found || row.Project != lighthouse || row.Path != "src/lamp.go" {

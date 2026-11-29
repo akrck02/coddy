@@ -4,11 +4,14 @@ package viewer
 
 import (
 	"context"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project/document"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/workspace"
+
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
@@ -53,8 +56,8 @@ type Window interface {
 // Marker is a window that puts a button of its own in the header for a file, such as Viewed.
 type Marker interface {
 	// FileButton is the button for a file, if it has one; PressFileButton presses it.
-	FileButton(file codebase.FileReference) (button Button, shown bool)
-	PressFileButton(file codebase.FileReference)
+	FileButton(file workspace.FileReference) (button Button, shown bool)
+	PressFileButton(file workspace.FileReference)
 }
 
 // Navigator is a window that knows where names are declared and what they are.
@@ -85,9 +88,9 @@ const codeMargin float32 = 10
 
 // Viewer is the view of the file open: what it shows, how, where it is scrolled to, and its edits.
 type Viewer struct {
-	Reference codebase.FileReference
-	Project   *codebase.Project
-	Document  *codebase.Document
+	Reference workspace.FileReference
+	Project   *project.Project
+	Document  *document.Document
 	Request   int // counts the files asked for, so a slow read that was overtaken is dropped
 	showing   bool
 	savedAt   time.Time
@@ -100,21 +103,21 @@ type Viewer struct {
 	unfolded    map[Mode]bool
 	openedFolds map[int]bool // folds opened by hand, by where they start in the diff
 
-	rows []codebase.Row            // the diff's rows as shown
+	rows []Row                     // the diff's rows as shown
 	diff []versioncontrol.DiffLine // the diff the rows show: the file's, or the file unchanged for its uses
 	// Uses are where the file uses a name searched, by line from 1; nil when no mode searches one
-	Uses  map[int][]codebase.Span
+	Uses  map[int][]Span
 	Hunks []int
 	Added int
 	Gone  int
 	// Inline are the words that changed inside a replaced line, by row of the diff
-	Inline map[int]codebase.Span
+	Inline map[int]Span
 	// GoTo is a line to show once the file is read; MarkedLine is the line shown that way
 	GoTo       int
 	GoToColumn int // the character of the line GoTo to put the caret at, from 0
 	MarkedLine int
 	// Marks are the file view's gutter marks: lines added or changed, and where some were removed
-	Marks map[int]codebase.Mark
+	Marks map[int]Mark
 	// Comments are a pull request's comments on the file, by line as it is now (from 1)
 	Comments map[int]string
 
@@ -126,7 +129,7 @@ type Viewer struct {
 	numbers      map[int]string
 	foldWords    map[foldLabel]string
 	added, gone  pane.Words[int]
-	problem      pane.Words[*codebase.Document]
+	problem      pane.Words[*document.Document]
 
 	// formatted shows a Markdown file as it reads; formatting is its text laid out last
 	formatted  bool
@@ -139,7 +142,7 @@ type Viewer struct {
 	colouredVersion int
 	indent          string // what Tab types: a tab, or spaces, as the file indents
 	// editedFrom is the file the edits started from: saving checks the disk against it
-	editedFrom codebase.Stamp
+	editedFrom document.Stamp
 	// reopening keeps the view while Reopen reads the file again
 	reopening bool
 	selecting bool // a press in the code is dragging a selection
@@ -180,7 +183,7 @@ func (view *Viewer) Close() {
 }
 
 // Start begins showing a file, before its text has been read.
-func (view *Viewer) Start(reference codebase.FileReference, project *codebase.Project) {
+func (view *Viewer) Start(reference workspace.FileReference, project *project.Project) {
 	if view.showing && view.Reference == reference && view.Document != nil {
 		return
 	}
@@ -203,7 +206,7 @@ func (view *Viewer) Start(reference codebase.FileReference, project *codebase.Pr
 
 // Show puts a file's text in the view once it has been read: as its diff when showChanges asks for
 // it and the file changed, whole otherwise.
-func (view *Viewer) Show(document *codebase.Document, showChanges bool) {
+func (view *Viewer) Show(document *document.Document, showChanges bool) {
 	keepPlace := view.reopening || (view.Document != nil && view.Document.Path == document.Path)
 	view.reopening = false
 	view.Document = document
@@ -229,7 +232,7 @@ func (view *Viewer) Show(document *codebase.Document, showChanges bool) {
 }
 
 // SetUses gives the uses of the file open, or none, and shows them when the uses view is on.
-func (view *Viewer) SetUses(uses map[int][]codebase.Span) {
+func (view *Viewer) SetUses(uses map[int][]Span) {
 	view.Uses = uses
 	if view.Mode == UsesView && len(uses) == 0 {
 		view.Mode = FileView
@@ -242,7 +245,7 @@ func (view *Viewer) SetUses(uses map[int][]codebase.Span) {
 
 // Reopen opens the file again when its project was read again, as it may have changed, keeping
 // where it was scrolled to.
-func (view *Viewer) Reopen(path string, open func(file codebase.FileReference)) {
+func (view *Viewer) Reopen(path string, open func(file workspace.FileReference)) {
 	if view.showing && view.Project != nil && view.Project.Path == path {
 		offset, sideways := view.List.Offset, view.List.OffsetX
 		view.Document = nil

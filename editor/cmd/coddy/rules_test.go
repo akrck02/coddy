@@ -63,9 +63,9 @@ func TestNoErrorIsMadeWithoutACode(test *testing.T) {
 // Every other file allowed writes only in the reader's own folder or a server's data folder.
 func TestOnlyTheSaveWritesInARepository(test *testing.T) {
 	allowed := map[string]bool{
-		filepath.Join(moduleRoot, "internal/codebase/save.go"):           true,
+		filepath.Join(moduleRoot, "internal/project/document/save.go"):   true,
 		filepath.Join(moduleRoot, "internal/ui/mode/review/reviewed.go"): true,
-		filepath.Join(moduleRoot, "internal/codebase/written.go"):        true,
+		filepath.Join(moduleRoot, "internal/servers/written.go"):         true,
 		filepath.Join(moduleRoot, "internal/lsp/indexes.go"):             true,
 		filepath.Join(moduleRoot, "internal/language/jvm/gradlehome.go"): true,
 		filepath.Join(moduleRoot, "internal/language/jvm/models.go"):     true,
@@ -82,7 +82,7 @@ func TestOnlyTheSaveWritesInARepository(test *testing.T) {
 	for path, source := range goSources(test) {
 		for _, writer := range writers {
 			if strings.Contains(source, writer) && !allowed[path] {
-				test.Errorf("%s writes with %s; only codebase.Save may write in a repository", path, writer)
+				test.Errorf("%s writes with %s; only document.Save may write in a repository", path, writer)
 			}
 		}
 	}

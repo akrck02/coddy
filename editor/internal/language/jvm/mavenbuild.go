@@ -2,9 +2,10 @@ package jvm
 
 import (
 	"encoding/xml"
-	"github.com/akrck02/coddy/editor/internal/builds"
 	"slices"
 	"strings"
+
+	"github.com/akrck02/coddy/editor/internal/project/builds"
 )
 
 // MavenBuilds reads Maven builds: each pom.xml, for what it publishes and its dependencies.

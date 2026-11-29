@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
 )
 
 // makeFolders makes paths under a new temporary folder and returns it; a path ending in "/" is a folder.
@@ -105,7 +105,7 @@ func TestALooseFileIsListedOnceAndARepositorysFilesOnlyUnderIt(test *testing.T) 
 	downloads := makeFolders(test, "guide.pdf", "archive/notes.txt", "archive/harbour/.git/", "archive/harbour/main.go")
 	opened := newWithGit("", true)
 	opened.AddFolders([]string{downloads})
-	var root *codebase.Project
+	var root *project.Project
 	for _, project := range opened.Projects {
 		if project.IsPlainFolder() {
 			root = project
@@ -114,7 +114,7 @@ func TestALooseFileIsListedOnceAndARepositorysFilesOnlyUnderIt(test *testing.T) 
 	if root == nil || root.Path != downloads {
 		test.Fatalf("the projects found are %+v, want the folder opened among them", opened.Projects)
 	}
-	loaded := codebase.LoadProject(context.Background(), root.Path, opened.LoadOptions(root.Path))
+	loaded := project.Load(context.Background(), root.Path, opened.LoadOptions(root.Path))
 	if want := []string{"archive/notes.txt", "guide.pdf"}; !slices.Equal(loaded.Files, want) {
 		test.Errorf("the folder opened lists %v, want %v", loaded.Files, want)
 	}

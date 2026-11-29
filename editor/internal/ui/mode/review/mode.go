@@ -2,9 +2,11 @@ package review
 
 import (
 	"fmt"
-	"github.com/akrck02/coddy/editor/internal/action"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/coddy/editor/internal/workspace"
+
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
@@ -65,7 +67,7 @@ func (review *Mode) Progress() (viewed, total int) {
 }
 
 // IsViewed tells whether a changed file was marked as viewed as its text is now.
-func (review *Mode) IsViewed(file codebase.FileReference) bool {
+func (review *Mode) IsViewed(file workspace.FileReference) bool {
 	projects := review.window.Projects()
 	if file.Project < 0 || file.Project >= len(projects) {
 		return false
@@ -94,7 +96,7 @@ func (review *Mode) Decorate(row sidebar.Row) sidebar.Decoration {
 }
 
 func (review *Mode) decorateFile(row sidebar.Row) sidebar.Decoration {
-	file := codebase.FileReference{Project: row.Project, Path: row.Path}
+	file := workspace.FileReference{Project: row.Project, Path: row.Path}
 	decoration := sidebar.Decoration{Mark: sidebar.OpenMark}
 	viewed := review.IsViewed(file)
 	if viewed {
@@ -119,7 +121,7 @@ func (review *Mode) decorateFile(row sidebar.Row) sidebar.Decoration {
 }
 
 // FileButton is the Viewed button of the viewer's header.
-func (review *Mode) FileButton(file codebase.FileReference) (viewer.Button, bool) {
+func (review *Mode) FileButton(file workspace.FileReference) (viewer.Button, bool) {
 	viewed := review.IsViewed(file)
 	icon := "circle"
 	if viewed {
@@ -132,7 +134,7 @@ func (review *Mode) FileButton(file codebase.FileReference) (viewer.Button, bool
 
 // Press marks a changed file as viewed, or not; marking it viewed with moveOn opens the next one
 // not viewed yet.
-func (review *Mode) Press(file codebase.FileReference, moveOn bool) {
+func (review *Mode) Press(file workspace.FileReference, moveOn bool) {
 	projects := review.window.Projects()
 	if file.Project < 0 || file.Project >= len(projects) {
 		return
@@ -153,7 +155,7 @@ func (review *Mode) Press(file codebase.FileReference, moveOn bool) {
 }
 
 // openNextUnviewed opens the next changed file not viewed yet, wrapping round; false if none.
-func (review *Mode) openNextUnviewed(after codebase.FileReference) bool {
+func (review *Mode) openNextUnviewed(after workspace.FileReference) bool {
 	order := review.window.ChangedFiles()
 	start := 0
 	for index, file := range order {
@@ -226,7 +228,7 @@ func (review *Mode) buildOverview(context *ui.Context) {
 	})
 }
 
-func (review *Mode) buildOverviewRow(context *ui.Context, index int, project *codebase.Project) {
+func (review *Mode) buildOverviewRow(context *ui.Context, index int, project *project.Project) {
 	palette := context.Theme
 	look := review.window.Look()
 	viewed, total := review.reviewed.Progress(project)
@@ -252,7 +254,7 @@ func (review *Mode) buildOverviewRow(context *ui.Context, index int, project *co
 }
 
 // buildCounts says how many files a project changed, and the lines added and removed.
-func buildCounts(context *ui.Context, project *codebase.Project) {
+func buildCounts(context *ui.Context, project *project.Project) {
 	palette := context.Theme
 	added, removed := project.TotalCounts()
 	context.Text(fmt.Sprintf("%d files", len(project.Changes)), ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
@@ -285,7 +287,7 @@ func (review *Mode) buildProjectProgress(context *ui.Context, viewed, total int)
 
 // openFirstUnviewedOf opens a project's first changed file not viewed yet, or its first one.
 func (review *Mode) openFirstUnviewedOf(project int) {
-	var first *codebase.FileReference
+	var first *workspace.FileReference
 	for _, file := range review.window.ChangedFiles() {
 		if file.Project != project {
 			continue

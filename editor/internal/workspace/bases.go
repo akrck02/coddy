@@ -1,6 +1,6 @@
 package workspace
 
-import "github.com/akrck02/coddy/editor/internal/codebase"
+import "github.com/akrck02/coddy/editor/internal/project"
 
 // BaseOf is the base chosen for one project, and whether one was.
 func (workspace *Workspace) BaseOf(path string) (string, bool) {
@@ -45,8 +45,8 @@ func (workspace *Workspace) ToggleWorkingTree() bool {
 }
 
 // LoadOptions are how a project is read.
-func (workspace *Workspace) LoadOptions(path string) codebase.LoadOptions {
-	options := codebase.LoadOptions{Base: workspace.BaseFor(path), WorkingTree: workspace.WorkingTree, Head: workspace.heads[path]}
+func (workspace *Workspace) LoadOptions(path string) project.LoadOptions {
+	options := project.LoadOptions{Base: workspace.BaseFor(path), WorkingTree: workspace.WorkingTree, Head: workspace.heads[path]}
 	for _, project := range workspace.Projects {
 		if project.Path == path {
 			options.Control = project.Control

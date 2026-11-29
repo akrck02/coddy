@@ -1,4 +1,4 @@
-package codebase
+package project
 
 import (
 	"context"
@@ -19,7 +19,7 @@ func TestAPlainFolderListsItsFilesButNotTheHiddenOnesNorTheLeftOut(test *testing
 			test.Fatal(err)
 		}
 	}
-	project := LoadProject(context.Background(), folder, LoadOptions{Control: &FolderControl{LeftOut: []string{"archive/harbour"}}})
+	project := Load(context.Background(), folder, LoadOptions{Control: &FolderControl{LeftOut: []string{"archive/harbour"}}})
 	if project.Error != nil {
 		test.Fatalf("the folder was read with the error %v", project.Error)
 	}

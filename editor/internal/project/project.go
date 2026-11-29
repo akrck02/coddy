@@ -1,6 +1,6 @@
-// Package codebase is the code of a project: its files, its changes against a base, its diff and
-// its tree. It knows nothing about the screen.
-package codebase
+// Package project is one project as Coddy reads it: its branch, its base, its changes and its
+// files. It knows nothing about the screen.
+package project
 
 import (
 	"bytes"
@@ -75,7 +75,7 @@ type LoadOptions struct {
 
 // LoadProject reads a project's branch, base, changes and files. Cancelling stop leaves it
 // incomplete; optional powers the version control lacks (History, Counter) are done without.
-func LoadProject(stop context.Context, path string, options LoadOptions) *Project {
+func Load(stop context.Context, path string, options LoadOptions) *Project {
 	project := &Project{Name: filepath.Base(path), Path: path, Control: options.Control, Head: options.Head, Loaded: true}
 	control := options.Control
 	if control == nil {
@@ -207,7 +207,7 @@ func fingerprints(stop context.Context, project *Project, comparison versioncont
 			sum := sha256.Sum256(content)
 			key += hex.EncodeToString(sum[:12])
 			if change.Untracked {
-				counts[change.Path] = versioncontrol.LineCounts{Added: countLines(content), Binary: isBinary(content)}
+				counts[change.Path] = versioncontrol.LineCounts{Added: countLines(content), Binary: versioncontrol.IsBinary(content)}
 			}
 		}
 		result[change.Path] = key
@@ -245,4 +245,34 @@ func sortedUnique(paths []string) []string {
 		unique = append(unique, path)
 	}
 	return unique
+}
+
+// ServerFile is a file a language server wrote in a project.
+type ServerFile struct {
+	Path   string
+	Server string
+	Text   string // the hash of its text when it was found
+	// Existed: the file was there before the server started, so it may be the person's.
+	Existed bool `json:",omitempty"`
+}
+
+// SetAsideServerFiles moves the files a language server wrote out of Changes into ServerFiles.
+func (project *Project) SetAsideServerFiles(found map[string]ServerFile) {
+	if len(found) == 0 {
+		return
+	}
+	kept := make([]versioncontrol.Change, 0, len(project.Changes))
+	for _, change := range project.Changes {
+		if file, isServers := found[change.Path]; isServers {
+			project.ServerFiles = append(project.ServerFiles, file)
+			delete(project.Counts, change.Path)
+			delete(project.Fingerprints, change.Path)
+			continue
+		}
+		kept = append(kept, change)
+	}
+	project.setChanges(kept)
+	sort.Slice(project.ServerFiles, func(first, second int) bool {
+		return project.ServerFiles[first].Path < project.ServerFiles[second].Path
+	})
 }

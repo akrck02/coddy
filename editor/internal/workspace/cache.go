@@ -3,8 +3,8 @@ package workspace
 import (
 	"container/list"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 )
 
 // DefaultDocumentMegabytes is the documents' default budget: a few hundred files, as one takes
@@ -33,7 +33,7 @@ type documentCache struct {
 	budget  int
 	used    int
 	order   *list.List // of *cached
-	entries map[codebase.FileReference]*list.Element
+	entries map[FileReference]*list.Element
 }
 
 // cached is one document kept, with its file's disk stamp and its size.
@@ -43,7 +43,7 @@ type cached struct {
 }
 
 func newDocumentCache(budget int) documentCache {
-	return documentCache{budget: budget, order: list.New(), entries: map[codebase.FileReference]*list.Element{}}
+	return documentCache{budget: budget, order: list.New(), entries: map[FileReference]*list.Element{}}
 }
 
 // keep remembers a document, replacing an older one of the same file.
@@ -56,7 +56,7 @@ func (cache *documentCache) keep(read Read) {
 }
 
 // take gives a document kept and puts it first, or forgets it when its file changed on disk.
-func (cache *documentCache) take(reference codebase.FileReference, now diskStamp) (*codebase.Document, bool) {
+func (cache *documentCache) take(reference FileReference, now diskStamp) (*document.Document, bool) {
 	element, found := cache.entries[reference]
 	if !found {
 		return nil, false
@@ -78,7 +78,7 @@ func (cache *documentCache) setBudget(budget int) {
 	}
 }
 
-func (cache *documentCache) forget(reference codebase.FileReference) {
+func (cache *documentCache) forget(reference FileReference) {
 	element, found := cache.entries[reference]
 	if !found {
 		return
@@ -88,7 +88,7 @@ func (cache *documentCache) forget(reference codebase.FileReference) {
 	delete(cache.entries, reference)
 }
 
-func (cache *documentCache) forgetWhere(matches func(codebase.FileReference) bool) {
+func (cache *documentCache) forgetWhere(matches func(FileReference) bool) {
 	for reference := range cache.entries {
 		if matches(reference) {
 			cache.forget(reference)
@@ -103,7 +103,7 @@ func (cache *documentCache) forgetAll() {
 }
 
 // sizeOf is about how many bytes a document takes.
-func sizeOf(document *codebase.Document) int {
+func sizeOf(document *document.Document) int {
 	size := documentBytes + len(document.Text) + len(document.Diff)*diffLineBytes
 	for _, lines := range [][]highlight.Line{document.OldLines, document.NewLines} {
 		for _, line := range lines {

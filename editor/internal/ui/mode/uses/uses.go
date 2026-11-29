@@ -4,11 +4,12 @@ package uses
 
 import (
 	"fmt"
-	"github.com/akrck02/coddy/editor/internal/action"
-	"github.com/akrck02/coddy/editor/internal/builds"
 	"sort"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/coddy/editor/internal/project/builds"
+	"github.com/akrck02/coddy/editor/internal/workspace"
+
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
@@ -39,7 +40,7 @@ type Mode struct {
 	tabWords, pageWords pane.Words[usesTally]
 	seen                map[mode.Use]bool
 	// byFile are the uses of each file, as indexes in uses
-	byFile map[codebase.FileReference][]int
+	byFile map[workspace.FileReference][]int
 	// current is the use n went to last, as an index in uses; -1 before the first
 	current int
 	view    view
@@ -48,7 +49,7 @@ type Mode struct {
 
 // New makes the uses mode, reading projects' builds with the readers given.
 func New(readers []builds.Reader) *Mode {
-	return &Mode{readers: readers, seen: map[mode.Use]bool{}, byFile: map[codebase.FileReference][]int{}, current: -1}
+	return &Mode{readers: readers, seen: map[mode.Use]bool{}, byFile: map[workspace.FileReference][]int{}, current: -1}
 }
 
 // Name is the sidebar's title in this mode.
@@ -91,7 +92,7 @@ func (uses *Mode) probableCount() int {
 }
 
 // FileButton ticks every use of the file as seen.
-func (uses *Mode) FileButton(file codebase.FileReference) (viewer.Button, bool) {
+func (uses *Mode) FileButton(file workspace.FileReference) (viewer.Button, bool) {
 	indexes := uses.byFile[file]
 	if len(indexes) == 0 {
 		return viewer.Button{}, false
@@ -110,7 +111,7 @@ func (uses *Mode) SetUses(name string, home int, found []mode.Use, note string) 
 	uses.forgetNameScene()
 	uses.uses = append(uses.uses[:0], found...)
 	uses.sortUses()
-	uses.byFile = map[codebase.FileReference][]int{}
+	uses.byFile = map[workspace.FileReference][]int{}
 	for index, use := range uses.uses {
 		uses.byFile[use.File] = append(uses.byFile[use.File], index)
 	}
@@ -154,15 +155,15 @@ func (uses *Mode) projectRanks() map[int]int {
 }
 
 // UsesIn are the uses of a file, by line, as spans of characters.
-func (uses *Mode) UsesIn(file codebase.FileReference) map[int][]codebase.Span {
+func (uses *Mode) UsesIn(file workspace.FileReference) map[int][]viewer.Span {
 	indexes := uses.byFile[file]
 	if len(indexes) == 0 {
 		return nil
 	}
-	marked := map[int][]codebase.Span{}
+	marked := map[int][]viewer.Span{}
 	for _, index := range indexes {
 		use := uses.uses[index]
-		marked[use.Line] = append(marked[use.Line], codebase.Span{Start: use.Start, End: use.End})
+		marked[use.Line] = append(marked[use.Line], viewer.Span{Start: use.Start, End: use.End})
 	}
 	return marked
 }
@@ -255,7 +256,7 @@ func under(row sidebar.Row, path string) bool {
 }
 
 // Press ticks every use of a file as seen, or none again; moveOn goes on to the next use not seen.
-func (uses *Mode) Press(file codebase.FileReference, moveOn bool) {
+func (uses *Mode) Press(file workspace.FileReference, moveOn bool) {
 	seen := !uses.fileSeen(file)
 	for _, index := range uses.byFile[file] {
 		uses.seen[uses.uses[index]] = seen
@@ -267,7 +268,7 @@ func (uses *Mode) Press(file codebase.FileReference, moveOn bool) {
 }
 
 // fileSeen tells whether every use of a file was seen.
-func (uses *Mode) fileSeen(file codebase.FileReference) bool {
+func (uses *Mode) fileSeen(file workspace.FileReference) bool {
 	for _, index := range uses.byFile[file] {
 		if !uses.seen[uses.uses[index]] {
 			return false

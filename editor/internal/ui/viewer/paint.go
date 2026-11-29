@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -28,14 +28,14 @@ const gutterMarkWidth float32 = 3
 
 // paint paints the visible rows, the folds among them and the marks along the scroll bar.
 func (view *Viewer) paint(context *ui.Context, window Window, drawing *draw2d.List) {
-	document := view.Document
-	if document == nil {
+	shown := view.Document
+	if shown == nil {
 		return
 	}
-	if document.Binary || (document.Error != nil && view.RowCount() == 0) {
+	if shown.Binary || (shown.Error != nil && view.RowCount() == 0) {
 		message := "A binary file: nothing to show"
-		if !document.Binary {
-			message = view.problem.Of(document, func(document *codebase.Document) string { return document.Error.Error() })
+		if !shown.Binary {
+			message = view.problem.Of(shown, func(failed *document.Document) string { return failed.Error.Error() })
 		}
 		drawing.Text(message, view.List.Area.X+24, view.List.Area.Y+32, context.Theme.TextSize, draw2d.Regular, context.Theme.InkQuiet)
 		return
@@ -114,7 +114,7 @@ func (view *Viewer) paintFileLine(painter painting, index int, top, baseline flo
 }
 
 // paintFold paints the row that stands for lines folded away.
-func (view *Viewer) paintFold(painter painting, row codebase.Row, top, baseline float32) {
+func (view *Viewer) paintFold(painter painting, row Row, top, baseline float32) {
 	palette, area := painter.context.Theme, painter.area
 	rowArea := draw2d.Rectangle{X: area.X, Y: top, Width: area.Width, Height: view.rowHeight}
 	painter.drawing.Rectangle(rowArea, 0, painter.look.Hover.WithAlpha(0.6), draw2d.Color{}, 0)
@@ -143,15 +143,15 @@ func (view *Viewer) foldWordsOf(label foldLabel) string {
 }
 
 // paintMark paints a gutter mark: a bar for a line added or changed, a wedge where lines went.
-func (view *Viewer) paintMark(drawing *draw2d.List, look theme.Look, mark codebase.Mark, x, top float32) {
+func (view *Viewer) paintMark(drawing *draw2d.List, look theme.Look, mark Mark, x, top float32) {
 	switch mark {
-	case codebase.AddedMark:
+	case AddedMark:
 		drawing.Rectangle(draw2d.Rectangle{X: x, Y: top, Width: gutterMarkWidth, Height: view.rowHeight}, 0, look.Created, draw2d.Color{}, 0)
-	case codebase.ModifiedMark:
+	case ModifiedMark:
 		drawing.Rectangle(draw2d.Rectangle{X: x, Y: top, Width: gutterMarkWidth, Height: view.rowHeight}, 0, look.Modified, draw2d.Color{}, 0)
-	case codebase.RemovedAbove:
+	case RemovedAbove:
 		drawing.Rectangle(draw2d.Rectangle{X: x - 1, Y: top - 2, Width: 8, Height: 4}, 2, look.Deleted, draw2d.Color{}, 0)
-	case codebase.RemovedBelow:
+	case RemovedBelow:
 		drawing.Rectangle(draw2d.Rectangle{X: x - 1, Y: top + view.rowHeight - 2, Width: 8, Height: 4}, 2, look.Deleted, draw2d.Color{}, 0)
 	}
 }

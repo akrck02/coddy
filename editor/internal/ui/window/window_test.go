@@ -1,7 +1,6 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/language/jvm"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,7 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/language/jvm"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
+	"github.com/akrck02/coddy/editor/internal/workspace"
+
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/files"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/review"
@@ -248,7 +250,7 @@ func TestTheFilesModeShowsAChangedFileWholeWithItsChangesMarked(test *testing.T)
 	if view.Mode != viewer.FileView || view.RowCount() != 6 {
 		test.Fatalf("lamp.go opened in mode %d with %d rows, want the whole file of 5 lines and an empty one", view.Mode, view.RowCount())
 	}
-	if view.Marks[4] != codebase.ModifiedMark {
+	if view.Marks[4] != viewer.ModifiedMark {
 		test.Errorf("the changed line 4 is marked %d, want modified", view.Marks[4])
 	}
 	if len(view.Hunks) != 1 || view.Hunks[0] != 3 {
@@ -272,7 +274,7 @@ func TestMarkingAFileViewedOpensTheNextOneNotViewed(test *testing.T) {
 	press(window, input.KeyV, input.KeySuper, input.KeyShift)
 	window.Frames(2)
 	reviewing := application.mode.(*review.Mode)
-	if !reviewing.IsViewed(codebase.FileReference{Project: 0, Path: "src/lamp.go"}) {
+	if !reviewing.IsViewed(workspace.FileReference{Project: 0, Path: "src/lamp.go"}) {
 		test.Fatal("v did not mark lamp.go as viewed")
 	}
 	if document := application.viewer.Document; document == nil || document.Path != "notes.txt" {
@@ -410,7 +412,7 @@ func newReader(settings Settings) *Window {
 // withJava gives settings what main gives them of Java and Kotlin, unless a test gave its own.
 func withJava(settings Settings) Settings {
 	if settings.Layouts == nil {
-		settings.Layouts = []codebase.Layout{jvm.Layout}
+		settings.Layouts = []tree.Layout{jvm.Layout}
 	}
 	if settings.ReadClassKind == nil {
 		settings.ReadClassKind = jvm.ReadKind
@@ -436,7 +438,7 @@ func TestTheFilesModeHasNothingOfTheReview(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, WorkingTree: true, Synchronous: true,
 		Open: "lighthouse/src/lamp.go"})
 	window := newWindow(test, application)
-	file := codebase.FileReference{Project: 0, Path: "src/lamp.go"}
+	file := workspace.FileReference{Project: 0, Path: "src/lamp.go"}
 	if application.mode.Name() != "Files" {
 		test.Fatalf("the reader started in the %s mode, want Files", application.mode.Name())
 	}
@@ -466,7 +468,7 @@ func TestMarkingAFileViewedUpdatesTheCountsAtOnce(test *testing.T) {
 	window := newWindow(test, application)
 	window.Frames(2)
 	reviewing := application.mode.(*review.Mode)
-	reviewing.Press(codebase.FileReference{Project: 0, Path: "src/lamp.go"}, false)
+	reviewing.Press(workspace.FileReference{Project: 0, Path: "src/lamp.go"}, false)
 	window.Frames(2)
 	if viewed, total, _ := application.progress(); viewed != 1 || total != 3 {
 		test.Errorf("the status bar counts %d of %d viewed, want 1 of 3", viewed, total)

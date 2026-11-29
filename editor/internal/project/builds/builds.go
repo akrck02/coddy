@@ -1,5 +1,4 @@
-// Package builds reads, as text and running nothing, what a project's builds publish and depend
-// on. Each build system is a Reader, in its language's package (language/jvm's Gradle and Maven).
+// Package builds reads, as text and running nothing, what a project's builds publish and depend on.
 package builds
 
 import (
@@ -74,11 +73,11 @@ func inBuildOutput(path string) bool {
 func (build *Build) tidy() {
 	for _, list := range []*[]string{&build.Publishes, &build.Depends, &build.NotUnderstood} {
 		sort.Strings(*list)
-		*list = compact(*list)
+		*list = withoutRepeats(*list)
 	}
 }
 
-func compact(list []string) []string {
+func withoutRepeats(list []string) []string {
 	var kept []string
 	for index, each := range list {
 		if index == 0 || each != list[index-1] {

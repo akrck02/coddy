@@ -3,11 +3,13 @@
 package sidebar
 
 import (
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/language"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -20,20 +22,20 @@ type Window interface {
 	Keys() pane.Keys
 	// ModalOpen tells whether a dialog or the finder is over the window, taking the input.
 	ModalOpen() bool
-	Projects() []*codebase.Project
+	Projects() []*project.Project
 	// ProjectIndex is a project's place in Projects, by its path; -1 when it is not open.
 	ProjectIndex(path string) int
 	// Hidden tells whether a project is left out: one with no changes, while only those are shown.
-	Hidden(project *codebase.Project) bool
+	Hidden(project *project.Project) bool
 	ShowEveryProject()
-	OpenFile(file codebase.FileReference)
+	OpenFile(file workspace.FileReference)
 	// ExploreFolder shows a folder chosen in the sidebar in the file's place, "" a project's top.
 	ExploreFolder(project int, folder string)
 	// OpenedFile is the file the viewer shows, if any.
-	OpenedFile() (codebase.FileReference, bool)
-	IsOpened(file codebase.FileReference) bool
+	OpenedFile() (workspace.FileReference, bool)
+	IsOpened(file workspace.FileReference) bool
 	// Unsaved tells whether a file has edits not saved.
-	Unsaved(file codebase.FileReference) bool
+	Unsaved(file workspace.FileReference) bool
 	FocusViewer()
 	FocusSidebar()
 	SidebarFocused() bool
@@ -46,7 +48,7 @@ type Window interface {
 // ClassReader is a window that reads what Java and Kotlin files declare, to draw them by kind.
 type ClassReader interface {
 	// ClassKind is what a file declares, read in the background the first time it is asked for.
-	ClassKind(file codebase.FileReference) language.ClassKind
+	ClassKind(file workspace.FileReference) language.ClassKind
 	ReadingKinds() bool
 }
 
@@ -59,14 +61,14 @@ type ServerFiles interface {
 // Sidebar is the tree pane: the rows listed, the one selected, and what was opened by hand.
 type Sidebar struct {
 	// Layouts are the project layouts tried in order, such as language/jvm's; none fits means plain.
-	Layouts []codebase.Layout
+	Layouts []tree.Layout
 	// listing is the mode on; SetListing finds its powers once
 	listing Listing
 	powers  listingPowers
 	// expanded keeps what was opened or closed by hand; the rest is open only when changes alone are listed
 	expanded map[expansionKey]bool
 	// trees are kept until the projects change; filters are those whose trees are kept, oldest first
-	trees map[treeKey]*codebase.Folder
+	trees map[treeKey]*tree.Folder
 	// nesting are the plain folders whose trees hold the projects found in them
 	nesting map[string]bool
 	filters []string
@@ -98,12 +100,12 @@ type Sidebar struct {
 
 // New is a sidebar with nothing listed yet, which lists the projects at its first frame.
 func New() Sidebar {
-	return Sidebar{expanded: map[expansionKey]bool{}, trees: map[treeKey]*codebase.Folder{}, Stale: true, Width: 380, list: pane.Scroller{RowHeight: RowHeight}}
+	return Sidebar{expanded: map[expansionKey]bool{}, trees: map[treeKey]*tree.Folder{}, Stale: true, Width: 380, list: pane.Scroller{RowHeight: RowHeight}}
 }
 
 // Invalidate forgets the trees, as the projects changed, and lists them again at the next frame.
 func (sidebar *Sidebar) Invalidate() {
-	sidebar.trees = map[treeKey]*codebase.Folder{}
+	sidebar.trees = map[treeKey]*tree.Folder{}
 	sidebar.filters = sidebar.filters[:0]
 	sidebar.Stale = true
 }

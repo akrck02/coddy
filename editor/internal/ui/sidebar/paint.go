@@ -1,12 +1,13 @@
 package sidebar
 
 import (
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/language"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -120,7 +121,7 @@ func (sidebar *Sidebar) paintRow(painter painting, index int) {
 func (sidebar *Sidebar) paintRowBackground(painter painting, index int, rowArea draw2d.Rectangle) {
 	row := sidebar.Rows[index]
 	look := painter.look
-	reference := codebase.FileReference{Project: row.Project, Path: row.Path}
+	reference := workspace.FileReference{Project: row.Project, Path: row.Path}
 	isOpen := row.Kind == FileRow && painter.window.IsOpened(reference)
 	state := controls.RowPlain
 	switch {
@@ -157,7 +158,7 @@ func paintFolderIcons(painter painting, row Row, text rowText, iconTop float32) 
 	case iconTheme != nil: // an icon theme draws folders by their name, as Zed does: roles are Lucide's
 		folder.Picture = iconTheme.FolderPicture(row.Label, row.Expanded)
 	}
-	if row.Role == codebase.ModuleFolder {
+	if row.Role == tree.ModuleFolder {
 		text.weight = draw2d.Medium
 	}
 	controls.DrawIcon(painter.drawing, painter.look, folder, text.x, iconTop, treeIconSize)
@@ -195,7 +196,7 @@ func paintFileIcons(painter painting, row Row, decoration Decoration, text rowTe
 }
 
 // classKind is what a file declares, UnknownKind when the window reads no classes.
-func (painter painting) classKind(file codebase.FileReference) language.ClassKind {
+func (painter painting) classKind(file workspace.FileReference) language.ClassKind {
 	if painter.classes == nil {
 		return language.UnknownKind
 	}
@@ -206,7 +207,7 @@ func (painter painting) classKind(file codebase.FileReference) language.ClassKin
 // its extension and is drawn by its kind, as IntelliJ does.
 func paintFileIcon(painter painting, row Row, text rowText, iconTop float32) string {
 	quiet := text.ink == painter.context.Theme.InkQuiet
-	reference := codebase.FileReference{Project: row.Project, Path: row.Path}
+	reference := workspace.FileReference{Project: row.Project, Path: row.Path}
 	if kind := painter.classKind(reference); kind != language.UnknownKind && kind != language.NoClass {
 		paintClassBadge(painter.drawing, painter.look, kind, text.x, iconTop, treeIconSize, quiet)
 		return language.ClassName(row.Label)
@@ -265,7 +266,7 @@ func (sidebar *Sidebar) paintRight(painter painting, row Row, index int, right, 
 	side := &rightSide{painter: painter, right: right, baseline: baseline}
 	switch row.Kind {
 	case FileRow:
-		if painter.window.Unsaved(codebase.FileReference{Project: row.Project, Path: row.Path}) {
+		if painter.window.Unsaved(workspace.FileReference{Project: row.Project, Path: row.Path}) {
 			side.text("●", palette.InkSoft)
 		}
 		if row.Status == versioncontrol.Unchanged || !sidebar.ShowsStatus() {

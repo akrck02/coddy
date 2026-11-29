@@ -3,8 +3,10 @@ package window
 import (
 	"context"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // openFolders adds repositories, or the repositories inside folders, and reads them.
@@ -46,10 +48,10 @@ func (application *Window) reload(index int) {
 	settle := func() { application.loading-- } // also when a newer reading replaced this one
 	snapshot, written := application.servers.Snapshot(path), application.servers.Written()
 	application.work.RunSettling("project "+path, func(stop context.Context) func() {
-		var loaded *codebase.Project
+		var loaded *project.Project
 		var sorting error
 		if !application.work.Read(stop, func() {
-			loaded = codebase.LoadProject(stop, path, options)
+			loaded = project.Load(stop, path, options)
 			sorting = written.SortOut(loaded, snapshot, options.WorkingTree)
 		}) {
 			return nil
@@ -67,7 +69,7 @@ func (application *Window) reload(index int) {
 }
 
 // LoadOptions are how a project is read: against its base, with the changes not committed yet or not.
-func (application *Window) LoadOptions(path string) codebase.LoadOptions {
+func (application *Window) LoadOptions(path string) project.LoadOptions {
 	return application.workspace.LoadOptions(path)
 }
 
@@ -87,9 +89,9 @@ func (application *Window) projectsChanged() {
 				Project: index, Path: path, Label: project.Name + "/" + path, Changed: changed,
 			})
 		}
-		tree := codebase.BuildTree(project.ChangedPaths(), nil)
+		tree := tree.Build(project.ChangedPaths(), nil)
 		walkFiles(tree, func(path string) {
-			application.changedOrder = append(application.changedOrder, codebase.FileReference{Project: index, Path: path})
+			application.changedOrder = append(application.changedOrder, workspace.FileReference{Project: index, Path: path})
 		})
 	}
 	application.finder.Stale = true
@@ -109,7 +111,7 @@ func (application *Window) projectIndex(path string) int {
 
 // inScope tells whether a file is among those n, m and v go through: every project's, or only
 // those of the project the sidebar is in.
-func (application *Window) inScope(reference codebase.FileReference) bool {
+func (application *Window) inScope(reference workspace.FileReference) bool {
 	entered := application.sidebar.Entered
 	return entered == "" || application.workspace.Projects[reference.Project].Path == entered
 }
@@ -127,7 +129,7 @@ func (application *Window) projectsWithChanges() int {
 
 // hidden tells whether a project is left out in the mode that shows only changes: read, with no
 // changes. One still being read, or that could not be read, stays in sight.
-func (application *Window) hidden(project *codebase.Project) bool {
+func (application *Window) hidden(project *project.Project) bool {
 	// a project where only a server wrote stays, to show its files (badge and list)
 	return application.onlyChanged && project.Loaded && len(project.Changes) == 0 && len(project.ServerFiles) == 0 && project.Error == nil
 }

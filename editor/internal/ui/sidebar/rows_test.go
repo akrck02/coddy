@@ -2,19 +2,21 @@ package sidebar
 
 import (
 	"fmt"
-	"github.com/akrck02/coddy/editor/internal/action"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/workspace"
+
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 )
 
 // testWindow is a window with its projects and nothing else, remembering what it was asked to show.
 type testWindow struct {
-	projects []*codebase.Project
-	opened   []codebase.FileReference
+	projects []*project.Project
+	opened   []workspace.FileReference
 	explored []string
 }
 
@@ -23,17 +25,17 @@ func (window *testWindow) Keys() pane.Keys  { return pane.Keys{} }
 func (window *testWindow) Binding(id string) shortcut.Binding {
 	return shortcut.Binding{Action: action.Action{ID: id, Description: id}}
 }
-func (window *testWindow) ModalOpen() bool                      { return false }
-func (window *testWindow) Projects() []*codebase.Project        { return window.projects }
-func (window *testWindow) Hidden(*codebase.Project) bool        { return false }
-func (window *testWindow) ShowEveryProject()                    {}
-func (window *testWindow) IsOpened(codebase.FileReference) bool { return false }
-func (window *testWindow) Unsaved(codebase.FileReference) bool  { return false }
-func (window *testWindow) FocusViewer()                         {}
-func (window *testWindow) FocusSidebar()                        {}
-func (window *testWindow) SidebarFocused() bool                 { return true }
-func (window *testWindow) ListEveryFile()                       {}
-func (window *testWindow) Loading() bool                        { return false }
+func (window *testWindow) ModalOpen() bool                       { return false }
+func (window *testWindow) Projects() []*project.Project          { return window.projects }
+func (window *testWindow) Hidden(*project.Project) bool          { return false }
+func (window *testWindow) ShowEveryProject()                     {}
+func (window *testWindow) IsOpened(workspace.FileReference) bool { return false }
+func (window *testWindow) Unsaved(workspace.FileReference) bool  { return false }
+func (window *testWindow) FocusViewer()                          {}
+func (window *testWindow) FocusSidebar()                         {}
+func (window *testWindow) SidebarFocused() bool                  { return true }
+func (window *testWindow) ListEveryFile()                        {}
+func (window *testWindow) Loading() bool                         { return false }
 
 func (window *testWindow) ProjectIndex(path string) int {
 	for index, project := range window.projects {
@@ -44,7 +46,7 @@ func (window *testWindow) ProjectIndex(path string) int {
 	return -1
 }
 
-func (window *testWindow) OpenFile(file codebase.FileReference) {
+func (window *testWindow) OpenFile(file workspace.FileReference) {
 	window.opened = append(window.opened, file)
 }
 
@@ -52,9 +54,9 @@ func (window *testWindow) ExploreFolder(project int, folder string) {
 	window.explored = append(window.explored, fmt.Sprint(project, ":", folder))
 }
 
-func (window *testWindow) OpenedFile() (codebase.FileReference, bool) {
+func (window *testWindow) OpenedFile() (workspace.FileReference, bool) {
 	if len(window.opened) == 0 {
-		return codebase.FileReference{}, false
+		return workspace.FileReference{}, false
 	}
 	return window.opened[len(window.opened)-1], true
 }
@@ -68,7 +70,7 @@ func (everyFile) Decorate(Row) Decoration { return Decoration{} }
 func (listing everyFile) Header() string  { return listing.header }
 
 // newTestSidebar is a sidebar listing every file of made-up projects, read and without changes.
-func newTestSidebar(projects ...*codebase.Project) (*Sidebar, *testWindow) {
+func newTestSidebar(projects ...*project.Project) (*Sidebar, *testWindow) {
 	sidebar := New()
 	sidebar.SetListing(everyFile{})
 	window := &testWindow{projects: projects}
@@ -76,13 +78,13 @@ func newTestSidebar(projects ...*codebase.Project) (*Sidebar, *testWindow) {
 	return &sidebar, window
 }
 
-func lighthouse() *codebase.Project {
-	return &codebase.Project{Name: "lighthouse", Path: "/projects/lighthouse", Loaded: true,
+func lighthouse() *project.Project {
+	return &project.Project{Name: "lighthouse", Path: "/projects/lighthouse", Loaded: true,
 		Files: []string{"README.md", "docs/guide.md", "src/lamp.go", "src/wick.go"}}
 }
 
-func harbour() *codebase.Project {
-	return &codebase.Project{Name: "harbour", Path: "/projects/harbour", Loaded: true, Files: []string{"pier.go"}}
+func harbour() *project.Project {
+	return &project.Project{Name: "harbour", Path: "/projects/harbour", Loaded: true, Files: []string{"pier.go"}}
 }
 
 func labels(rows []Row) []string {

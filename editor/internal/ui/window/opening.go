@@ -3,12 +3,12 @@ package window
 import (
 	"context"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // walkFiles visits a tree's files in the order the sidebar shows them: folders first.
-func walkFiles(folder *codebase.Folder, visit func(path string)) {
+func walkFiles(folder *tree.Folder, visit func(path string)) {
 	for _, child := range folder.Folders {
 		walkFiles(child, visit)
 	}
@@ -18,7 +18,7 @@ func walkFiles(folder *codebase.Folder, visit func(path string)) {
 }
 
 // openFile opens a file in the viewer, read on another goroutine, once unsaved edits are safe.
-func (application *Window) openFile(reference codebase.FileReference) {
+func (application *Window) openFile(reference workspace.FileReference) {
 	if reference.Project < 0 || reference.Project >= len(application.workspace.Projects) {
 		return
 	}
@@ -49,7 +49,7 @@ func (application *Window) openFile(reference codebase.FileReference) {
 }
 
 // openFileAt opens a file and shows one of its lines, marked; 0 shows its top (or first change).
-func (application *Window) openFileAt(reference codebase.FileReference, line int) {
+func (application *Window) openFileAt(reference workspace.FileReference, line int) {
 	application.viewer.GoTo = line
 	application.openFile(reference)
 	view := &application.viewer
@@ -60,7 +60,7 @@ func (application *Window) openFileAt(reference codebase.FileReference, line int
 
 // stepChangedFile opens the next (or previous) changed file of the whole development.
 func (application *Window) stepChangedFile(step int) {
-	var order []codebase.FileReference
+	var order []workspace.FileReference
 	for _, reference := range application.changedOrder {
 		if application.inScope(reference) && !application.sidebar.LeavesOut(application.workspace.Projects[reference.Project], reference.Path) {
 			order = append(order, reference)
@@ -89,7 +89,7 @@ func (application *Window) stepChangedFile(step int) {
 func (application *Window) openByLabel(label string) {
 	for _, candidate := range application.candidates {
 		if candidate.Label == label {
-			reference := codebase.FileReference{Project: candidate.Project, Path: candidate.Path}
+			reference := workspace.FileReference{Project: candidate.Project, Path: candidate.Path}
 			application.openFile(reference)
 			application.sidebar.RevealFile(application, reference)
 			application.focus = viewerPane

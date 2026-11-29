@@ -4,10 +4,11 @@ import (
 	"context"
 	"path/filepath"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // here is the spot the person is at: the file open and the line to come back to.
@@ -120,7 +121,7 @@ func (application *Window) LineOf(path string, line int) string {
 	if view.IsOpen() && view.Project != nil && filepath.Join(view.Project.Path, filepath.FromSlash(view.Reference.Path)) == path {
 		return view.LineText(line)
 	}
-	lines := codebase.LinesOfFile(path)
+	lines := document.Lines(path)
 	if line < 0 || line >= len(lines) {
 		return ""
 	}
@@ -147,7 +148,7 @@ func (application *Window) stepTrail(step int) {
 }
 
 // leavingFor runs going once unsaved edits are kept or dropped; a cancel does nothing.
-func (application *Window) leavingFor(reference codebase.FileReference, going func()) {
+func (application *Window) leavingFor(reference workspace.FileReference, going func()) {
 	if application.viewer.Reference != reference {
 		application.keepingEdits(going)
 		return

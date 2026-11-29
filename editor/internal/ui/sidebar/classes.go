@@ -1,9 +1,9 @@
 package sidebar
 
 import (
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/language"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 )
@@ -35,17 +35,17 @@ func folderIcon(row Row, look theme.Look) (string, draw2d.Color) {
 	quiet := look.Theme.InkQuiet
 	open := row.Expanded
 	switch row.Role {
-	case codebase.ModuleFolder:
+	case tree.ModuleFolder:
 		return "package", look.Syntax.RoleColour(highlight.Function)
-	case codebase.SourceRoot:
+	case tree.SourceRoot:
 		return "folder-code", look.Syntax.RoleColour(highlight.Function)
-	case codebase.TestRoot:
+	case tree.TestRoot:
 		return "folder-code", look.Syntax.RoleColour(highlight.String)
-	case codebase.ResourceRoot:
+	case tree.ResourceRoot:
 		return "folder-cog", look.Syntax.RoleColour(highlight.Number)
-	case codebase.TestResourceRoot:
+	case tree.TestResourceRoot:
 		return "folder-cog", look.Syntax.RoleColour(highlight.String)
-	case codebase.PackageFolder:
+	case tree.PackageFolder:
 		return "folder-dot", quiet
 	}
 	if open {

@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
@@ -53,7 +53,7 @@ func (workspace *Workspace) discover(folders []string) []repository {
 		for index := before; index < len(found); index++ {
 			found[index].root = absolute
 		}
-		found = append(found, repository{path: absolute, control: &codebase.FolderControl{LeftOut: places}})
+		found = append(found, repository{path: absolute, control: &project.FolderControl{LeftOut: places}})
 	}
 	return found[known:]
 }

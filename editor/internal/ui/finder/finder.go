@@ -8,11 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -30,7 +31,7 @@ const (
 type Window interface {
 	Look() theme.Look
 	Keys() pane.Keys
-	Projects() []*codebase.Project
+	Projects() []*project.Project
 	// Candidates are every file the names search can find.
 	Candidates() []Candidate
 	// Searchable tells whether the content search looks in a project: read, shown and entered, if any.
@@ -44,7 +45,7 @@ type Window interface {
 	Cancel(key string)
 	Read(stop context.Context, reading func()) bool
 	// OpenAt opens a file at a line, shows it in the sidebar and gives it the keyboard.
-	OpenAt(file codebase.FileReference, line int)
+	OpenAt(file workspace.FileReference, line int)
 }
 
 // Finder finds a file by part of its name or a text it holds, in any project, and opens it at the line.

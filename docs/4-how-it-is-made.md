@@ -22,7 +22,7 @@ ui/theme                                                the colours and the icon
 ────────────────────────────────────────────────────────the interface above, the domain below
 servers · workspace · plugins                           what the window runs and keeps open
 language/jvm                                            Java and Kotlin, which only main imports
-codebase · lsp · builds · text                          the domain
+project · lsp · text                                    the domain
 format/highlight · format/markdown                      formatting text
 versioncontrol/git                                      git, which only plugins imports
 versioncontrol · language · format · execution · plugins/keyring   the base
@@ -169,7 +169,7 @@ revision, a file's diff). Git answers them in `versioncontrol/git`, which runs t
 a plugin can answer them for another version control, over the sdk's `versionControl/…` messages.
 `workspace` is given the version controls and their markers (`.git`, `.hg`) and reads each folder
 opened through the first whose marker it holds. A folder none of them reads is a plain folder,
-read by `codebase.FolderControl`: every file on disk, no change. When such a folder holds
+read by `project.FolderControl`: every file on disk, no change. When such a folder holds
 repositories and loose files too, it is a project of its own that leaves the repositories' folders
 out (`LeftOut`); each repository keeps the folder's path in `Project.Root`, and the sidebar draws
 the repository's rows where its folder would be. A list of changes only has no use for places, so
@@ -193,7 +193,7 @@ and all of it lives in `editor/internal/language/jvm`: the tree as IntelliJ lays
 class file declares (its badge), Gradle's and Maven's builds, the help their servers need with
 Gradle (a Gradle home of their own, its daemons stopped, the models kept), and the source of a
 class a server points into a jar. No package imports `jvm` but `main`: each part of Coddy declares
-the little it needs (`codebase.Layout`, `builds.Reader`, `lsp.Gradle`, `navigation.PackedSources`,
+the little it needs (`tree.Layout`, `builds.Reader`, `lsp.Gradle`, `navigation.PackedSources`,
 a function that reads a `language.ClassKind`), and `main` gives it `jvm`'s. Another language with
 such needs is a package beside `jvm` and a few lines in `main`.
 

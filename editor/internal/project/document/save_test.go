@@ -1,19 +1,21 @@
-package codebase
+package document
 
 import (
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/akrck02/coddy/editor/internal/project"
 )
 
 // projectWith is a project in a temporary folder holding one file.
-func projectWith(test *testing.T, name, content string, permissions os.FileMode) *Project {
+func projectWith(test *testing.T, name, content string, permissions os.FileMode) *project.Project {
 	folder := test.TempDir()
 	if err := os.WriteFile(filepath.Join(folder, name), []byte(content), permissions); err != nil {
 		test.Fatal(err)
 	}
-	return &Project{Name: "example", Path: folder}
+	return &project.Project{Name: "example", Path: folder}
 }
 
 func TestSavingWritesTheWholeFileAtOnce(test *testing.T) {
@@ -56,7 +58,7 @@ func TestSavingRefusesAFileChangedOnDisk(test *testing.T) {
 }
 
 func TestSavingANewFileCreatesIt(test *testing.T) {
-	project := &Project{Path: test.TempDir()}
+	project := &project.Project{Path: test.TempDir()}
 	if _, err := Save(project, "new.txt", "hello", Stamp{}); err != nil {
 		test.Fatal(err)
 	}
@@ -83,7 +85,7 @@ func TestSavingALinkWritesTheFileItPointsAt(test *testing.T) {
 }
 
 func TestANewFileUnderALinkThatLeadsOutIsRefused(test *testing.T) {
-	project := &Project{Path: test.TempDir()}
+	project := &project.Project{Path: test.TempDir()}
 	elsewhere := test.TempDir()
 	if err := os.Symlink(elsewhere, filepath.Join(project.Path, "out")); err != nil {
 		test.Fatal(err)
@@ -98,7 +100,7 @@ func TestANewFileUnderALinkThatLeadsOutIsRefused(test *testing.T) {
 
 // A save writes a link's target, never over the link, and a link to nothing has no target.
 func TestASaveOverADanglingLinkIsRefusedAndTheLinkKept(test *testing.T) {
-	project := &Project{Path: test.TempDir()}
+	project := &project.Project{Path: test.TempDir()}
 	link := filepath.Join(project.Path, "lamp.txt")
 	if err := os.Symlink(filepath.Join(project.Path, "gone.txt"), link); err != nil {
 		test.Fatal(err)

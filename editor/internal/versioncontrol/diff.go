@@ -118,3 +118,12 @@ type LineCounts struct {
 	Added, Removed int
 	Binary         bool
 }
+
+// IsBinary guesses whether a file is not text, as git does: a zero byte early on.
+func IsBinary(content []byte) bool {
+	start := content
+	if len(start) > 8000 {
+		start = start[:8000]
+	}
+	return bytes.IndexByte(start, 0) >= 0
+}

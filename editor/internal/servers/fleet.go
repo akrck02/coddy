@@ -7,20 +7,20 @@ import (
 	"sync"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/execution/work"
 	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/project"
 )
 
 // Host is what the servers need of the window that runs them.
 type Host interface {
 	// Loading tells whether projects are being read; servers wait for them.
 	Loading() bool
-	Projects() []*codebase.Project
+	Projects() []*project.Project
 	// InSight tells whether a project is shown, so a server for the whole window reads it.
-	InSight(project *codebase.Project) bool
+	InSight(project *project.Project) bool
 	// LoadOptions are how a project is read, to snapshot it before a server writes in it.
-	LoadOptions(path string) codebase.LoadOptions
+	LoadOptions(path string) project.LoadOptions
 	Toast(words string)
 }
 
@@ -61,8 +61,8 @@ type Fleet struct {
 	crashes       map[string]int    // how many times each server stopped on its own
 	stopped       bool              // the window closed: a server that starts now stops at once
 	// snapshots are what each project held when a server started in it, by folder
-	snapshots map[string]*codebase.Snapshot
-	written   *codebase.Written
+	snapshots map[string]*Snapshot
+	written   *Written
 	adding    map[string]bool   // projects being added to a server for the whole window
 	roots     map[string]string // the root of each file asked, cached as finding it reads the disk
 	// openProject is the project folder of the open file, as the last Serve was told
@@ -96,7 +96,7 @@ func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
 		data: settings.Data, running: map[string]*lsp.Client{}, starting: map[string]bool{}, told: map[string]told{},
 		missing: map[string]bool{}, installable: map[string]bool{}, installing: map[string]bool{},
 		installFailed: map[string]string{}, failed: map[string]string{}, crashes: map[string]int{},
-		snapshots: map[string]*codebase.Snapshot{}, written: codebase.OpenWritten(settings.Wrote),
+		snapshots: map[string]*Snapshot{}, written: OpenWritten(settings.Wrote),
 		adding: map[string]bool{}, roots: map[string]string{}, inSight: map[string][]string{},
 		restarting: map[string]string{}, resting: map[string]string{}, usage: map[string]usage{},
 		queued: map[string]string{}, stopping: map[string]bool{}, cannotImport: map[string]string{}}
@@ -156,10 +156,10 @@ func (fleet *Fleet) Failed(name string) string { return fleet.failed[name] }
 func (fleet *Fleet) Crashes(name string) int { return fleet.crashes[name] }
 
 // Snapshot is what a project held when a server first started in it, nil when none has.
-func (fleet *Fleet) Snapshot(project string) *codebase.Snapshot { return fleet.snapshots[project] }
+func (fleet *Fleet) Snapshot(project string) *Snapshot { return fleet.snapshots[project] }
 
 // Written is what servers wrote in the repositories, kept across starts of the reader.
-func (fleet *Fleet) Written() *codebase.Written { return fleet.written }
+func (fleet *Fleet) Written() *Written { return fleet.written }
 
 // CannotImport says why the servers that import builds leave a project out; "" when they do not.
 func (fleet *Fleet) CannotImport(project string) string { return fleet.cannotImport[project] }

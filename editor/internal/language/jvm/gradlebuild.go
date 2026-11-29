@@ -1,10 +1,11 @@
 package jvm
 
 import (
-	"github.com/akrck02/coddy/editor/internal/builds"
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/akrck02/coddy/editor/internal/project/builds"
 )
 
 // GradleBuilds reads Gradle builds: the project's name, group, what it publishes and its dependencies.

@@ -1,11 +1,12 @@
 package jvm
 
 import (
-	"github.com/akrck02/coddy/editor/internal/builds"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/akrck02/coddy/editor/internal/project/builds"
 )
 
 // buildProject writes files in a folder and lists them, as the reader lists a project's files.

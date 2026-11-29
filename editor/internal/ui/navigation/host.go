@@ -3,14 +3,14 @@
 package navigation
 
 import (
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/project"
 )
 
 // Host is what navigation asks of the window it runs in.
 type Host interface {
 	// Projects are the projects open, in the sidebar's order.
-	Projects() []*codebase.Project
+	Projects() []*project.Project
 	// LineOf is a line of a file on disk, from 0, with the unsaved edits of the file open.
 	LineOf(path string, line int) string
 	// ClientFor is the running server of a file, by key; reads tells whether any server reads it,

@@ -1,14 +1,15 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/builds"
-	"github.com/akrck02/coddy/editor/internal/language/jvm"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/language/jvm"
+	"github.com/akrck02/coddy/editor/internal/project/builds"
+	"github.com/akrck02/coddy/editor/internal/workspace"
+
 	"github.com/akrck02/coddy/editor/internal/lsp"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/files"
@@ -144,7 +145,7 @@ func lastUseIn(application *Window, base string) (mode.Use, bool) {
 	last, found := mode.Use{}, false
 	for index, project := range application.workspace.Projects {
 		for _, path := range project.Files {
-			reference := codebase.FileReference{Project: index, Path: path}
+			reference := workspace.FileReference{Project: index, Path: path}
 			for line, spans := range holder.UsesIn(reference) {
 				if filepath.Base(path) == base && line > last.Line {
 					last, found = mode.Use{File: reference, Line: line, Start: spans[0].Start, End: spans[0].End}, true

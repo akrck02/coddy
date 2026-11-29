@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/go-renderer/failure"
 )
 
@@ -46,7 +46,7 @@ func DefaultReviewedPath() string {
 }
 
 // IsViewed tells whether a changed file was viewed as its text is now.
-func (reviewed *Reviewed) IsViewed(project *codebase.Project, path string) bool {
+func (reviewed *Reviewed) IsViewed(project *project.Project, path string) bool {
 	fingerprint, known := project.Fingerprints[path]
 	if !known {
 		return false
@@ -57,7 +57,7 @@ func (reviewed *Reviewed) IsViewed(project *codebase.Project, path string) bool 
 }
 
 // SetViewed marks a changed file as viewed, or not, and keeps it.
-func (reviewed *Reviewed) SetViewed(project *codebase.Project, path string, viewed bool) error {
+func (reviewed *Reviewed) SetViewed(project *project.Project, path string, viewed bool) error {
 	fingerprint, known := project.Fingerprints[path]
 	if !known {
 		return nil
@@ -91,7 +91,7 @@ func (reviewed *Reviewed) SetViewed(project *codebase.Project, path string, view
 }
 
 // Progress counts a project's changed files viewed so far.
-func (reviewed *Reviewed) Progress(project *codebase.Project) (viewed, total int) {
+func (reviewed *Reviewed) Progress(project *project.Project) (viewed, total int) {
 	for _, change := range project.Changes {
 		if reviewed.IsViewed(project, change.Path) {
 			viewed++

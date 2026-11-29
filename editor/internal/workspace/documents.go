@@ -5,13 +5,14 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 )
 
 // Read is a document read off the interface's goroutine, to hand to Keep.
 type Read struct {
-	Reference codebase.FileReference
-	Document  *codebase.Document
+	Reference FileReference
+	Document  *document.Document
 	stamp     diskStamp
 }
 
@@ -31,9 +32,9 @@ func stampOf(projectPath, path string) diskStamp {
 
 // ReadDocument reads a file's document on any goroutine. It stamps the file first, so a change
 // written while reading is seen on the next opening.
-func ReadDocument(project *codebase.Project, reference codebase.FileReference, workingTree bool) Read {
+func ReadDocument(project *project.Project, reference FileReference, workingTree bool) Read {
 	stamp := stampOf(project.Path, reference.Path)
-	document := codebase.OpenDocument(project, reference.Path, workingTree)
+	document := document.Open(project, reference.Path, workingTree)
 	return Read{Reference: reference, Document: document, stamp: stamp}
 }
 
@@ -41,7 +42,7 @@ func ReadDocument(project *codebase.Project, reference codebase.FileReference, w
 func (workspace *Workspace) Keep(read Read) { workspace.documents.keep(read) }
 
 // Document is the document of a file already read, unless the file changed on disk since.
-func (workspace *Workspace) Document(reference codebase.FileReference) (*codebase.Document, bool) {
+func (workspace *Workspace) Document(reference FileReference) (*document.Document, bool) {
 	if reference.Project < 0 || reference.Project >= len(workspace.Projects) {
 		return nil, false
 	}
@@ -49,7 +50,7 @@ func (workspace *Workspace) Document(reference codebase.FileReference) (*codebas
 }
 
 // Forget forgets the document of one file, so it is read again.
-func (workspace *Workspace) Forget(reference codebase.FileReference) {
+func (workspace *Workspace) Forget(reference FileReference) {
 	workspace.documents.forget(reference)
 }
 

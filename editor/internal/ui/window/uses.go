@@ -2,8 +2,9 @@ package window
 
 import (
 	"context"
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"sort"
+
+	"github.com/akrck02/coddy/editor/internal/project"
 
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
@@ -57,8 +58,8 @@ func (application *Window) searchUses(question navigation.Question) {
 }
 
 // inSightProjects are the projects in sight that are read.
-func (application *Window) inSightProjects() []*codebase.Project {
-	var projects []*codebase.Project
+func (application *Window) inSightProjects() []*project.Project {
+	var projects []*project.Project
 	for index, project := range application.workspace.Projects {
 		if application.Searchable(index) {
 			projects = append(projects, project)

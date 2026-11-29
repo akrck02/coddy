@@ -3,8 +3,9 @@ package uses
 import (
 	"sort"
 
-	"github.com/akrck02/coddy/editor/internal/builds"
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/builds"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -13,9 +14,9 @@ type graphs struct {
 	name, projects canvas
 	builds         []builds.Build
 	links          [][]int
-	readFor        []*codebase.Project // the projects the builds were read for
+	readFor        []*project.Project // the projects the builds were read for
 	reading        bool
-	opened         map[codebase.FileReference]*opened // the files of the name graph opened further
+	opened         map[workspace.FileReference]*opened // the files of the name graph opened further
 	// nameKept is the name graph as laid out last; nil once what it shows changed
 	nameKept *scene
 	// projectsKept is the projects graph as laid out last, for the projects shown then
@@ -114,8 +115,8 @@ func (uses *Mode) projectsWithUses() []int {
 }
 
 // filesOf are the files of a project with uses, by path.
-func (uses *Mode) filesOf(project int) []codebase.FileReference {
-	var files []codebase.FileReference
+func (uses *Mode) filesOf(project int) []workspace.FileReference {
+	var files []workspace.FileReference
 	for file := range uses.byFile {
 		if file.Project == project {
 			files = append(files, file)
@@ -147,7 +148,7 @@ func (uses *Mode) buildNameGraph(context *ui.Context) {
 }
 
 // fileCount is a file's count of uses, those not confirmed yet apart.
-func (uses *Mode) fileCount(file codebase.FileReference) string {
+func (uses *Mode) fileCount(file workspace.FileReference) string {
 	probable := 0
 	for _, index := range uses.byFile[file] {
 		if uses.uses[index].Probable {
@@ -158,7 +159,7 @@ func (uses *Mode) fileCount(file codebase.FileReference) string {
 }
 
 // fileKind is lit when a server confirmed a use of the file, plain when all its uses are probable.
-func (uses *Mode) fileKind(file codebase.FileReference) boxKind {
+func (uses *Mode) fileKind(file workspace.FileReference) boxKind {
 	for _, index := range uses.byFile[file] {
 		if !uses.uses[index].Probable {
 			return litBox

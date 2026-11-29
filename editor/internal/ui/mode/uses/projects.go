@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/builds"
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/builds"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -33,7 +33,7 @@ func (uses *Mode) readBuilds() {
 	for _, project := range projects {
 		asked = append(asked, reading{project.Path, project.Files})
 	}
-	readFor := append([]*codebase.Project(nil), projects...)
+	readFor := append([]*project.Project(nil), projects...)
 	readers := uses.readers
 	uses.graphs.reading = true
 	uses.window.Run("read builds", func(stop context.Context) func() {

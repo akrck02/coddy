@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/execution/work"
 	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
@@ -38,7 +38,7 @@ func NewUses(host Host, queue *work.Queue) Uses { return Uses{host: host, work: 
 func (uses *Uses) Last() *Search { return uses.search }
 
 // Grep searches every project for a name as a whole word, as many at once as are read together.
-func Grep(stop context.Context, queue *work.Queue, projects []*codebase.Project, name string, options versioncontrol.SearchOptions) map[string][]versioncontrol.Hit {
+func Grep(stop context.Context, queue *work.Queue, projects []*project.Project, name string, options versioncontrol.SearchOptions) map[string][]versioncontrol.Hit {
 	found := make([][]versioncontrol.Hit, len(projects))
 	var group sync.WaitGroup
 	for position, project := range projects {
@@ -120,7 +120,7 @@ func candidatesOf(search *Search, hits map[string][]versioncontrol.Hit) []candid
 }
 
 // projectRanks orders the projects for checking: the home one, those with changes, the others.
-func projectRanks(projects []*codebase.Project, home int) map[string]int {
+func projectRanks(projects []*project.Project, home int) map[string]int {
 	ranks := map[string]int{}
 	for index, project := range projects {
 		switch {

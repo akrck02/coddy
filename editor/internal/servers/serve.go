@@ -3,9 +3,9 @@ package servers
 import (
 	"context"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/text"
 )
 
@@ -13,7 +13,7 @@ import (
 type OpenFile struct {
 	Project  string // the project's folder, "" for none
 	Path     string
-	Document *codebase.Document
+	Document *document.Document
 	Buffer   *text.Buffer // what edits it, nil while it is not edited
 }
 
@@ -28,7 +28,7 @@ func (open OpenFile) Text() string {
 // told is the text of a file a server was told, and the version it was told at.
 type told struct {
 	path        string
-	document    *codebase.Document
+	document    *document.Document
 	buffer      *text.Buffer
 	editVersion int
 	version     int

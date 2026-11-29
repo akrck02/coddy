@@ -1,4 +1,4 @@
-package codebase
+package viewer
 
 import "github.com/akrck02/coddy/editor/internal/versioncontrol"
 

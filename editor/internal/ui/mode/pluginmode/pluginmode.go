@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/coddy/sdk/screen"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -170,7 +170,7 @@ func (pluginMode *Mode) open(place screen.Place) {
 		if err != nil || strings.HasPrefix(relative, "..") {
 			continue
 		}
-		pluginMode.window.RevealLine(codebase.FileReference{Project: index, Path: filepath.ToSlash(relative)}, place.Line)
+		pluginMode.window.RevealLine(workspace.FileReference{Project: index, Path: filepath.ToSlash(relative)}, place.Line)
 		return
 	}
 	pluginMode.window.Toast(place.Path + " is in no project open")

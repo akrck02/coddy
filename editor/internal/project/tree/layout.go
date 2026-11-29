@@ -1,4 +1,4 @@
-package codebase
+package tree
 
 // Layout is how a kind of project lays its tree out: as on disk, or as an IDE of its language
 // shows it (modules, source roots, packages).
@@ -16,7 +16,7 @@ type plainLayout struct{}
 func (plainLayout) Fits([]string) bool { return true }
 
 func (plainLayout) Tree(paths []string, isChanged func(path string) bool) *Folder {
-	return BuildTree(paths, isChanged)
+	return Build(paths, isChanged)
 }
 
 // LayoutOf is the first layout that fits a project's files, or PlainLayout.

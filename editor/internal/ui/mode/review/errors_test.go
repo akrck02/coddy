@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
 )
 
 func TestMarksThatCannotBeWrittenSayWhy(test *testing.T) {
@@ -15,7 +15,7 @@ func TestMarksThatCannotBeWrittenSayWhy(test *testing.T) {
 		test.Fatal(err)
 	}
 	reviewed := OpenReviewed(filepath.Join(blocker, "reviewed.json"))
-	project := &codebase.Project{Path: "lighthouse", Fingerprints: map[string]string{"lamp.go": "one"}}
+	project := &project.Project{Path: "lighthouse", Fingerprints: map[string]string{"lamp.go": "one"}}
 	err := reviewed.SetViewed(project, "lamp.go", true)
 	if !errors.Is(err, MarksNotKept) {
 		test.Errorf("keeping the marks under a file gave %v, want the code %v", err, MarksNotKept)

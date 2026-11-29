@@ -3,13 +3,13 @@ package window
 import (
 	"context"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // classKind is what a class file declares, once read; a file not read yet is asked for.
-func (application *Window) classKind(reference codebase.FileReference) language.ClassKind {
+func (application *Window) classKind(reference workspace.FileReference) language.ClassKind {
 	project := application.workspace.Projects[reference.Project]
 	if application.settings.ReadClassKind == nil || !language.IsClassFile(reference.Path) {
 		return language.UnknownKind

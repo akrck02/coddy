@@ -3,7 +3,7 @@ package window
 import (
 	"errors"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	ui "github.com/akrck02/go-ui"
 	platform "github.com/akrck02/go-ui/window"
@@ -18,7 +18,7 @@ type questions struct {
 }
 
 // Unsaved tells whether a file has edits not saved: only the file open can.
-func (application *Window) Unsaved(file codebase.FileReference) bool {
+func (application *Window) Unsaved(file workspace.FileReference) bool {
 	return application.viewer.Unsaved() && application.viewer.Reference == file
 }
 
@@ -54,11 +54,11 @@ func (application *Window) save() bool {
 
 // write saves the file being edited over the file on disk as read describes it, and reads its
 // project again so the tree, the counts and the diff show the change.
-func (application *Window) write(read codebase.Stamp) bool {
+func (application *Window) write(read document.Stamp) bool {
 	view := &application.viewer
 	content := view.Edit.Text()
-	stamp, err := codebase.Save(view.Project, view.Reference.Path, content, read)
-	if errors.Is(err, codebase.ChangedOnDisk) {
+	stamp, err := document.Save(view.Project, view.Reference.Path, content, read)
+	if errors.Is(err, document.ChangedOnDisk) {
 		application.questions.conflictOpen = true
 		return false
 	}
@@ -76,7 +76,7 @@ func (application *Window) write(read codebase.Stamp) bool {
 // keepMine saves over the file changed on disk, then does what was waiting for the save.
 func (application *Window) keepMine() {
 	view := &application.viewer
-	if now, err := codebase.StampOf(view.Project, view.Reference.Path); err == nil && application.write(now) {
+	if now, err := document.StampOf(view.Project, view.Reference.Path); err == nil && application.write(now) {
 		application.doWhatWasAsked()
 	}
 }

@@ -5,12 +5,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
 // serverBadge says which language servers wrote files in a project and how many, "jdtls · 4"; "" for none.
-func serverBadge(project *codebase.Project) string {
+func serverBadge(project *project.Project) string {
 	counts := map[string]int{}
 	for _, file := range project.ServerFiles {
 		counts[file.Server]++

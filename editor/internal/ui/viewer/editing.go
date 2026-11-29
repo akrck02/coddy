@@ -6,8 +6,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -53,10 +53,10 @@ func (view *Viewer) keepEditing() {
 func (view *Viewer) Unsaved() bool { return view.showing && view.Edit != nil && view.Edit.Modified() }
 
 // EditedFrom is what the file was when the edits started from it, for saving over it safely.
-func (view *Viewer) EditedFrom() codebase.Stamp { return view.editedFrom }
+func (view *Viewer) EditedFrom() document.Stamp { return view.editedFrom }
 
 // Saved records that the buffer was written: what it wrote, and the file's stamp now.
-func (view *Viewer) Saved(content string, stamp codebase.Stamp) {
+func (view *Viewer) Saved(content string, stamp document.Stamp) {
 	view.Edit.MarkSaved()
 	view.editedFrom, view.savedAt = stamp, time.Now()
 	if view.Document != nil {

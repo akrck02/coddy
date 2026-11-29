@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
 )
 
 // The marks file maps repository → file → the fingerprint the file was viewed at.
@@ -15,7 +15,7 @@ func TestMarksSavedBeforeTheSplitAreRead(test *testing.T) {
 	if err := os.WriteFile(path, []byte(saved), 0o600); err != nil {
 		test.Fatal(err)
 	}
-	project := &codebase.Project{Path: "/work/lighthouse", Fingerprints: map[string]string{
+	project := &project.Project{Path: "/work/lighthouse", Fingerprints: map[string]string{
 		"src/lamp.go": "base1:blob1", // as it was viewed
 		"notes.txt":   "base1:blob3", // changed since
 	}}

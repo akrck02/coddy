@@ -1,19 +1,20 @@
 package navigation
 
 import (
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 )
 
 // PackedSources finds, among the projects open, the source of a class in a jar: language/jvm's Jars.
 type PackedSources interface {
 	// SourceOf is the class's source file, and the line (from 0) and character declaring the name.
-	SourceOf(projects []*codebase.Project, packageName, class, name string, jarLine int) (path string, line, column int, found bool)
+	SourceOf(projects []*project.Project, packageName, class, name string, jarLine int) (path string, line, column int, found bool)
 }
 
 // FromJar turns a location in a jar into the class's source when a project open holds it, and tells
 // whether it did.
-func FromJar(sources PackedSources, projects []*codebase.Project, location lsp.Location, name string) (lsp.Location, bool) {
+func FromJar(sources PackedSources, projects []*project.Project, location lsp.Location, name string) (lsp.Location, bool) {
 	packageName, class, isJar := lsp.ClassInJar(location.URI)
 	if sources == nil || !isJar {
 		return location, false
@@ -22,7 +23,7 @@ func FromJar(sources PackedSources, projects []*codebase.Project, location lsp.L
 	if !found {
 		return location, false
 	}
-	lines := codebase.LinesOfFile(source)
+	lines := document.Lines(source)
 	text := ""
 	if len(lines) > 0 {
 		text = lines[min(line, len(lines)-1)]

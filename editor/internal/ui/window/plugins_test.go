@@ -10,8 +10,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/go-renderer/draw2d"
 	"github.com/akrck02/go-renderer/failure"
 )
@@ -117,7 +118,7 @@ func makeFakeRepository(test *testing.T, alsoCrash bool) string {
 }
 
 // projectNamed is the workspace's project of that name.
-func projectNamed(test *testing.T, application *Window, name string) *codebase.Project {
+func projectNamed(test *testing.T, application *Window, name string) *project.Project {
 	test.Helper()
 	for _, project := range application.workspace.Projects {
 		if project.Name == name {
@@ -136,7 +137,7 @@ func TestAProjectAPluginMarksListsItsChangesAndShowsAFilesTwoSides(test *testing
 	if harbour.Error != nil || harbour.Branch != "trunk" || strings.Join(harbour.ChangedPaths(), " ") != "lamp.txt new.txt" {
 		test.Fatalf("the project reads branch %q, changes %v (%v)", harbour.Branch, harbour.ChangedPaths(), harbour.Error)
 	}
-	document := codebase.OpenDocument(harbour, "lamp.txt", true)
+	document := document.Open(harbour, "lamp.txt", true)
 	if document.Error != nil || len(document.OldLines) != 1 || len(document.NewLines) != 2 || len(document.Diff) != 3 {
 		test.Errorf("lamp.txt shows %d old lines, %d new, %d of diff (%v)", len(document.OldLines), len(document.NewLines), len(document.Diff), document.Error)
 	}

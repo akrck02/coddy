@@ -3,7 +3,7 @@ package sidebar
 import (
 	"path/filepath"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
 )
 
 // findNesting finds the plain folders whose trees hold projects found in them; a list of changes,
@@ -24,7 +24,7 @@ func (sidebar *Sidebar) findNesting(window Window) {
 }
 
 // nestedAt is the window's index of the project nested at a place in a plain folder, or -1.
-func (sidebar *Sidebar) nestedAt(window Window, root *codebase.Project, place string) int {
+func (sidebar *Sidebar) nestedAt(window Window, root *project.Project, place string) int {
 	path := filepath.Join(root.Path, filepath.FromSlash(place))
 	for index, project := range window.Projects() {
 		if project.Root == root.Path && project.Path == path {
@@ -35,7 +35,7 @@ func (sidebar *Sidebar) nestedAt(window Window, root *codebase.Project, place st
 }
 
 // placesIn are the paths, inside a plain folder that nests them, of the projects found in it.
-func (sidebar *Sidebar) placesIn(window Window, root *codebase.Project) []string {
+func (sidebar *Sidebar) placesIn(window Window, root *project.Project) []string {
 	if !sidebar.nesting[root.Path] {
 		return nil
 	}

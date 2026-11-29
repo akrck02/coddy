@@ -10,9 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/input"
 )
 
@@ -77,7 +78,7 @@ func TestAServerStartsOnFirstUse(test *testing.T) {
 	if application.servers.RunningCount() != 0 {
 		test.Fatal("a server started before a file of its language was opened")
 	}
-	application.openFile(codebase.FileReference{Project: 0, Path: "src/lamp.go"})
+	application.openFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
 	window.Frames(2)
 	if application.servers.RunningCount() != 1 || !logSays(test, log, "opened lamp.go package lamp") {
 		test.Fatalf("opening lamp.go ran %d servers", application.servers.RunningCount())
@@ -119,7 +120,7 @@ func TestAMissingServerIsNamed(test *testing.T) {
 		Install: "brew install nols"}}
 	application := readerWithServers(test, "lighthouse/notes.txt", servers)
 	window := newWindow(test, application)
-	application.openFile(codebase.FileReference{Project: 0, Path: "src/lamp.go"})
+	application.openFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
 	window.Frames(1)
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "nols is not installed: brew install nols") {
 		test.Errorf("the window shows %q", shown)
@@ -230,7 +231,7 @@ func TestAServerThatStopsIsStartedAgain(test *testing.T) {
 func TestAProjectWhereOnlyAServerWroteStaysListed(test *testing.T) {
 	application := newReader(Settings{Synchronous: true})
 	application.onlyChanged = true
-	project := &codebase.Project{Loaded: true, ServerFiles: []codebase.ServerFile{{Path: ".classpath", Server: "jdtls"}}}
+	project := &project.Project{Loaded: true, ServerFiles: []project.ServerFile{{Path: ".classpath", Server: "jdtls"}}}
 	if application.hidden(project) {
 		test.Error("a project with only a server's files is hidden, and its badge with it")
 	}
@@ -302,7 +303,7 @@ func TestTheFileLeftIsClosedOnItsServer(test *testing.T) {
 	application := readerWithServers(test, "lighthouse/src/lamp.go", fakeGo(test, log))
 	window := newWindow(test, application)
 	window.Frames(2)
-	application.openFile(codebase.FileReference{Project: 0, Path: "src/beam.go"})
+	application.openFile(workspace.FileReference{Project: 0, Path: "src/beam.go"})
 	window.Frames(2)
 	if !logSays(test, log, "opened beam.go") || !logSays(test, log, "closed lamp.go") {
 		test.Error("opening beam.go did not close lamp.go on the server")

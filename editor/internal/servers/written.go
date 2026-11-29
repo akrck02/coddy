@@ -1,14 +1,15 @@
-package codebase
+package servers
 
 import (
 	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync"
 
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/failure"
 )
@@ -22,12 +23,12 @@ type Snapshot struct {
 }
 
 // TakeSnapshot notes what a project holds before a server starts in it.
-func TakeSnapshot(project *Project, server string) Snapshot {
+func TakeSnapshot(loaded *project.Project, server string) Snapshot {
 	snapshot := Snapshot{Server: server, Files: map[string]bool{}, Changed: map[string]string{}}
-	for _, path := range project.Files {
+	for _, path := range loaded.Files {
 		snapshot.Files[path] = true
 	}
-	for path, fingerprint := range project.Fingerprints {
+	for path, fingerprint := range loaded.Fingerprints {
 		snapshot.Changed[path] = textOf(fingerprint)
 	}
 	return snapshot
@@ -38,26 +39,17 @@ func textOf(fingerprint string) string {
 	return fingerprint[strings.LastIndexByte(fingerprint, ':')+1:]
 }
 
-// ServerFile is a file a language server wrote in a project.
-type ServerFile struct {
-	Path   string
-	Server string
-	Text   string // the hash of its text when it was found
-	// Existed: the file was there before the server started, so it may be the person's.
-	Existed bool `json:",omitempty"`
-}
-
 // Written records the files language servers wrote, on disk, so they stay the servers' after a restart.
 type Written struct {
 	path  string
 	mutex sync.Mutex
-	files map[string]map[string]ServerFile // project → file → what wrote it
+	files map[string]map[string]project.ServerFile // project → file → what wrote it
 }
 
 // OpenWritten reads the record from a file; a missing or damaged file starts empty, and an empty
 // path keeps nothing on disk.
 func OpenWritten(path string) *Written {
-	written := &Written{path: path, files: map[string]map[string]ServerFile{}}
+	written := &Written{path: path, files: map[string]map[string]project.ServerFile{}}
 	if path == "" {
 		return written
 	}
@@ -65,7 +57,7 @@ func OpenWritten(path string) *Written {
 		_ = json.Unmarshal(content, &written.files) // a broken file starts empty: what servers wrote is a hint, kept again on close
 	}
 	if written.files == nil {
-		written.files = map[string]map[string]ServerFile{}
+		written.files = map[string]map[string]project.ServerFile{}
 	}
 	return written
 }
@@ -81,45 +73,45 @@ func DefaultWrittenPath() string {
 
 // SortOut moves the files servers wrote out of a project's changes into ServerFiles. Only an
 // uncommitted file the reader did not save can be a server's; anything else stays the person's.
-func (written *Written) SortOut(project *Project, snapshot *Snapshot, workingTree bool) error {
-	project.ServerFiles = nil
+func (written *Written) SortOut(loaded *project.Project, snapshot *Snapshot, workingTree bool) error {
+	loaded.ServerFiles = nil
 	written.mutex.Lock()
 	defer written.mutex.Unlock()
-	known := written.files[project.Path]
+	known := written.files[loaded.Path]
 	if !workingTree || (snapshot == nil && len(known) == 0) {
 		return nil
 	}
-	onDisk := notCommitted(project)
-	found := map[string]ServerFile{}
-	for _, change := range project.Changes {
-		fingerprint, hashed := project.Fingerprints[change.Path]
+	onDisk := notCommitted(loaded)
+	found := map[string]project.ServerFile{}
+	for _, change := range loaded.Changes {
+		fingerprint, hashed := loaded.Fingerprints[change.Path]
 		if !hashed || change.Status == versioncontrol.Deleted || !onDisk[change.Path] {
 			continue // a file gone, or committed, is the person's
 		}
-		if file, isServers := whoWrote(project, change.Path, textOf(fingerprint), known, snapshot); isServers {
+		if file, isServers := whoWrote(loaded, change.Path, textOf(fingerprint), known, snapshot); isServers {
 			found[change.Path] = file
 		}
 	}
-	project.leave(found)
+	loaded.SetAsideServerFiles(found)
 	if sameFiles(known, found) {
 		return nil
 	}
 	if len(found) == 0 {
-		delete(written.files, project.Path)
+		delete(written.files, loaded.Path)
 	} else {
-		written.files[project.Path] = found
+		written.files[loaded.Path] = found
 	}
 	return written.keep()
 }
 
 // notCommitted are the files differing from the last commit; none when unknown, so none is a server's.
-func notCommitted(project *Project) map[string]bool {
+func notCommitted(loaded *project.Project) map[string]bool {
 	paths := map[string]bool{}
-	if project.Control == nil {
+	if loaded.Control == nil {
 		return paths
 	}
 	comparison := versioncontrol.Comparison{MergeBase: versioncontrol.LastCommit, WorkingTree: true}
-	changes, err := project.Control.Changes(context.Background(), project.Path, comparison)
+	changes, err := loaded.Control.Changes(context.Background(), loaded.Path, comparison)
 	if err != nil {
 		return paths
 	}
@@ -130,24 +122,24 @@ func notCommitted(project *Project) map[string]bool {
 }
 
 // whoWrote tells whether a changed file is a server's, and how.
-func whoWrote(project *Project, path, text string, known map[string]ServerFile, snapshot *Snapshot) (ServerFile, bool) {
-	if SavedHere(filepath.Join(project.Path, filepath.FromSlash(path)), text) {
-		return ServerFile{}, false
+func whoWrote(loaded *project.Project, path, text string, known map[string]project.ServerFile, snapshot *Snapshot) (project.ServerFile, bool) {
+	if document.SavedHere(filepath.Join(loaded.Path, filepath.FromSlash(path)), text) {
+		return project.ServerFile{}, false
 	}
 	if file, recorded := known[path]; recorded && (file.Text == text || snapshot != nil) {
 		file.Text = text // a server running rewrites its own files
 		return file, true
 	}
 	if snapshot == nil || snapshot.Changed[path] == text {
-		return ServerFile{}, false
+		return project.ServerFile{}, false
 	}
 	_, wasChanged := snapshot.Changed[path]
 	existed := wasChanged || snapshot.Files[path]
-	return ServerFile{Path: path, Server: snapshot.Server, Text: text, Existed: existed}, true
+	return project.ServerFile{Path: path, Server: snapshot.Server, Text: text, Existed: existed}, true
 }
 
 // sameFiles tells whether two records are equal.
-func sameFiles(one, other map[string]ServerFile) bool {
+func sameFiles(one, other map[string]project.ServerFile) bool {
 	if len(one) != len(other) {
 		return false
 	}
@@ -174,25 +166,4 @@ func (written *Written) keep() error {
 		return failure.Wrap(RecordNotKept, written.path, err)
 	}
 	return nil
-}
-
-// leave moves the files a server wrote out of the project's changes into ServerFiles.
-func (project *Project) leave(found map[string]ServerFile) {
-	if len(found) == 0 {
-		return
-	}
-	kept := make([]versioncontrol.Change, 0, len(project.Changes))
-	for _, change := range project.Changes {
-		if file, isServers := found[change.Path]; isServers {
-			project.ServerFiles = append(project.ServerFiles, file)
-			delete(project.Counts, change.Path)
-			delete(project.Fingerprints, change.Path)
-			continue
-		}
-		kept = append(kept, change)
-	}
-	project.setChanges(kept)
-	sort.Slice(project.ServerFiles, func(first, second int) bool {
-		return project.ServerFiles[first].Path < project.ServerFiles[second].Path
-	})
 }

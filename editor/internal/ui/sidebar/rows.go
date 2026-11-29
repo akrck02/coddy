@@ -3,7 +3,8 @@ package sidebar
 import (
 	"fmt"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
@@ -29,7 +30,7 @@ type Row struct {
 	Status   versioncontrol.Status
 	Changed  int // changed files inside a project or a folder
 	Quiet    bool
-	Role     codebase.FolderRole
+	Role     tree.FolderRole
 }
 
 // Rebuild lays the projects out as rows, keeping the selected row on the same thing.
@@ -144,7 +145,7 @@ func (sidebar *Sidebar) chosenCount(project int) (int, bool) {
 }
 
 // addProjectContent lists a project's tree at a depth, or why it cannot be listed yet.
-func (sidebar *Sidebar) addProjectContent(window Window, index int, project *codebase.Project, depth int) {
+func (sidebar *Sidebar) addProjectContent(window Window, index int, project *project.Project, depth int) {
 	if !project.Loaded {
 		sidebar.Rows = append(sidebar.Rows, Row{Kind: NoteRow, Project: index, Label: "Reading…", Depth: depth, Quiet: true})
 		return
@@ -155,7 +156,7 @@ func (sidebar *Sidebar) addProjectContent(window Window, index int, project *cod
 	sidebar.addFolder(window, index, sidebar.tree(window, index), depth)
 }
 
-func (sidebar *Sidebar) addFolder(window Window, project int, folder *codebase.Folder, depth int) {
+func (sidebar *Sidebar) addFolder(window Window, project int, folder *tree.Folder, depth int) {
 	model := window.Projects()[project]
 	for _, child := range folder.Folders {
 		if child.IsProject {
@@ -176,7 +177,7 @@ func (sidebar *Sidebar) addFolder(window Window, project int, folder *codebase.F
 	for _, path := range folder.Files {
 		change, _ := model.ChangeOf(path)
 		sidebar.Rows = append(sidebar.Rows, Row{
-			Kind: FileRow, Project: project, Path: path, Label: codebase.BaseName(path), Depth: depth, Status: change.Status,
+			Kind: FileRow, Project: project, Path: path, Label: tree.BaseName(path), Depth: depth, Status: change.Status,
 		})
 	}
 }
@@ -187,7 +188,7 @@ func (sidebar *Sidebar) hidesDeleted() bool {
 }
 
 // LeavesOut tells whether a changed file is always left out: a deleted one, in a mode that hides them.
-func (sidebar *Sidebar) LeavesOut(project *codebase.Project, path string) bool {
+func (sidebar *Sidebar) LeavesOut(project *project.Project, path string) bool {
 	if !sidebar.hidesDeleted() {
 		return false
 	}
@@ -196,7 +197,7 @@ func (sidebar *Sidebar) LeavesOut(project *codebase.Project, path string) bool {
 }
 
 // withoutDeleted are the paths the development did not delete, in a new slice.
-func withoutDeleted(project *codebase.Project, paths []string) []string {
+func withoutDeleted(project *project.Project, paths []string) []string {
 	kept := make([]string, 0, len(paths))
 	for _, path := range paths {
 		if change, changed := project.ChangeOf(path); changed && change.Status == versioncontrol.Deleted {

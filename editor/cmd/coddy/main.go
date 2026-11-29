@@ -16,11 +16,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/builds"
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/language/jvm"
 	"github.com/akrck02/coddy/editor/internal/lsp"
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/project/builds"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
+	"github.com/akrck02/coddy/editor/internal/servers"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/files"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/review"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/uses"
@@ -133,12 +134,12 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		SidebarFolded:     options.CapturePath == "" && remembered(sidebarPreference),
 		HidesStatus:       remembered(statusPreference),
 		Servers:           serversFor(options.CapturePath, *asked.serverMemory, *asked.keepIndexes, installed),
-		ServersWrote:      codebase.DefaultWrittenPath(),
+		ServersWrote:      servers.DefaultWrittenPath(),
 		ServerData:        serverData(*asked.serverData),
 		DocumentMegabytes: rememberedNumber(documentsPreference),
 		Plugins:           installed,
 		PluginsFolder:     plugins.DefaultFolder(),
-		Layouts:           []codebase.Layout{jvm.Layout},
+		Layouts:           []tree.Layout{jvm.Layout},
 		ReadClassKind:     jvm.ReadKind,
 		BuildReaders:      jvmBuilds,
 		Gradle:            jvm.Gradle,

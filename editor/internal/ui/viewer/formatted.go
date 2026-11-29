@@ -4,10 +4,10 @@ import (
 	"math"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/format/markdown"
 	"github.com/akrck02/coddy/editor/internal/language"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
@@ -77,7 +77,7 @@ type formatting struct {
 
 // sourceVersion names the text a layout was made of, so comparing it needs no rebuilt text.
 type sourceVersion struct {
-	document    *codebase.Document
+	document    *document.Document
 	buffer      *text.Buffer
 	editVersion int
 }

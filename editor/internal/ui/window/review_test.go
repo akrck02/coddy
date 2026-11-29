@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // makePullRequest is makeRepository with main checked out, and itself as its remote origin: the
@@ -50,7 +50,7 @@ func TestAPullRequestChosenShowsItsChangesAgainstItsBaseAndItsComments(test *tes
 	if project.Head == "" || project.Base != "origin/main" || strings.Join(project.ChangedPaths(), " ") != "notes.txt src/beam.go src/lamp.go" {
 		test.Fatalf("the pull request reads base %q, changes %v (%v, %q)", project.Base, project.ChangedPaths(), project.Error, application.toast)
 	}
-	application.openFile(codebase.FileReference{Project: 0, Path: "src/lamp.go"})
+	application.openFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
 	window.Frames(2)
 	document := application.viewer.Document
 	if document == nil || len(document.NewLines) < 4 || !strings.Contains(document.NewLines[3].Text(), "true") {

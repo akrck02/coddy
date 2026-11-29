@@ -7,12 +7,13 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // ReferenceOf is the file at a path on disk in the nearest project open, as projects may hold others.
-func ReferenceOf(projects []*codebase.Project, path string) (codebase.FileReference, bool) {
+func ReferenceOf(projects []*project.Project, path string) (workspace.FileReference, bool) {
 	best, bestLength := -1, 0
 	for index, project := range projects {
 		relative, err := filepath.Rel(project.Path, path)
@@ -24,10 +25,10 @@ func ReferenceOf(projects []*codebase.Project, path string) (codebase.FileRefere
 		}
 	}
 	if best < 0 {
-		return codebase.FileReference{}, false
+		return workspace.FileReference{}, false
 	}
 	relative, _ := filepath.Rel(projects[best].Path, path) // it was worked out above without an error
-	return codebase.FileReference{Project: best, Path: filepath.ToSlash(relative)}, true
+	return workspace.FileReference{Project: best, Path: filepath.ToSlash(relative)}, true
 }
 
 // Declares tells whether a location is the declaration of the name at a place of a file.

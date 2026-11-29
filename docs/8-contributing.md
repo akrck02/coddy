@@ -7,13 +7,13 @@ piece lives, how to build and test it, and how to add a mode.
 
 Coddy writes a file of a repository only when someone saves it, and git only reads.
 
-- `codebase.Save` is the one function that writes inside a repository: the whole file at once,
+- `document.Save` is the one function that writes inside a repository: the whole file at once,
   through a file beside it renamed over it, and never over a change made on disk since it was read
-  (`workspace.changed-on-disk`). `TestOnlyTheSaveWritesInARepository` fails on a file write
+  (`document.changed-on-disk`). `TestOnlyTheSaveWritesInARepository` fails on a file write
   anywhere else; the marks of the files viewed and the record of what language servers wrote,
   both kept in the reader's own folder, are the only other places allowed.
 - Language servers are other programs and may write in a repository (`jdtls` does). What they
-  write is never the person's change: `codebase.Written.SortOut` takes it out of the review, and
+  write is never the person's change: `servers.Written.SortOut` takes it out of the review, and
   the sidebar lists it. A server never edits a file the person reads: the client answers every
   `workspace/applyEdit` with "not applied".
 - Every git command goes through `editor/internal/versioncontrol/git`, which runs only the commands on its read-only
@@ -56,7 +56,10 @@ editor/                        a module of its own: Coddy, built on the sdk
       controls/                Coddy's own controls: action buttons, key caps, crumbs, rows, file icons
       theme/                   colour themes and icon themes in Zed's format, and Lucide's icons
     action/                    what Coddy can do, by name: an action, when it can, what it does; the catalog
-    codebase/                  a project's code: its files, changes, a file's two sides and its diff, the tree
+    project/                   one project as Coddy reads it: its branch, base, changes and files
+      document/                a file opened: its two sides, coloured, its diff, and saving it
+      tree/                    the tree of a project's folders, and the Layout a language gives it
+      builds/                  what a project's builds publish and depend on, and a build Reader
     workspace/                 what is open: folders, projects, their bases, the documents read
     text/                      a file being edited: lines, caret, selection, undo
     format/                    a count of things and a first capital, in English
@@ -73,7 +76,6 @@ editor/                        a module of its own: Coddy, built on the sdk
       git/                     the built-in one: the read-only git commands
     language/                  what Coddy knows of each language: names, extensions, server, icon, fences
       jvm/                     Java and Kotlin: IntelliJ's tree, classes, Gradle and Maven, servers' Gradle, jars
-    builds/                    what a project's builds publish and depend on, and what a build Reader is
 ```
 
 How these lean on each other, floor by floor, is in [how it is made](4-how-it-is-made.md).

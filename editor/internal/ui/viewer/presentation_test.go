@@ -3,8 +3,10 @@ package viewer
 import (
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
@@ -15,7 +17,7 @@ const (
 )
 
 // changedFile is a file of 20 lines whose tenth was replaced.
-func changedFile() *codebase.Document {
+func changedFile() *document.Document {
 	var diff []versioncontrol.DiffLine
 	for number := 1; number <= presentedLines; number++ {
 		if number == changedLine {
@@ -24,16 +26,16 @@ func changedFile() *codebase.Document {
 		}
 		diff = append(diff, versioncontrol.DiffLine{Kind: versioncontrol.Context, OldNumber: number, NewNumber: number})
 	}
-	return &codebase.Document{Path: "lighthouse/lamp.txt", Changed: true, Change: versioncontrol.Change{Path: "lighthouse/lamp.txt", Status: versioncontrol.Modified},
+	return &document.Document{Path: "lighthouse/lamp.txt", Changed: true, Change: versioncontrol.Change{Path: "lighthouse/lamp.txt", Status: versioncontrol.Modified},
 		OldLines: lines(presentedLines), NewLines: lines(presentedLines), Diff: diff}
 }
 
 // presenting opens the changed file in a view of 200 by 100 pixels, on its changes when asked.
-func presenting(showChanges bool, uses map[int][]codebase.Span) *Viewer {
+func presenting(showChanges bool, uses map[int][]Span) *Viewer {
 	view := New()
 	view.List.Place(draw2d.Rectangle{Width: 200, Height: 100})
 	view.Uses = uses
-	view.Start(codebase.FileReference{Path: "lighthouse/lamp.txt"}, &codebase.Project{Name: "lighthouse"})
+	view.Start(workspace.FileReference{Path: "lighthouse/lamp.txt"}, &project.Project{Name: "lighthouse"})
 	view.Show(changedFile(), showChanges)
 	return &view
 }
@@ -82,7 +84,7 @@ func TestTheWholeFileShowsEveryLineAndStepsToItsMarkedRuns(test *testing.T) {
 	if view.Mode != FileView || view.RowCount() != presentedLines || view.showsRows() {
 		test.Fatalf("the whole file shows in mode %d with %d rows, want its %d lines", view.Mode, view.RowCount(), presentedLines)
 	}
-	if len(view.Hunks) != 1 || view.Hunks[0] != changedLine-1 || view.Marks[changedLine] != codebase.ModifiedMark {
+	if len(view.Hunks) != 1 || view.Hunks[0] != changedLine-1 || view.Marks[changedLine] != ModifiedMark {
 		test.Errorf("the whole file's runs are %v and line 10 is marked %v, want one run at row 9, modified", view.Hunks, view.Marks[changedLine])
 	}
 	view.StepHunk(1)
@@ -95,7 +97,7 @@ func TestTheWholeFileShowsEveryLineAndStepsToItsMarkedRuns(test *testing.T) {
 }
 
 func TestTheUsesFoldTheLinesWithoutUsesAndLeaveWithThem(test *testing.T) {
-	uses := map[int][]codebase.Span{changedLine: {{Start: 0, End: 4}}}
+	uses := map[int][]Span{changedLine: {{Start: 0, End: 4}}}
 	view := presenting(true, uses)
 	// three lines each side of the use, the use, and a fold above and below
 	if want := 3 + 1 + 3 + 2; view.Mode != UsesView || view.RowCount() != want {

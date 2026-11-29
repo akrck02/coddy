@@ -1,7 +1,6 @@
 package viewer
 
 import (
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
@@ -15,9 +14,9 @@ type changesPresentation struct{}
 func (changesPresentation) layOut(view *Viewer) {
 	view.countChanges()
 	document := view.Document
-	view.rows, view.diff = codebase.DiffRows(document.Diff, view.foldContext(), view.openedFolds), document.Diff
-	view.Hunks = codebase.HunkStarts(view.rows)
-	view.Inline = codebase.InlineChanges(view.rows, func(line versioncontrol.DiffLine) []rune {
+	view.rows, view.diff = DiffRows(document.Diff, view.foldContext(), view.openedFolds), document.Diff
+	view.Hunks = HunkStarts(view.rows)
+	view.Inline = InlineChanges(view.rows, func(line versioncontrol.DiffLine) []rune {
 		if line.Kind == versioncontrol.Removal {
 			return []rune(lineAt(document.OldLines, line.OldNumber).Text())
 		}

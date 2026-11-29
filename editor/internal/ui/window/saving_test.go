@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/input"
 	"github.com/akrck02/go-ui/uitest"
 )
@@ -79,7 +79,7 @@ func TestTakingTheirsReadsTheFileAgain(test *testing.T) {
 func TestClosingAnEditedFileAsks(test *testing.T) {
 	application, window, path := editingKeeper(test)
 	typeText(window, "x")
-	other := codebase.FileReference{Project: 0, Path: "src/lamp.go"}
+	other := workspace.FileReference{Project: 0, Path: "src/lamp.go"}
 	application.openFile(other)
 	window.Frames(2)
 	if !application.questions.unsavedOpen || application.viewer.Reference == other {
@@ -186,7 +186,7 @@ func TestSavingFromTheQuestionAfterAConflictStillOpensTheOtherFile(test *testing
 	application, window, path := editingKeeper(test)
 	typeText(window, "x")
 	os.WriteFile(path, []byte("theirs\n"), 0o644)
-	other := codebase.FileReference{Project: 0, Path: "src/lamp.go"}
+	other := workspace.FileReference{Project: 0, Path: "src/lamp.go"}
 	application.openFile(other)
 	window.Frames(2)
 	answer(test, window, "Save")

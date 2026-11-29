@@ -3,18 +3,18 @@ package sidebar
 import (
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/project"
 )
 
 func TestTheBadgeCountsTheFilesOfEachServer(test *testing.T) {
-	project := &codebase.Project{ServerFiles: []codebase.ServerFile{
+	written := &project.Project{ServerFiles: []project.ServerFile{
 		{Path: ".classpath", Server: "jdtls"}, {Path: ".project", Server: "jdtls"}, {Path: "go.work", Server: "gopls"},
 	}}
-	if badge := serverBadge(project); badge != "gopls · 1  jdtls · 2" {
+	if badge := serverBadge(written); badge != "gopls · 1  jdtls · 2" {
 		test.Errorf("the badge says %q", badge)
 	}
-	if badge := serverBadge(&codebase.Project{}); badge != "" {
-		test.Errorf("a project no server wrote in has the badge %q", badge)
+	if badge := serverBadge(&project.Project{}); badge != "" {
+		test.Errorf("a written no server wrote in has the badge %q", badge)
 	}
 }
 

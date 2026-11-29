@@ -3,18 +3,19 @@
 package workspace
 
 import (
-	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"slices"
 	"sort"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/codebase"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
+
+	"github.com/akrck02/coddy/editor/internal/project"
 )
 
 // Workspace is what is open. Its fields and methods are only touched from one goroutine.
 type Workspace struct {
 	Folders  []string
-	Projects []*codebase.Project
+	Projects []*project.Project
 	// Base is compared against by every project without its own ("" for its default branch).
 	Base        string
 	WorkingTree bool
@@ -49,7 +50,7 @@ func (workspace *Workspace) AddFolders(folders []string) {
 	}
 	for _, found := range workspace.discover(folders) {
 		if !known[found.path] {
-			workspace.Projects = append(workspace.Projects, &codebase.Project{Name: BaseName(found.path), Path: found.path, Control: found.control, Root: found.root})
+			workspace.Projects = append(workspace.Projects, &project.Project{Name: BaseName(found.path), Path: found.path, Control: found.control, Root: found.root})
 		}
 	}
 	sort.SliceStable(workspace.Projects, func(first, second int) bool {
@@ -92,20 +93,20 @@ func (workspace *Workspace) Clear() {
 
 // Unread empties the project at index, to be read again, and returns its path.
 func (workspace *Workspace) Unread(index int) string {
-	project := workspace.Projects[index]
-	workspace.Projects[index] = &codebase.Project{Name: project.Name, Path: project.Path, Control: project.Control, Root: project.Root}
-	return project.Path
+	previous := workspace.Projects[index]
+	workspace.Projects[index] = &project.Project{Name: previous.Name, Path: previous.Path, Control: previous.Control, Root: previous.Root}
+	return previous.Path
 }
 
 // Loaded replaces the project at its path with one just read, and forgets its documents.
-func (workspace *Workspace) Loaded(loaded *codebase.Project) {
+func (workspace *Workspace) Loaded(loaded *project.Project) {
 	for position, current := range workspace.Projects {
 		if current.Path == loaded.Path {
 			loaded.Root = current.Root // the workspace knows where it was found, not the reading
 			workspace.Projects[position] = loaded
 		}
 	}
-	workspace.documents.forgetWhere(func(reference codebase.FileReference) bool {
+	workspace.documents.forgetWhere(func(reference FileReference) bool {
 		return reference.Project < len(workspace.Projects) && workspace.Projects[reference.Project].Path == loaded.Path
 	})
 }

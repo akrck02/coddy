@@ -1,13 +1,14 @@
-package codebase
+// Package document is a file opened from a project: its two sides, coloured, its diff, and saving it.
+package document
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"os"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
@@ -36,8 +37,8 @@ type Document struct {
 	Stamp    Stamp
 }
 
-// OpenDocument reads a file of a project as it is now and, if changed, at the base, with its diff.
-func OpenDocument(project *Project, path string, workingTree bool) *Document {
+// Open reads a file of a project as it is now and, if changed, at the base, with its diff.
+func Open(project *project.Project, path string, workingTree bool) *Document {
 	document := &Document{Project: project.Path, Path: path}
 	workingTree = project.Comparison(workingTree).OnDisk() // a pull request's head is not on disk
 	change, changed := project.ChangeOf(path)
@@ -51,7 +52,7 @@ func OpenDocument(project *Project, path string, workingTree bool) *Document {
 		document.Error = newError
 	}
 	oldContent := document.readBase(project)
-	if isBinary(newContent) || isBinary(oldContent) {
+	if versioncontrol.IsBinary(newContent) || versioncontrol.IsBinary(oldContent) {
 		document.Binary = true
 		return document
 	}
@@ -74,7 +75,7 @@ func OpenDocument(project *Project, path string, workingTree bool) *Document {
 }
 
 // readBase reads the file at the base, when it changed and was there.
-func (document *Document) readBase(project *Project) []byte {
+func (document *Document) readBase(project *project.Project) []byte {
 	if !document.Changed || document.Change.Status == versioncontrol.Added {
 		return nil
 	}
@@ -95,7 +96,7 @@ func (document *Document) keepForEditing(content []byte, fromDisk bool) {
 }
 
 // readCurrent reads a file on disk, or at the last commit (or Head) when the disk is left out.
-func readCurrent(project *Project, path string, workingTree bool, change versioncontrol.Change) ([]byte, error) {
+func readCurrent(project *project.Project, path string, workingTree bool, change versioncontrol.Change) ([]byte, error) {
 	if workingTree || change.Untracked {
 		return versioncontrol.ReadOnDisk(project.Path, path)
 	}
@@ -103,7 +104,7 @@ func readCurrent(project *Project, path string, workingTree bool, change version
 }
 
 // diffLines is the version control's diff, or one made here for a file on only one side.
-func (document *Document) diffLines(project *Project, workingTree bool) []versioncontrol.DiffLine {
+func (document *Document) diffLines(project *project.Project, workingTree bool) []versioncontrol.DiffLine {
 	switch {
 	case document.Change.Status == versioncontrol.Added || document.Change.Untracked:
 		return onlyOneSide(len(document.NewLines), versioncontrol.Insertion)
@@ -134,15 +135,6 @@ func onlyOneSide(count int, kind versioncontrol.LineKind) []versioncontrol.DiffL
 	return lines
 }
 
-// isBinary guesses whether a file is not text, as git does: a zero byte early on.
-func isBinary(content []byte) bool {
-	start := content
-	if len(start) > 8000 {
-		start = start[:8000]
-	}
-	return bytes.IndexByte(start, 0) >= 0
-}
-
 // asText reads bytes as UTF-8, or else Latin-1, which older Java files use and any byte is valid in.
 func asText(content []byte) string {
 	if utf8.Valid(content) {
@@ -155,14 +147,8 @@ func asText(content []byte) string {
 	return string(runes)
 }
 
-// FileReference names a file of the workspace: its project's index and its path in it.
-type FileReference struct {
-	Project int
-	Path    string
-}
-
-// LinesOfFile are a file's lines without their endings; none when it cannot be read.
-func LinesOfFile(path string) []string {
+// Lines are a file's lines without their endings; none when it cannot be read.
+func Lines(path string) []string {
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return nil

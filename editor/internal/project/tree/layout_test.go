@@ -1,4 +1,4 @@
-package codebase
+package tree
 
 import "testing"
 
