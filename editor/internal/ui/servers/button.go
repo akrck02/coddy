@@ -146,7 +146,7 @@ func (panel *Panel) workWordsOf(views []fleet.View, now time.Time) workWords {
 	view := views[first]
 	done, total := fleet.ProjectsDone(view.Progress)
 	key := workKey{name: view.Name, headline: view.Headline, done: done, total: total, percent: view.Progress.Percent,
-		lastReading: view.Client.LastReading(), elapsedSeconds: int64(now.Sub(view.Progress.Started).Seconds()), others: others}
+		lastReading: view.LastReading, elapsedSeconds: int64(now.Sub(view.Progress.Started).Seconds()), others: others}
 	return panel.workWords.Of(key, func(key workKey) workWords {
 		words := workWords{status: panel.shortStatus(view), left: timeLeft(view, now)}
 		if key.others > 0 {

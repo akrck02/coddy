@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/datafolder"
 )
 
 // A server unasked for a while rests: it is stopped to give back its memory, and the next question
@@ -70,19 +71,62 @@ func (fleet *Fleet) afterImports(key string, client *languageserver.Client, firs
 	if !imports || fleet.work.Synchronous() {
 		return // a queue that runs each job at once would wait here for as long as the server runs
 	}
+	models := fleet.at(key).models
+	keeps := first && len(models.ToImport) > 0
 	fleet.work.Run("imports "+key, func(stop context.Context) func() {
 		if !settled(stop, client, first, settleCheck) {
 			return nil
 		}
-		if first {
-			client.KeepModels()
+		why := ""
+		if keeps {
+			if err := datafolder.KeepModels(client, models); err != nil {
+				why = err.Error()
+			}
 		}
 		stopped, at := client.StopDaemons(), time.Now()
 		return func() {
 			running := fleet.at(key)
 			running.released, running.releasedAt = stopped, at
+			if keeps {
+				running.modelsAt, running.modelsErr = at, why
+			}
 			fleet.touched()
 			fleet.afterImports(key, client, false)
+		}
+	})
+}
+
+// readingCheck is how often a starting server is looked at; it must be ready twice in a row.
+const readingCheck = 2 * time.Second
+
+// rememberReading keeps in a server's data folder how long it takes to read the projects, once it
+// has, so the next start can say how long is left.
+func (fleet *Fleet) rememberReading(client *languageserver.Client) {
+	if client.DataFolder() == "" || fleet.work.Synchronous() {
+		return // a queue that runs each job at once would wait here until the server is ready
+	}
+	fleet.work.Run("", func(stop context.Context) func() {
+		ticker := time.NewTicker(readingCheck)
+		defer ticker.Stop()
+		var readyAt time.Time
+		for {
+			select {
+			case <-client.Exited():
+				return nil
+			case <-stop.Done():
+				return nil
+			case now := <-ticker.C:
+				if !client.Ready() {
+					readyAt = time.Time{}
+					continue
+				}
+				if readyAt.IsZero() {
+					readyAt = now
+					continue
+				}
+				datafolder.RememberReading(client.DataFolder(), readyAt.Sub(client.Started()))
+				return nil
+			}
 		}
 	})
 }

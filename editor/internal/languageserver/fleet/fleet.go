@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/datafolder"
 	"github.com/akrck02/coddy/editor/internal/machine"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
@@ -88,6 +89,13 @@ type place struct {
 	// released counts the build tool's daemons stopped after its last import, at releasedAt
 	released   int
 	releasedAt time.Time
+	// models are its projects read from a kept model and those imported; they were kept at
+	// modelsAt, or not, for modelsErr
+	models    datafolder.Models
+	modelsAt  time.Time
+	modelsErr string
+	// lastReading is how long it took to read the projects the time before
+	lastReading time.Duration
 }
 
 // forget drops what a server that stopped running was told: the next one is told afresh.

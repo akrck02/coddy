@@ -27,8 +27,6 @@ type report struct {
 	readyAt     time.Time
 	idleAt      time.Time // when the work it reported last ended
 	askedAt     time.Time // when it was last asked something, or answered
-	modelsAt    time.Time // when the models were last kept
-	modelsErr   string    // why they could not be, "" when they were
 	onChange    func()
 	// version grows with each change, so a reader can tell when to redraw
 	version atomic.Uint64
@@ -67,6 +65,9 @@ func (report *report) changed() {
 		report.onChange()
 	}
 }
+
+// Started is when the server was started.
+func (report *report) Started() time.Time { return report.started }
 
 // Version grows each time Progress changes, so a reader can keep what it drew until it does.
 func (report *report) Version() uint64 { return report.version.Load() }
@@ -184,23 +185,6 @@ func (report *report) Settled(now time.Time) bool {
 		quiet = later(quiet, began)
 	}
 	return now.Sub(quiet) >= importSettle
-}
-
-// noteModels keeps when the models were kept, and why not when err says they were not.
-func (report *report) noteModels(err error) {
-	report.update(func() {
-		report.modelsAt, report.modelsErr = time.Now(), ""
-		if err != nil {
-			report.modelsErr = err.Error()
-		}
-	})
-}
-
-// modelsKept are when the models were kept last, and why not ("" when they were).
-func (report *report) modelsKept() (time.Time, string) {
-	report.lock.Lock()
-	defer report.lock.Unlock()
-	return report.modelsAt, report.modelsErr
 }
 
 // progressOf is what the server is doing now, reading folders, fromModel of them read from a model.

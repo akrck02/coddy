@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/datafolder"
 	"github.com/akrck02/coddy/editor/internal/machine"
 )
 
@@ -52,7 +53,7 @@ func measure(client *languageserver.Client, before usage) usage {
 	taken.memory = machine.MemoryOf(client.Process())
 	taken.daemons = client.Daemons()
 	if !taken.indexKnown {
-		taken.index, taken.indexKnown = languageserver.IndexesSize(client.DataFolder(), client.Server), true
+		taken.index, taken.indexKnown = datafolder.IndexesSize(client.DataFolder(), client.Server), true
 	}
 	return taken
 }

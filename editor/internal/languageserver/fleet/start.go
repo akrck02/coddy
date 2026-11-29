@@ -13,6 +13,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/datafolder"
 )
 
 // startWait is how long a server gets to start and answer initialize.
@@ -39,8 +40,9 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 	}
 	data := fleet.dataFolder(server)
 	options := fleet.optionsOf(projects)
+	launch := languageserver.Launch{Root: root, Folders: folders, DataFolder: data, OnChange: fleet.wake}
 	fleet.work.Run("start "+key, func(context.Context) func() {
-		removed, _ := languageserver.PruneIndexes(data, server, time.Now()) // an index it cannot remove stays
+		removed, _ := datafolder.PruneIndexes(data, server, time.Now()) // an index it cannot remove stays
 		if why := fleet.roomFor(server, data); why != "" {
 			return func() {
 				running.starting = false
@@ -50,13 +52,15 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 			}
 		}
 		snapshots := takeSnapshots(server.Name, options)
+		models, lastReading := fromDataFolder(server, &launch)
 		requestContext, cancel := context.WithTimeout(context.Background(), startWait)
 		defer cancel()
-		client, err := languageserver.Start(requestContext, server, root, folders, data, fleet.wake)
+		client, err := languageserver.Start(requestContext, server, launch)
 		return func() {
 			if len(removed) > 0 {
 				fleet.models.Toast(server.Name + ": removed " + english.Count(len(removed), "old index") + " of projects no longer open")
 			}
+			running.models, running.modelsAt, running.modelsErr, running.lastReading = models, time.Time{}, "", lastReading
 			if fleet.started(server, key, client, err) {
 				fleet.keepSnapshots(snapshots) // a server that never ran wrote nothing
 			}
@@ -84,6 +88,7 @@ func (fleet *Fleet) started(server languageserver.Server, key string, client *la
 	default:
 		running.client, running.released, running.releasedAt = client, 0, time.Time{}
 		fleet.afterImports(key, client, true)
+		fleet.rememberReading(client)
 		fleet.work.WhenDone(client.Done(), func() { fleet.ended(server.Name, key, client) })
 		fleet.watchRest()
 		return true
@@ -106,6 +111,29 @@ func (fleet *Fleet) ended(name, key string, client *languageserver.Client) {
 		return
 	}
 	fleet.models.Toast(name + " stopped; it starts again when a file needs it")
+}
+
+// fromDataFolder reads, from a server's data folder, what its launch is given: where its index is,
+// and the projects read from their kept model in place of an import. It gives how the projects'
+// models were chosen, and how long it took to read them last time.
+func fromDataFolder(server languageserver.Server, launch *languageserver.Launch) (datafolder.Models, time.Duration) {
+	data := launch.DataFolder
+	if data == "" {
+		return datafolder.Models{}, 0
+	}
+	if server.Index.Option != "" {
+		indexed := launch.Folders
+		if launch.Root != "" {
+			indexed = []string{launch.Root}
+		}
+		launch.IndexFolder = datafolder.IndexFolder(data, server, indexed)
+	}
+	var models datafolder.Models
+	if datafolder.KeepsModels(server, data) && launch.Root == "" {
+		models = datafolder.ChooseModels(data, server, launch.Folders)
+		launch.StandIns = models.StandIns
+	}
+	return models, datafolder.LastReading(data)
 }
 
 // dataFolder is where a server keeps its index: the settings' folder, or the reader's own.
@@ -157,5 +185,5 @@ func (fleet *Fleet) roomFor(server languageserver.Server, data string) string {
 	}
 	return fmt.Sprintf("it needs %s free on the disk of %s, which has %s (its index takes %s): "+
 		"free some, or keep its index on another disk with -server-data", bytesOf(int64(server.Index.NeedsFree)), data,
-		bytesOf(int64(free)), bytesOf(languageserver.IndexesSize(data, server)))
+		bytesOf(int64(free)), bytesOf(datafolder.IndexesSize(data, server)))
 }

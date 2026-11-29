@@ -39,7 +39,7 @@ ui/viewer/title                                         the open file's name, cr
 ui/shortcut · controls · pane · kept · linewrap         what every pane shares
 ui/theme                                                the colours and the icons
 ────────────────────────────────────────────────────────the interface above, the domain below
-languageserver/fleet · workspace · plugins              what the window runs and keeps open
+languageserver/fleet · languageserver/datafolder · workspace · plugins   what the window runs and keeps open, and each server's data folder
 language/jvm · jvm/gradle · jvm/maven                  Java and Kotlin and their build tools, which only main imports
 project · project/diff · project/serverfiles · languageserver · text · plugins/manifest   the domain
 format/highlight · format/markdown                      code and Markdown, as shown
@@ -235,6 +235,13 @@ No package imports `jvm`, `gradle` or `maven` but `main` (and `jvm` its two tool
 the little it needs (`tree.Layout`, `builds.Reader`, `languageserver.Home`, `languageserver.Builds`, `languageserver.ModelParts`, `navigation.Libraries`, `usesearch.Mentions`,
 `tree.Declarations`), and `main` gives it `jvm`'s, `gradle`'s and `maven`'s. Another language with
 such needs is a package beside `jvm` and a few lines in `main`.
+
+The language server client knows none of this help's timing. It runs a server where a
+`languageserver.Launch` says: in a root or for folders, with a data folder, an index folder, and
+folders given in place of projects. `languageserver/datafolder` keeps what lives in that data
+folder: the indexes, how long the last reading took, and the projects' kept models. The fleet
+reads that folder before a server starts and fills the launch. Once the server's import settles,
+it keeps the models and stops the build tool's daemons.
 
 ## 🗄️ What is kept between frames, and why
 

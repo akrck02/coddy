@@ -100,7 +100,7 @@ func (client *Client) noteImport(params json.RawMessage) {
 	if !found || prefix == "" {
 		return
 	}
-	client.report.noteImport(client.models.projectOf(strings.TrimSpace(folder)))
+	client.report.noteImport(client.standIns.projectOf(strings.TrimSpace(folder)))
 }
 
 // noteLog keeps a message a server logged or showed: its first line, an error when its type is 1.
@@ -118,7 +118,7 @@ func (client *Client) noteLog(params json.RawMessage) {
 
 // Progress is what the server is doing now.
 func (client *Client) Progress() Progress {
-	return client.report.progressOf(client.Folders(), len(client.models.standIns))
+	return client.report.progressOf(client.Folders(), len(client.standIns))
 }
 
 // percentIn reads a percentage a server gives as words: "45%", "45 % done".

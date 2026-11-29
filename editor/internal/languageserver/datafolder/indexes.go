@@ -1,4 +1,8 @@
-package languageserver
+// Package datafolder keeps a language server's data folder: the indexes it builds, how long it
+// last took to read the projects, and the models of the projects it imported, read back in their
+// stead while their builds stay the same. It runs no server: the fleet calls it before a server
+// starts and once its import settles.
+package datafolder
 
 import (
 	"crypto/md5"
@@ -10,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/machine"
 )
 
@@ -22,7 +27,7 @@ const indexRest = 10 * time.Minute
 
 // PruneIndexes removes a server's oldest indexes, keeping its Index.Keep most recent, and gives the
 // folders removed: kotlin-lsp builds one index of gigabytes per set of folders.
-func PruneIndexes(dataFolder string, server Server, now time.Time) ([]string, error) {
+func PruneIndexes(dataFolder string, server languageserver.Server, now time.Time) ([]string, error) {
 	if dataFolder == "" || server.Index.Folder == "" || server.Index.Keep <= 0 {
 		return nil, nil
 	}
@@ -67,8 +72,8 @@ func indexesOf(folder string) []index {
 	return indexes
 }
 
-// indexFolder is where a server keeps the index of its starting folders, named by their hash.
-func indexFolder(dataFolder string, server Server, folders []string) string {
+// IndexFolder is where a server keeps the index of its starting folders, named by their hash.
+func IndexFolder(dataFolder string, server languageserver.Server, folders []string) string {
 	if server.Index.Folder == "" {
 		return dataFolder
 	}
@@ -111,7 +116,7 @@ func depth(relative string) int {
 }
 
 // IndexesSize is how many bytes a server's indexes take in its data folder.
-func IndexesSize(dataFolder string, server Server) int64 {
+func IndexesSize(dataFolder string, server languageserver.Server) int64 {
 	if server.Index.Folder == "" || dataFolder == "" {
 		return 0
 	}

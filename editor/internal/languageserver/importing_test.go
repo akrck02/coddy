@@ -38,7 +38,7 @@ func TestAServerIsDoneImportingOnceReadyAndQuietAWhile(test *testing.T) {
 }
 
 func TestAServerReadyAfterWorkIsReadyOnceItsFirstWorkEnds(test *testing.T) {
-	client := newClient(Server{Ready: Readiness{AfterWork: true}}, "", nil, "", nil)
+	client := newClient(Server{Ready: Readiness{AfterWork: true}}, Launch{})
 	client.noteProgress([]byte(`{"token":"import","value":{"kind":"begin","title":"Importing"}}`))
 	if client.isReady() {
 		test.Error("a server is ready while its first work runs")
@@ -58,12 +58,12 @@ func (home countingHome) Daemons(dataFolder string) int { return home.running }
 
 func TestOnlyAServerWithAHomeOfItsOwnCountsItsDaemons(test *testing.T) {
 	helped := Server{Import: Import{OwnHome: true, Help: ImportHelp{Home: countingHome{running: 2}}}}
-	if daemons := newClient(helped, "", nil, "/data", nil).Daemons(); daemons != 2 {
+	if daemons := newClient(helped, Launch{DataFolder: "/data"}).Daemons(); daemons != 2 {
 		test.Errorf("a server with its own home counts %d daemons, want 2", daemons)
 	}
 	shared := helped
 	shared.Import.OwnHome = false
-	if daemons := newClient(shared, "", nil, "/data", nil).Daemons(); daemons != 0 {
+	if daemons := newClient(shared, Launch{DataFolder: "/data"}).Daemons(); daemons != 0 {
 		test.Errorf("a server sharing the person's home counts %d of their daemons, want 0", daemons)
 	}
 }

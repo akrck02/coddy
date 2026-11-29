@@ -14,7 +14,7 @@ func (client *Client) initialize(requestContext context.Context, root string, fo
 	}
 	workspaceFolders, given := make([]map[string]string, len(folders)), make([]string, len(folders))
 	for index, folder := range folders {
-		given[index] = client.models.folderOf(folder)
+		given[index] = client.standIns.folderOf(folder)
 		workspaceFolders[index] = map[string]string{"uri": FileURI(given[index]), "name": filepath.Base(folder)}
 		client.folderSet.change(folder, true)
 	}
@@ -48,8 +48,8 @@ func (client *Client) initialize(requestContext context.Context, root string, fo
 // and workspace folders it takes there.
 func (client *Client) initializationOptions(folders []string) map[string]any {
 	server := client.Server
-	ownIndex := server.Index.Option != "" && client.data != ""
-	if server.Settings == nil && !server.FoldersInOptions && !ownIndex && len(client.models.standIns) == 0 {
+	ownIndex := server.Index.Option != "" && client.index != ""
+	if server.Settings == nil && !server.FoldersInOptions && !ownIndex && len(client.standIns) == 0 {
 		return server.Options
 	}
 	options := maps.Clone(server.Options)
@@ -60,15 +60,19 @@ func (client *Client) initializationOptions(folders []string) map[string]any {
 		options["settings"] = server.Settings
 	}
 	if ownIndex {
-		options[server.Index.Option] = indexFolder(client.data, server, folders)
+		options[server.Index.Option] = client.index
 	}
-	if len(client.models.standIns) > 0 {
-		options[server.Import.Models.Option] = client.models.buildTools(server.Import.Models.Tool)
+	if len(client.standIns) > 0 {
+		tools := map[string]string{} // each stand-in is read by the build tool that reads models
+		for _, standIn := range client.standIns {
+			tools[FileURI(standIn)] = server.Import.Models.Tool
+		}
+		options[server.Import.Models.Option] = tools
 	}
 	if server.FoldersInOptions {
 		uris := make([]string, len(folders))
 		for index, folder := range folders {
-			uris[index] = FileURI(client.models.folderOf(folder))
+			uris[index] = FileURI(client.standIns.folderOf(folder))
 		}
 		options["workspaceFolders"] = uris
 	}

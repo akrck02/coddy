@@ -58,7 +58,7 @@ func TestGoplsFollowsANameInThisRepository(test *testing.T) {
 	root, _ := filepath.Abs("../..")
 	requestContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	client, err := Start(requestContext, server, root, nil, "", nil)
+	client, err := Start(requestContext, server, Launch{Root: root})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestJdtlsFollowsANameAcrossFiles(test *testing.T) {
 	before := filesIn(test, folder)
 	requestContext, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
-	client, err := Start(requestContext, server, "", []string{folder}, test.TempDir(), nil)
+	client, err := Start(requestContext, server, Launch{Folders: []string{folder}, DataFolder: test.TempDir()})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -121,7 +121,8 @@ func TestKotlinLspFollowsANameAcrossFiles(test *testing.T) {
 	requestContext, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
 	data := test.TempDir()
-	client, err := Start(requestContext, server, "", []string{folder}, data, nil)
+	index := filepath.Join(data, server.Index.Folder, "lamp") // where the fleet would name it, by datafolder.IndexFolder
+	client, err := Start(requestContext, server, Launch{Folders: []string{folder}, DataFolder: data, IndexFolder: index})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -138,57 +139,6 @@ func TestKotlinLspFollowsANameAcrossFiles(test *testing.T) {
 	if indexes, _ := filepath.Glob(filepath.Join(data, server.Index.Folder, "*")); len(indexes) == 0 {
 		test.Errorf("kotlin-lsp built no index in its data folder's %s: it went elsewhere (%v)", server.Index.Folder, entriesOf(data))
 	}
-}
-
-// modelsKeptWait is how long the first start may take to import, settle and keep its model: with
-// every test running at once, the import alone may take two minutes.
-const modelsKeptWait = 5 * time.Minute
-
-func TestKotlinLspReadsAProjectFromItsModelTheSecondTime(test *testing.T) {
-	server := realServer(test, "kotlin-lsp")
-	folder := project(test, map[string]string{
-		"settings.gradle.kts":              "rootProject.name = \"lamp\"\n",
-		"build.gradle.kts":                 "plugins { kotlin(\"jvm\") version \"2.1.0\" }\n\nrepositories { mavenCentral() }\n",
-		"src/main/kotlin/lamp/Lamp.kt":     "package lamp\n\nobject Lamp {\n    fun beam() = 2\n}\n",
-		"src/main/kotlin/keeper/Keeper.kt": "package keeper\n\nimport lamp.Lamp\n\nclass Keeper {\n    val light = Lamp.beam()\n}\n",
-	})
-	data := test.TempDir()
-	first := startedAndFollowing(test, server, folder, data)
-	for deadline := time.Now().Add(modelsKeptWait); time.Now().Before(deadline) && !first.Settled(time.Now()); time.Sleep(time.Second) {
-	}
-	first.KeepModels() // as the fleet does once the import has settled
-	fromModel, imported, kept, why := first.Models()
-	first.Stop()
-	if kept.IsZero() || why != "" || imported != 1 || fromModel != 0 {
-		test.Fatalf("first start: %d from a model, %d imported, kept at %v (%s)", fromModel, imported, kept, why)
-	}
-	daemons, _ := filepath.Glob(filepath.Join(data, "gradle", "daemon", "*", "daemon-*.out.log"))
-	second := startedAndFollowing(test, server, folder, data)
-	defer second.Stop()
-	if fromModel, imported, _, _ := second.Models(); fromModel != 1 || imported != 0 {
-		test.Errorf("second start: %d from a model, %d imported", fromModel, imported)
-	}
-	if again, _ := filepath.Glob(filepath.Join(data, "gradle", "daemon", "*", "daemon-*.out.log")); len(again) != len(daemons) {
-		test.Errorf("reading from the model ran %d Gradle daemons", len(again)-len(daemons))
-	}
-}
-
-// startedAndFollowing starts a server and checks it follows Keeper's use of beam to Lamp.kt.
-func startedAndFollowing(test *testing.T, server Server, folder, data string) *Client {
-	requestContext, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
-	defer cancel()
-	client, err := Start(requestContext, server, "", []string{folder}, data, nil)
-	if err != nil {
-		test.Fatal(err)
-	}
-	use := filepath.Join(folder, "src", "main", "kotlin", "keeper", "Keeper.kt")
-	content, _ := os.ReadFile(use)
-	client.Tell(use, string(content), 1)
-	declared, err := client.Definition(requestContext, use, placeOf(test, use, "beam("))
-	if err != nil || len(declared) == 0 || filepath.Base(PathOf(declared[0].URI)) != "Lamp.kt" {
-		test.Errorf("beam is declared at %+v (%v), want Lamp.kt", declared, err)
-	}
-	return client
 }
 
 // theDaemonsStopped stops a server and checks the daemons of its own Gradle home stopped too.
@@ -241,7 +191,7 @@ func TestJdtlsImportsEveryProjectItStartsWith(test *testing.T) {
 	data := test.TempDir()
 	requestContext, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
-	client, err := Start(requestContext, server, "", []string{lamp, keeper}, data, nil)
+	client, err := Start(requestContext, server, Launch{Folders: []string{lamp, keeper}, DataFolder: data})
 	if err != nil {
 		test.Fatal(err)
 	}

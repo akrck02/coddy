@@ -46,6 +46,27 @@ func (folders *folderSet) HasFolder(folder string) bool {
 	return folders.set[folder]
 }
 
+// standIns are folders given to a server in place of projects, by project.
+type standIns map[string]string
+
+// folderOf is the folder a project is given to the server as: its stand-in, or itself.
+func (given standIns) folderOf(project string) string {
+	if standIn, found := given[project]; found {
+		return standIn
+	}
+	return project
+}
+
+// projectOf is the project a folder the server names stands for: itself, unless it is a stand-in.
+func (given standIns) projectOf(folder string) string {
+	for project, standIn := range given {
+		if standIn == folder {
+			return project
+		}
+	}
+	return folder
+}
+
 // AddFolder adds a workspace folder to a server that runs for the whole window.
 func (client *Client) AddFolder(folder string) error { return client.changeFolder(folder, true) }
 
@@ -58,7 +79,7 @@ func (client *Client) changeFolder(folder string, add bool) error {
 		return nil
 	}
 	client.report.changed()
-	changed := []map[string]string{{"uri": FileURI(client.models.folderOf(folder)), "name": filepath.Base(folder)}}
+	changed := []map[string]string{{"uri": FileURI(client.standIns.folderOf(folder)), "name": filepath.Base(folder)}}
 	event := map[string]any{"added": changed, "removed": []map[string]string{}}
 	if !add {
 		event = map[string]any{"added": []map[string]string{}, "removed": changed}

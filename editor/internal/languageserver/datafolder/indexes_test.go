@@ -1,10 +1,12 @@
-package languageserver
+package datafolder
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 )
 
 func TestOldIndexesAreRemovedAndTheRecentOnesKept(test *testing.T) {
@@ -26,7 +28,7 @@ func TestOldIndexesAreRemovedAndTheRecentOnesKept(test *testing.T) {
 			os.Chtimes(path, now.Add(-age), now.Add(-age))
 		}
 	}
-	server := Server{Name: "kls", Index: Index{Folder: "workspaces", Keep: 2}}
+	server := languageserver.Server{Name: "kls", Index: languageserver.Index{Folder: "workspaces", Keep: 2}}
 	removed, err := PruneIndexes(data, server, now)
 	if err != nil || len(removed) != 1 || filepath.Base(removed[0]) != "cccccccccccccccccccccccccccccccc" {
 		test.Fatalf("removed %v (%v), want the index used longest ago", removed, err)
@@ -43,29 +45,9 @@ func TestAnIndexWrittenAMomentAgoIsKept(test *testing.T) {
 	for _, name := range []string{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"} {
 		os.MkdirAll(filepath.Join(data, "workspaces", name), 0o755)
 	}
-	removed, _ := PruneIndexes(data, Server{Index: Index{Folder: "workspaces", Keep: 1}}, time.Now())
+	removed, _ := PruneIndexes(data, languageserver.Server{Index: languageserver.Index{Folder: "workspaces", Keep: 1}}, time.Now())
 	if len(removed) != 0 {
 		test.Errorf("an index another window may be writing was removed: %v", removed)
-	}
-}
-
-// kotlin-lsp hangs when started with fewer folders than its index names.
-func TestEachSetOfFoldersHasAnIndexOfItsOwn(test *testing.T) {
-	server, _ := serverNamed("kotlin-lsp")
-	data := "/data"
-	both := indexFolder(data, server, []string{"/code/lamp", "/code/keeper"})
-	if both != indexFolder(data, server, []string{"/code/lamp", "/code/keeper"}) {
-		test.Error("the same folders were given two indexes")
-	}
-	if both == indexFolder(data, server, []string{"/code/lamp"}) {
-		test.Error("fewer folders were given the index of more")
-	}
-	if filepath.Dir(both) != filepath.Join(data, server.Index.Folder) || !indexName.MatchString(filepath.Base(both)) {
-		test.Errorf("the index is at %s, not one PruneIndexes knows", both)
-	}
-	options := newClient(server, "", nil, data, nil).initializationOptions([]string{"/code/lamp"})
-	if options[server.Index.Option] != indexFolder(data, server, []string{"/code/lamp"}) {
-		test.Errorf("the server is told to keep its index at %v", options[server.Index.Option])
 	}
 }
 
@@ -76,7 +58,7 @@ func TestARetiredIndexIsRemoved(test *testing.T) {
 	for _, path := range []string{old, filepath.Dir(old)} {
 		os.Chtimes(path, now.Add(-time.Hour), now.Add(-time.Hour))
 	}
-	server := Server{Index: Index{Folder: "indexes", Keep: 1, Retired: []string{"rocks"}}}
+	server := languageserver.Server{Index: languageserver.Index{Folder: "indexes", Keep: 1, Retired: []string{"rocks"}}}
 	if removed, err := PruneIndexes(data, server, now); err != nil || len(removed) != 1 {
 		test.Fatalf("removed %v (%v), want rocks", removed, err)
 	}
@@ -91,7 +73,23 @@ func TestTheIndexesOfAServerAreMeasured(test *testing.T) {
 	_ = os.MkdirAll(index, 0o755)
 	_ = os.WriteFile(filepath.Join(index, "lamp"), make([]byte, 1000), 0o644)
 	_ = os.WriteFile(filepath.Join(data, "other"), make([]byte, 50), 0o644)
-	if size := IndexesSize(data, Server{Index: Index{Folder: "workspaces"}}); size != 1000 {
+	if size := IndexesSize(data, languageserver.Server{Index: languageserver.Index{Folder: "workspaces"}}); size != 1000 {
 		test.Errorf("the indexes take %d bytes, want 1000", size)
+	}
+}
+
+// kotlin-lsp hangs when started with fewer folders than its index names.
+func TestEachSetOfFoldersHasAnIndexOfItsOwn(test *testing.T) {
+	server := kotlinServer()
+	data := "/data"
+	both := IndexFolder(data, server, []string{"/code/lamp", "/code/keeper"})
+	if both != IndexFolder(data, server, []string{"/code/lamp", "/code/keeper"}) {
+		test.Error("the same folders were given two indexes")
+	}
+	if both == IndexFolder(data, server, []string{"/code/lamp"}) {
+		test.Error("fewer folders were given the index of more")
+	}
+	if filepath.Dir(both) != filepath.Join(data, server.Index.Folder) || !indexName.MatchString(filepath.Base(both)) {
+		test.Errorf("the index is at %s, not one PruneIndexes knows", both)
 	}
 }

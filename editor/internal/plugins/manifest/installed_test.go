@@ -83,7 +83,7 @@ func TestAPluginThatDeclaresOnlyAReadyStatusWaitsForItsServerToSayIt(test *testi
 		"contributes": {"languageServer": {"languages": ["go"], "ready": {"status": "ServiceReady"}}}}`,
 		"FAKE_LSP_READY=ServiceReady", "FAKE_LSP_BLANK=1")
 	folder := goProject(test)
-	client, err := languageserver.Start(withinSeconds(test, 5), server, folder, nil, "", nil)
+	client, err := languageserver.Start(withinSeconds(test, 5), server, languageserver.Launch{Root: folder})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestAPluginThatDeclaresNoImportLogStillCountsTheProjectsItsServerImports(te
 		"contributes": {"languageServer": {"languages": ["go"], "ready": {"afterWork": true}}}}`,
 		"FAKE_LSP_BUSY=300")
 	folder := goProject(test)
-	client, err := languageserver.Start(withinSeconds(test, 5), server, "", []string{folder}, "", nil)
+	client, err := languageserver.Start(withinSeconds(test, 5), server, languageserver.Launch{Folders: []string{folder}})
 	if err != nil {
 		test.Fatal(err)
 	}

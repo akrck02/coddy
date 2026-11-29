@@ -42,6 +42,17 @@ type View struct {
 	Why         string // why it does not run, for one that does not
 	Installable bool   // missing, and its installer can run here
 	LeftOut     []LeftOutProject
+	// LastReading is how long a running server took to read the projects the time before; 0 when unknown
+	LastReading time.Duration
+	Models      ModelsRead
+}
+
+// ModelsRead are how a server given its projects' models read them: how many from their kept
+// model and how many imported, when the models were last kept, and why not ("" when they were).
+type ModelsRead struct {
+	FromModel, Imported int
+	KeptAt              time.Time
+	Why                 string
 }
 
 // LeftOutProject is a project a server does not read, and why.
@@ -120,7 +131,10 @@ func (fleet *Fleet) makeViews() []View {
 	for _, key := range keys {
 		if client := fleet.places[key].client; client != nil {
 			view := RunningView(client)
-			view.Key, view.LeftOut = key, fleet.leftOutOf(client.Server)
+			each := fleet.places[key]
+			view.Key, view.LeftOut, view.LastReading = key, fleet.leftOutOf(client.Server), each.lastReading
+			view.Models = ModelsRead{FromModel: len(each.models.StandIns), Imported: len(each.models.ToImport),
+				KeptAt: each.modelsAt, Why: each.modelsErr}
 			add(view)
 		}
 	}

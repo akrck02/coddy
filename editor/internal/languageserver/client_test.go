@@ -24,7 +24,7 @@ func TestAClientFollowsANameAcrossFolders(test *testing.T) {
 	lamp := project(test, map[string]string{"go.mod": "module lamp\n", "lamp.go": "package lamp\n\nfunc Beam() int { return 2 }\n"})
 	keeper := project(test, map[string]string{"go.mod": "module keeper\n", "keep.go": "package keeper\n\nvar x = Beam()\n"})
 	server, _ := fake(test, true)
-	client, err := Start(within(test), server, "", []string{keeper}, "", nil)
+	client, err := Start(within(test), server, Launch{Folders: []string{keeper}})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestAClientFollowsANameAcrossFolders(test *testing.T) {
 func TestADocumentOpenIsSentWithItsEdits(test *testing.T) {
 	folder := project(test, map[string]string{"go.mod": "module lamp\n", "lamp.go": "package lamp\n"})
 	server, log := fake(test, false)
-	client, err := Start(within(test), server, folder, nil, "", nil)
+	client, err := Start(within(test), server, Launch{Root: folder})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestARequestIsAnsweredByAServerStillReadingTheProjects(test *testing.T) {
 	folder := project(test, map[string]string{"lamp.go": "package lamp\n\nfunc Beam() int { return 2 }\n"})
 	server, _ := fake(test, false, "FAKE_LSP_READY=ServiceReady")
 	server.Ready.Status = "ServiceReady"
-	client, err := Start(within(test), server, folder, nil, "", nil)
+	client, err := Start(within(test), server, Launch{Root: folder})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestAServerWithAReadyStatusButNoStatusMethodIsReadyOnceStarted(test *testin
 	folder := project(test, map[string]string{"lamp.go": "package lamp\n"})
 	server, _ := fake(test, false, "FAKE_LSP_READY=ServiceReady")
 	server.StatusMethod, server.Ready.Status = "", "ServiceReady"
-	client, err := Start(within(test), server, folder, nil, "", nil)
+	client, err := Start(within(test), server, Launch{Root: folder})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestARequestAnsweredWithNothingWhileTheServerReadsWaitsForItToBeReady(test 
 	folder := project(test, map[string]string{"lamp.go": "package lamp\n\nfunc Beam() int { return 2 }\n"})
 	server, _ := fake(test, false, "FAKE_LSP_READY=ServiceReady", "FAKE_LSP_BLANK=1")
 	server.Ready.Status = "ServiceReady"
-	client, err := Start(within(test), server, folder, nil, "", nil)
+	client, err := Start(within(test), server, Launch{Root: folder})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestARequestAnsweredWithNothingWhileTheServerReadsWaitsForItToBeReady(test 
 func TestARequestAnsweredWithNothingWhileTheServerWorksIsAskedAgain(test *testing.T) {
 	folder := project(test, map[string]string{"lamp.go": "package lamp\n\nfunc Beam() int { return 2 }\n"})
 	server, _ := fake(test, false, "FAKE_LSP_BUSY=600")
-	client, err := Start(within(test), server, folder, nil, "", nil)
+	client, err := Start(within(test), server, Launch{Root: folder})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestARequestAnsweredWithNothingWhileTheServerWorksIsAskedAgain(test *testin
 func TestApplyEditIsRefused(test *testing.T) {
 	folder := project(test, map[string]string{"go.mod": "module lamp\n", "lamp.go": "package lamp\n"})
 	server, log := fake(test, false, "FAKE_LSP_APPLY_EDIT=1")
-	client, err := Start(within(test), server, folder, nil, "", nil)
+	client, err := Start(within(test), server, Launch{Root: folder})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestAServerIsGivenItsSettingsItsFoldersAndItsMemory(test *testing.T) {
 	server.Settings = map[string]any{"java": map[string]any{"import": map[string]any{"generatesMetadataFilesAtProjectRoot": false}}}
 	server.Memory.Most, server.Memory.Variable = "2g", "FAKE_JVM_OPTIONS"
 	server.FoldersInOptions = true
-	client, err := Start(within(test), server, "", []string{folder}, "", nil)
+	client, err := Start(within(test), server, Launch{Folders: []string{folder}})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -197,7 +197,7 @@ func TestAServerOfAMemoryFlagHasItOnItsCommandLine(test *testing.T) {
 	folder := project(test, map[string]string{"go.mod": "module lamp\n"})
 	server, log := fake(test, false)
 	server.Memory.Most, server.Memory.Flag = "2g", "--jvm-arg=-Xmx"
-	client, err := Start(within(test), server, folder, nil, "", nil)
+	client, err := Start(within(test), server, Launch{Root: folder})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestTheDeclarationAroundAPlaceIsFound(test *testing.T) {
 	folder := project(test, map[string]string{"go.mod": "module lamp\n",
 		"lamp.go": "package lamp\n\nfunc Beam() int {\n\treturn Light()\n}\n\nfunc Light() int { return 2 }\n"})
 	server, _ := fake(test, false)
-	client, err := Start(within(test), server, folder, nil, "", nil)
+	client, err := Start(within(test), server, Launch{Root: folder})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -231,7 +231,7 @@ func TestTheDeclarationAroundAPlaceIsFound(test *testing.T) {
 func TestAServerStoppedGetsTheTimeItTakesToSaveItsWork(test *testing.T) {
 	folder := project(test, map[string]string{"lamp.go": "package lamp\n\nfunc Beam() int { return 2 }\n"})
 	server, log := fake(test, false, "FAKE_LSP_SLOW_EXIT=2500")
-	client, err := Start(within(test), server, folder, nil, "", nil)
+	client, err := Start(within(test), server, Launch{Root: folder})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestAClientTellsWhoStartedItThatWhatItSaysChanged(test *testing.T) {
 	folder := project(test, map[string]string{"go.mod": "module lamp\n", "lamp.go": "package lamp\n"})
 	server, _ := fake(test, false)
 	var told atomic.Int32
-	client, err := Start(within(test), server, folder, nil, "", func() { told.Add(1) })
+	client, err := Start(within(test), server, Launch{Root: folder, OnChange: func() { told.Add(1) }})
 	if err != nil {
 		test.Fatal(err)
 	}
@@ -267,7 +267,7 @@ func TestAClientTellsWhoStartedItThatWhatItSaysChanged(test *testing.T) {
 func TestWhoIsToldOfAChangeMayAskWhatChanged(test *testing.T) {
 	server := Server{StatusMethod: "language/status", Ready: Readiness{Status: "ServiceReady"}, Import: Import{Log: fakeImportLog}}
 	var client *Client
-	client = newClient(server, "", []string{"/lamp"}, "", func() { client.Progress() })
+	client = newClient(server, Launch{Folders: []string{"/lamp"}, OnChange: func() { client.Progress() }})
 	notes := map[string]string{
 		"window/logMessage":  `{"type": 3, "message": "reading"}`,
 		"$/progress":         `{"token": 1, "value": {"kind": "begin", "title": "Indexing"}}`,

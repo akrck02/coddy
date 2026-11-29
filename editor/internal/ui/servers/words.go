@@ -15,7 +15,7 @@ func timeLeft(view fleet.View, now time.Time) string {
 	if view.Client == nil || view.State == fleet.Ready || view.State == fleet.Broken {
 		return ""
 	}
-	return leftWords(view.Client.LastReading(), now.Sub(view.Progress.Started))
+	return leftWords(view.LastReading, now.Sub(view.Progress.Started))
 }
 
 // leftWords say about how long is left, by the time before: "~45 s"; "" when untimed or nearly done.
@@ -32,10 +32,10 @@ func leftWords(last, elapsed time.Duration) string {
 
 // lastTime says how long a server took the time before: "last time 1:12"; "" when unknown.
 func lastTime(view fleet.View) string {
-	if view.Client == nil || view.Client.LastReading() == 0 {
+	if view.Client == nil || view.LastReading == 0 {
 		return ""
 	}
-	return "last time " + fleet.Clock(view.Client.LastReading())
+	return "last time " + fleet.Clock(view.LastReading)
 }
 
 // shortStatus is a working server in a few words, for the status bar: "Java · indexing 45 %".
