@@ -137,25 +137,19 @@ const crumbWidth = 2*controls.CrumbPadding + controls.CrumbChevronSize + 2*6
 // gathered stands for the folders of a breadcrumb left out for room.
 const gathered = "…"
 
-// keptCrumbs are the crumbs shown last, and what they were laid out for.
-type keptCrumbs struct {
-	laidOut    bool
+// crumbsKey is what a folder's crumbs are laid out for.
+type crumbsKey struct {
 	folder     string
 	room, size float32
-	shown      []string
 }
 
 // crumbsOf lays a folder's crumbs out again only when the folder, room or text size changed.
 func (view *Viewer) crumbsOf(context *ui.Context, folder string, room float32) []string {
-	kept := &view.crumbs
-	size := context.Theme.TextSize
-	if kept.laidOut && kept.folder == folder && kept.room == room && kept.size == size {
-		return kept.shown
-	}
-	quiet := ui.TextStyle{Color: context.Theme.InkQuiet}
-	width := func(text string) float32 { return context.TextWidth(text, quiet) }
-	*kept = keptCrumbs{laidOut: true, folder: folder, room: room, size: size, shown: crumbs(folder, width, room)}
-	return kept.shown
+	return view.crumbs.Of(crumbsKey{folder, room, context.Theme.TextSize}, func(key crumbsKey) []string {
+		quiet := ui.TextStyle{Color: context.Theme.InkQuiet}
+		width := func(text string) float32 { return context.TextWidth(text, quiet) }
+		return crumbs(key.folder, width, key.room)
+	})
 }
 
 // crumbs are a folder's names that fit in room pixels, nearest the file first, the rest one "…".

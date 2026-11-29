@@ -164,7 +164,7 @@ type Window struct {
 	settingsScreen settings.Screen
 	// counted is the mode's progress as counted last, and status the status bar's words: kept, as
 	// they change far less often than frames are drawn
-	counted progressCount
+	counted pane.Kept[progressKey, progressCount]
 	status  statusWords
 	// commandTable is every command, in the order keys are matched, with the keys of the profile
 	// chosen: see allCommands

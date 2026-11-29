@@ -38,12 +38,12 @@ var pluginCategories = []pluginCategory{
 // buildPlugins is the plugins section: its header, the category chips and a grid of cards.
 func (screen *Screen) buildPlugins(context *ui.Context, window Window) {
 	installed := window.Plugins()
-	screen.countPlugins(installed)
+	counts := screen.countPlugins(installed)
 	buildPluginsHeader(context, window)
 	if screen.restartWaits {
 		buildRestartBanner(context, window)
 	}
-	screen.buildPluginChips(context, window)
+	screen.buildPluginChips(context, window, counts)
 	category := pluginCategories[screen.pluginTab]
 	columns := screen.fitColumns(context)
 	cardWidth := cardWidthOf(screen.pluginsWidth, columns)
@@ -54,7 +54,7 @@ func (screen *Screen) buildPlugins(context *ui.Context, window Window) {
 			}
 		}
 	})
-	if screen.pluginCounts[screen.pluginTab] == "0" {
+	if counts[screen.pluginTab] == "0" {
 		context.Text("No plugin installed adds to this yet.", ui.TextStyle{Color: context.Theme.InkSoft})
 	}
 }
@@ -96,30 +96,30 @@ func contributesNothing(added plugins.Contributions) bool {
 	return true
 }
 
-// countPlugins counts the plugins of each category, again only when the plugins listed change.
-func (screen *Screen) countPlugins(installed []*plugins.Plugin) {
-	if screen.pluginCounts != nil && screen.countedPlugins == len(installed) {
-		return
-	}
-	screen.pluginCounts, screen.countedPlugins = make([]string, len(pluginCategories)), len(installed)
-	for index, category := range pluginCategories {
-		count := 0
-		for _, plugin := range installed {
-			if category.contributes(plugin.Contributes) || contributesNothing(plugin.Contributes) {
-				count++
+// countPlugins are the plugins of each category, counted again only when the plugins listed change.
+func (screen *Screen) countPlugins(installed []*plugins.Plugin) []string {
+	return screen.pluginCounts.Of(len(installed), func(int) []string {
+		counts := make([]string, len(pluginCategories))
+		for index, category := range pluginCategories {
+			count := 0
+			for _, plugin := range installed {
+				if category.contributes(plugin.Contributes) || contributesNothing(plugin.Contributes) {
+					count++
+				}
 			}
+			counts[index] = strconv.Itoa(count)
 		}
-		screen.pluginCounts[index] = strconv.Itoa(count)
-	}
+		return counts
+	})
 }
 
-// buildPluginChips is the row of the categories' chips.
-func (screen *Screen) buildPluginChips(context *ui.Context, window Window) {
+// buildPluginChips is the row of the categories' chips, with how many plugins each holds.
+func (screen *Screen) buildPluginChips(context *ui.Context, window Window, counts []string) {
 	context.Push("plugin chips")
 	defer context.Pop()
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 8, Wrap: true}, func() {
 		for index, category := range pluginCategories {
-			if buildTabChip(context, window.Look(), category.icon, category.name, screen.pluginCounts[index], index == screen.pluginTab) {
+			if buildTabChip(context, window.Look(), category.icon, category.name, counts[index], index == screen.pluginTab) {
 				screen.pluginTab = index
 			}
 		}

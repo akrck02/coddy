@@ -102,9 +102,8 @@ type Screen struct {
 	pluginTab int
 	// pluginsWidth is the width the cards of plugins had in the last frame, in pixels
 	pluginsWidth float32
-	// pluginCounts are each category's count, made when countedPlugins changes
-	pluginCounts   []string
-	countedPlugins int
+	// pluginCounts are each category's count, made when the number of plugins changes
+	pluginCounts pane.Kept[int, []string]
 	// descriptions are the plugins' descriptions broken into lines, kept from frame to frame
 	descriptions map[*plugins.Plugin]*description
 	// pluginSettings is the sheet of a plugin's settings, nil while none shows

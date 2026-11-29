@@ -122,7 +122,7 @@ type Viewer struct {
 	Comments map[int]string
 
 	List     pane.Scroller
-	crumbs   keptCrumbs
+	crumbs   pane.Kept[crumbsKey, []string]
 	markdown bool
 	// numbers and foldWords are made once each, as painting needs them every frame
 	measuredSize float32

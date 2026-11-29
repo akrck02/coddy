@@ -220,7 +220,7 @@ What is kept, and what makes it stale:
 
 | What | Where | Made again when |
 |---|---|---|
-| Labels, counts, the branch, line numbers | `pane.Words` | the value they are made from changes |
+| Labels, counts, the branch, line numbers, the file's crumbs, the mode's progress | `pane.Kept` (`pane.Words` for words) | the value they are made from changes |
 | Rows, their decorations and badges, the header | `sidebar.Rebuild` | the projects, the filter or the mode change (`Rebuilds` counts it) |
 | The trees per filter typed | `sidebar` | kept for the last 4 filters, so Backspace is instant |
 | The command table | `window.startModes` | never: it is made once, when the window starts |
