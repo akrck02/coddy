@@ -6,7 +6,8 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// The window is the settings' Window: what follows is what the settings screen asks of it.
+// What follows are the window's settings: those the program keeps between runs, and the settings
+// screen made from the window's models.
 
 // ReadOnly tells whether editing is off for every file.
 func (application *Window) ReadOnly() bool { return application.settings.ReadOnly }
@@ -23,38 +24,12 @@ func (application *Window) setReadOnly(on bool) {
 // DocumentMegabytes is how much memory the files read may keep, to start with it the next time.
 func (application *Window) DocumentMegabytes() int { return application.workspace.DocumentMegabytes() }
 
-// ChooseDocumentMegabytes changes how much memory the files read may keep; a smaller budget
-// forgets the files opened longest ago at once.
-func (application *Window) ChooseDocumentMegabytes(megabytes int) {
-	application.workspace.SetDocumentMegabytes(megabytes)
-}
-
-// DocumentUse is how many files read are kept, and about how many bytes they take.
-func (application *Window) DocumentUse() (documents, bytes int) {
-	return application.workspace.DocumentUse()
-}
-
-// Appearance is the themes to choose from and those chosen, for the settings.
-func (application *Window) Appearance() *theme.Appearance { return &application.appearance }
-
-// ChooseIconTheme draws files and folders with an icon theme, nil for Lucide's, from this frame on.
-func (application *Window) ChooseIconTheme(context *ui.Context, iconTheme *theme.IconTheme) {
-	application.appearance.ChooseIconTheme(iconTheme)
-	application.applyTheme(context)
-}
-
 // IconThemeName is the name of the icon theme chosen, "" for Lucide's, to start in it the next time.
 func (application *Window) IconThemeName() string {
 	if application.appearance.IconTheme() == nil {
 		return ""
 	}
 	return application.appearance.IconTheme().Name
-}
-
-// ChooseTheme paints the window in a theme, from this frame on.
-func (application *Window) ChooseTheme(context *ui.Context, chosen theme.Theme) {
-	application.appearance.ChooseTheme(chosen)
-	application.applyTheme(context)
 }
 
 // tellProblem tells of a picture that cannot be drawn, when the window was given how.
@@ -87,5 +62,5 @@ func (application *Window) applyTheme(context *ui.Context) {
 
 // startSettingsScreen makes the settings' screen, once the keymap and the plugins are made.
 func (application *Window) startSettingsScreen() {
-	application.settingsScreen = settings.New(&application.commands, application.keySections, &application.plugins)
+	application.settingsScreen = settings.New(application.models, &application.commands, application.keySections, &application.plugins)
 }

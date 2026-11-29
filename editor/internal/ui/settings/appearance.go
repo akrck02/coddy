@@ -3,6 +3,7 @@ package settings
 import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -36,17 +37,18 @@ var previewCode = [][]previewWord{
 }
 
 // buildAppearance is the appearance section: every theme as a small window painted in it.
-func buildAppearance(context *ui.Context, window Window) {
+func buildAppearance(context *ui.Context, models pane.Models) {
 	context.Text("Theme", ui.TextStyle{Weight: draw2d.Bold})
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 16, Wrap: true}, func() {
-		for _, each := range window.Appearance().Themes() {
-			if buildThemeCard(context, each, each.Name == window.Appearance().Theme().Name) {
-				window.ChooseTheme(context, each)
+		for _, each := range models.Appearance.Themes() {
+			if buildThemeCard(context, each, each.Name == models.Appearance.Theme().Name) {
+				models.Appearance.ChooseTheme(each)
+				context.Theme = models.Appearance.Look().Theme
 			}
 		}
 	})
-	controls.Note(context, "Your own themes: theme files of Zed (.json) in "+window.Appearance().ThemesFolder+". They are read when the reader starts.")
-	buildIconThemes(context, window)
+	controls.Note(context, "Your own themes: theme files of Zed (.json) in "+models.Appearance.ThemesFolder+". They are read when the reader starts.")
+	buildIconThemes(context, models)
 }
 
 // buildThemeCard is a theme's card, ringed while chosen; it tells whether the card was clicked.

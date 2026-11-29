@@ -1,6 +1,7 @@
 package shortcut
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -98,5 +99,13 @@ func TestANewProfileIsChosenAndRemovingItGoesBackToCoddysKeys(test *testing.T) {
 	}
 	if keymap.Chosen() != BuiltIn || keyOf(keymap, "open-folder") != "Command+O" {
 		test.Errorf("after Remove, %q is chosen and a folder opens with %q; want Coddy's own keys", keymap.Chosen(), keyOf(keymap, "open-folder"))
+	}
+}
+
+// A key that types a character would be lost to every file edited.
+func TestAChordThatWouldTypeIsNotTakenAsAKey(test *testing.T) {
+	keymap, _ := harbourKeymap(test)
+	if err := keymap.ChangeKey("find-text", 0, Chord("Shift+F")); !errors.Is(err, NotAChord) || keyOf(keymap, "find-text") != "Command+F" {
+		test.Errorf("Shift+F gave %v and finding text runs with %q; want shortcut.not-a-chord and Command+F", err, keyOf(keymap, "find-text"))
 	}
 }

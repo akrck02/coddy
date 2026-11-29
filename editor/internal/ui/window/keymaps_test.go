@@ -1,7 +1,6 @@
 package window
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -74,62 +73,6 @@ func TestCoddysOwnKeysComeBackWhenItsProfileIsChosen(test *testing.T) {
 	press(window, input.KeyO, input.KeySuper)
 	if chooser.opened != 1 {
 		test.Error("⌘O did not open the chooser with Coddy's own keys")
-	}
-}
-
-func TestAKeyGivenToACommandIsTakenFromTheOneThatHadIt(test *testing.T) {
-	application, _ := keysReader(test)
-	newWindow(test, application)
-	command := pressOf(test, "Command+F")
-	if conflict := application.commands.Conflict("find-text", command); conflict == "" {
-		test.Fatal("⌘F, the search in a project, is told as free")
-	}
-	if err := application.commands.ChangeKey("find-text", 0, command); err != nil {
-		test.Fatal(err)
-	}
-	if inProject, _ := application.commands.Command("find-text-in-project"); len(inProject.Keys) != 0 {
-		test.Errorf("the search in a project keeps %v after ⌘F went to the search in every project", labels(inProject.Keys))
-	}
-	if found, _ := application.commands.Command("find-text"); len(found.Keys) != 1 || shortcut.Label(found.Keys[0]) != "⌘F" {
-		test.Errorf("the search in every project has %v, want ⌘F", labels(found.Keys))
-	}
-}
-
-func TestAKeyThatWouldTypeIsRefused(test *testing.T) {
-	application, _ := keysReader(test)
-	newWindow(test, application)
-	if err := application.commands.ChangeKey("find-text", 0, pressOf(test, "Shift+F")); !errors.Is(err, shortcut.NotAChord) {
-		test.Errorf("⇧F gave %v, want %v", err, shortcut.NotAChord)
-	}
-}
-
-func TestCoddysOwnKeysCannotChange(test *testing.T) {
-	application, _ := keysReader(test)
-	newWindow(test, application)
-	application.commands.Choose(shortcut.BuiltIn)
-	if err := application.commands.ChangeKey("find-text", 0, pressOf(test, "Alt+F")); err == nil {
-		test.Error("a key of Coddy's own profile changed")
-	}
-}
-
-func TestANewProfileIsACopyOfTheOneChosenAndIsKept(test *testing.T) {
-	application, _ := keysReader(test)
-	newWindow(test, application)
-	if err := application.commands.New("Lagoon"); err != nil {
-		test.Fatal(err)
-	}
-	profiles, _ := shortcut.Load(application.keymapsFolder())
-	if len(profiles) != 2 || application.KeyProfile() != "Lagoon" {
-		test.Fatalf("profiles %v, chosen %q", profiles, application.KeyProfile())
-	}
-	if open, _ := application.commands.Command("open-folder"); len(open.Keys) != 1 || shortcut.Label(open.Keys[0]) != "⌥O" {
-		test.Errorf("the copy opens a folder with %v, want ⌥O", labels(open.Keys))
-	}
-	if err := application.commands.Remove(); err != nil {
-		test.Fatal(err)
-	}
-	if profiles, _ := shortcut.Load(application.keymapsFolder()); len(profiles) != 1 || application.KeyProfile() != shortcut.BuiltIn {
-		test.Errorf("after deleting it: profiles %v, chosen %q", profiles, application.KeyProfile())
 	}
 }
 

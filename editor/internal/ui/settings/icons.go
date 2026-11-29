@@ -2,6 +2,7 @@ package settings
 
 import (
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -17,35 +18,37 @@ const (
 var iconSamples = []string{"main.go", "README.md", "package.json", "index.ts", "style.css", "photo.png", "Makefile"}
 
 // buildIconThemes is the part of the appearance that chooses the file icons: Lucide's, or an icon theme.
-func buildIconThemes(context *ui.Context, window Window) {
+func buildIconThemes(context *ui.Context, models pane.Models) {
 	context.Text("File icons", ui.TextStyle{Weight: draw2d.Bold})
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 16, Wrap: true}, func() {
-		if buildIconThemeCard(context, window, "Lucide", nil) {
-			window.ChooseIconTheme(context, nil)
+		if buildIconThemeCard(context, models, "Lucide", nil) {
+			models.Appearance.ChooseIconTheme(nil)
+			context.Theme = models.Appearance.Look().Theme
 		}
-		themes := window.Appearance().IconThemes()
+		themes := models.Appearance.IconThemes()
 		for index := range themes {
 			iconTheme := &themes[index]
-			if buildIconThemeCard(context, window, iconTheme.Name, iconTheme) {
-				window.ChooseIconTheme(context, iconTheme)
+			if buildIconThemeCard(context, models, iconTheme.Name, iconTheme) {
+				models.Appearance.ChooseIconTheme(iconTheme)
+				context.Theme = models.Appearance.Look().Theme
 			}
 		}
 	})
-	controls.Note(context, "Icon themes of Zed: those installed in Zed, and extension folders with icon_themes/ in "+window.Appearance().IconThemesFolder+".")
+	controls.Note(context, "Icon themes of Zed: those installed in Zed, and extension folders with icon_themes/ in "+models.Appearance.IconThemesFolder+".")
 }
 
 // buildIconThemeCard is an icon theme's card; it tells whether the card was clicked.
-func buildIconThemeCard(context *ui.Context, window Window, name string, iconTheme *theme.IconTheme) bool {
-	look := window.Look()
+func buildIconThemeCard(context *ui.Context, models pane.Models, name string, iconTheme *theme.IconTheme) bool {
+	look := models.Appearance.Look()
 	look.Icons, look.Pictures = iconTheme, nil
 	if iconTheme != nil {
-		look.Pictures = window.Appearance().Pictures(iconTheme)
+		look.Pictures = models.Appearance.Pictures(iconTheme)
 	}
 	samples := []theme.Icon{controls.FolderIcon("src", false, look)}
 	for _, file := range iconSamples {
 		samples = append(samples, controls.FileIcon(file, look))
 	}
-	chosen := sameIconTheme(window.Appearance().IconTheme(), iconTheme)
+	chosen := sameIconTheme(models.Appearance.IconTheme(), iconTheme)
 	layout := ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(themeCardWidth), Padding: ui.Pad(8), Gap: 8}
 	label := "File icons: " + name
 	clicked := context.Clickable(label, layout, cardLooks(context.Theme, chosen), func() {

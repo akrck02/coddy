@@ -1,5 +1,5 @@
 // Package settings is the reader's settings screen, in place of the sidebar and the file; what it
-// shows and changes comes from the window, through Window.
+// shows and changes are the window's models, keymap and plugins, given to New.
 package settings
 
 import (
@@ -9,7 +9,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"github.com/akrck02/coddy/editor/internal/ui/settings/plugincards"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
-	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -35,35 +34,20 @@ var sections = []struct {
 	{Plugins, "Plugins", "puzzle"},
 }
 
-// Window is what the settings show and change; the keys' and the plugins' sections change the
-// keymap and the plugins the screen is made with.
-type Window interface {
-	Look() theme.Look
-	Keys() pane.Keys
-	// Binding is the window's action of an id, with the chosen profile's keys.
-	Binding(id string) shortcut.Binding
-	// Appearance is the themes and icon themes to choose from, those chosen, and where a person's own
-	// are read from; ChooseTheme and ChooseIconTheme paint the window in another from this frame on
-	Appearance() *theme.Appearance
-	ChooseTheme(context *ui.Context, chosen theme.Theme)
-	ChooseIconTheme(context *ui.Context, icons *theme.IconTheme)
-	// DocumentMegabytes is how much memory the files read may keep, ChooseDocumentMegabytes
-	// changes it, and DocumentUse is how many are kept and about how many bytes they take
-	DocumentMegabytes() int
-	ChooseDocumentMegabytes(megabytes int)
-	DocumentUse() (documents, bytes int)
-}
-
-// New is the settings' screen of a window whose commands run with a keymap, listed by topic by
-// sections, and whose plugins are installed.
-func New(commands *shortcut.Keymap, sections func() []keymap.Section, installed *plugincards.Installed) Screen {
-	return Screen{keys: keymap.NewEditor(commands, sections), plugins: plugincards.NewSection(installed)}
+// New is the settings' screen of a window: its models, the keymap its commands run with, listed by
+// topic by sections, and the plugins installed.
+func New(models pane.Models, commands *shortcut.Keymap, sections func() []keymap.Section, installed *plugincards.Installed) Screen {
+	return Screen{models: models, commands: commands, keys: keymap.NewEditor(commands, sections), plugins: plugincards.NewSection(installed)}
 }
 
 // Screen is the settings' screen: whether it shows, and at which section. It is made with New.
 type Screen struct {
 	Open    bool
 	Section Section
+	// models are the window's workspace, appearance and keys, which the sections read and change
+	models pane.Models
+	// commands are the window's commands, for the button that closes the settings
+	commands *shortcut.Keymap
 	// memory is the memory section
 	memory memory
 	// plugins is the plugins section
@@ -91,34 +75,35 @@ func (screen *Screen) Toggle(section Section) {
 }
 
 // Build is the settings' screen, in place of the sidebar and the viewer.
-func (screen *Screen) Build(context *ui.Context, window Window) {
+func (screen *Screen) Build(context *ui.Context) {
+	models := screen.models
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(settingsListWidth), Height: ui.Grow(), Padding: ui.Pad(12), Gap: 4}, func() {
 		context.Box(ui.Layout{Padding: ui.Padding{Left: 8, Top: 6, Bottom: 10}}, func() {
 			context.Text("Settings", ui.TextStyle{Size: context.Theme.TextSize + 4, Weight: draw2d.Bold})
 		})
 		for _, each := range sections {
-			screen.buildSectionButton(context, window, each.section, each.name, each.icon)
+			screen.buildSectionButton(context, each.section, each.name, each.icon)
 		}
 	})
 	context.Frame(ui.Layout{Width: ui.Fixed(1), Height: ui.Grow()}, ui.Look{Fill: context.Theme.Line}, nil)
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow()}, func() {
-		screen.buildSectionHead(context, window)
+		screen.buildSectionHead(context)
 		context.ScrollArea("settings", ui.Layout{Width: ui.Grow(), Height: ui.Grow()}, func() {
 			context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.Pad(settingsPadding), Gap: 16}, func() {
 				switch screen.Section {
 				case Keys:
-					screen.keys.Build(context, window.Look(), window.Keys())
+					screen.keys.Build(context, models.Appearance.Look(), (*models.Keys))
 				case Memory:
-					screen.memory.build(context, window)
+					screen.memory.build(context, models)
 				case Plugins:
-					screen.plugins.Build(context, window.Look(), contentWidth(context))
+					screen.plugins.Build(context, models.Appearance.Look(), contentWidth(context))
 				default:
-					buildAppearance(context, window)
+					buildAppearance(context, models)
 				}
 			})
 		})
 	})
-	screen.plugins.BuildSheets(context, window.Look())
+	screen.plugins.BuildSheets(context, models.Appearance.Look())
 	screen.keys.BuildNaming(context)
 }
 
@@ -132,8 +117,8 @@ func contentWidth(context *ui.Context) float32 {
 }
 
 // buildSectionButton is a section in the list: its icon and name, filled while it is shown.
-func (screen *Screen) buildSectionButton(context *ui.Context, window Window, section Section, name, icon string) {
-	palette, look := context.Theme, window.Look()
+func (screen *Screen) buildSectionButton(context *ui.Context, section Section, name, icon string) {
+	palette, look := context.Theme, screen.models.Appearance.Look()
 	chosen := screen.Section == section
 	ink, normal := palette.InkSoft, ui.Look{Radius: 6}
 	if chosen {
@@ -153,7 +138,7 @@ func (screen *Screen) buildSectionButton(context *ui.Context, window Window, sec
 }
 
 // buildSectionHead is the bar over the section shown: its name and the close button.
-func (screen *Screen) buildSectionHead(context *ui.Context, window Window) {
+func (screen *Screen) buildSectionHead(context *ui.Context) {
 	name := ""
 	for _, each := range sections {
 		if each.section == screen.Section {
@@ -163,9 +148,15 @@ func (screen *Screen) buildSectionHead(context *ui.Context, window Window) {
 	context.Box(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(controls.BarHeight), Padding: ui.PadXY(controls.BarPadding, 0), AlignY: ui.Center}, func() {
 		context.Text(name, ui.TextStyle{Weight: draw2d.Medium})
 		context.Spacer()
-		controls.ActionButton(context, window.Binding("close-settings"), false)
+		controls.ActionButton(context, screen.closeBinding(), false)
 	})
 	context.Frame(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(1)}, ui.Look{Fill: context.Theme.Line}, nil)
+}
+
+// closeBinding is the action that closes the settings, with the profile's keys.
+func (screen *Screen) closeBinding() shortcut.Binding {
+	command, _ := screen.commands.Command("close-settings") // the window's TestEveryCommandHasAnIdOfItsOwn lists it
+	return command.Binding
 }
 
 // Bindings are the settings' keys: Esc closes them, unless a sheet is over them or a key is being

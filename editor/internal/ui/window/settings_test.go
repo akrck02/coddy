@@ -201,7 +201,7 @@ func TestChoosingABudgetInTheSettingsChangesTheCacheAndIsRemembered(test *testin
 	if application.DocumentMegabytes() != workspace.DocumentMegabytesMost {
 		test.Fatalf("after sliding to the end the files may keep %d MB, want %d", application.DocumentMegabytes(), workspace.DocumentMegabytesMost)
 	}
-	if documents, _ := application.DocumentUse(); documents == 0 {
+	if documents, _ := application.workspace.DocumentUse(); documents == 0 {
 		test.Error("the file open is not kept")
 	}
 	reopened := newReader(Settings{Synchronous: true, DocumentMegabytes: application.DocumentMegabytes()})

@@ -48,7 +48,7 @@ func (application *Window) buildPanes(context *ui.Context) {
 	application.buildModeRail(context)
 	context.Frame(ui.Layout{Width: ui.Fixed(1), Height: ui.Grow()}, ui.Look{Fill: context.Theme.Line}, nil)
 	if application.settingsScreen.Open {
-		application.settingsScreen.Build(context, application)
+		application.settingsScreen.Build(context)
 		return
 	}
 	if !application.sidebarFolded {

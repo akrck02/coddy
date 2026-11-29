@@ -7,6 +7,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/format/english"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -77,13 +78,13 @@ type memory struct {
 }
 
 // build is the memory section: a slider for the budget, and what is kept now.
-func (section *memory) build(context *ui.Context, window Window) {
+func (section *memory) build(context *ui.Context, models pane.Models) {
 	palette := context.Theme
 	soft := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	context.Text("Files kept in memory", ui.TextStyle{Weight: draw2d.Bold})
 	controls.Note(context, "Each file you open is kept with its two versions, its changes and its colours, so going back to it is instant. "+
 		"When the memory chosen is full, the file opened longest ago is forgotten, and read again if you open it.")
-	chosen := section.slideBudget(window)
+	chosen := section.slideBudget(models)
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(memorySliderWidth), Gap: 8}, func() {
 		context.Box(ui.Layout{Width: ui.Grow(), Gap: 10, AlignY: ui.Center}, func() {
 			context.Text(section.budgetName.Of(chosen, budgetName), ui.TextStyle{Size: palette.HeadingSize, Weight: draw2d.Bold})
@@ -99,20 +100,20 @@ func (section *memory) build(context *ui.Context, window Window) {
 			context.Text(mostBudgetName, soft)
 		})
 	})
-	documents, bytes := window.DocumentUse()
+	documents, bytes := models.Workspace.DocumentUse()
 	context.Text(section.useWords.Of(documentUse{documents, bytes}, documentUseWords), soft)
 }
 
 // slideBudget is the budget shown: the one the slider is dragged to, or the one in use. It is only
 // chosen once the pointer lets go, so dragging down and up again forgets no file.
-func (section *memory) slideBudget(window Window) int {
+func (section *memory) slideBudget(models pane.Models) int {
 	if section.slidTo == 0 {
-		return window.DocumentMegabytes()
+		return models.Workspace.DocumentMegabytes()
 	}
-	if window.Keys().Holding() {
+	if (*models.Keys).Holding() {
 		return section.slidTo
 	}
-	window.ChooseDocumentMegabytes(section.slidTo)
+	models.Workspace.SetDocumentMegabytes(section.slidTo)
 	section.slidTo = 0
-	return window.DocumentMegabytes()
+	return models.Workspace.DocumentMegabytes()
 }
