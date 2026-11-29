@@ -1,4 +1,4 @@
-package fleet
+package serverfiles
 
 import (
 	"context"
@@ -24,10 +24,10 @@ func TestARecordThatCannotBeWrittenCarriesItsCode(test *testing.T) {
 		}
 	}
 	options := project.LoadOptions{WorkingTree: true, Control: git.Control}
-	snapshot := TakeSnapshot(project.Load(context.Background(), repository, options), "jdtls")
+	snapshot := Take(project.Load(context.Background(), repository, options), "jdtls")
 	os.WriteFile(filepath.Join(repository, ".classpath"), []byte("by the server"), 0o644)
 	project := project.Load(context.Background(), repository, options)
-	err := OpenWritten(filepath.Join(blocker, "wrote.json")).SortOut(project, &snapshot, true)
+	err := Open(filepath.Join(blocker, "wrote.json")).SortOut(project, &snapshot, true)
 	if !errors.Is(err, RecordNotKept) {
 		test.Errorf("a record in a folder that is a file gave %v, want the code %v", err, RecordNotKept)
 	}

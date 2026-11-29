@@ -21,9 +21,9 @@ import (
 	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
 	"github.com/akrck02/coddy/editor/internal/language/jvm/maven"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
-	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project/builds"
+	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/files"
@@ -137,7 +137,7 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		SidebarFolded:     options.CapturePath == "" && remembered(sidebarPreference),
 		HidesStatus:       remembered(statusPreference),
 		Servers:           serversFor(options.CapturePath, *asked.serverMemory, *asked.keepIndexes, installed),
-		ServersWrote:      fleet.DefaultWrittenPath(),
+		ServersWrote:      serverfiles.DefaultPath(),
 		ServerData:        serverData(*asked.serverData),
 		DocumentMegabytes: rememberedNumber(documentsPreference),
 		Plugins:           installed,

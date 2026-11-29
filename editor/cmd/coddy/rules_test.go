@@ -63,17 +63,17 @@ func TestNoErrorIsMadeWithoutACode(test *testing.T) {
 // Every other file allowed writes only in the reader's own folder or a server's data folder.
 func TestOnlyTheSaveWritesInARepository(test *testing.T) {
 	allowed := map[string]bool{
-		filepath.Join(moduleRoot, "internal/project/document/save.go"):        true,
-		filepath.Join(moduleRoot, "internal/ui/mode/review/reviewed.go"):      true,
-		filepath.Join(moduleRoot, "internal/languageserver/fleet/written.go"): true,
-		filepath.Join(moduleRoot, "internal/languageserver/indexes.go"):       true,
-		filepath.Join(moduleRoot, "internal/language/jvm/gradle/home.go"):     true,
-		filepath.Join(moduleRoot, "internal/languageserver/reading.go"):       true,
-		filepath.Join(moduleRoot, "internal/languageserver/models.go"):        true,
-		filepath.Join(moduleRoot, "internal/plugins/folder.go"):               true,
-		filepath.Join(moduleRoot, "internal/plugins/settings.go"):             true,
-		filepath.Join(moduleRoot, "internal/ui/shortcut/profile.go"):          true,
-		filepath.Join(moduleRoot, "cmd/coddy/datafolder.go"):                  true,
+		filepath.Join(moduleRoot, "internal/project/document/save.go"):           true,
+		filepath.Join(moduleRoot, "internal/ui/mode/review/reviewed.go"):         true,
+		filepath.Join(moduleRoot, "internal/project/serverfiles/serverfiles.go"): true,
+		filepath.Join(moduleRoot, "internal/languageserver/indexes.go"):          true,
+		filepath.Join(moduleRoot, "internal/language/jvm/gradle/home.go"):        true,
+		filepath.Join(moduleRoot, "internal/languageserver/reading.go"):          true,
+		filepath.Join(moduleRoot, "internal/languageserver/models.go"):           true,
+		filepath.Join(moduleRoot, "internal/plugins/folder.go"):                  true,
+		filepath.Join(moduleRoot, "internal/plugins/settings.go"):                true,
+		filepath.Join(moduleRoot, "internal/ui/shortcut/profile.go"):             true,
+		filepath.Join(moduleRoot, "cmd/coddy/datafolder.go"):                     true,
 	}
 	writers := []string{"os.WriteFile(", "os.Create(", "os.CreateTemp(", "os.OpenFile(", "os.Rename(",
 		"os.Remove(", "os.RemoveAll(", "os.Mkdir(", "os.MkdirAll(", "os.Chmod(", "os.Truncate(",

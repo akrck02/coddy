@@ -10,6 +10,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/machine"
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
 	"github.com/akrck02/coddy/editor/internal/work"
 )
 
@@ -58,8 +59,8 @@ type Fleet struct {
 	crashes  map[string]int           // how many times each server stopped on its own
 	stopped  bool                     // the window closed: a server that starts now stops at once
 	// snapshots are what each project held when a server started in it, by folder
-	snapshots map[string]*Snapshot
-	written   *Written
+	snapshots map[string]*serverfiles.Snapshot
+	written   *serverfiles.Record
 	adding    map[string]bool        // projects being added to a server for the whole window
 	roots     map[string]serverPlace // where the server of each file asked runs, cached as finding it reads the disk
 	// openProject is the project folder of the open file, as the last Serve was told
@@ -92,7 +93,7 @@ func New(settings Settings, host Host, queue *work.Queue, wake func()) *Fleet {
 	return &Fleet{Rest: DefaultRest, FreeSpace: machine.FreeSpace, host: host, work: queue, wake: wake, table: helped(settings.Table, settings.Import),
 		data: settings.Data, running: map[string]*languageserver.Client{}, starting: map[string]bool{}, told: map[string]told{},
 		missing: map[string]missingServer{}, failed: map[string]string{}, crashes: map[string]int{},
-		snapshots: map[string]*Snapshot{}, written: OpenWritten(settings.Wrote),
+		snapshots: map[string]*serverfiles.Snapshot{}, written: serverfiles.Open(settings.Wrote),
 		adding: map[string]bool{}, roots: map[string]serverPlace{}, inSight: map[string][]string{},
 		restarting: map[string]string{}, resting: map[string]string{}, usage: map[string]usage{},
 		queued: map[string]string{}, stopping: map[string]bool{}, cannotImport: map[string]string{}}
@@ -155,10 +156,10 @@ func (fleet *Fleet) Failed(name string) string { return fleet.failed[name] }
 func (fleet *Fleet) Crashes(name string) int { return fleet.crashes[name] }
 
 // Snapshot is what a project held when a server first started in it, nil when none has.
-func (fleet *Fleet) Snapshot(project string) *Snapshot { return fleet.snapshots[project] }
+func (fleet *Fleet) Snapshot(project string) *serverfiles.Snapshot { return fleet.snapshots[project] }
 
 // Written is what servers wrote in the repositories, kept across starts of the reader.
-func (fleet *Fleet) Written() *Written { return fleet.written }
+func (fleet *Fleet) Written() *serverfiles.Record { return fleet.written }
 
 // CannotImport says why the servers that import builds leave a project out; "" when they do not.
 func (fleet *Fleet) CannotImport(project string) string { return fleet.cannotImport[project] }

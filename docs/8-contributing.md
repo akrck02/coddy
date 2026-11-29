@@ -13,7 +13,7 @@ Coddy writes a file of a repository only when someone saves it, and git only rea
   anywhere else; the marks of the files viewed and the record of what language servers wrote,
   both kept in the reader's own folder, are the only other places allowed.
 - Language servers are other programs and may write in a repository (`jdtls` does). What they
-  write is never the person's change: `fleet.Written.SortOut` takes it out of the review, and
+  write is never the person's change: `serverfiles.Record.SortOut` takes it out of the review, and
   the sidebar lists it. A server never edits a file the person reads: the client answers every
   `workspace/applyEdit` with "not applied".
 - Every git command goes through `editor/internal/versioncontrol/git`, which runs only the commands on its read-only

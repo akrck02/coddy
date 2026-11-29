@@ -1,4 +1,7 @@
-package fleet
+// Package serverfiles tells the files a language server wrote in a project apart from the
+// person's changes: a snapshot of the project before the server starts, and a record on disk of
+// what servers wrote, so they stay the servers' after a restart.
+package serverfiles
 
 import (
 	"context"
@@ -23,8 +26,8 @@ type Snapshot struct {
 	Changed map[string]string // path → hash of its text
 }
 
-// TakeSnapshot notes what a project holds before a server starts in it.
-func TakeSnapshot(loaded *project.Project, server string) Snapshot {
+// Take notes what a project holds before a server starts in it.
+func Take(loaded *project.Project, server string) Snapshot {
 	snapshot := Snapshot{Server: server, Files: map[string]bool{}, Changed: map[string]string{}}
 	for _, path := range loaded.Files {
 		snapshot.Files[path] = true
@@ -40,17 +43,17 @@ func textOf(fingerprint string) string {
 	return fingerprint[strings.LastIndexByte(fingerprint, ':')+1:]
 }
 
-// Written records the files language servers wrote, on disk, so they stay the servers' after a restart.
-type Written struct {
+// Record keeps the files language servers wrote, on disk, so they stay the servers' after a restart.
+type Record struct {
 	path  string
 	mutex sync.Mutex
 	files map[string]map[string]project.ServerFile // project → file → what wrote it
 }
 
-// OpenWritten reads the record from a file; a missing or damaged file starts empty, and an empty
+// Open reads the record from a file; a missing or damaged file starts empty, and an empty
 // path keeps nothing on disk.
-func OpenWritten(path string) *Written {
-	written := &Written{path: path, files: map[string]map[string]project.ServerFile{}}
+func Open(path string) *Record {
+	written := &Record{path: path, files: map[string]map[string]project.ServerFile{}}
 	if path == "" {
 		return written
 	}
@@ -63,14 +66,14 @@ func OpenWritten(path string) *Written {
 	return written
 }
 
-// DefaultWrittenPath is the record's file, in the user's configuration folder.
-func DefaultWrittenPath() string {
+// DefaultPath is the record's file, in the user's configuration folder.
+func DefaultPath() string {
 	return configuration.Path("servers-wrote.json")
 }
 
 // SortOut moves the files servers wrote out of a project's changes into ServerFiles. Only an
 // uncommitted file the reader did not save can be a server's; anything else stays the person's.
-func (written *Written) SortOut(loaded *project.Project, snapshot *Snapshot, workingTree bool) error {
+func (written *Record) SortOut(loaded *project.Project, snapshot *Snapshot, workingTree bool) error {
 	loaded.ServerFiles = nil
 	written.mutex.Lock()
 	defer written.mutex.Unlock()
@@ -148,7 +151,7 @@ func sameFiles(one, other map[string]project.ServerFile) bool {
 	return true
 }
 
-func (written *Written) keep() error {
+func (written *Record) keep() error {
 	if written.path == "" {
 		return nil
 	}
@@ -163,33 +166,4 @@ func (written *Written) keep() error {
 		return failure.Wrap(RecordNotKept, written.path, err)
 	}
 	return nil
-}
-
-// optionsOf are how each project is read, worked out on the interface's goroutine for a job.
-func (fleet *Fleet) optionsOf(projects []string) map[string]project.LoadOptions {
-	options := map[string]project.LoadOptions{}
-	for _, path := range projects {
-		options[path] = fleet.host.LoadOptions(path)
-	}
-	return options
-}
-
-// takeSnapshots reads projects afresh and notes what they hold, before a server starts in them.
-func takeSnapshots(server string, options map[string]project.LoadOptions) map[string]*Snapshot {
-	snapshots := map[string]*Snapshot{}
-	for path, asked := range options {
-		snapshot := TakeSnapshot(project.Load(context.Background(), path, asked), server)
-		snapshots[path] = &snapshot
-	}
-	return snapshots
-}
-
-// keepSnapshots keeps the first snapshot of each project: a later one would take what a server
-// wrote already as the person's.
-func (fleet *Fleet) keepSnapshots(snapshots map[string]*Snapshot) {
-	for path, snapshot := range snapshots {
-		if _, taken := fleet.snapshots[path]; !taken {
-			fleet.snapshots[path] = snapshot
-		}
-	}
 }

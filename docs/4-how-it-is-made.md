@@ -34,7 +34,7 @@ ui/theme                                                the colours and the icon
 ────────────────────────────────────────────────────────the interface above, the domain below
 languageserver/fleet · workspace · plugins              what the window runs and keeps open
 language/jvm · jvm/gradle · jvm/maven                  Java and Kotlin and their build tools, which only main imports
-project · project/diff · languageserver · text · plugins/manifest   the domain
+project · project/diff · project/serverfiles · languageserver · text · plugins/manifest   the domain
 format/highlight · format/markdown                      code and Markdown, as shown
 versioncontrol/git                                      git, which only plugins imports
 versioncontrol · language · format/english · install · work · machine · plugins/keyring   the base
