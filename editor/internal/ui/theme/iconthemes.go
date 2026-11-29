@@ -6,16 +6,13 @@ import (
 	"runtime"
 	"sort"
 
+	"github.com/akrck02/coddy/editor/internal/configuration"
 	"github.com/akrck02/go-renderer/failure"
 )
 
 // IconThemesFolder is where a person's own icon themes are read from, each in a folder of its own.
 func IconThemesFolder() string {
-	folder, err := os.UserConfigDir()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(folder, "coddy", "icon-themes")
+	return configuration.Path("icon-themes")
 }
 
 // ZedExtensionsFolder is where Zed keeps the extensions installed in it, so that an icon theme

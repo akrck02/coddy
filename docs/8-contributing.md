@@ -57,6 +57,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       controls/                Coddy's own controls: action buttons, key caps, crumbs, rows, file icons
       theme/                   colour themes and icon themes in Zed's format, and Lucide's icons
     action/                    what Coddy can do, by name: an action, when it can, what it does; the catalog
+    configuration/             Coddy's own folder, where it keeps what it remembers between runs
     project/                   one project as Coddy reads it: its branch, base, changes and files
       document/                a file opened: its two sides, coloured, its diff, and saving it
       tree/                    the tree of a project's folders, and the Layout a language gives it

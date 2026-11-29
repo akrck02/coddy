@@ -3,11 +3,11 @@ package fleet
 import (
 	"context"
 	"errors"
-	"os"
 	"path/filepath"
 	"strconv"
 	"time"
 
+	"github.com/akrck02/coddy/editor/internal/configuration"
 	"github.com/akrck02/coddy/editor/internal/format"
 	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
@@ -109,11 +109,10 @@ func (fleet *Fleet) dataFolder(server languageserver.Server) string {
 	}
 	folder := fleet.data
 	if folder == "" {
-		config, err := os.UserConfigDir()
-		if err != nil {
-			return ""
-		}
-		folder = filepath.Join(config, "coddy", "servers")
+		folder = configuration.Path("servers")
+	}
+	if folder == "" {
+		return ""
 	}
 	return filepath.Join(folder, server.Name)
 }

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/akrck02/coddy/editor/internal/configuration"
 )
 
 // MakeFolder makes the plugins folder, so the settings can open it before any plugin is installed.
@@ -42,9 +44,5 @@ func Find(folder string, off []string) []*Plugin {
 
 // DefaultFolder is where plugins are installed: plugins/ in Coddy's own folder.
 func DefaultFolder() string {
-	config, err := os.UserConfigDir()
-	if err != nil {
-		return "" // no folder of the person's settings: no plugins are read
-	}
-	return filepath.Join(config, "coddy", "plugins")
+	return configuration.Path("plugins") // "" without a configuration folder: no plugins are read
 }

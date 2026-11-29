@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/akrck02/coddy/editor/internal/configuration"
 	"github.com/akrck02/go-renderer/failure"
 )
 
@@ -44,11 +45,7 @@ func Applied(builtIn []Press, texts []string) []Press {
 
 // Folder is where the person's profiles are kept: keymaps/ in the reader's own folder.
 func Folder() string {
-	folder, err := os.UserConfigDir()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(folder, "coddy", "keymaps")
+	return configuration.Path("keymaps")
 }
 
 // Load are the profiles of the .json files in a folder, by name. A file that cannot be read is told

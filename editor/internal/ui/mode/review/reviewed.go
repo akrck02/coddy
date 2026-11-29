@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/akrck02/coddy/editor/internal/configuration"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/go-renderer/failure"
 )
@@ -38,11 +39,7 @@ func OpenReviewed(path string) *Reviewed {
 
 // DefaultReviewedPath is where the viewed files are kept, in the user's configuration folder.
 func DefaultReviewedPath() string {
-	folder, err := os.UserConfigDir()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(folder, "coddy", "reviewed.json")
+	return configuration.Path("reviewed.json")
 }
 
 // IsViewed tells whether a changed file was viewed as its text is now.

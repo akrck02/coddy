@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/akrck02/coddy/editor/internal/configuration"
 	"github.com/akrck02/coddy/editor/internal/language/jvm"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
@@ -54,7 +55,7 @@ var jvmBuilds = []builds.Reader{jvm.GradleBuilds, jvm.MavenBuilds}
 
 func main() {
 	if config, err := os.UserConfigDir(); err == nil {
-		moveOldDataFolder(filepath.Join(config, "code-review"), filepath.Join(config, "coddy"))
+		moveOldDataFolder(filepath.Join(config, "code-review"), configuration.Path(""))
 	}
 	options := platform.Options{Title: "Coddy", MinWidth: 900, MinHeight: 520}
 	options.RegisterFlags(flag.CommandLine)

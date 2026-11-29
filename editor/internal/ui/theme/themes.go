@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/akrck02/bubble"
+	"github.com/akrck02/coddy/editor/internal/configuration"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/go-renderer/draw2d"
 	"github.com/akrck02/go-renderer/failure"
@@ -67,11 +68,7 @@ func BuiltIn() []Theme {
 
 // Folder is where a person's own themes are read from: themes/ in the reader's own folder.
 func Folder() string {
-	folder, err := os.UserConfigDir()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(folder, "coddy", "themes")
+	return configuration.Path("themes")
 }
 
 // Load are the reader's own themes and those of the .json files in a folder, which replace the

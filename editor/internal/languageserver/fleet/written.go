@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/akrck02/coddy/editor/internal/configuration"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
@@ -64,11 +65,7 @@ func OpenWritten(path string) *Written {
 
 // DefaultWrittenPath is the record's file, in the user's configuration folder.
 func DefaultWrittenPath() string {
-	folder, err := os.UserConfigDir()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(folder, "coddy", "servers-wrote.json")
+	return configuration.Path("servers-wrote.json")
 }
 
 // SortOut moves the files servers wrote out of a project's changes into ServerFiles. Only an
