@@ -3,6 +3,7 @@ package sidebar
 import (
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/sidebar/wordfilter"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -103,4 +104,54 @@ const (
 // headerRoom is the width inside the sidebar's header, less a little for the pane's resize edge.
 func (sidebar *Sidebar) headerRoom() float32 {
 	return sidebar.Width - 2*headerPadding - 4
+}
+
+// filtersFiles tells whether the filter picks a project's files: not when empty or naming the project.
+func (sidebar *Sidebar) filtersFiles(window Window, project int) bool {
+	return sidebar.Filter != "" && !wordfilter.Matches(sidebar.Filter, window.Projects()[project].Name)
+}
+
+// listedByFilter tells whether the filter lets a project be listed: by its name, or by a file of it.
+func (sidebar *Sidebar) listedByFilter(window Window, project int) bool {
+	if !sidebar.filtersFiles(window, project) {
+		return true
+	}
+	return len(sidebar.tree(window, project).Folders)+len(sidebar.tree(window, project).Files) > 0
+}
+
+// SetFilter lists only what a filter finds, or everything again for an empty one.
+func (sidebar *Sidebar) SetFilter(filter string) {
+	sidebar.Filter = filter
+	sidebar.Selected = 0
+	sidebar.list.Offset = 0
+	sidebar.Stale = true
+}
+
+// buildFilter is the path filter's field: Enter takes the keyboard to the first file found.
+func (sidebar *Sidebar) buildFilter(context *ui.Context, window Window) {
+	palette := context.Theme
+	pill := ui.Look{Fill: palette.Sunken, Radius: 6}
+	context.Box(ui.Layout{Width: ui.Grow(), Padding: ui.Padding{Left: headerPadding, Right: headerPadding, Bottom: 6}}, func() {
+		context.Frame(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(28), Padding: ui.PadXY(8, 0), Gap: 6, AlignY: ui.Center}, pill, func() {
+			context.IconSized("search", 14, palette.InkQuiet)
+			if sidebar.FilterAsked {
+				context.FocusField("filter")
+				sidebar.FilterAsked = false
+			}
+			filter := sidebar.Filter
+			submitted := context.EntryField("filter", &filter, ui.TextFieldOptions{Placeholder: "Filter projects and files (⌥F)", Plain: true,
+				Width: ui.Grow(), Size: palette.SmallTextSize})
+			if filter != sidebar.Filter {
+				sidebar.SetFilter(filter)
+			}
+			if sidebar.Filter != "" && context.ToolButton("x", "", "Clear the filter", false) {
+				sidebar.SetFilter("")
+			}
+			if submitted {
+				sidebar.Rebuild(window)
+				sidebar.SelectFirstFile()
+				window.FocusSidebar()
+			}
+		})
+	})
 }

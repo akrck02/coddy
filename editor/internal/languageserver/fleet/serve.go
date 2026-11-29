@@ -27,25 +27,14 @@ func (open OpenFile) Text() string {
 
 // told is the text of a file a server was told, and the version it was told at.
 type told struct {
-	path        string
-	document    *document.Document
-	buffer      *text.Buffer
-	editVersion int
-	version     int
+	path    string
+	text    document.TextVersion
+	version int
 }
 
 // toldOf is what the file open is made of now, to compare with what was told.
 func toldOf(open OpenFile) told {
-	now := told{path: open.Path, document: open.Document, buffer: open.Buffer}
-	if open.Buffer != nil {
-		now.editVersion = open.Buffer.Version()
-	}
-	return now
-}
-
-func (now told) sameText(last told) bool {
-	return now.path == last.path && now.document == last.document && now.buffer == last.buffer &&
-		now.editVersion == last.editVersion
+	return told{path: open.Path, text: document.VersionOf(open.Document, open.Buffer)}
 }
 
 // serverPlace is where a file's server runs: its root, and the Key it runs under there.
@@ -102,7 +91,7 @@ func (fleet *Fleet) Serve(open OpenFile) (*languageserver.Client, int) {
 // tell sends a running server the file open when its text changed, and gives the version told.
 func (fleet *Fleet) tell(client *languageserver.Client, key string, open OpenFile) int {
 	now, last := toldOf(open), fleet.told[key]
-	if now.sameText(last) {
+	if now.path == last.path && now.text == last.text {
 		return last.version
 	}
 	text := open.Text()

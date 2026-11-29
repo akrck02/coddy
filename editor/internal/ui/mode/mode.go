@@ -4,6 +4,7 @@ package mode
 
 import (
 	"context"
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -73,7 +74,7 @@ type UsesHolder interface {
 	// SetUsesNote says again how the search goes, the uses unchanged.
 	SetUsesNote(note string)
 	// UsesIn are the uses of a file to mark, by line from 1.
-	UsesIn(file workspace.FileReference) map[int][]viewer.Span
+	UsesIn(file workspace.FileReference) map[int][]diff.Span
 }
 
 // Cover is a mode that may show something of its own over the viewer, such as a graph;

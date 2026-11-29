@@ -24,16 +24,16 @@ func (usesPresentation) layOut(view *Viewer) {
 
 // columnsOfUses turns the uses, in characters of their lines as read, into screen columns: a tab
 // takes up to TabWidth columns, which the coloured lines, their tabs turned into spaces, no longer tell.
-func (view *Viewer) columnsOfUses() map[int][]Span {
+func (view *Viewer) columnsOfUses() map[int][]diff.Span {
 	read := strings.Split(view.Document.Text, "\n")
-	columns := make(map[int][]Span, len(view.Uses))
+	columns := make(map[int][]diff.Span, len(view.Uses))
 	for number, spans := range view.Uses {
 		text := lineAt(view.lines(), number).Text() // a file not read as text has only its coloured lines
 		if view.Document.Text != "" && number >= 1 && number <= len(read) {
 			text = strings.TrimSuffix(read[number-1], "\r")
 		}
 		for _, span := range spans {
-			columns[number] = append(columns[number], Span{Start: highlight.Column(text, span.Start), End: highlight.Column(text, span.End)})
+			columns[number] = append(columns[number], diff.Span{Start: highlight.Column(text, span.Start), End: highlight.Column(text, span.End)})
 		}
 	}
 	return columns

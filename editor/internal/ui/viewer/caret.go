@@ -1,12 +1,15 @@
 package viewer
 
 import (
+	"time"
+
 	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/go-renderer/draw2d"
+	ui "github.com/akrck02/go-ui"
 )
 
 // caretMove moves the caret by a motion of the text, or by pages when pages is not 0.
@@ -177,4 +180,45 @@ func (view *Viewer) paintCaret(painter painting, index int, top float32) {
 	}
 	bar := draw2d.Rectangle{X: x - 1, Y: top + 2, Width: 2, Height: view.List.RowHeight - 4}
 	painter.drawing.Rectangle(bar, 0, painter.context.Theme.Primary, draw2d.Color{}, 0)
+}
+
+// hoverPause is how long the pointer rests on a name before its type and documentation are asked.
+const hoverPause = 500 * time.Millisecond
+
+// hover is the pointer resting on the code: where, since when, and whether the window was asked.
+type hover struct {
+	place Place
+	since time.Time
+	on    bool
+	asked bool
+}
+
+// hoverAt asks the window about the name under a resting pointer, and tells it when it leaves.
+func (view *Viewer) hoverAt(context *ui.Context, window Window, x, y float32) {
+	navigator, navigates := window.(Navigator)
+	if !navigates {
+		return
+	}
+	place, found := view.PlaceAt(x, y)
+	found = found && view.List.Area.Contains(x, y) && !window.Keys().Holding()
+	view.hover.follow(context, navigator, place, found, view.HoverPause)
+}
+
+// follow moves the hover to a place, or off the code, and asks about its name once it rested a pause.
+func (rest *hover) follow(context *ui.Context, navigator Navigator, place Place, found bool, pause time.Duration) {
+	if !found || !rest.on || place != rest.place {
+		if rest.asked {
+			navigator.Hover(rest.place, false)
+		}
+		*rest = hover{place: place, since: time.Now(), on: found}
+	}
+	if !rest.on || rest.asked {
+		return
+	}
+	if waited := time.Since(rest.since); waited < pause {
+		context.RequestFrame(pause - waited) // a window that draws on demand wakes to ask
+		return
+	}
+	rest.asked = true
+	navigator.Hover(place, true)
 }

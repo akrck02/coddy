@@ -56,11 +56,10 @@ func (sidebar *Sidebar) paint(context *ui.Context, window Window, drawing *draw2
 // startPainting gathers what this frame's rows share; no row is hovered while a dialog takes the pointer.
 func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawing *draw2d.List) painting {
 	pointerX, pointerY := context.Pointer()
-	if sidebar.badges == nil {
-		sidebar.badges, sidebar.leftOut = map[int][2]float32{}, map[int][2]float32{}
+	if sidebar.marks == nil {
+		sidebar.marks = markAreas{}
 	}
-	clear(sidebar.badges)
-	clear(sidebar.leftOut)
+	clear(sidebar.marks)
 	if sidebar.decoratedWithoutStatus == sidebar.ShowsStatus() {
 		sidebar.decorateRows() // git's status was hidden or shown since the rows were made
 	}

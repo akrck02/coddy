@@ -1,6 +1,7 @@
 package viewer
 
 import (
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
@@ -50,10 +51,10 @@ func TestAUseAfterATabIsMarkedWhereTheNameIsDrawn(test *testing.T) {
 	file := workspace.FileReference{Project: 0, Path: "lighthouse/lamp.go"}
 	text := "package lamp\n\nfunc Lamp() int {\n\treturn Beam()\n}\n"
 	view.Start(file, &project.Project{Name: "lighthouse"})
-	view.Uses = map[int][]Span{4: {{Start: 8, End: 12}}} // "Beam", after a tab and "return "
+	view.Uses = map[int][]diff.Span{4: {{Start: 8, End: 12}}} // "Beam", after a tab and "return "
 	view.Show(&document.Document{Path: file.Path, Editable: true, Text: text, NewLines: highlight.Lines(file.Path, text)}, false)
 	drawn := view.useColumns[4]
-	if view.Mode != UsesView || len(drawn) != 1 || drawn[0] != (Span{Start: 11, End: 15}) {
+	if view.Mode != UsesView || len(drawn) != 1 || drawn[0] != (diff.Span{Start: 11, End: 15}) {
 		test.Errorf("in mode %d the use is marked at %+v, want columns 11 to 15, where Beam is drawn", view.Mode, drawn)
 	}
 }

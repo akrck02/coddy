@@ -7,7 +7,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/project/document"
-	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer/formatted"
@@ -54,29 +53,13 @@ const (
 
 // formatting is a text laid out formatted, kept while its text, width and colours stay the same.
 type formatting struct {
-	source    sourceVersion
+	source    document.TextVersion
 	width     float32
 	look      draw2d.Color
 	syntax    *highlight.Palette // the theme's colours of code, so another theme lays it out again
 	charWidth float32
 	shapes    []formatted.Shape
 	height    float32
-}
-
-// sourceVersion names the text a layout was made of, so comparing it needs no rebuilt text.
-type sourceVersion struct {
-	document    *document.Document
-	buffer      *text.Buffer
-	editVersion int
-}
-
-// sourceNow is which text the file open has now.
-func (view *Viewer) sourceNow() sourceVersion {
-	now := sourceVersion{document: view.Document, buffer: view.Edit}
-	if view.Edit != nil {
-		now.editVersion = view.Edit.Version()
-	}
-	return now
 }
 
 // source is the text of the file open: as it is edited, or as it was read.
@@ -101,7 +84,7 @@ func (view *Viewer) source() string {
 // layOutFormatted lays the text out for the width it has, unless it was already.
 func (view *Viewer) layOutFormatted(context *ui.Context, window Window, area draw2d.Rectangle) *formatting {
 	width := min(area.Width-2*formattedMargin-pane.ScrollBarWidth, formattedWidth)
-	source, look := view.sourceNow(), window.Look()
+	source, look := document.VersionOf(view.Document, view.Edit), window.Look()
 	if cached := view.formatting; cached != nil && cached.source == source && cached.width == width && cached.look == look.Editor && cached.syntax == look.Syntax &&
 		cached.charWidth == view.font.charWidth {
 		return cached

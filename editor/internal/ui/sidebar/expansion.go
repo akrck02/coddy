@@ -64,8 +64,13 @@ func (sidebar *Sidebar) Leave(window Window) {
 
 // SetExpanded opens or closes a project or a folder.
 func (sidebar *Sidebar) SetExpanded(row Row, open bool) {
-	sidebar.expanded[sidebar.expandedKey(row.Project, row.Path)] = open
+	sidebar.setOpen(row.Project, row.Path, open)
 	sidebar.Stale = true
+}
+
+// setOpen keeps a project or folder open or closed by hand in the listing on now.
+func (sidebar *Sidebar) setOpen(project int, path string, open bool) {
+	sidebar.expanded[sidebar.expandedKey(project, path)] = open
 }
 
 // expandTo opens a project's folders around a path and returns the deepest folder row holding it;
@@ -77,7 +82,7 @@ func (sidebar *Sidebar) expandTo(window Window, project int, path string) string
 		place, _ := filepath.Rel(model.Root, model.Path) // a project nested is inside its root
 		sidebar.expandTo(window, root, filepath.ToSlash(place))
 	}
-	sidebar.expanded[sidebar.expandedKey(project, "")] = true
+	sidebar.setOpen(project, "", true)
 	folder, row := sidebar.tree(window, project), ""
 	for strings.HasPrefix(path, row+"/") || row == "" {
 		var inside *tree.Folder
@@ -90,38 +95,10 @@ func (sidebar *Sidebar) expandTo(window Window, project int, path string) string
 		if inside == nil {
 			break
 		}
-		sidebar.expanded[sidebar.expandedKey(project, inside.Path)] = true
+		sidebar.setOpen(project, inside.Path, true)
 		folder, row = inside, inside.Path
 	}
 	return row
-}
-
-func (sidebar *Sidebar) expandOrEnter() {
-	row := sidebar.Rows[sidebar.Selected]
-	if row.Kind != ProjectRow && row.Kind != FolderRow {
-		return
-	}
-	if !row.Expanded {
-		sidebar.SetExpanded(row, true)
-		return
-	}
-	if sidebar.Selected+1 < len(sidebar.Rows) {
-		sidebar.Selected++
-	}
-}
-
-func (sidebar *Sidebar) collapseOrLeave() {
-	row := sidebar.Rows[sidebar.Selected]
-	if (row.Kind == ProjectRow || row.Kind == FolderRow) && row.Expanded {
-		sidebar.SetExpanded(row, false)
-		return
-	}
-	for index := sidebar.Selected - 1; index >= 0; index-- {
-		if sidebar.Rows[index].Depth < row.Depth && sidebar.Rows[index].Kind != NoteRow {
-			sidebar.Selected = index
-			return
-		}
-	}
 }
 
 // setAllOpen opens or folds every project, or, inside a project, every folder of its tree.
@@ -132,14 +109,14 @@ func (sidebar *Sidebar) setAllOpen(window Window, open bool) {
 		return
 	}
 	for index := range window.Projects() {
-		sidebar.expanded[sidebar.expandedKey(index, "")] = open
+		sidebar.setOpen(index, "", open)
 	}
 }
 
 // setFoldersOpen opens or folds folders and every folder inside them.
 func (sidebar *Sidebar) setFoldersOpen(project int, folders []*tree.Folder, open bool) {
 	for _, folder := range folders {
-		sidebar.expanded[sidebar.expandedKey(project, folder.Path)] = open
+		sidebar.setOpen(project, folder.Path, open)
 		sidebar.setFoldersOpen(project, folder.Folders, open)
 	}
 }

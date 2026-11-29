@@ -168,3 +168,33 @@ func (sidebar *Sidebar) SelectFirstFile() bool {
 	}
 	return false
 }
+
+// expandOrEnter opens the selected project or folder, or steps into it when it is open.
+func (sidebar *Sidebar) expandOrEnter() {
+	row := sidebar.Rows[sidebar.Selected]
+	if row.Kind != ProjectRow && row.Kind != FolderRow {
+		return
+	}
+	if !row.Expanded {
+		sidebar.SetExpanded(row, true)
+		return
+	}
+	if sidebar.Selected+1 < len(sidebar.Rows) {
+		sidebar.Selected++
+	}
+}
+
+// collapseOrLeave closes the selected project or folder, or steps out to the row holding it.
+func (sidebar *Sidebar) collapseOrLeave() {
+	row := sidebar.Rows[sidebar.Selected]
+	if (row.Kind == ProjectRow || row.Kind == FolderRow) && row.Expanded {
+		sidebar.SetExpanded(row, false)
+		return
+	}
+	for index := sidebar.Selected - 1; index >= 0; index-- {
+		if sidebar.Rows[index].Depth < row.Depth && sidebar.Rows[index].Kind != NoteRow {
+			sidebar.Selected = index
+			return
+		}
+	}
+}

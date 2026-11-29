@@ -95,7 +95,6 @@ type Viewer struct {
 	Document  *document.Document
 	Request   int // counts the files asked for, so a slow read that was overtaken is dropped
 	showing   bool
-	savedAt   time.Time
 
 	Mode Mode
 	// shown is the mode's presentation; scrollMarks its marks along the scroll bar
@@ -108,14 +107,14 @@ type Viewer struct {
 	rows []diff.Row                // the diff's rows as shown
 	diff []versioncontrol.DiffLine // the diff the rows show: the file's, or the file unchanged for its uses
 	// Uses are where the file uses a name searched, by line from 1; nil when no mode searches one
-	Uses map[int][]Span
+	Uses map[int][]diff.Span
 	// useColumns are the Uses in screen columns, tabs counted to their stop: worked out at layout
-	useColumns map[int][]Span
+	useColumns map[int][]diff.Span
 	Hunks      []int
 	Added      int
 	Gone       int
 	// Inline are the words that changed inside a replaced line, by row of the diff
-	Inline map[int]Span
+	Inline map[int]diff.Span
 	// GoTo is a line to show once the file is read; MarkedLine is the line shown that way
 	GoTo       int
 	GoToColumn int // the character of the line GoTo to put the caret at, from 0
@@ -126,13 +125,12 @@ type Viewer struct {
 	Comments map[int]string
 
 	List     pane.Scroller
-	crumbs   kept.Value[crumbsKey, []string]
 	markdown bool
 	// numbers and foldWords are made once each, as painting needs them every frame
-	numbers     map[int]string
-	foldWords   map[foldLabel]string
-	added, gone kept.Words[int]
-	problem     kept.Words[*document.Document]
+	numbers   map[int]string
+	foldWords map[foldLabel]string
+	header    header
+	problem   kept.Words[*document.Document]
 
 	// formatted shows a Markdown file as it reads; formatting is its text laid out last
 	formatted  bool
@@ -146,7 +144,7 @@ type Viewer struct {
 	// ColourPause and HoverPause wait before colouring and before a hover; 0 does it at once
 	ColourPause time.Duration
 	HoverPause  time.Duration
-	rest        resting
+	hover       hover
 	// clicked is the code clicked last: what ⌘B and ⌥F7 ask about when there is no caret
 	clicked     Place
 	clickedSome bool
@@ -230,7 +228,7 @@ func (view *Viewer) Show(document *document.Document, showChanges bool) {
 }
 
 // SetUses gives the uses of the file open, or none, and shows them when the uses view is on.
-func (view *Viewer) SetUses(uses map[int][]Span) {
+func (view *Viewer) SetUses(uses map[int][]diff.Span) {
 	view.Uses = uses
 	if view.Mode == UsesView && len(uses) == 0 {
 		view.Mode = FileView

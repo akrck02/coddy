@@ -1,6 +1,10 @@
 package sidebar
 
-import "github.com/akrck02/coddy/editor/internal/workspace"
+import (
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/workspace"
+	ui "github.com/akrck02/go-ui"
+)
 
 // Listing is what the sidebar asks the mode on: the list's name, its files, and each row's extras.
 type Listing interface {
@@ -49,4 +53,30 @@ func (sidebar *Sidebar) SetListing(listing Listing) {
 	sidebar.powers.presser, _ = listing.(Presser)
 	sidebar.powers.hider, _ = listing.(DeletedHider)
 	sidebar.powers.chooser, _ = listing.(Chooser)
+}
+
+// listsChangesOnly tells whether only changed files are listed: always in a changes mode, else when asked.
+func (sidebar *Sidebar) listsChangesOnly() bool {
+	return sidebar.listing.ChangesOnly() || sidebar.onlyChanged
+}
+
+// OnlyChanged tells whether only the changed files are listed in a mode that lists every file,
+// and the projects with none hidden, as SetChangedFilter asked.
+func (sidebar *Sidebar) OnlyChanged() bool { return sidebar.onlyChanged }
+
+// SetChangedFilter lists only the changed files, or every file again, in a mode that lists every file.
+func (sidebar *Sidebar) SetChangedFilter(on bool) {
+	if sidebar.onlyChanged == on {
+		return
+	}
+	sidebar.onlyChanged = on
+	sidebar.Stale = true
+	sidebar.list.Offset = 0
+}
+
+// buildChangedFilter is the button that shows only the projects and files with changes.
+func (sidebar *Sidebar) buildChangedFilter(context *ui.Context, window Window) {
+	only := window.Binding("only-changes")
+	only.Description, only.Icon = "Only the changes: projects and files", "file-diff"
+	controls.ActionButton(context, only, sidebar.onlyChanged)
 }

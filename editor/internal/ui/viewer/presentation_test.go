@@ -32,7 +32,7 @@ func changedFile() *document.Document {
 }
 
 // presenting opens the changed file in a view of 200 by 100 pixels, on its changes when asked.
-func presenting(showChanges bool, uses map[int][]Span) *Viewer {
+func presenting(showChanges bool, uses map[int][]diff.Span) *Viewer {
 	view := New()
 	view.List.Place(draw2d.Rectangle{Width: 200, Height: 100})
 	view.Uses = uses
@@ -98,7 +98,7 @@ func TestTheWholeFileShowsEveryLineAndStepsToItsMarkedRuns(test *testing.T) {
 }
 
 func TestTheUsesFoldTheLinesWithoutUsesAndLeaveWithThem(test *testing.T) {
-	uses := map[int][]Span{changedLine: {{Start: 0, End: 4}}}
+	uses := map[int][]diff.Span{changedLine: {{Start: 0, End: 4}}}
 	view := presenting(true, uses)
 	// three lines each side of the use, the use, and a fold above and below
 	if want := 3 + 1 + 3 + 2; view.Mode != UsesView || view.RowCount() != want {

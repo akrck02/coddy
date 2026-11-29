@@ -4,6 +4,7 @@ package uses
 
 import (
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"sort"
 
 	"github.com/akrck02/coddy/editor/internal/action"
@@ -155,15 +156,15 @@ func (uses *Mode) projectRanks() map[int]int {
 }
 
 // UsesIn are the uses of a file, by line, as spans of characters.
-func (uses *Mode) UsesIn(file workspace.FileReference) map[int][]viewer.Span {
+func (uses *Mode) UsesIn(file workspace.FileReference) map[int][]diff.Span {
 	indexes := uses.byFile[file]
 	if len(indexes) == 0 {
 		return nil
 	}
-	marked := map[int][]viewer.Span{}
+	marked := map[int][]diff.Span{}
 	for _, index := range indexes {
 		use := uses.uses[index]
-		marked[use.Line] = append(marked[use.Line], viewer.Span{Start: use.Start, End: use.End})
+		marked[use.Line] = append(marked[use.Line], diff.Span{Start: use.Start, End: use.End})
 	}
 	return marked
 }

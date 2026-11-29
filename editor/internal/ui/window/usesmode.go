@@ -2,6 +2,7 @@ package window
 
 import (
 	"context"
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"path/filepath"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
@@ -70,7 +71,7 @@ func (application *Window) markUses() {
 }
 
 // usesOfFile are the uses to mark in a file: those of the uses mode, while it is on.
-func (application *Window) usesOfFile(file workspace.FileReference) map[int][]viewer.Span {
+func (application *Window) usesOfFile(file workspace.FileReference) map[int][]diff.Span {
 	if holder := application.powers.uses; holder != nil {
 		return holder.UsesIn(file)
 	}

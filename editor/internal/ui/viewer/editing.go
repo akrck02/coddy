@@ -82,7 +82,7 @@ func (view *Viewer) EditedFrom() document.Stamp { return view.editedFrom }
 // Saved records that the buffer was written: what it wrote, and the file's stamp now.
 func (view *Viewer) Saved(content string, stamp document.Stamp) {
 	view.Edit.MarkSaved()
-	view.editedFrom, view.savedAt = stamp, time.Now()
+	view.editedFrom, view.header.savedAt = stamp, time.Now()
 	if view.Document != nil {
 		view.Document.Text, view.Document.Stamp = content, stamp
 	}

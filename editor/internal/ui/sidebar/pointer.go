@@ -21,11 +21,11 @@ func (sidebar *Sidebar) followPointer(context *ui.Context, window Window) {
 	window.FocusSidebar()
 	row := sidebar.Rows[index]
 	switch {
-	case sidebar.onBadge(index, x):
+	case sidebar.onMark(index, serverBadgeMark, x):
 		if shower, shows := window.(ServerFiles); shows {
 			shower.ShowServerFiles(row.Project)
 		}
-	case sidebar.onLeftOutMark(index, x):
+	case sidebar.onMark(index, leftOutMark, x):
 		if outer, leavesOut := window.(LeftOuter); leavesOut {
 			outer.ShowServers()
 		}

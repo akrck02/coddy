@@ -79,13 +79,11 @@ type Sidebar struct {
 	anyOpen                bool
 	rebuilds               int
 	header                 string
-	// badges and leftOut are where each project's badge and left-out mark were painted last, by row
-	badges   map[int][2]float32
-	leftOut  map[int][2]float32
-	Stale    bool
-	Selected int
-	list     pane.Scroller
-	Width    float32
+	marks                  markAreas
+	Stale                  bool
+	Selected               int
+	list                   pane.Scroller
+	Width                  float32
 	// Entered is the path of the project the sidebar is in, listed alone; empty lists every project.
 	Entered string
 	// onlyChanged lists only changed files in a mode that lists every file, and hides projects with none

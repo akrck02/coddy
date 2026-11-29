@@ -31,6 +31,7 @@ ui/mode                                                 what a mode is, and what
 ui/viewer · sidebar · finder · settings · statusbar     the panes
 ui/settings/keymap · settings/plugincards               the settings' keys and plugins sections
 ui/viewer/formatted                                     Markdown laid out, for the viewer
+ui/sidebar/wordfilter                                   paths found by the words typed, for the sidebar
 ui/shortcut · controls · pane · kept                    what every pane shares
 ui/theme                                                the colours and the icons
 ────────────────────────────────────────────────────────the interface above, the domain below
@@ -245,14 +246,14 @@ What is kept, and what makes it stale:
 | Rows, their decorations and badges, the header | `sidebar.Rebuild` | the projects, the filter or the mode change (`Rebuilds` counts it) |
 | The trees per filter typed | `sidebar` (`treeCache`) | kept for the last 4 filters, so Backspace is instant |
 | The command table (`shortcut.Table`) | `window.startModes` | never: it is made once, when the window starts |
-| Markdown laid out | `viewer`, with `viewer/formatted` | the document or its edit version changes |
+| Markdown laid out | `viewer`, with `viewer/formatted` | the text's `document.TextVersion` changes |
 | The documents read | `workspace` | the file's time or size on disk changed, checked when it is opened |
 | What each file declares (the tree's letters) | `workspace`, by project path | the project is read again |
 | The open file's place on disk | `viewer.Viewer.Path` | another file is opened |
 | Where each use of a name is drawn, in screen columns | `viewer` (`columnsOfUses`) | the uses or the file change |
 | The start of the mode's own action IDs | `window` (`OwnBinding`) | another mode is turned on |
 | Each file's server root and key | `fleet` | the projects change |
-| What each server was told | `fleet` | the open file's text changed |
+| What each server was told | `fleet` | the open file's `document.TextVersion` changed |
 | The servers' views (status bar, panel) | `fleet.Fleet.Views` | a server says something new (`languageserver.Client.Version`), one starts, stops or rests, the projects change; each second while one is at work |
 
 Two of these deserve a word more.
