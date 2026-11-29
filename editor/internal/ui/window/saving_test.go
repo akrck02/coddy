@@ -195,3 +195,33 @@ func TestSavingFromTheQuestionAfterAConflictStillOpensTheOtherFile(test *testing
 		test.Error("after keeping mine, the file asked for did not open")
 	}
 }
+
+// Esc on the question about edits is a Cancel: the file and its edits stay, and keeping them
+// over a change on disk later does not then open the file that was asked for.
+func TestEscOnTheQuestionAboutEditsForgetsWhatWasAskedFor(test *testing.T) {
+	application, window, path := editingKeeper(test)
+	typeText(window, "x")
+	edited := application.viewer.Reference
+	application.openFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
+	window.Frames(2)
+	if !application.questions.unsaved.Open {
+		test.Fatal("opening another file did not ask about the edits")
+	}
+	press(window, input.KeyEscape)
+	window.Frames(2)
+	if application.questions.unsaved.Open || application.viewer.Reference != edited || !application.viewer.Unsaved() {
+		test.Fatal("Esc did not leave the edited file open with its edits")
+	}
+	if err := os.WriteFile(path, []byte("theirs\n"), 0o644); err != nil {
+		test.Fatal(err)
+	}
+	press(window, input.KeyS, input.KeySuper)
+	answer(test, window, "Keep mine")
+	window.Frames(2)
+	if content, _ := os.ReadFile(path); !strings.HasPrefix(string(content), "xpackage") {
+		test.Fatalf("keeping mine wrote %q", content)
+	}
+	if application.viewer.Reference != edited {
+		test.Errorf("keeping mine after Esc opened %s, the file asked for before", application.viewer.Reference.Path)
+	}
+}
