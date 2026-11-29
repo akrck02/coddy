@@ -56,10 +56,10 @@ func TestAManifestWhoseIconFileLeavesItsFolderIsRefused(test *testing.T) {
 	}
 	drawn, escape := found[0], found[1]
 	if drawn.Failed() || drawn.Author != "Someone" || drawn.Badge.File != filepath.Join(folder, "drawn", "icon.svg") {
-		test.Errorf("the plugin with its own icon is %q by %q, its badge %+v", drawn.State, drawn.Author, drawn.Badge)
+		test.Errorf("the plugin with its own icon is %q by %q, its badge %+v", drawn.State(), drawn.Author, drawn.Badge)
 	}
 	if !errors.Is(escape.failed, manifest.Invalid) || escape.Badge.File != "" {
-		test.Errorf("the plugin whose icon leaves its folder is %q, its badge %+v", escape.State, escape.Badge)
+		test.Errorf("the plugin whose icon leaves its folder is %q, its badge %+v", escape.State(), escape.Badge)
 	}
 }
 

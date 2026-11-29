@@ -20,18 +20,26 @@ const (
 	actionSeconds = 120
 )
 
-// Ask asks the plugin a request of the protocol, starting its program if needed, and waits
-// readSeconds at most for the answer, so it runs off the frame.
+// Ask asks the plugin a request of the protocol, starting its program if needed, and waits for
+// the answer (readSeconds at most, actionSeconds for an action), so it runs off the frame.
 func Ask[Asked, Answer any](stop context.Context, plugin *Plugin, request sdk.Request[Asked, Answer], asked Asked) (Answer, error) {
 	var answer Answer
 	conn, err := plugin.running(stop)
 	if err != nil {
 		return answer, err
 	}
-	asking, cancel := context.WithTimeout(stop, readSeconds*time.Second)
-	defer cancel()
 	method := string(request)
+	asking, cancel := context.WithTimeout(stop, waitOf(method))
+	defer cancel()
 	return answer, plugin.problem(method, conn.Call(asking, method, asked, &answer))
+}
+
+// waitOf is how long the answer to a request may take.
+func waitOf(method string) time.Duration {
+	if method == string(sdk.RunActionMethod) {
+		return actionSeconds * time.Second
+	}
+	return readSeconds * time.Second
 }
 
 // problem codes a call's error, and stops a plugin that crashed or timed out to start afresh.

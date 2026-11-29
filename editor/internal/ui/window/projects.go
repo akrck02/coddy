@@ -16,7 +16,7 @@ func (application *Window) openFolders(folders []string) {
 		application.keepingEdits(func() { application.openFolders(folders) })
 		return
 	}
-	application.workspace.Marked = application.markedVersionControls()
+	application.workspace.Marked = plugins.VersionControls(application.settings.Plugins)
 	application.workspace.AddFolders(folders)
 	application.viewer.Close()
 	application.reloadAll()
@@ -214,19 +214,4 @@ func (application *Window) openChosenFolder(folder string) {
 		application.workspace.Clear()
 		application.openFolders([]string{folder})
 	})
-}
-
-// markedVersionControls are the version controls of the plugins on, with their markers: git first,
-// unless turned off. A plugin turned on later reads only the folders opened after it.
-func (application *Window) markedVersionControls() []workspace.Marked {
-	var marked []workspace.Marked
-	if !plugins.GitOff(application.settings.Plugins) {
-		marked = append(marked, workspace.Marked{Marker: plugins.GitMarker, Control: plugins.Git})
-	}
-	for _, plugin := range application.settings.Plugins {
-		if control := plugin.Contributes.VersionControl; plugin.Ready() && !plugin.BuiltIn && control != nil {
-			marked = append(marked, workspace.Marked{Marker: control.Marker, Control: plugin.VersionControl()})
-		}
-	}
-	return marked
 }

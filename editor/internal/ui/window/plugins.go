@@ -61,7 +61,7 @@ func (application *Window) runAction(plugin *plugins.Plugin, action string) {
 	project := application.workspace.Projects[reference.Project]
 	params := sdk.ActionParams{Action: action, File: filepath.Join(project.Path, reference.Path)}
 	application.work.Run(pluginWork, func(stop context.Context) func() {
-		result, err := plugin.Run(stop, params)
+		result, err := plugins.Ask(stop, plugin, sdk.RunActionMethod, params)
 		return func() { application.showActionResult(plugin, result, err) }
 	})
 }

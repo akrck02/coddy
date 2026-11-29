@@ -11,13 +11,13 @@ var officialFolder = filepath.Join("..", "..", "..", "plugins")
 
 func TestGitIsBuiltInAndOnUnlessTurnedOff(test *testing.T) {
 	builtIn := BuiltIn(nil)
-	if len(builtIn) != 1 || builtIn[0].Name != GitName || !builtIn[0].BuiltIn || !builtIn[0].On || GitOff(builtIn) {
+	if len(builtIn) != 1 || builtIn[0].Name != gitName || !builtIn[0].BuiltIn || !builtIn[0].On || gitOff(builtIn) {
 		test.Fatalf("the built-in plugins are %+v, want git on", builtIn)
 	}
-	if !GitOff(BuiltIn([]string{GitName})) {
+	if !gitOff(BuiltIn([]string{gitName})) {
 		test.Error("git named off is on")
 	}
-	if GitOff(nil) {
+	if gitOff(nil) {
 		test.Error("git is off with no plugin listed: a window without plugins would read no repository")
 	}
 }

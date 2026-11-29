@@ -15,12 +15,12 @@ import (
 func TestEachErrorCarriesItsCode(test *testing.T) {
 	_, badManifest := manifest.Read(test.TempDir())
 	missing := &Plugin{Manifest: manifest.Manifest{Name: "missing", Command: []string{"no-such-plugin-program"}}, Folder: test.TempDir()}
-	_, notStarted := missing.Run(context.Background(), sdk.ActionParams{Action: "note"})
-	_, otherVersion := fake(test, "other-version").Run(context.Background(), sdk.ActionParams{Action: "note"})
+	_, notStarted := Ask(context.Background(), missing, sdk.RunActionMethod, sdk.ActionParams{Action: "note"})
+	_, otherVersion := Ask(context.Background(), fake(test, "other-version"), sdk.RunActionMethod, sdk.ActionParams{Action: "note"})
 	soon, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
-	_, timeout := fake(test).Run(soon, sdk.ActionParams{Action: "slow"})
-	_, crashed := fake(test).Run(context.Background(), sdk.ActionParams{Action: "crash"})
+	_, timeout := Ask(soon, fake(test), sdk.RunActionMethod, sdk.ActionParams{Action: "slow"})
+	_, crashed := Ask(context.Background(), fake(test), sdk.RunActionMethod, sdk.ActionParams{Action: "crash"})
 	settingsFolder := test.TempDir()
 	if err := os.WriteFile(filepath.Join(settingsFolder, "lamp.json"), []byte("{"), 0o600); err != nil {
 		test.Fatal(err)

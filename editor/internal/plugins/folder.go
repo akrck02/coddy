@@ -37,7 +37,6 @@ func Find(folder string, off []string) []*Plugin {
 		}
 		plugin.Tell(err)
 		plugin.CheckRequirements()
-		plugin.Verified = isVerified(plugin)
 		found = append(found, plugin)
 	}
 	return found

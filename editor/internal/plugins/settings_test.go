@@ -146,7 +146,7 @@ func TestASecretReachesThePluginFromTheKeyringAsItStarts(test *testing.T) {
 	if err := plugin.readSettings(test.TempDir()); err != nil {
 		test.Fatal(err)
 	}
-	greeted, err := plugin.Run(context.Background(), sdk.ActionParams{Action: "greeting"})
+	greeted, err := Ask(context.Background(), plugin, sdk.RunActionMethod, sdk.ActionParams{Action: "greeting"})
 	if err != nil || greeted.Note != "psst" {
 		test.Errorf("the plugin was given %+v (%v), want the keyring's secret", greeted, err)
 	}
@@ -158,14 +158,14 @@ func TestAChangedValueReachesThePluginAtItsNextStart(test *testing.T) {
 	if err := plugin.readSettings(test.TempDir()); err != nil {
 		test.Fatal(err)
 	}
-	greeted, err := plugin.Run(context.Background(), sdk.ActionParams{Action: "greeting"})
+	greeted, err := Ask(context.Background(), plugin, sdk.RunActionMethod, sdk.ActionParams{Action: "greeting"})
 	if err != nil || greeted.Note != "hello" {
 		test.Fatalf("before a change, the plugin greeted %+v (%v)", greeted, err)
 	}
 	if err := plugin.Choose("greeting", "good evening"); err != nil {
 		test.Fatal(err)
 	}
-	greeted, err = plugin.Run(context.Background(), sdk.ActionParams{Action: "greeting"})
+	greeted, err = Ask(context.Background(), plugin, sdk.RunActionMethod, sdk.ActionParams{Action: "greeting"})
 	if err != nil || greeted.Note != "good evening" {
 		test.Errorf("after a change, the plugin greeted %+v (%v)", greeted, err)
 	}

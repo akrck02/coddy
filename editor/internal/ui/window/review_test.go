@@ -74,8 +74,8 @@ func TestAReviewSourceThatCrashesIsToldWithItsCodeAndThePullRequestStillShows(te
 	crashing.ID = "8"
 	application.chooseReview(plugin, application.reviewing.project, crashing)
 	window.Frames(2)
-	if !strings.Contains(application.toast.Text(), "plugins.crashed") || plugin.State != "Failed: plugins.crashed" {
-		test.Errorf("the crash was told %q, the plugin's state is %q", application.toast.Text(), plugin.State)
+	if !strings.Contains(application.toast.Text(), "plugins.crashed") || plugin.State() != "Failed: plugins.crashed" {
+		test.Errorf("the crash was told %q, the plugin's state is %q", application.toast.Text(), plugin.State())
 	}
 	if len(application.workspace.Projects[0].Changes) != 3 {
 		test.Errorf("the pull request shows %d changes without its comments", len(application.workspace.Projects[0].Changes))

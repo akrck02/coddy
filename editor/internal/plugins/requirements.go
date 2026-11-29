@@ -1,6 +1,7 @@
 package plugins
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/install"
@@ -21,7 +22,6 @@ type Missing struct {
 // it never runs in a frame.
 func (plugin *Plugin) CheckRequirements() {
 	plugin.Missing = plugin.Missing[:0]
-	plugin.Installable = false
 	for _, requirement := range plugin.Requires {
 		if _, err := install.Find(requirement.Program); err == nil {
 			continue
@@ -29,7 +29,6 @@ func (plugin *Plugin) CheckRequirements() {
 		command := requirement.InstallCommand()
 		missing := Missing{Requirement: requirement, Command: command, Runnable: install.Runnable(command)}
 		plugin.Missing = append(plugin.Missing, missing)
-		plugin.Installable = plugin.Installable || missing.Runnable
 	}
 	plugin.Warning = plugin.warningWords()
 }
@@ -37,7 +36,7 @@ func (plugin *Plugin) CheckRequirements() {
 func (plugin *Plugin) warningWords() string {
 	var warnings []string
 	if plugin.Failed() {
-		warnings = append(warnings, plugin.State)
+		warnings = append(warnings, plugin.State())
 	}
 	for _, missing := range plugin.Missing {
 		switch {
@@ -50,6 +49,11 @@ func (plugin *Plugin) warningWords() string {
 		}
 	}
 	return strings.Join(warnings, " · ")
+}
+
+// Installable tells whether Coddy can install one of the missing programs itself.
+func (plugin *Plugin) Installable() bool {
+	return slices.ContainsFunc(plugin.Missing, func(missing Missing) bool { return missing.Runnable })
 }
 
 // Ready tells whether the plugin is on and nothing it requires is missing.

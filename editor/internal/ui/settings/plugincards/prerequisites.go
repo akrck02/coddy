@@ -157,7 +157,7 @@ func buildCommand(context *ui.Context, step prerequisite) {
 
 // buildPrerequisitesFooter is the sheet's last row while Coddy can install something.
 func (section *Section) buildPrerequisitesFooter(context *ui.Context, plugin *plugins.Plugin) {
-	if !plugin.Installable && !plugin.Installing {
+	if !plugin.Installable() && !plugin.Installing {
 		return
 	}
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 8, AlignY: ui.Center}, func() {

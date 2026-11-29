@@ -95,7 +95,7 @@ func (section *Section) buildPluginTitle(context *ui.Context, look theme.Look, p
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 4}, func() {
 			context.Box(ui.Layout{Gap: 8, AlignY: ui.Center}, func() {
 				context.Text(plugin.Name, ui.TextStyle{Size: palette.TextSize + 1, Weight: draw2d.Bold, Color: ink})
-				if plugin.Verified {
+				if plugin.Verified() {
 					context.IconSized("badge-check", verifiedIconSize, palette.Primary)
 				}
 			})
@@ -178,7 +178,7 @@ func (section *Section) buildPluginBar(context *ui.Context, plugin *plugins.Plug
 		switch {
 		case plugin.Installing:
 			context.Text("Installing…", ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
-		case plugin.Installable:
+		case plugin.Installable():
 			if context.ToolButton("download", "", "Install what it needs", false) {
 				section.installed.InstallMissing(plugin)
 			}

@@ -30,14 +30,8 @@ type Plugin struct {
 	BuiltIn bool
 	// On is changed only on the frame goroutine, with Turn.
 	On bool
-	// State is off, on, or failed with its error's code, made when it changes.
-	State string
-	// Verified is one of Coddy's own plugins.
-	Verified bool
-	// Missing, Installable and Warning are made by CheckRequirements.
+	// Missing and Warning are made by CheckRequirements.
 	Missing []Missing
-	// Installable tells whether Coddy can install one of the missing programs itself.
-	Installable bool
 	// Warning is its last error or the programs it misses; "" when all is well.
 	Warning    string
 	Installing bool
@@ -63,7 +57,6 @@ func (plugin *Plugin) Turn(on bool) {
 	if !on {
 		plugin.Stop()
 	}
-	plugin.State = plugin.stateWords()
 	plugin.Warning = plugin.warningWords()
 }
 
@@ -73,11 +66,11 @@ func (plugin *Plugin) Tell(err error) {
 		err = nil // the plugin answered that it could not: it works
 	}
 	plugin.failed = failure.CodeOf(err)
-	plugin.State = plugin.stateWords()
 	plugin.Warning = plugin.warningWords()
 }
 
-func (plugin *Plugin) stateWords() string {
+// State is off, on, or failed with its error's code.
+func (plugin *Plugin) State() string {
 	switch {
 	case !plugin.On:
 		return stateOff
@@ -89,6 +82,9 @@ func (plugin *Plugin) stateWords() string {
 
 // Failed tells whether the plugin is on and its last use failed.
 func (plugin *Plugin) Failed() bool { return plugin.On && plugin.failed != nil }
+
+// Verified tells whether the plugin is one of Coddy's own.
+func (plugin *Plugin) Verified() bool { return isVerified(plugin) }
 
 // NeedsRestart tells whether turning the plugin on or off waits for Coddy's next start.
 func (plugin *Plugin) NeedsRestart() bool {

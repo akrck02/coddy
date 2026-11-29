@@ -14,6 +14,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/document"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
 	"github.com/akrck02/go-renderer/draw2d"
 	"github.com/akrck02/go-renderer/failure"
 )
@@ -74,16 +75,16 @@ func TestAPluginThatCrashesIsToldWithItsCodeAndTheWindowKeepsWorking(test *testi
 		Open: "lighthouse/src/lamp.go", Plugins: []*plugins.Plugin{plugin}})
 	window := newWindow(test, application)
 	application.runAction(plugin, "crash")
-	if !strings.Contains(application.toast.Text(), "plugins.crashed") || plugin.State != "Failed: plugins.crashed" {
-		test.Fatalf("a crash was told %q, the plugin's state is %q", application.toast.Text(), plugin.State)
+	if !strings.Contains(application.toast.Text(), "plugins.crashed") || plugin.State() != "Failed: plugins.crashed" {
+		test.Fatalf("a crash was told %q, the plugin's state is %q", application.toast.Text(), plugin.State())
 	}
 	window.Frames(2)
 	if !application.viewer.IsOpen() || !sidebarShows(application, "lamp.go") {
 		test.Error("the window stopped showing the file after the plugin crashed")
 	}
 	application.runAction(plugin, "note")
-	if !strings.HasPrefix(application.toast.Text(), "noted ") || plugin.State != "On" {
-		test.Errorf("after the crash the plugin answered %q, its state %q", application.toast.Text(), plugin.State)
+	if !strings.HasPrefix(application.toast.Text(), "noted ") || plugin.State() != "On" {
+		test.Errorf("after the crash the plugin answered %q, its state %q", application.toast.Text(), plugin.State())
 	}
 }
 
@@ -143,7 +144,7 @@ func TestAProjectAPluginMarksListsItsChangesAndShowsAFilesTwoSides(test *testing
 		test.Errorf("lamp.txt shows %d old lines, %d new, %d of diff (%v)", len(document.OldLines), len(document.NewLines), len(document.Diff), document.Error)
 	}
 	lighthouse := projectNamed(test, application, "lighthouse")
-	if lighthouse.Control != plugins.Git || lighthouse.Error != nil || len(lighthouse.Changes) == 0 {
+	if lighthouse.Control != git.Control || lighthouse.Error != nil || len(lighthouse.Changes) == 0 {
 		test.Errorf("the git project beside it reads %d changes (%v)", len(lighthouse.Changes), lighthouse.Error)
 	}
 }

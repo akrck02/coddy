@@ -74,8 +74,8 @@ func TestAManifestSaysWhatThePluginAddsAndUnknownFieldsAreIgnored(test *testing.
 	if len(found) != 2 || found[0].Name != "export-pdf" || found[1].Name != "python-lsp" {
 		test.Fatalf("found %d plugins: %+v", len(found), found)
 	}
-	if found[0].On || !found[1].On || found[0].State != stateOff || found[1].State != stateOn {
-		test.Errorf("every plugin but the one named off is on: %v %q, %v %q", found[0].On, found[0].State, found[1].On, found[1].State)
+	if found[0].On || !found[1].On || found[0].State() != stateOff || found[1].State() != stateOn {
+		test.Errorf("every plugin but the one named off is on: %v %q, %v %q", found[0].On, found[0].State(), found[1].On, found[1].State())
 	}
 	server, isServer := found[1].Server()
 	if !isServer || server.Name != "pylsp" || server.Command != "pylsp" || server.Arguments[0] != "--check-parent-process" ||
@@ -97,8 +97,8 @@ func TestAManifestThatCannotBeReadIsListedFailedWithItsCode(test *testing.T) {
 	installPlugin(test, folder, "idle", `{"name": "idle", "contributes": {"actions": [{"id": "a", "title": "A"}]}}`)
 	installPlugin(test, folder, "mute", `{"name": "mute", "command": ["mute"], "contributes": {"actions": [{"id": "a", "title": "A"}]}}`)
 	for _, plugin := range Find(folder, nil) {
-		if !errors.Is(plugin.failed, manifest.Invalid) || plugin.State != "Failed: plugins.bad-manifest" {
-			test.Errorf("%s is %q", plugin.Name, plugin.State)
+		if !errors.Is(plugin.failed, manifest.Invalid) || plugin.State() != "Failed: plugins.bad-manifest" {
+			test.Errorf("%s is %q", plugin.Name, plugin.State())
 		}
 	}
 }
@@ -106,11 +106,11 @@ func TestAManifestThatCannotBeReadIsListedFailedWithItsCode(test *testing.T) {
 func TestAnActionAnswersWithItsNoteAndTheFileItMade(test *testing.T) {
 	plugin := fake(test)
 	file := filepath.Join(test.TempDir(), "lamp.go")
-	noted, err := plugin.Run(context.Background(), sdk.ActionParams{Action: "note", File: file})
+	noted, err := Ask(context.Background(), plugin, sdk.RunActionMethod, sdk.ActionParams{Action: "note", File: file})
 	if err != nil || noted.Note != "noted "+file {
 		test.Fatalf("the note is %+v, %v", noted, err)
 	}
-	made, err := plugin.Run(context.Background(), sdk.ActionParams{Action: "make", File: file})
+	made, err := Ask(context.Background(), plugin, sdk.RunActionMethod, sdk.ActionParams{Action: "make", File: file})
 	if err != nil || made.Created != file+".out" {
 		test.Fatalf("made %+v, %v", made, err)
 	}
@@ -118,19 +118,19 @@ func TestAnActionAnswersWithItsNoteAndTheFileItMade(test *testing.T) {
 
 func TestACrashIsToldWithItsCodeAndThePluginStartsAgainOnItsNextUse(test *testing.T) {
 	plugin := fake(test)
-	_, err := plugin.Run(context.Background(), sdk.ActionParams{Action: "crash"})
+	_, err := Ask(context.Background(), plugin, sdk.RunActionMethod, sdk.ActionParams{Action: "crash"})
 	plugin.Tell(err)
-	if !errors.Is(err, Crashed) || plugin.State != "Failed: plugins.crashed" {
-		test.Fatalf("a crash gave %v, the state %q", err, plugin.State)
+	if !errors.Is(err, Crashed) || plugin.State() != "Failed: plugins.crashed" {
+		test.Fatalf("a crash gave %v, the state %q", err, plugin.State())
 	}
-	noted, err := plugin.Run(context.Background(), sdk.ActionParams{Action: "note", File: "/lamp.go"})
+	noted, err := Ask(context.Background(), plugin, sdk.RunActionMethod, sdk.ActionParams{Action: "note", File: "/lamp.go"})
 	if err != nil || noted.Note == "" {
 		test.Errorf("after a crash the plugin answered %+v, %v", noted, err)
 	}
 }
 
 func TestAnActionThePluginCannotRunIsItsOwnWords(test *testing.T) {
-	_, err := fake(test).Run(context.Background(), sdk.ActionParams{Action: "fly"})
+	_, err := Ask(context.Background(), fake(test), sdk.RunActionMethod, sdk.ActionParams{Action: "fly"})
 	// the error crosses the pipe as text only, so its code is found by name
 	if err == nil || !strings.Contains(err.Error(), jsonrpc.UnknownMethod.Name()) {
 		test.Errorf("an action the plugin cannot run gave %v", err)
@@ -165,7 +165,7 @@ func TestAPluginListsTheProgramsItRequiresThatAreMissingWithHowToInstallThem(tes
 		{"program": "no-such-oil-here", "install": {"`+runtime.GOOS+`": ["sudo sh -c true"]}},
 		{"program": "no-such-glass-here"}]}`)
 	found := Find(folder, nil)
-	if len(found) != 1 || found[0].State != stateOn {
+	if len(found) != 1 || found[0].State() != stateOn {
 		test.Fatalf("found %+v", found)
 	}
 	missing := found[0].Missing
@@ -202,7 +202,7 @@ func TestAPluginsWarningNamesWhatItMissesAndHowToGetIt(test *testing.T) {
 	}}}
 	plugin.Turn(true)
 	plugin.CheckRequirements()
-	if !plugin.Installable {
+	if !plugin.Installable() {
 		test.Error("the wick, which Coddy can install, is not installable")
 	}
 	for _, program := range []string{"no-such-wick-here", "no-such-oil-here"} {
@@ -212,7 +212,7 @@ func TestAPluginsWarningNamesWhatItMissesAndHowToGetIt(test *testing.T) {
 	}
 	plugin.Requires = nil
 	plugin.CheckRequirements()
-	if plugin.Warning != "" || plugin.Installable {
+	if plugin.Warning != "" || plugin.Installable() {
 		test.Errorf("with nothing missing the warning is %q", plugin.Warning)
 	}
 	plugin.Tell(Crashed)
