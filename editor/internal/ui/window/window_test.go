@@ -356,7 +356,7 @@ func TestTheFilterOfChangesLeavesOutProjectsAndFilesWithout(test *testing.T) {
 	addHarbour(test, folder) // a project with no changes
 	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true})
 	window := newWindow(test, application)
-	lighthouse := application.ProjectIndex(filepath.Join(folder, "lighthouse"))
+	lighthouse := application.workspace.ProjectIndex(filepath.Join(folder, "lighthouse"))
 	application.sidebar.SetExpanded(sidebar.Row{Project: lighthouse, Path: ""}, true)
 	window.Frames(2)
 	if !sidebarShows(application, "src") || !sidebarShows(application, "harbour") {

@@ -59,9 +59,9 @@ editor/                        a module of its own: Coddy, built on the sdk
         uses/                  the uses mode: every use of a name across the projects in sight
         pluginmode/            a mode a plugin gives, its screen drawn by the plugin
       shortcut/                the keys' contract: bindings, chords, profiles, the command table and its keymap
-      pane/                    what a pane reads and scrolls with: the keys pressed, a scrolling list
+      pane/                    what a pane reads and scrolls with: its models, the keys pressed, the toast, a scrolling list
       kept/                    a value made from data and kept until the data changes, such as Words
-      controls/                Coddy's own controls: action buttons, key caps, crumbs, rows, file icons, the toast
+      controls/                Coddy's own controls: action buttons, key caps, crumbs, rows, file icons
       theme/                   colour themes and icon themes in Zed's format, and Lucide's icons
     action/                    what Coddy can do, by name: an action, when it can, what it does; the catalog
     configuration/             Coddy's own folder, where it keeps what it remembers between runs
@@ -114,10 +114,16 @@ that has nothing to do with the program, and every change pays for it.
 
 ## How a pane talks to the window
 
-A pane never imports `window`. Each pane declares an interface named `Window` with the little it
-needs, such as `Projects()` or `OpenFile(file)`, and `window.Window` implements all of them in
-`editor/internal/ui/window/panes.go`. A new need is a new method on the pane's interface and its answer in
-`panes.go`.
+A pane never imports `window`. What the window only holds, it hands over when the pane is made:
+`pane.Models` points at the workspace, the work queue, the appearance, the frame's keys and the
+toast, as Zed hands each view its model. The finder, the sidebar, the viewer and the servers' panel
+take the models in `New`, and a mode in `Start`. A pane reads them itself, so the window passes no
+call through to them.
+
+What only the window knows (which file is open, what has the keyboard, what is hidden) each pane
+asks through an interface of its own named `Window`, such as `OpenFile(file)`, and `window.Window`
+implements all of them in `editor/internal/ui/window/panes.go`. A new need is either a field read
+from the models, or a new method on the pane's interface and its answer in `panes.go`.
 
 What only some windows can do, such as going to a definition (`viewer.Navigator`) or reading what
 files declare (`sidebar.DeclarationReader`), is an interface of its own beside `Window`. The pane checks for it

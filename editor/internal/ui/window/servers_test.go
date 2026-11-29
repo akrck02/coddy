@@ -336,11 +336,11 @@ func TestAProjectLeftOutOfTheServersIsToldWithWhy(test *testing.T) {
 	if count := application.serversPanel.LeftOutCount(); count != 1 {
 		test.Errorf("the status bar counts %d projects left out, want harbour", count)
 	}
-	harbour := application.ProjectIndex(filepath.Join(folder, "harbour"))
+	harbour := application.workspace.ProjectIndex(filepath.Join(folder, "harbour"))
 	if why := application.LeftOut(harbour); !strings.HasPrefix(why, "Its build needs Gradle 4.10.3") || !strings.Contains(why, "marked ?") {
 		test.Errorf("the sidebar's mark says %q", why)
 	}
-	if why := application.LeftOut(application.ProjectIndex(filepath.Join(folder, "lighthouse"))); why != "" {
+	if why := application.LeftOut(application.workspace.ProjectIndex(filepath.Join(folder, "lighthouse"))); why != "" {
 		test.Errorf("a project the server reads is marked left out: %q", why)
 	}
 	views := application.servers.Views()

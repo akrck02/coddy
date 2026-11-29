@@ -13,6 +13,9 @@ knows no build system, `versioncontrol` no version control, `tree` no language. 
 knows (Gradle's `build` folder, git's commands) lives in its implementation. Contracts take data
 and give a value back, ask only what every implementation can give, and leave a power only some
 have to an interface of its own, which the caller checks for and does without.
+A contract also asks nothing the caller could read itself: a pane is given the workspace, the work
+queue and the look when it is made (`pane.Models`), so its `Window` asks the window only for what
+the window alone knows.
 
 ## 🧱 The packages, in layers
 

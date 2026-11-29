@@ -190,7 +190,7 @@ func (application *Window) OpenFolder() {
 	if folders := application.workspace.Folders; len(folders) > 0 {
 		start = folders[len(folders)-1]
 	}
-	application.Run(chooseFolderJob, func(stop context.Context) func() {
+	application.work.Run(chooseFolderJob, func(stop context.Context) func() {
 		answer := make(chan string, 1)
 		if choose == nil || !choose(openFolderTitle, start, func(folder string) { answer <- folder }) {
 			return func() { application.toast.Say(noFolderChooser) }

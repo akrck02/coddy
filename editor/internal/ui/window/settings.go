@@ -34,9 +34,6 @@ func (application *Window) DocumentUse() (documents, bytes int) {
 	return application.workspace.DocumentUse()
 }
 
-// Synchronous tells whether work runs at once, for a capture or a test.
-func (application *Window) Synchronous() bool { return application.settings.Synchronous }
-
 // Appearance is the themes to choose from and those chosen, for the settings.
 func (application *Window) Appearance() *theme.Appearance { return &application.appearance }
 

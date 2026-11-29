@@ -78,7 +78,7 @@ func TestAFileOfARepositoryInsideTheTreeIsRevealed(test *testing.T) {
 	folder := folderWithLooseFiles(test)
 	application := newReader(Settings{Folders: []string{folder}, Synchronous: true})
 	window := newWindow(test, application)
-	lighthouse := application.ProjectIndex(filepath.Join(folder, "lighthouse"))
+	lighthouse := application.workspace.ProjectIndex(filepath.Join(folder, "lighthouse"))
 	application.sidebar.SetExpanded(application.sidebar.Rows[0], false)
 	application.Reveal(workspace.FileReference{Project: lighthouse, Path: "src/lamp.go"})
 	window.Frame()

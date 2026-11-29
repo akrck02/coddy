@@ -1,8 +1,6 @@
 package window
 
 import (
-	"context"
-
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
@@ -32,9 +30,6 @@ func (application *Window) Look() theme.Look { return application.appearance.Loo
 // Keys is what the keyboard and mouse did in this frame.
 func (application *Window) Keys() pane.Keys { return application.keys }
 
-// HasProjects tells whether any repository is open.
-func (application *Window) HasProjects() bool { return len(application.workspace.Projects) > 0 }
-
 // FocusViewer gives the keyboard to the file's view.
 func (application *Window) FocusViewer() { application.focus = viewerPane }
 
@@ -56,32 +51,11 @@ func (application *Window) Searchable(index int) bool {
 	return project.Loaded && !application.Hidden(project) && application.inScope(workspace.FileReference{Project: index})
 }
 
-// WorkingTree tells whether the changes not committed yet count.
-func (application *Window) WorkingTree() bool { return application.workspace.WorkingTree }
-
-// Run starts background work under a key, replacing the work under that key still running.
-func (application *Window) Run(key string, do func(stop context.Context) func()) {
-	application.work.Run(key, do)
-}
-
-// Cancel stops the work under a key, if any.
-func (application *Window) Cancel(key string) { application.work.Cancel(key) }
-
-// Read reads a repository once one of the few readers is free.
-func (application *Window) Read(stop context.Context, reading func()) bool {
-	return application.work.Read(stop, reading)
-}
-
 // OpenAt opens a file at a line, shows it in the sidebar and gives it the keyboard.
 func (application *Window) OpenAt(file workspace.FileReference, line int) {
 	application.openFileAt(file, line)
 	application.sidebar.RevealFile(application, file)
 	application.focus = viewerPane
-}
-
-// ProjectIndex is where the project of a path is among those open, -1 when none is.
-func (application *Window) ProjectIndex(path string) int {
-	return application.workspace.ProjectIndex(path)
 }
 
 // OpenFile shows a file in the viewer.
