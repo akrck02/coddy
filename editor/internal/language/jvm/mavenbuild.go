@@ -2,7 +2,6 @@ package jvm
 
 import (
 	"encoding/xml"
-	"slices"
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/project/builds"
@@ -67,9 +66,4 @@ func readPom(build *builds.Build, content []byte) {
 		}
 		build.Depends = append(build.Depends, coordinate)
 	}
-}
-
-// isBuildFile tells whether a file name is a build file of Gradle or Maven: "pom.xml".
-func isBuildFile(name string) bool {
-	return slices.Contains(gradleFiles, name) || slices.Contains(mavenFiles, name)
 }
