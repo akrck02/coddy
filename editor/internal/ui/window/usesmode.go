@@ -21,12 +21,6 @@ func (application *Window) usesHolder() (mode.UsesHolder, bool) {
 
 // The window is the Host of navigation's searches of uses: what follows is what they ask of it.
 
-// ClientFor is the running server of a file of a project, by its key; reads tells whether any
-// server reads the file, client is nil while it starts.
-func (application *Window) ClientFor(project, path string) (*languageserver.Client, string, bool) {
-	return application.servers.ClientFor(project, path)
-}
-
 // ShowUses shows the uses found so far: in the uses mode, turning it on when the search starts
 // (opening), or in the finder.
 func (application *Window) ShowUses(search *usesearch.Search, note string, opening bool) {

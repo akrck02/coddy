@@ -3,17 +3,10 @@
 // through its Host, and imports no pane.
 package usesearch
 
-import (
-	"github.com/akrck02/coddy/editor/internal/languageserver"
-)
-
 // Host is what the search of uses asks of the window it runs in.
 type Host interface {
 	// LineOf is a line of a file on disk, from 0, with the unsaved edits of the file open.
 	LineOf(path string, line int) string
-	// ClientFor is the running server of a file, by key; reads tells whether any server reads it,
-	// client is nil while it starts.
-	ClientFor(project, path string) (client *languageserver.Client, key string, reads bool)
 	// ShowUses shows the uses a search found so far, with its note; opening tells it has just begun.
 	ShowUses(search *Search, note string, opening bool)
 	// NoteUses says again how a search goes, its uses unchanged.

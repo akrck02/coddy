@@ -24,7 +24,7 @@ func (uses *Uses) Advance() {
 	batches, clients := map[string][]candidate{}, map[string]*languageserver.Client{}
 	search.waitingFor = nil
 	for _, place := range search.pending {
-		client, key, reads := uses.host.ClientFor(place.project, place.path)
+		client, key, reads := uses.servers.ClientFor(place.project, place.path)
 		switch {
 		case !reads:
 			search.progress.unchecked++

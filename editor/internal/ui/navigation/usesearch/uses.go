@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/work"
@@ -26,16 +27,18 @@ type Uses struct {
 	// Mentions finds the probable uses before their servers answer; nil shows none.
 	Mentions Mentions
 	host     Host
+	// servers are the language servers each place is checked with
+	servers *fleet.Fleet
 	// workspace holds the projects open, and work is the queue the checks run on
 	workspace *workspace.Workspace
 	work      *work.Queue
 	search    *Search
 }
 
-// NewUses is a searcher of uses that asks a window, across the projects of its models' workspace,
-// and runs its jobs on their queue.
-func NewUses(host Host, models pane.Models) Uses {
-	return Uses{host: host, workspace: models.Workspace, work: models.Work}
+// NewUses is a searcher of uses that shows them in a window, across the projects of its models'
+// workspace, checking each place with the servers given and running its jobs on the models' queue.
+func NewUses(host Host, models pane.Models, servers *fleet.Fleet) Uses {
+	return Uses{host: host, servers: servers, workspace: models.Workspace, work: models.Work}
 }
 
 // Last is the last search made, nil before the first.

@@ -234,7 +234,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		fleet.Models{Workspace: &application.workspace, InSight: func(project *project.Project) bool { return !application.Hidden(project) }, Toast: application.toast.Say}, application.work, wake)
 	application.serversPanel = servers.New(application.models, application.servers)
 	application.overlays = overlaysOf(application)
-	application.uses = usesearch.NewUses(application, application.models)
+	application.uses = usesearch.NewUses(application, application.models, application.servers)
 	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
 	application.sidebar = newSidebar(settings, application.models)
 	application.sidebar.LeftOuter = application.serversPanel
