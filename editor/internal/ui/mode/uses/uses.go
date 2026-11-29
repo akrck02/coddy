@@ -43,6 +43,9 @@ type Mode struct {
 	// tabWords and pageWords are the titles' counts, written when what they count changes
 	tabWords, pageWords kept.Words[usesTally]
 	seen                map[mode.Use]bool
+	// seenUses and probables count the uses seen and the probable ones, kept as they change, so the
+	// titles need not walk the uses each frame
+	seenUses, probables int
 	// byFile are the uses of each file, as indexes in uses
 	byFile map[workspace.FileReference][]int
 	// current is the use n went to last, as an index in uses; -1 before the first
@@ -86,17 +89,6 @@ func (uses *Mode) Header() string {
 	return headerOf(uses.tally())
 }
 
-// probableCount is how many uses no server confirmed yet.
-func (uses *Mode) probableCount() int {
-	count := 0
-	for _, use := range uses.uses {
-		if use.Probable {
-			count++
-		}
-	}
-	return count
-}
-
 // FileButton ticks every use of the file as seen.
 func (uses *Mode) FileButton(file workspace.FileReference) (viewer.Button, bool) {
 	indexes := uses.byFile[file]
@@ -121,6 +113,7 @@ func (uses *Mode) SetUses(name string, home int, found []mode.Use, note string) 
 	for index, use := range uses.uses {
 		uses.byFile[use.File] = append(uses.byFile[use.File], index)
 	}
+	uses.count()
 	uses.window.Relist()
 }
 
@@ -249,7 +242,7 @@ func under(row sidebar.Row, path string) bool {
 func (uses *Mode) Press(file workspace.FileReference, moveOn bool) {
 	seen := !uses.fileSeen(file)
 	for _, index := range uses.byFile[file] {
-		uses.seen[uses.uses[index]] = seen
+		uses.markSeen(uses.uses[index], seen)
 	}
 	uses.window.Relist() // the rows' ticks and the counts are made with the rows
 	if seen && moveOn {
@@ -267,15 +260,30 @@ func (uses *Mode) fileSeen(file workspace.FileReference) bool {
 	return len(uses.byFile[file]) > 0
 }
 
-// seenCount is how many uses were seen.
-func (uses *Mode) seenCount() int {
-	count := 0
+// count counts the uses seen and the probable ones again, as the uses change.
+func (uses *Mode) count() {
+	uses.seenUses, uses.probables = 0, 0
 	for _, use := range uses.uses {
 		if uses.seen[use] {
-			count++
+			uses.seenUses++
+		}
+		if use.Probable {
+			uses.probables++
 		}
 	}
-	return count
+}
+
+// markSeen ticks a use as seen, or not seen again, keeping the count of those seen.
+func (uses *Mode) markSeen(use mode.Use, seen bool) {
+	if uses.seen[use] == seen {
+		return
+	}
+	uses.seen[use] = seen
+	if seen {
+		uses.seenUses++
+		return
+	}
+	uses.seenUses--
 }
 
 // Bindings are the uses mode's keys; each has Alt or is a function key, so that none is a letter
@@ -329,7 +337,7 @@ func (uses *Mode) tick() {
 		uses.step(1)
 		return
 	}
-	uses.seen[uses.uses[uses.current]] = true
+	uses.markSeen(uses.uses[uses.current], true)
 	uses.goToUnseen()
 }
 

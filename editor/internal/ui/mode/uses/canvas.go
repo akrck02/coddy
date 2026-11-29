@@ -79,8 +79,11 @@ func textSize(zoom float32) float32 {
 	return chosen
 }
 
+// letterWidth is about how wide a letter of a box's label is, in the canvas's units, at boxText.
+const letterWidth = 7.2
+
 // textWidth is how wide a label is drawn, roughly, in the canvas's units.
-func textWidth(text string) float32 { return float32(len([]rune(text))) * 7.2 }
+func textWidth(text string) float32 { return float32(len([]rune(text))) * letterWidth }
 
 // fit zooms and moves the canvas so the whole scene is in sight.
 func (canvas *canvas) fit(graph scene) {

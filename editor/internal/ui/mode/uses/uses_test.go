@@ -277,3 +277,23 @@ func TestTheGraphsArrowsAreDrawnOnceAndKept(test *testing.T) {
 		}
 	}
 }
+
+// The counts are kept as uses are ticked, not walked each frame, so they must follow every change:
+// a file unticked again, and uses found again with fewer of them.
+func TestTheSeenCountFollowsTicksUnticksAndANewList(test *testing.T) {
+	uses, _ := lamps()
+	keeper := workspace.FileReference{Project: 2, Path: "Keeper.java"}
+	uses.Press(keeper, false)
+	if uses.Header() != "2 of 4 seen" {
+		test.Fatalf("after ticking Keeper.java the header says %q", uses.Header())
+	}
+	uses.Press(keeper, false)
+	if uses.Header() != "0 of 4 seen" {
+		test.Fatalf("after unticking it again the header says %q", uses.Header())
+	}
+	uses.Press(keeper, false)
+	uses.SetUses("Lamp", 1, []mode.Use{{File: keeper, Line: 9, Start: 2, End: 6}}, "")
+	if uses.Header() != "1 of 1 seen" {
+		test.Errorf("with one use left, ticked before, the header says %q", uses.Header())
+	}
+}
