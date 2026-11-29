@@ -3,10 +3,10 @@ package servers
 import (
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/execution/work"
 	"github.com/akrck02/coddy/editor/internal/lsp"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/document"
+	"github.com/akrck02/coddy/editor/internal/work"
 )
 
 // quietHost is a window with no projects, which never reads any.

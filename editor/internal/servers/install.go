@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/execution/programs"
+	"github.com/akrck02/coddy/editor/internal/install"
 )
 
 // installWait is how long a server's install may take: go install builds it from its source.
@@ -21,7 +21,7 @@ func (fleet *Fleet) Install(name string) {
 	fleet.work.Run("install "+name, func(context.Context) func() {
 		requestContext, cancel := context.WithTimeout(context.Background(), installWait)
 		defer cancel()
-		err := programs.Install(requestContext, server.Install, server.InstallEnvironment)
+		err := install.Run(requestContext, server.Install, server.InstallEnvironment)
 		return func() { fleet.installed(name, err) }
 	})
 }

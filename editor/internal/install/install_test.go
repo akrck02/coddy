@@ -1,4 +1,4 @@
-package programs
+package install
 
 import (
 	"context"
@@ -52,11 +52,11 @@ func TestCoddyRunsOnlyInstallsWhoseInstallerIsHereAndAskNoPassword(test *testing
 	}
 }
 
-func TestAnInstallThatEndsInAnErrorIsInstallFailed(test *testing.T) {
-	if err := Install(context.Background(), "sh -c false", nil); !errors.Is(err, InstallFailed) {
+func TestAnInstallThatEndsInAnErrorIsFailed(test *testing.T) {
+	if err := Run(context.Background(), "sh -c false", nil); !errors.Is(err, Failed) {
 		test.Errorf("a failed install gave %v", err)
 	}
-	if err := Install(context.Background(), "sh -c true", nil); err != nil {
+	if err := Run(context.Background(), "sh -c true", nil); err != nil {
 		test.Errorf("an install that works gave %v", err)
 	}
 }
@@ -70,15 +70,15 @@ func TestAFailedInstallIsToldByTheLastLinesItWrote(test *testing.T) {
 
 func TestAnInstallRunsWithItsOwnEnvironment(test *testing.T) {
 	// printenv fails when the variable is not in its environment
-	if err := Install(context.Background(), "printenv LIGHTHOUSE_LAMP_LIT", []string{"LIGHTHOUSE_LAMP_LIT=yes"}); err != nil {
+	if err := Run(context.Background(), "printenv LIGHTHOUSE_LAMP_LIT", []string{"LIGHTHOUSE_LAMP_LIT=yes"}); err != nil {
 		test.Errorf("the install did not see its environment: %v", err)
 	}
 }
 
 func TestEachErrorCarriesItsCode(test *testing.T) {
 	_, notFound := Find("no-such-program-here")
-	failed := Install(context.Background(), "", nil)
-	if !errors.Is(notFound, NotFound) || !errors.Is(failed, InstallFailed) {
+	failed := Run(context.Background(), "", nil)
+	if !errors.Is(notFound, NotFound) || !errors.Is(failed, Failed) {
 		test.Errorf("the errors are %v and %v", notFound, failed)
 	}
 }

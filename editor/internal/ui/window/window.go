@@ -11,7 +11,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	ui "github.com/akrck02/go-ui"
 
-	"github.com/akrck02/coddy/editor/internal/execution/work"
 	"github.com/akrck02/coddy/editor/internal/lsp"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/servers"
@@ -24,6 +23,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/failure"
 	"github.com/akrck02/go-ui/uidrive"

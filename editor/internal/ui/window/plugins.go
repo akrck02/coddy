@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/execution/programs"
+	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/plugins/keyring"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
@@ -109,7 +109,7 @@ func (application *Window) InstallMissing(plugin *plugins.Plugin) {
 // installEach runs the install of each program, stopping at the first that fails.
 func installEach(stop context.Context, missing []plugins.Missing) error {
 	for _, each := range missing {
-		if err := programs.Install(stop, each.Command, each.Environment); err != nil {
+		if err := install.Run(stop, each.Command, each.Environment); err != nil {
 			return err
 		}
 	}

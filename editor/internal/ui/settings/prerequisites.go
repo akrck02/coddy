@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/execution/programs"
+	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -69,10 +69,10 @@ func prerequisiteOf(missing plugins.Missing) prerequisite {
 // handInstallAdvice says why a command is run by hand: it asks for a password, which a window has
 // nowhere to type, or the program it runs is missing.
 func handInstallAdvice(program, command string) string {
-	if programs.AsksForPassword(command) {
+	if install.AsksForPassword(command) {
 		return "Copy the command and run it in a terminal: it asks for your password."
 	}
-	installer := programs.Installer(command)
+	installer := install.Program(command)
 	return "This command uses " + installer + ", which is not on this computer. Install " + installer +
 		" first, or get " + program + " another way."
 }

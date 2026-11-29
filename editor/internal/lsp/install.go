@@ -1,13 +1,13 @@
 package lsp
 
 import (
-	"github.com/akrck02/coddy/editor/internal/execution/programs"
+	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// Find is where a server's command is: on the PATH, or where installers put programs.
+// Find is where a server's command is: on the PATH, or where installers put install.
 func Find(server Server) (string, error) {
-	path, err := programs.Find(server.Command)
+	path, err := install.Find(server.Command)
 	if err != nil {
 		return "", failure.Wrap(ServerNotFound, server.Name, err)
 	}

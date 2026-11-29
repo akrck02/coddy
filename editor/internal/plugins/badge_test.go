@@ -46,8 +46,8 @@ func TestABadgeIsALucideIconOrAFileInsideThePluginsFolder(test *testing.T) {
 
 func TestAManifestWhoseIconFileLeavesItsFolderIsRefused(test *testing.T) {
 	folder := test.TempDir()
-	install(test, folder, "escape", `{"name": "escape", "icon": "../../icon.svg", "command": ["escape"], "speaks": "coddy"}`)
-	install(test, folder, "drawn", `{"name": "drawn", "author": "Someone", "icon": "icon.svg", "command": ["drawn"], "speaks": "coddy"}`)
+	installPlugin(test, folder, "escape", `{"name": "escape", "icon": "../../icon.svg", "command": ["escape"], "speaks": "coddy"}`)
+	installPlugin(test, folder, "drawn", `{"name": "drawn", "author": "Someone", "icon": "icon.svg", "command": ["drawn"], "speaks": "coddy"}`)
 	found := Find(folder, nil)
 	if len(found) != 2 {
 		test.Fatalf("found %d plugins, want 2", len(found))

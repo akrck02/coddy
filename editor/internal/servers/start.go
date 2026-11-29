@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/execution/programs"
 	"github.com/akrck02/coddy/editor/internal/format"
+	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/lsp"
 	"github.com/akrck02/coddy/editor/internal/project"
 )
@@ -127,7 +127,7 @@ func (fleet *Fleet) started(server lsp.Server, key string, client *lsp.Client, e
 	switch {
 	case errors.Is(err, lsp.ServerNotFound):
 		fleet.missing[server.Name] = true
-		fleet.installable[server.Name] = programs.Runnable(server.Install)
+		fleet.installable[server.Name] = install.Runnable(server.Install)
 		fleet.host.Toast(server.Name + " is not installed: " + server.Install)
 	case err != nil:
 		fleet.failed[server.Name] = err.Error() // not tried again until the reader starts again

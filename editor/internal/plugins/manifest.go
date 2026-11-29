@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/execution/programs"
+	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/lsp"
 	"github.com/akrck02/go-renderer/failure"
 )
@@ -54,16 +54,16 @@ type Requirement struct {
 // InstallCommand is the command that installs the program on this computer, "" when the plugin
 // gives none for its system.
 func (requirement Requirement) InstallCommand() string {
-	return programs.Choose(installCommands(requirement.Install, runtime.GOOS, programs.Distribution()))
+	return install.Choose(installCommands(requirement.Install, runtime.GOOS, install.Distribution()))
 }
 
 // installCommands are the distribution family's commands, then the system's.
-func installCommands(install map[string][]string, system, distribution string) []string {
-	commands := slices.Clone(install[distribution])
+func installCommands(byPlatform map[string][]string, system, distribution string) []string {
+	commands := slices.Clone(byPlatform[distribution])
 	if distribution == "" {
 		commands = nil
 	}
-	return append(commands, install[system]...)
+	return append(commands, byPlatform[system]...)
 }
 
 // The protocols a plugin's program may speak.

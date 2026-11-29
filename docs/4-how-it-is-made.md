@@ -35,7 +35,7 @@ language/jvm                                            Java and Kotlin, which o
 project · lsp · text                                    the domain
 format/highlight · format/markdown                      formatting text
 versioncontrol/git                                      git, which only plugins imports
-versioncontrol · language · format · execution · plugins/keyring   the base
+versioncontrol · language · format · install · work · plugins/keyring   the base
 ```
 
 All of them live in `editor/internal/`, but for the program in `editor/cmd/coddy`. The
@@ -153,7 +153,7 @@ its icon or its words, since a binding is a value: what it does and its key stay
 
 Only one goroutine touches the interface: the one that builds frames. Anything slow (reading a
 repository, asking a server, searching) runs elsewhere, through a `work.Queue`
-(`editor/internal/execution/work/work.go`):
+(`editor/internal/work/work.go`):
 
 - `Run(key, job)` starts the job on its own goroutine. The job returns a small function, and that
   function runs on the interface's goroutine at the next `Take`. So a job never changes the

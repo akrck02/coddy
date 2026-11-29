@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/execution/programs"
+	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/go-renderer/failure"
 )
 
@@ -66,7 +66,7 @@ func run(system string, asked int, service, account, secret string) (string, err
 	if !known {
 		return "", NotAvailable
 	}
-	program, err := programs.Find(invoked.program)
+	program, err := install.Find(invoked.program)
 	if err != nil {
 		return "", failure.Wrap(NotAvailable, invoked.program, err)
 	}

@@ -43,7 +43,7 @@ func fakePlugin(test *testing.T) string {
 	return fakePath
 }
 
-func install(test *testing.T, plugins, name, manifest string) {
+func installPlugin(test *testing.T, plugins, name, manifest string) {
 	test.Helper()
 	folder := filepath.Join(plugins, name)
 	if err := os.MkdirAll(folder, 0o755); err != nil {
@@ -64,11 +64,11 @@ func fake(test *testing.T, arguments ...string) *Plugin {
 
 func TestAManifestSaysWhatThePluginAddsAndUnknownFieldsAreIgnored(test *testing.T) {
 	folder := test.TempDir()
-	install(test, folder, "python", `{"name": "python-lsp", "version": "0.1.0", "colour": "blue",
+	installPlugin(test, folder, "python", `{"name": "python-lsp", "version": "0.1.0", "colour": "blue",
 		"command": ["pylsp", "--check-parent-process"], "speaks": "lsp",
 		"requires": [{"program": "pylsp", "install": {"`+runtime.GOOS+`": ["pipx install python-lsp-server"]}}],
 		"contributes": {"languageServer": {"languages": ["python"], "rootMarkers": ["pyproject.toml"]}}}`)
-	install(test, folder, "export", `{"name": "export-pdf", "command": ["export-pdf"], "speaks": "coddy",
+	installPlugin(test, folder, "export", `{"name": "export-pdf", "command": ["export-pdf"], "speaks": "coddy",
 		"contributes": {"actions": [{"id": "export", "title": "Export to PDF"}]}}`)
 	found := Find(folder, []string{"export-pdf"})
 	if len(found) != 2 || found[0].Name != "export-pdf" || found[1].Name != "python-lsp" {
@@ -92,10 +92,10 @@ func TestAManifestSaysWhatThePluginAddsAndUnknownFieldsAreIgnored(test *testing.
 
 func TestAManifestThatCannotBeReadIsListedFailedWithItsCode(test *testing.T) {
 	folder := test.TempDir()
-	install(test, folder, "broken", `{"name": `)
-	install(test, folder, "nameless", `{}`)
-	install(test, folder, "idle", `{"name": "idle", "contributes": {"actions": [{"id": "a", "title": "A"}]}}`)
-	install(test, folder, "mute", `{"name": "mute", "command": ["mute"], "contributes": {"actions": [{"id": "a", "title": "A"}]}}`)
+	installPlugin(test, folder, "broken", `{"name": `)
+	installPlugin(test, folder, "nameless", `{}`)
+	installPlugin(test, folder, "idle", `{"name": "idle", "contributes": {"actions": [{"id": "a", "title": "A"}]}}`)
+	installPlugin(test, folder, "mute", `{"name": "mute", "command": ["mute"], "contributes": {"actions": [{"id": "a", "title": "A"}]}}`)
 	for _, plugin := range Find(folder, nil) {
 		if !errors.Is(plugin.failed, BadManifest) || plugin.State != "Failed: plugins.bad-manifest" {
 			test.Errorf("%s is %q", plugin.Name, plugin.State)
@@ -139,13 +139,13 @@ func TestAnActionThePluginCannotRunIsItsOwnWords(test *testing.T) {
 
 func TestAPluginContributesOnlyWhatItsProtocolCarries(test *testing.T) {
 	folder := test.TempDir()
-	install(test, folder, "server-with-action", `{"name": "a", "command": ["a"], "speaks": "lsp",
+	installPlugin(test, folder, "server-with-action", `{"name": "a", "command": ["a"], "speaks": "lsp",
 		"contributes": {"languageServer": {"languages": ["go"]}, "actions": [{"id": "a", "title": "A"}]}}`)
-	install(test, folder, "server-without-languages", `{"name": "b", "command": ["b"], "speaks": "lsp",
+	installPlugin(test, folder, "server-without-languages", `{"name": "b", "command": ["b"], "speaks": "lsp",
 		"contributes": {"languageServer": {}}}`)
-	install(test, folder, "coddy-with-server", `{"name": "c", "command": ["c"], "speaks": "coddy",
+	installPlugin(test, folder, "coddy-with-server", `{"name": "c", "command": ["c"], "speaks": "coddy",
 		"contributes": {"languageServer": {"languages": ["go"]}}}`)
-	install(test, folder, "unknown-protocol", `{"name": "d", "command": ["d"], "speaks": "dap"}`)
+	installPlugin(test, folder, "unknown-protocol", `{"name": "d", "command": ["d"], "speaks": "dap"}`)
 	for _, name := range []string{"server-with-action", "server-without-languages", "coddy-with-server", "unknown-protocol"} {
 		if _, err := ReadManifest(filepath.Join(folder, name)); !errors.Is(err, BadManifest) {
 			test.Errorf("%s was read with %v, want plugins.bad-manifest", name, err)
@@ -155,9 +155,9 @@ func TestAPluginContributesOnlyWhatItsProtocolCarries(test *testing.T) {
 
 func TestAVersionControlNeedsAMarkerAndACommand(test *testing.T) {
 	folder := test.TempDir()
-	install(test, folder, "fine", `{"name": "fine", "command": ["fine"], "speaks": "coddy", "contributes": {"versionControl": {"name": "fine", "marker": ".fine"}}}`)
-	install(test, folder, "unmarked", `{"name": "unmarked", "command": ["unmarked"], "speaks": "coddy", "contributes": {"versionControl": {"name": "unmarked"}}}`)
-	install(test, folder, "idle", `{"name": "idle", "contributes": {"versionControl": {"name": "idle", "marker": ".idle"}}}`)
+	installPlugin(test, folder, "fine", `{"name": "fine", "command": ["fine"], "speaks": "coddy", "contributes": {"versionControl": {"name": "fine", "marker": ".fine"}}}`)
+	installPlugin(test, folder, "unmarked", `{"name": "unmarked", "command": ["unmarked"], "speaks": "coddy", "contributes": {"versionControl": {"name": "unmarked"}}}`)
+	installPlugin(test, folder, "idle", `{"name": "idle", "contributes": {"versionControl": {"name": "idle", "marker": ".idle"}}}`)
 	if manifest, err := ReadManifest(filepath.Join(folder, "fine")); err != nil || manifest.Contributes.VersionControl.Marker != ".fine" {
 		test.Errorf("a whole version control was read as %+v (%v)", manifest.Contributes.VersionControl, err)
 	}
@@ -189,7 +189,7 @@ func TestAReviewSourceThatCrashesIsToldWithItsCode(test *testing.T) {
 
 func TestAReviewSourceNeedsACommand(test *testing.T) {
 	folder := test.TempDir()
-	install(test, folder, "idle", `{"name": "idle", "contributes": {"reviewSource": {"name": "Idle"}}}`)
+	installPlugin(test, folder, "idle", `{"name": "idle", "contributes": {"reviewSource": {"name": "Idle"}}}`)
 	if _, err := ReadManifest(filepath.Join(folder, "idle")); !errors.Is(err, BadManifest) {
 		test.Errorf("a review source without a command was read with %v", err)
 	}
@@ -198,7 +198,7 @@ func TestAReviewSourceNeedsACommand(test *testing.T) {
 // A person sees what is missing before a use fails.
 func TestAPluginListsTheProgramsItRequiresThatAreMissingWithHowToInstallThem(test *testing.T) {
 	folder := test.TempDir()
-	install(test, folder, "lamp", `{"name": "lamp", "command": ["lamp"], "speaks": "coddy", "requires": [
+	installPlugin(test, folder, "lamp", `{"name": "lamp", "command": ["lamp"], "speaks": "coddy", "requires": [
 		{"program": "sh"},
 		{"program": "no-such-wick-here", "install": {"`+runtime.GOOS+`": ["no-such-installer-here install wick", "sh -c true"]}},
 		{"program": "no-such-oil-here", "install": {"`+runtime.GOOS+`": ["sudo sh -c true"]}},
@@ -280,7 +280,7 @@ func TestAPluginIsReadyOnlyWhenOnAndMissingNothing(test *testing.T) {
 
 // Any Linux still has the system's list to fall back on.
 func TestADistributionsCommandsComeBeforeTheSystems(test *testing.T) {
-	install := map[string][]string{
+	byPlatform := map[string][]string{
 		"fedora": {"sudo dnf install lamp"},
 		"arch":   {"sudo pacman -S lamp"},
 		"linux":  {"brew install lamp"},
@@ -297,7 +297,7 @@ func TestADistributionsCommandsComeBeforeTheSystems(test *testing.T) {
 		{"darwin", "", []string{"brew install lamp"}},
 	}
 	for _, each := range cases {
-		if got := installCommands(install, each.system, each.distribution); !slices.Equal(got, each.want) {
+		if got := installCommands(byPlatform, each.system, each.distribution); !slices.Equal(got, each.want) {
 			test.Errorf("%s %q offers %v, want %v", each.system, each.distribution, got, each.want)
 		}
 	}

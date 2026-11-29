@@ -1,6 +1,6 @@
-// Package programs finds the programs Coddy and its plugins run, and installs a missing one with
+// Package install finds the programs Coddy and its plugins run, and installs a missing one with
 // the command its plugin gives.
-package programs
+package install
 
 import (
 	"context"
@@ -58,9 +58,9 @@ func AsksForPassword(command string) bool {
 	return len(words) > 0 && (words[0] == administrator || slices.Contains(aurHelpers, words[0]))
 }
 
-// Installer is the program an install command runs to install: its first word, or the one after
+// Program is the program an install command runs to install: its first word, or the one after
 // sudo ("dnf" in "sudo dnf install pandoc").
-func Installer(command string) string {
+func Program(command string) string {
 	words := strings.Fields(command)
 	if len(words) > 1 && words[0] == administrator {
 		return words[1]
@@ -74,7 +74,7 @@ func Installer(command string) string {
 // Choose is the first command whose installer is on this computer, else the first, to be shown.
 func Choose(commands []string) string {
 	for _, command := range commands {
-		if _, err := Find(Installer(command)); err == nil {
+		if _, err := Find(Program(command)); err == nil {
 			return command
 		}
 	}
@@ -87,29 +87,29 @@ func Choose(commands []string) string {
 // Runnable tells whether Coddy can run an install command itself: its installer is here and it
 // asks for no password, which a window has no terminal to type in.
 func Runnable(command string) bool {
-	if AsksForPassword(command) || Installer(command) == "" {
+	if AsksForPassword(command) || Program(command) == "" {
 		return false
 	}
-	_, err := Find(Installer(command))
+	_, err := Find(Program(command))
 	return err == nil
 }
 
-// Install runs an install command without a shell, adding environment ("GOTOOLCHAIN=auto"). A
-// failure is InstallFailed, with the end of its output.
-func Install(stop context.Context, command string, environment []string) error {
+// Run runs an install command without a shell, adding environment ("GOTOOLCHAIN=auto"). A
+// failure is Failed, with the end of its output.
+func Run(stop context.Context, command string, environment []string) error {
 	words := strings.Fields(command)
 	if len(words) == 0 {
-		return failure.Wrap(InstallFailed, "no install command", nil)
+		return failure.Wrap(Failed, "no install command", nil)
 	}
 	program, err := Find(words[0])
 	if err != nil {
-		return failure.Wrap(InstallFailed, command, err)
+		return failure.Wrap(Failed, command, err)
 	}
 	running := exec.CommandContext(stop, program, words[1:]...)
 	running.Env = append(os.Environ(), environment...)
 	output, err := running.CombinedOutput()
 	if err != nil {
-		return failure.Wrap(InstallFailed, command+": "+lastLines(string(output), installOutputLines), err)
+		return failure.Wrap(Failed, command+": "+lastLines(string(output), installOutputLines), err)
 	}
 	return nil
 }

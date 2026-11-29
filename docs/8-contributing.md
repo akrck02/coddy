@@ -69,9 +69,8 @@ editor/                        a module of its own: Coddy, built on the sdk
     servers/                   the language servers a window runs: start, tell, rest, install
     plugins/                   the plugins installed: their manifests, their programs, their actions
       keyring/                 the secrets plugins keep, in the system's keyring
-    execution/
-      programs/                finding the programs Coddy runs, and installing a missing one
-      work/                    background jobs, and what they give back to the frame
+    install/                   finding the programs Coddy runs, and installing a missing one
+    work/                      background jobs, and what they give back to the frame
     versioncontrol/            what Coddy asks of a version control, its powers, and a search without one
       git/                     the built-in one: the read-only git commands
     language/                  what Coddy knows of each language: names, extensions, server, icon, fences

@@ -1,4 +1,4 @@
-package programs
+package install
 
 import "testing"
 

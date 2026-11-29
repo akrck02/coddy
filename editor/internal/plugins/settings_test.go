@@ -15,7 +15,7 @@ import (
 
 func TestAManifestsSettingsAreReadAndTheBadOnesRefused(test *testing.T) {
 	folder := test.TempDir()
-	install(test, folder, "fine", `{"name": "fine", "command": ["fine"], "speaks": "coddy", "settings": [
+	installPlugin(test, folder, "fine", `{"name": "fine", "command": ["fine"], "speaks": "coddy", "settings": [
 		{"id": "url", "title": "Organisation URL", "description": "Where the projects are", "type": "text", "default": "https://example.com"},
 		{"id": "token", "title": "Token", "type": "secret"},
 		{"id": "drafts", "title": "Drafts", "type": "boolean", "default": true},
@@ -37,7 +37,7 @@ func TestAManifestsSettingsAreReadAndTheBadOnesRefused(test *testing.T) {
 		"empty-choices": `[{"id": "state", "type": "choice"}]`,
 	}
 	for name, settings := range bad {
-		install(test, folder, name, `{"name": "`+name+`", "command": ["a"], "speaks": "coddy", "settings": `+settings+`}`)
+		installPlugin(test, folder, name, `{"name": "`+name+`", "command": ["a"], "speaks": "coddy", "settings": `+settings+`}`)
 		if _, err := ReadManifest(filepath.Join(folder, name)); !errors.Is(err, BadManifest) {
 			test.Errorf("%s was read with %v, want plugins.bad-manifest", name, err)
 		}
@@ -47,7 +47,7 @@ func TestAManifestsSettingsAreReadAndTheBadOnesRefused(test *testing.T) {
 // settingsPlugin is a plugin with one setting of each type, read by Find.
 func settingsPlugin(test *testing.T, plugins string) *Plugin {
 	test.Helper()
-	install(test, plugins, "lamp", `{"name": "lamp", "command": ["lamp"], "speaks": "coddy", "settings": [
+	installPlugin(test, plugins, "lamp", `{"name": "lamp", "command": ["lamp"], "speaks": "coddy", "settings": [
 		{"id": "host", "type": "text", "default": "lamps.example.com"},
 		{"id": "token", "type": "secret"},
 		{"id": "dim", "type": "boolean"},

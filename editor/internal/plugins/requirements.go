@@ -3,7 +3,7 @@ package plugins
 import (
 	"strings"
 
-	"github.com/akrck02/coddy/editor/internal/execution/programs"
+	"github.com/akrck02/coddy/editor/internal/install"
 )
 
 // Missing is a program a plugin requires that is not on this computer.
@@ -22,11 +22,11 @@ func (plugin *Plugin) CheckRequirements() {
 	plugin.Missing = plugin.Missing[:0]
 	plugin.Installable = false
 	for _, requirement := range plugin.Requires {
-		if _, err := programs.Find(requirement.Program); err == nil {
+		if _, err := install.Find(requirement.Program); err == nil {
 			continue
 		}
 		command := requirement.InstallCommand()
-		missing := Missing{Requirement: requirement, Command: command, Runnable: programs.Runnable(command)}
+		missing := Missing{Requirement: requirement, Command: command, Runnable: install.Runnable(command)}
 		plugin.Missing = append(plugin.Missing, missing)
 		plugin.Installable = plugin.Installable || missing.Runnable
 	}
