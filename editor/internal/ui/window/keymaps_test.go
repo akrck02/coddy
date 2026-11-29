@@ -88,7 +88,7 @@ func TestAKeyClickedOnTheKeysScreenTakesTheChordPressedNext(test *testing.T) {
 	window.Frames(2)
 	press(window, input.KeyK, input.KeyAlt)
 	if open, _ := application.commands.Command("open-folder"); len(open.Keys) != 1 || shortcut.Label(open.Keys[0]) != "⌥K" {
-		test.Errorf("opening a folder has %v, want ⌥K", labels(open.Keys))
+		test.Errorf("opening a folder has %v, want ⌥K", keymap.Labels(open.Keys))
 	}
 	if chooser.opened != 0 {
 		test.Error("the keys pressed while recording ran a command")
@@ -182,6 +182,6 @@ func TestAKeyChangedIsStillThereAfterARestart(test *testing.T) {
 		test.Error("⌘F, written as the key to open a folder, did not open the chooser after a restart")
 	}
 	if found, _ := restarted.commands.Command("find-text-in-project"); len(found.Keys) != 0 {
-		test.Errorf("after a restart the search in a project has %v again, want no key", labels(found.Keys))
+		test.Errorf("after a restart the search in a project has %v again, want no key", keymap.Labels(found.Keys))
 	}
 }

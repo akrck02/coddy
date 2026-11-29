@@ -10,7 +10,9 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
+	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	ui "github.com/akrck02/go-ui"
 )
@@ -369,3 +371,91 @@ func (application *Window) ownCommands() []shortcut.Command {
 
 // allCommands are every command in the order tried, made when the modes start or a key changes.
 func (application *Window) allCommands() []shortcut.Command { return application.commands.Commands() }
+
+// The topics are the sections of the keys screen a command is listed in, in the order they show.
+const (
+	topicProjects = iota
+	topicFinding
+	topicChanges
+	topicCode
+	topicEditing
+	topicCaret
+	topicView
+	topicWindow
+	topicModes
+)
+
+// topics are each topic's title and icon on the keys screen, in the order the sections show; the
+// editing and the caret's keys work wherever a file is edited.
+var topics = []keymap.Topic{
+	topicProjects: {Title: "Projects and files", Icon: "folder-tree"},
+	topicFinding:  {Title: "Finding", Icon: "search"},
+	topicChanges:  {Title: "Changes and review", Icon: "git-compare"},
+	topicCode:     {Title: "Code", Icon: "code"},
+	topicEditing:  {Title: "Editing", Icon: "pencil", Anywhere: true},
+	topicCaret:    {Title: "Moving the caret", Icon: "text-cursor-input", Anywhere: true},
+	topicView:     {Title: "View", Icon: "eye"},
+	topicWindow:   {Title: "Window", Icon: "app-window"},
+	topicModes:    {Title: "Modes", Icon: "layers"},
+}
+
+// placeNames say where a command works, when not anywhere, beside it on the keys screen.
+var placeNames = map[shortcut.Place]string{inSidebar: "In the sidebar", inViewer: "In the file", editing: "While editing", inFinder: "In the finder", inSettings: "In the settings"}
+
+// loadKeyProfiles reads the person's profiles of keys, chooses the one the settings name, if it
+// is there, and makes the commands with its keys. A profile that cannot be read is told, and left out.
+func (application *Window) loadKeyProfiles() {
+	profiles, problems := keyprofile.LoadProfiles(application.keymapsFolder(), application.settings.KeyProfile)
+	for _, problem := range problems {
+		application.tellProblem(problem)
+	}
+	keymap, err := shortcut.NewKeymap(profiles, application.listCommands)
+	if err != nil {
+		application.toast.Say(err.Error()) // TestEveryCommandHasAnIdOfItsOwn keeps this from happening
+	}
+	application.commands = keymap
+}
+
+// keymapsFolder is where the profiles of keys are kept.
+func (application *Window) keymapsFolder() string {
+	if application.settings.KeymapsFolder != "" {
+		return application.settings.KeymapsFolder
+	}
+	return keyprofile.Folder()
+}
+
+// listCommands are the window's commands with Coddy's keys: the mode's own first, then the
+// panes', then the window's.
+func (application *Window) listCommands() []shortcut.Command {
+	var commands []shortcut.Command
+	for _, group := range [][]shortcut.Command{application.modesOwnCommands(), application.paneCommands(),
+		application.windowCommands(), application.modeCommands()} {
+		commands = append(commands, group...)
+	}
+	return commands
+}
+
+// Action is the action of an ID, making the window the action.Catalog its keys, buttons, menu and
+// callers by name run actions through.
+func (application *Window) Action(id string) (action.Action, bool) {
+	return application.commands.Action(id)
+}
+
+// Binding is the action of an ID with the chosen profile's keys, applying wherever the keyboard
+// is. An ID that names no action is a mistake the screen's tests find.
+func (application *Window) Binding(id string) shortcut.Binding {
+	command, known := application.commands.Command(id)
+	if !known {
+		panic("window: no action is called " + id)
+	}
+	return command.Binding
+}
+
+// keySections are every command, by topic, with the keys of the profile chosen, for the keys
+// screen; a double click, which selects a word, closes the caret's section.
+func (application *Window) keySections() []keymap.Section {
+	sections := keymap.Sections(topics, application.commands.Commands(), placeNames)
+	// the mouse is no action, but listed so the section is whole; it cannot change
+	sections[topicCaret].Rows = append(sections[topicCaret].Rows, keymap.Row{Icon: "text-select", Description: "Select a word", Keys: []string{"Double click"}})
+	return sections
+}
