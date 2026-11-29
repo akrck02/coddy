@@ -111,8 +111,7 @@ func (fleet *Fleet) makeViews() []View {
 		}
 		views = append(views, view)
 	}
-	// in the order of their keys: of the clients of one server (one per project), the same one
-	// is shown each time, not whichever a map gives first
+	// sorted, so of one server's clients (one per project) the same one is shown each time
 	for _, key := range slices.Sorted(maps.Keys(fleet.running)) {
 		client := fleet.running[key]
 		view := RunningView(client)

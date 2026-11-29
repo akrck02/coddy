@@ -197,7 +197,7 @@ func (finder *Finder) buildPanel(context *ui.Context, window Window) {
 	onBar := finder.list.Follow(context, window.Keys(), context.Theme.ScrollStep)
 	x, y := context.Pointer()
 	if index := finder.list.RowAt(x, y); index >= 0 && !onBar {
-		context.SetPointer(ui.PointerHand) // a click opens what was found
+		context.SetPointer(ui.PointerHand)
 	}
 	if index := finder.list.RowAt(x, y); index >= 0 && !onBar && window.Keys().Clicked() {
 		finder.selected = index

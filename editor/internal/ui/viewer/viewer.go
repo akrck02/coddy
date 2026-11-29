@@ -99,8 +99,7 @@ type Viewer struct {
 	Document  *codebase.Document
 	Request   int // counts the files asked for, so a slow read that was overtaken is dropped
 	showing   bool
-	// savedAt is when the file was last saved, for the title's mark that says so
-	savedAt time.Time
+	savedAt   time.Time
 
 	Mode Mode
 	// shown is the presentation of the mode, chosen when the mode or the file changes; scrollMarks
@@ -315,7 +314,7 @@ func (view *Viewer) followInput(context *ui.Context, window Window) {
 	onBar := view.List.Follow(context, keys, context.Theme.ScrollStep)
 	x, y := context.Pointer()
 	if view.List.Area.Contains(x, y) && !onBar && !window.ModalOpen() {
-		context.SetPointer(ui.PointerText) // the code is text, chosen and written with the pointer
+		context.SetPointer(ui.PointerText)
 	}
 	inside := keys.Clicked() && view.List.Area.Contains(x, y)
 	if inside {

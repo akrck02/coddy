@@ -104,28 +104,25 @@ func (view *Viewer) buildPath(context *ui.Context, window Window, room float32, 
 	view.buildSavedMark(context)
 }
 
-// The mark a save leaves beside the file's name: how long it shows, how long of that it fades,
-// its size in pixels and how often it is drawn again while it fades.
+// The check shown after a save: how long, how long of that it fades, its size in pixels.
 const (
-	savedMarkTime  = 1200 * time.Millisecond
-	savedMarkFade  = 600 * time.Millisecond
-	savedMarkSize  = 14
-	savedMarkFrame = 30 * time.Millisecond
+	savedMarkTime       = 1200 * time.Millisecond
+	savedMarkFade       = 600 * time.Millisecond
+	savedMarkSizePixels = 14
+	savedMarkFrame      = 30 * time.Millisecond
 )
 
-// buildSavedMark is the check that takes the place of the dot of changes not saved, just after a
-// save, and fades: a save says it is done where the eye already is, without a note to read.
+// buildSavedMark shows a fading check where the dot of unsaved changes was.
 func (view *Viewer) buildSavedMark(context *ui.Context) {
 	shown := savedMarkAt(time.Since(view.savedAt))
 	if shown <= 0 {
 		return
 	}
-	context.IconSized("check", savedMarkSize, context.Theme.Positive.WithAlpha(shown))
+	context.IconSized("check", savedMarkSizePixels, context.Theme.Positive.WithAlpha(shown))
 	context.RequestFrame(savedMarkFrame)
 }
 
-// savedMarkAt is how much of the saved mark shows a while after the save: all of it, then less
-// over its last part, and none once its time is up.
+// savedMarkAt is the check's opacity a while after the save.
 func savedMarkAt(elapsed time.Duration) float32 {
 	if elapsed < 0 || elapsed >= savedMarkTime {
 		return 0

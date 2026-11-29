@@ -29,7 +29,6 @@ func TestThePathIsABreadcrumbOfItsFoldersNearestTheFileFirst(test *testing.T) {
 	}
 }
 
-// A save leaves its mark beside the name for a moment, whole and then fading, and then nothing.
 func TestTheSavedMarkShowsAMomentAndFades(test *testing.T) {
 	cases := []struct {
 		elapsed time.Duration

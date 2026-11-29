@@ -6,8 +6,6 @@ import (
 	"github.com/akrck02/go-renderer/input"
 )
 
-// The pointer says what a click does: the hand over a row of the sidebar, which a click opens,
-// and the text cursor over the code, where a click places the caret.
 func TestThePointerShowsWhatAClickDoes(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, Open: "lighthouse/src/lamp.go", ReadOnly: true})
 	window := newWindow(test, application)
