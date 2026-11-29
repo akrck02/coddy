@@ -1,8 +1,6 @@
 package highlight
 
 import (
-	"sync"
-
 	"github.com/akrck02/go-renderer/draw2d"
 	"github.com/alecthomas/chroma/v2"
 )
@@ -34,31 +32,29 @@ const (
 	Label       Role = "label"
 )
 
-// Palette gives each kind of token its role's colour.
+// Palette gives each kind of token its role's colour. It is read only once made, so the frame and
+// the highlighting in the background share it without a lock.
 type Palette struct {
 	colours map[Role]draw2d.Color
-	mutex   sync.Mutex
-	byKind  map[chroma.TokenType]draw2d.Color
+	// byKind is the colour of each of chroma's standard kinds, worked out once
+	byKind map[chroma.TokenType]draw2d.Color
 }
 
 // NewPalette makes a palette from a colour per role; Plain colours whatever has no role of its own.
 func NewPalette(colours map[Role]draw2d.Color) *Palette {
-	return &Palette{colours: colours, byKind: map[chroma.TokenType]draw2d.Color{}}
+	palette := &Palette{colours: colours, byKind: make(map[chroma.TokenType]draw2d.Color, len(chroma.StandardTypes))}
+	for kind := range chroma.StandardTypes {
+		palette.byKind[kind] = palette.RoleColour(RoleOf(kind))
+	}
+	return palette
 }
 
 // Colour is the colour of a kind of token.
 func (palette *Palette) Colour(kind chroma.TokenType) draw2d.Color {
-	palette.mutex.Lock()
-	defer palette.mutex.Unlock()
 	if colour, known := palette.byKind[kind]; known {
 		return colour
 	}
-	colour, found := palette.colours[RoleOf(kind)]
-	if !found {
-		colour = palette.colours[Plain]
-	}
-	palette.byKind[kind] = colour
-	return colour
+	return palette.RoleColour(RoleOf(kind))
 }
 
 var exactRoles = map[chroma.TokenType]Role{
