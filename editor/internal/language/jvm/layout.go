@@ -13,18 +13,12 @@ var Layout tree.Layout = layout{}
 
 type layout struct{}
 
-func (layout) Fits(paths []string) bool { return IsProject(paths) }
-
-func (layout) Tree(paths []string, isChanged func(path string) bool) *tree.Folder {
-	return BuildTree(paths, isChanged)
-}
-
 // sourceRoot matches the folders Gradle and Maven take sources and resources from:
 // src/<source set>/<language or resources>.
 var sourceRoot = regexp.MustCompile(`(^|/)src/([A-Za-z0-9_-]+)/(java|kotlin|groovy|scala|resources|res|assets)$`)
 
-// IsProject tells whether a project's files are laid out as Gradle or Maven lay them out.
-func IsProject(paths []string) bool {
+// Fits tells whether a project's files are laid out as Gradle or Maven lay them out.
+func (layout) Fits(paths []string) bool {
 	for _, path := range paths {
 		if isBuildFile(tree.BaseName(path)) || strings.Contains(path, "src/main/java/") || strings.Contains(path, "src/main/kotlin/") {
 			return true
@@ -33,9 +27,9 @@ func IsProject(paths []string) bool {
 	return false
 }
 
-// BuildTree makes a project's tree as IntelliJ shows it: modules and source roots marked, and
+// Tree makes a project's tree as IntelliJ shows it: modules and source roots marked, and
 // packages holding only one package joined with dots ("com.example.lighthouse.lamp").
-func BuildTree(paths []string, isChanged func(path string) bool) *tree.Folder {
+func (layout) Tree(paths []string, isChanged func(path string) bool) *tree.Folder {
 	root := tree.BuildFolders(paths, isChanged)
 	markRoles(root, tree.PlainFolder)
 	return root

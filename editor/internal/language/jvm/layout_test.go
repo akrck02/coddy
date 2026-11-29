@@ -26,7 +26,7 @@ func TestAProjectWithoutABuildFileIsNotLaidOutAsJava(test *testing.T) {
 }
 
 func TestAJavaTreeMarksRootsAndJoinsPackages(test *testing.T) {
-	root := BuildTree([]string{
+	root := Layout.Tree([]string{
 		"build.gradle",
 		"core/build.gradle",
 		"core/src/main/java/com/example/lighthouse/Lamp.java",
