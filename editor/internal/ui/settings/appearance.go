@@ -38,13 +38,13 @@ var previewCode = [][]previewWord{
 func buildAppearance(context *ui.Context, window Window) {
 	context.Text("Theme", ui.TextStyle{Weight: draw2d.Bold})
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 16, Wrap: true}, func() {
-		for _, each := range window.Themes() {
-			if buildThemeCard(context, each, each.Name == window.ThemeName()) {
+		for _, each := range window.Appearance().Themes() {
+			if buildThemeCard(context, each, each.Name == window.Appearance().Theme().Name) {
 				window.ChooseTheme(context, each)
 			}
 		}
 	})
-	buildNote(context, "Your own themes: theme files of Zed (.json) in "+window.ThemesFolder()+". They are read when the reader starts.")
+	buildNote(context, "Your own themes: theme files of Zed (.json) in "+window.Appearance().ThemesFolder+". They are read when the reader starts.")
 	buildIconThemes(context, window)
 }
 

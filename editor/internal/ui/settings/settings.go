@@ -41,19 +41,11 @@ type Window interface {
 	Binding(id string) shortcut.Binding
 	Look() theme.Look
 	Keys() pane.Keys
-	// Themes are the colour themes to choose from, ThemeName the one painting the window, and
-	// ThemesFolder where a person's own are read from
-	Themes() []theme.Theme
-	ThemeName() string
+	// Appearance is the themes and icon themes to choose from, those chosen, and where a person's own
+	// are read from; ChooseTheme and ChooseIconTheme paint the window in another from this frame on
+	Appearance() *theme.Appearance
 	ChooseTheme(context *ui.Context, chosen theme.Theme)
-	ThemesFolder() string
-	// IconThemes are the icon themes to choose from, IconTheme the one drawing the files (nil for
-	// Lucide's), and IconPictures an icon theme's pictures, kept across frames
-	IconThemes() []theme.IconTheme
-	IconTheme() *theme.IconTheme
 	ChooseIconTheme(context *ui.Context, icons *theme.IconTheme)
-	IconPictures(icons *theme.IconTheme) *theme.Pictures
-	IconThemesFolder() string
 	// KeySections are the actions and their keys, a section for each topic
 	KeySections() []KeySection
 	// KeyProfiles are the names of the profiles of keys, Coddy's own first; KeyProfile is the one

@@ -27,7 +27,7 @@ var (
 // What the panes ask of the window: each pane declares the little it needs as an interface.
 
 // Look is how the window is painted now, light or dark.
-func (application *Window) Look() theme.Look { return application.look }
+func (application *Window) Look() theme.Look { return application.appearance.Look() }
 
 // Keys is what the keyboard and mouse did in this frame.
 func (application *Window) Keys() pane.Keys { return application.keys }

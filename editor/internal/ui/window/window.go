@@ -150,14 +150,8 @@ type Window struct {
 
 	// serversPanel is the status bar's servers button, its list and the servers panel
 	serversPanel *servers.Panel
-	// themes are the themes the settings offer, and theme the one painting the window
-	themes []theme.Theme
-	theme  theme.Theme
-	// iconThemes are the icon themes the settings offer, and iconTheme the one drawing files and
-	// folders, nil for Lucide's; iconPictures keep each one's pictures, by its name
-	iconThemes   []theme.IconTheme
-	iconTheme    *theme.IconTheme
-	iconPictures map[string]*theme.Pictures
+	// appearance is the themes the settings offer, those painting the window, and their pictures
+	appearance theme.Appearance
 	// pluginPictures keep the pictures of the plugins' badges
 	pluginPictures *theme.Pictures
 	tell           func(problem error)
@@ -190,7 +184,6 @@ type Window struct {
 	// mode that shows the uses of a name, if any, found once when the modes start
 	powers   modePowers
 	usesMode mode.UsesHolder
-	look     theme.Look
 	// declarationsWanted are the files whose declaration was asked for since the last frame; what
 	// they declare is the workspace's
 	declarationsWanted []workspace.FileReference

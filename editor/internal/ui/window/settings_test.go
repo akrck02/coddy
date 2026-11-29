@@ -33,7 +33,7 @@ func TestTheSettingsChooseTheThemeAndPaintTheWindowInIt(test *testing.T) {
 	if application.ThemeName() != "Dark Modern" {
 		test.Fatalf("after choosing Dark Modern the theme is %q", application.ThemeName())
 	}
-	if application.Look().Editor != theme.Find(application.themes, "Dark Modern", true).Look.Editor {
+	if application.Look().Editor != theme.Find(application.appearance.Themes(), "Dark Modern", true).Look.Editor {
 		test.Error("the window is not painted in Dark Modern")
 	}
 	if err := window.Click("Keys"); err != nil {
@@ -51,7 +51,7 @@ func TestTheSettingsChooseTheThemeAndPaintTheWindowInIt(test *testing.T) {
 
 func TestTheThemeChosenLastTimeIsTheOneTheReaderStartsIn(test *testing.T) {
 	application := newReader(Settings{Synchronous: true, Theme: "IntelliJ Light"})
-	if application.ThemeName() != "IntelliJ Light" || application.Look().Editor != theme.Find(application.themes, "IntelliJ Light", false).Look.Editor {
+	if application.ThemeName() != "IntelliJ Light" || application.Look().Editor != theme.Find(application.appearance.Themes(), "IntelliJ Light", false).Look.Editor {
 		test.Errorf("the reader starts in %q", application.ThemeName())
 	}
 	gone := newReader(Settings{Synchronous: true, Theme: "A theme deleted since", Dark: false})

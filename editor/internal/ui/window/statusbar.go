@@ -62,7 +62,7 @@ func (application *Window) buildCounts(context *ui.Context, small ui.TextStyle) 
 // buildProgress is a small bar of how far the mode's work has gone, green once it is done.
 func (application *Window) buildProgress(context *ui.Context, viewed, total int) {
 	palette := context.Theme
-	colour, track := palette.InkQuiet, application.look.Hover.Mix(palette.Ink, 0.12)
+	colour, track := palette.InkQuiet, application.appearance.Look().Hover.Mix(palette.Ink, 0.12)
 	if viewed == total {
 		colour = palette.Positive
 	}

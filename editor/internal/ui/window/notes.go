@@ -59,7 +59,7 @@ func (application *Window) buildLeftOutNote(context *ui.Context) {
 	width, _ := context.Size()
 	options := ui.LayerOptions{AlignX: ui.Start, AlignY: ui.Start, Width: ui.Fixed(leftOutNoteWidth),
 		Padding: ui.Padding{Left: max(min(x+8, width-leftOutNoteWidth-8), 8), Top: y + 18}}
-	look := ui.Look{Fill: palette.Surface, Border: application.look.Chosen, BorderWidth: 1, Radius: 8, Shadow: true}
+	look := ui.Look{Fill: palette.Surface, Border: application.appearance.Look().Chosen, BorderWidth: 1, Radius: 8, Shadow: true}
 	context.Overlay("left out", options, func() {
 		context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.PadXY(12, 10), Gap: 2}, look, func() {
 			context.Text("Text only for the Java and Kotlin servers", ui.TextStyle{Size: size, Weight: draw2d.Medium})
@@ -131,7 +131,7 @@ func (application *Window) buildHover(context *ui.Context) {
 		top = max(card.Y-tall-8, 8)
 	}
 	options := ui.LayerOptions{AlignX: ui.Start, AlignY: ui.Start, Padding: ui.Padding{Left: left, Top: top}, Width: ui.Fixed(cardWidth)}
-	look := ui.Look{Fill: palette.Surface, Border: application.look.Chosen, BorderWidth: 1, Radius: 8, Shadow: true}
+	look := ui.Look{Fill: palette.Surface, Border: application.appearance.Look().Chosen, BorderWidth: 1, Radius: 8, Shadow: true}
 	context.Overlay("hover", options, func() {
 		context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.PadXY(hoverPaddingX, hoverPaddingY), Gap: 2}, look, func() {
 			for _, line := range lines {

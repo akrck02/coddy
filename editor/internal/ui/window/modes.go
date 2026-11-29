@@ -94,11 +94,11 @@ func (application *Window) buildModeRail(context *ui.Context) {
 			chosen := application.mode == place && !application.settingsScreen.Open
 			ink, normal := palette.InkQuiet, ui.Look{Radius: 8}
 			if chosen {
-				ink, normal = palette.Ink, ui.Look{Fill: application.look.Chosen, Radius: 8}
+				ink, normal = palette.Ink, ui.Look{Fill: application.appearance.Look().Chosen, Radius: 8}
 			}
 			hovered := normal
 			if !chosen {
-				hovered.Fill = application.look.Hover
+				hovered.Fill = application.appearance.Look().Hover
 			}
 			layout := ui.Layout{Width: ui.Fixed(36), Height: ui.Fixed(36), AlignX: ui.Center, AlignY: ui.Center}
 			if context.Clickable(place.Description(), layout, ui.Looks{Normal: normal, Hovered: hovered, Pressed: hovered}, func() {

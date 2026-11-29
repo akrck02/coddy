@@ -23,7 +23,7 @@ func buildIconThemes(context *ui.Context, window Window) {
 		if buildIconThemeCard(context, window, "Lucide", nil) {
 			window.ChooseIconTheme(context, nil)
 		}
-		themes := window.IconThemes()
+		themes := window.Appearance().IconThemes()
 		for index := range themes {
 			iconTheme := &themes[index]
 			if buildIconThemeCard(context, window, iconTheme.Name, iconTheme) {
@@ -31,7 +31,7 @@ func buildIconThemes(context *ui.Context, window Window) {
 			}
 		}
 	})
-	buildNote(context, "Icon themes of Zed: those installed in Zed, and extension folders with icon_themes/ in "+window.IconThemesFolder()+".")
+	buildNote(context, "Icon themes of Zed: those installed in Zed, and extension folders with icon_themes/ in "+window.Appearance().IconThemesFolder+".")
 }
 
 // buildIconThemeCard is an icon theme's card; it tells whether the card was clicked.
@@ -39,13 +39,13 @@ func buildIconThemeCard(context *ui.Context, window Window, name string, iconThe
 	look := window.Look()
 	look.Icons, look.Pictures = iconTheme, nil
 	if iconTheme != nil {
-		look.Pictures = window.IconPictures(iconTheme)
+		look.Pictures = window.Appearance().Pictures(iconTheme)
 	}
 	samples := []theme.Icon{controls.FolderIcon("src", false, look)}
 	for _, file := range iconSamples {
 		samples = append(samples, controls.FileIcon(file, look))
 	}
-	chosen := sameIconTheme(window.IconTheme(), iconTheme)
+	chosen := sameIconTheme(window.Appearance().IconTheme(), iconTheme)
 	layout := ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(themeCardWidth), Padding: ui.Pad(8), Gap: 8}
 	label := "File icons: " + name
 	clicked := context.Clickable(label, layout, cardLooks(context.Theme, chosen), func() {
