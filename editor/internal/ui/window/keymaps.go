@@ -2,7 +2,6 @@ package window
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/action"
 
@@ -45,15 +44,11 @@ var placeNames = map[place]string{inSidebar: "In the sidebar", inViewer: "In the
 // loadKeyProfiles reads the person's profiles of keys and chooses the one the settings name, if it
 // is there. A profile that cannot be read is told, and left out.
 func (application *Window) loadKeyProfiles() {
-	profiles, problems := shortcut.Load(application.keymapsFolder())
+	profiles, problems := shortcut.LoadProfiles(application.keymapsFolder(), application.settings.KeyProfile)
 	for _, problem := range problems {
 		application.tellProblem(problem)
 	}
 	application.keyProfiles = profiles
-	application.keyProfile = ""
-	if application.profileIndex(application.settings.KeyProfile) >= 0 {
-		application.keyProfile = application.settings.KeyProfile
-	}
 }
 
 // keymapsFolder is where the profiles of keys are kept.
@@ -72,10 +67,9 @@ func (application *Window) buildCommandTable() {
 		application.windowCommands(), application.modeCommands()} {
 		table = append(table, group...)
 	}
-	if index := application.profileIndex(application.keyProfile); index >= 0 {
-		profile := application.keyProfiles[index]
+	if profile, chosen := application.keyProfiles.Keys(); chosen {
 		for each := range table {
-			if texts, given := profile.Keys[table[each].ID]; given {
+			if texts, given := profile[table[each].ID]; given {
 				keys := shortcut.Applied(table[each].Keys, texts)
 				table[each].changed = !sameChords(keys, table[each].Keys)
 				table[each].Keys = keys
@@ -129,11 +123,6 @@ func (application *Window) Binding(id string) shortcut.Binding {
 	return application.commandTable[index].Binding
 }
 
-// profileIndex is where a profile of a name is among the person's, -1 when it is not there.
-func (application *Window) profileIndex(name string) int {
-	return slices.IndexFunc(application.keyProfiles, func(profile shortcut.Profile) bool { return profile.Name == name })
-}
-
 // KeySections are every command, by topic, with the keys of the profile chosen, for the keys
 // screen; a double click, which selects a word, closes the caret's section.
 func (application *Window) KeySections() []settings.KeySection {
@@ -172,83 +161,31 @@ func sameChords(first, second []shortcut.Press) bool {
 }
 
 // KeyProfiles are the names of the profiles to choose from: Coddy's own first, then the person's.
-func (application *Window) KeyProfiles() []string {
-	names := []string{shortcut.BuiltIn}
-	for _, profile := range application.keyProfiles {
-		names = append(names, profile.Name)
-	}
-	return names
-}
+func (application *Window) KeyProfiles() []string { return application.keyProfiles.Names() }
 
 // KeyProfile is the name of the profile chosen, to start with it the next time.
-func (application *Window) KeyProfile() string {
-	if application.keyProfile == "" {
-		return shortcut.BuiltIn
-	}
-	return application.keyProfile
-}
+func (application *Window) KeyProfile() string { return application.keyProfiles.Chosen() }
 
 // ChooseKeyProfile runs the commands with a profile's keys, from this frame on; Coddy's name, or
 // one not there, chooses Coddy's own keys.
 func (application *Window) ChooseKeyProfile(name string) {
-	application.keyProfile = ""
-	if application.profileIndex(name) >= 0 {
-		application.keyProfile = name
-	}
+	application.keyProfiles.Choose(name)
 	application.buildCommandTable()
 }
 
 // NewKeyProfile makes a profile of the person's, a copy of the one chosen, saves it and chooses it.
 func (application *Window) NewKeyProfile(name string) error {
-	if application.profileIndex(name) >= 0 {
-		return shortcut.BadName
-	}
-	made := shortcut.Profile{Name: name, Keys: map[string][]string{}}
-	if index := application.profileIndex(application.keyProfile); index >= 0 {
-		for id, texts := range application.keyProfiles[index].Keys {
-			made.Keys[id] = slices.Clone(texts)
-		}
-	}
-	if err := shortcut.Save(application.keymapsFolder(), made); err != nil {
-		return err
-	}
-	application.keyProfiles = append(application.keyProfiles, made)
-	slices.SortFunc(application.keyProfiles, func(first, second shortcut.Profile) int { return strings.Compare(first.Name, second.Name) })
-	application.ChooseKeyProfile(name)
-	return nil
+	return application.changedKeys(application.keyProfiles.New(name))
 }
 
 // RenameKeyProfile gives the profile chosen another name; Coddy's own keeps its name.
 func (application *Window) RenameKeyProfile(name string) error {
-	index := application.profileIndex(application.keyProfile)
-	if index < 0 || application.profileIndex(name) >= 0 {
-		return shortcut.BadName
-	}
-	renamed := application.keyProfiles[index]
-	renamed.Name = name
-	if err := shortcut.Save(application.keymapsFolder(), renamed); err != nil {
-		return err
-	}
-	if err := shortcut.Remove(application.keymapsFolder(), application.keyProfile); err != nil {
-		return err
-	}
-	application.keyProfiles[index] = renamed
-	application.keyProfile = name
-	return nil
+	return application.keyProfiles.Rename(name)
 }
 
 // RemoveKeyProfile deletes the profile chosen and goes back to Coddy's own keys.
 func (application *Window) RemoveKeyProfile() error {
-	index := application.profileIndex(application.keyProfile)
-	if index < 0 {
-		return shortcut.BadName
-	}
-	if err := shortcut.Remove(application.keymapsFolder(), application.keyProfile); err != nil {
-		return err
-	}
-	application.keyProfiles = slices.Delete(application.keyProfiles, index, index+1)
-	application.ChooseKeyProfile("")
-	return nil
+	return application.changedKeys(application.keyProfiles.Remove())
 }
 
 // KeyConflict is what the keys run already, in a place the command of an id works in too: its
@@ -281,48 +218,43 @@ func shareKeyboard(first, second command) bool {
 // SetKey makes a chord a command's key at slot, in the chosen profile, and saves it; another
 // command loses the chord where both work. A chord that could be typed by mistake is refused.
 func (application *Window) SetKey(id string, slot int, press shortcut.Press) error {
-	index := application.profileIndex(application.keyProfile)
-	if index < 0 {
-		return shortcut.BadName
-	}
-	if !shortcut.Safe(press) {
-		return shortcut.NotAChord
-	}
-	changed, found := application.commandOf(id)
-	if !found || slot < 0 || slot >= len(changed.Keys) {
-		return shortcut.NotAChord
-	}
-	profile := application.keyProfiles[index]
-	for _, each := range application.commandTable {
-		if each.ID == id || !shareKeyboard(changed, each) {
-			continue
+	return application.changedKeys(application.keyProfiles.Change(func(keys map[string][]string) error {
+		if !shortcut.Safe(press) {
+			return shortcut.NotAChord
 		}
-		for other, chord := range each.Keys {
-			if shortcut.Text(chord) == shortcut.Text(press) {
-				profile.Keys[each.ID] = writtenKeys(profile.Keys[each.ID], each.Keys)
-				profile.Keys[each.ID][other] = ""
+		changed, found := application.commandOf(id)
+		if !found || slot < 0 || slot >= len(changed.Keys) {
+			return shortcut.NotAChord
+		}
+		for _, each := range application.commandTable {
+			if each.ID == id || !shareKeyboard(changed, each) {
+				continue
+			}
+			for other, chord := range each.Keys {
+				if shortcut.Text(chord) == shortcut.Text(press) {
+					keys[each.ID] = writtenKeys(keys[each.ID], each.Keys)
+					keys[each.ID][other] = ""
+				}
 			}
 		}
-	}
-	profile.Keys[id] = writtenKeys(profile.Keys[id], changed.Keys)
-	profile.Keys[id][slot] = shortcut.Text(press)
-	return application.saveKeyProfile(profile)
+		keys[id] = writtenKeys(keys[id], changed.Keys)
+		keys[id][slot] = shortcut.Text(press)
+		return nil
+	}))
 }
 
 // ResetKeys gives a command Coddy's own keys again, in the profile chosen.
 func (application *Window) ResetKeys(id string) error {
-	index := application.profileIndex(application.keyProfile)
-	if index < 0 {
-		return shortcut.BadName
-	}
-	profile := application.keyProfiles[index]
-	delete(profile.Keys, id)
-	return application.saveKeyProfile(profile)
+	return application.changedKeys(application.keyProfiles.Change(func(keys map[string][]string) error {
+		delete(keys, id)
+		return nil
+	}))
 }
 
-// saveKeyProfile writes a profile changed, and runs the commands with its keys from now on.
-func (application *Window) saveKeyProfile(profile shortcut.Profile) error {
-	if err := shortcut.Save(application.keymapsFolder(), profile); err != nil {
+// changedKeys runs the commands with the keys of the profile chosen from now on, unless changing
+// it failed with err, which it gives back.
+func (application *Window) changedKeys(err error) error {
+	if err != nil {
 		return err
 	}
 	application.buildCommandTable()

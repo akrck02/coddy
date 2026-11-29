@@ -177,9 +177,8 @@ type Window struct {
 	frame *ui.Context
 	// dialogOpen tells, while the keys are read, whether a dialog or a field has the keyboard
 	dialogOpen bool
-	// keyProfiles are the person's profiles of keys, keyProfile the one chosen ("" for Coddy's)
-	keyProfiles []shortcut.Profile
-	keyProfile  string
+	// keyProfiles are the person's profiles of keys and the one chosen
+	keyProfiles shortcut.Profiles
 	// overlays are the dialogs drawn over the window: see overlaysOf
 	overlays []overlay
 	// folder is a folder chosen in the sidebar, shown in the file's place
