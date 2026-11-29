@@ -80,9 +80,6 @@ func (client *Client) watch() {
 	if server.Ready.AfterWork {
 		go client.readyWithoutWork()
 	}
-	if len(client.models.toImport) > 0 {
-		go client.keepModels()
-	}
 	if client.data != "" {
 		client.lastReading = LastReading(client.data)
 		go client.rememberReading()

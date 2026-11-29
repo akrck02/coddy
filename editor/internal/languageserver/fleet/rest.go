@@ -57,43 +57,57 @@ func (fleet *Fleet) Wake(key string) {
 }
 
 // Once a server has imported, its build tool's daemons (half a gigabyte or more each for Gradle)
-// only wait, so the reader stops them; a later import starts them again.
+// only wait, so the reader stops them; a later import starts them again. The first import's
+// models are kept then too, so the next start reads them instead of importing.
 
-// releaseCheck is how often a server with a home of its own is looked at, to release its daemons.
-const releaseCheck = 5 * time.Second
+// settleCheck is how often a server that imports builds is looked at, to tell it has settled.
+const settleCheck = 5 * time.Second
 
-// releaseDaemons stops the daemons of a server's own build tool home each time it is done
-// importing, until it ends. importing is whether it may still be importing: so it is as it starts.
-func (fleet *Fleet) releaseDaemons(key string, client *languageserver.Client, importing bool) {
-	if !client.Server.Import.OwnHome || fleet.work.Synchronous() {
+// afterImports keeps a server's models once its first import settles, and stops its build tool's
+// daemons each time one does, until it ends. first is whether no import has settled yet.
+func (fleet *Fleet) afterImports(key string, client *languageserver.Client, first bool) {
+	imports := client.Server.Import.OwnHome || client.Server.Import.Models != nil
+	if !imports || fleet.work.Synchronous() {
 		return // a test's queue would wait here for ever
 	}
-	fleet.work.Run("release "+key, func(stop context.Context) func() {
-		ticker := time.NewTicker(releaseCheck)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-client.Exited():
-				return nil
-			case <-stop.Done():
-				return nil
-			case <-ticker.C:
-			}
-			if client.Busy() {
-				importing = true
-				continue
-			}
-			if importing && client.Settled(time.Now()) {
-				stopped, at := client.StopDaemons(), time.Now()
-				return func() {
-					running := fleet.at(key)
-					running.released, running.releasedAt = stopped, at
-					fleet.touched()
-					fleet.releaseDaemons(key, client, false)
-				}
-			}
+	fleet.work.Run("imports "+key, func(stop context.Context) func() {
+		if !settled(stop, client, first) {
+			return nil
+		}
+		if first {
+			client.KeepModels()
+		}
+		stopped, at := client.StopDaemons(), time.Now()
+		return func() {
+			running := fleet.at(key)
+			running.released, running.releasedAt = stopped, at
+			fleet.touched()
+			fleet.afterImports(key, client, false)
 		}
 	})
+}
+
+// settled waits for a server's import to settle: once it works again, unless importing says it
+// may still be importing, as it is when it starts. False when it ended or the wait was stopped.
+func settled(stop context.Context, client *languageserver.Client, importing bool) bool {
+	ticker := time.NewTicker(settleCheck)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-client.Exited():
+			return false
+		case <-stop.Done():
+			return false
+		case <-ticker.C:
+		}
+		if client.Busy() {
+			importing = true
+			continue
+		}
+		if importing && client.Settled(time.Now()) {
+			return true
+		}
+	}
 }
 
 // Released are how many daemons the reader stopped after a server's last import, by key, and when.

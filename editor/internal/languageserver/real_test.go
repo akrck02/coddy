@@ -154,11 +154,9 @@ func TestKotlinLspReadsAProjectFromItsModelTheSecondTime(test *testing.T) {
 	})
 	data := test.TempDir()
 	first := startedAndFollowing(test, server, folder, data)
-	for deadline := time.Now().Add(modelsKeptWait); time.Now().Before(deadline); time.Sleep(time.Second) {
-		if _, _, kept, _ := first.Models(); !kept.IsZero() {
-			break
-		}
+	for deadline := time.Now().Add(modelsKeptWait); time.Now().Before(deadline) && !first.Settled(time.Now()); time.Sleep(time.Second) {
 	}
+	first.KeepModels() // as the fleet does once the import has settled
 	fromModel, imported, kept, why := first.Models()
 	first.Stop()
 	if kept.IsZero() || why != "" || imported != 1 || fromModel != 0 {

@@ -83,7 +83,7 @@ func (fleet *Fleet) started(server languageserver.Server, key string, client *la
 		go client.Stop()
 	default:
 		running.client, running.released, running.releasedAt = client, 0, time.Time{}
-		fleet.releaseDaemons(key, client, true)
+		fleet.afterImports(key, client, true)
 		fleet.work.WhenDone(client.Done(), func() { fleet.ended(server.Name, key, client) })
 		fleet.watchRest()
 		return true

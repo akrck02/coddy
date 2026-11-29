@@ -113,16 +113,11 @@ func (models keptModels) keep(project, fingerprint string, model map[string]any)
 	return os.WriteFile(filepath.Join(folder, fingerprintFile), []byte(fingerprint+"\n"), 0o644)
 }
 
-// keepModels waits for the server to finish importing, then keeps the model of each project.
-func (client *Client) keepModels() {
-	ticker := time.NewTicker(importCheck)
-	defer ticker.Stop()
-	for !client.report.Settled(time.Now()) {
-		select {
-		case <-client.exited:
-			return
-		case <-ticker.C:
-		}
+// KeepModels keeps the model of each project the server imported, once it has settled; a server
+// given no models to keep keeps none. How it went is told by Models.
+func (client *Client) KeepModels() {
+	if len(client.models.toImport) == 0 {
+		return
 	}
 	client.report.noteModels(client.exportModels())
 }

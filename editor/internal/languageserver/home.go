@@ -15,12 +15,8 @@ type Home interface {
 	Daemons(dataFolder string) int
 }
 
-const (
-	// importCheck is how often a server is looked at to tell whether it has settled
-	importCheck = 5 * time.Second
-	// importSettle is how long a server must be idle to be settled: an import may pause between steps
-	importSettle = 20 * time.Second
-)
+// importSettle is how long a server must be idle to be settled: an import may pause between steps.
+const importSettle = 20 * time.Second
 
 // Daemons is how many daemons of the server's own build tool home run now; 0 when it has no home.
 func (client *Client) Daemons() int {
