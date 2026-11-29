@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/language/jvm"
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
 )
 
@@ -18,7 +18,7 @@ func TestADeclarationInAJarOpensItsSourceInAProjectOpen(test *testing.T) {
 	os.WriteFile(path, []byte(source), 0o644)
 	projects := []*project.Project{{Name: "lamp", Path: folder, Loaded: true,
 		Files: []string{"src/main/java/org/lighthouse/lamp/Lamp.java"}}}
-	jar := lsp.Location{URI: "jdt://contents/lamp.jar/org.lighthouse.lamp/Lamp.java?=x", Range: lsp.Range{Start: lsp.Position{Line: 23}}}
+	jar := languageserver.Location{URI: "jdt://contents/lamp.jar/org.lighthouse.lamp/Lamp.java?=x", Range: languageserver.Range{Start: languageserver.Position{Line: 23}}}
 	cases := []struct {
 		name         string
 		line, column int
@@ -29,12 +29,12 @@ func TestADeclarationInAJarOpensItsSourceInAProjectOpen(test *testing.T) {
 	for _, each := range cases {
 		location, mapped := FromLibrary(jvm.Jars, projects, jar, each.name)
 		start := location.Range.Start
-		if !mapped || lsp.PathOf(location.URI) != path || start.Line != each.line || start.Character != each.column {
-			test.Errorf("%s in the jar opens %s at %d:%d (mapped %t), want %d:%d", each.name, lsp.PathOf(location.URI),
+		if !mapped || languageserver.PathOf(location.URI) != path || start.Line != each.line || start.Character != each.column {
+			test.Errorf("%s in the jar opens %s at %d:%d (mapped %t), want %d:%d", each.name, languageserver.PathOf(location.URI),
 				start.Line, start.Character, mapped, each.line, each.column)
 		}
 	}
-	if _, mapped := FromLibrary(jvm.Jars, projects, lsp.Location{URI: "jdt://contents/other.jar/org.sea/Wave.java"}, "Wave"); mapped {
+	if _, mapped := FromLibrary(jvm.Jars, projects, languageserver.Location{URI: "jdt://contents/other.jar/org.sea/Wave.java"}, "Wave"); mapped {
 		test.Error("a class no project open holds was mapped")
 	}
 }
@@ -62,11 +62,11 @@ func TestAKotlinDeclarationInAJarOpensItsSource(test *testing.T) {
 		{"LightKt", "glow", "Light.kt", 2, 9}, // an extension, in the class Kotlin makes of Light.kt
 	}
 	for _, each := range cases {
-		jar := lsp.Location{URI: "jar:///cache/lamp.jar!/org/lighthouse/lamp/" + each.class + ".class"}
+		jar := languageserver.Location{URI: "jar:///cache/lamp.jar!/org/lighthouse/lamp/" + each.class + ".class"}
 		location, mapped := FromLibrary(jvm.Jars, projects, jar, each.name)
 		start := location.Range.Start
-		if !mapped || filepath.Base(lsp.PathOf(location.URI)) != each.file || start.Line != each.line || start.Character != each.column {
-			test.Errorf("%s in the jar opens %s at %d:%d (mapped %t), want %s at %d:%d", each.name, lsp.PathOf(location.URI),
+		if !mapped || filepath.Base(languageserver.PathOf(location.URI)) != each.file || start.Line != each.line || start.Character != each.column {
+			test.Errorf("%s in the jar opens %s at %d:%d (mapped %t), want %s at %d:%d", each.name, languageserver.PathOf(location.URI),
 				start.Line, start.Character, mapped, each.file, each.line, each.column)
 		}
 	}

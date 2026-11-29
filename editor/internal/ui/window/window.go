@@ -11,9 +11,9 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	ui "github.com/akrck02/go-ui"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
-	"github.com/akrck02/coddy/editor/internal/servers"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
@@ -80,7 +80,7 @@ type Settings struct {
 	// the review.
 	HidesStatus bool
 	// Servers are the language servers to run, found on the PATH: those of the plugins on.
-	Servers []lsp.Server
+	Servers []languageserver.Server
 	// ServersWrote is the file that keeps what servers wrote in the repositories, in the reader's
 	// own folder; "" keeps it only in memory.
 	ServersWrote string
@@ -106,7 +106,7 @@ type Settings struct {
 	BuildReaders []builds.Reader
 	// Import helps the servers that import their projects' builds: a home of their own for the
 	// build tool, its daemons, the models kept.
-	Import lsp.ImportHelp
+	Import languageserver.ImportHelp
 	// Libraries finds the source of what a server points to in a library, such as a class in a jar.
 	Libraries navigation.Libraries
 	// Mentions finds the probable uses of a name before the servers confirm them.
@@ -214,12 +214,12 @@ type Window struct {
 	toastUntil time.Time
 	// waiting is the server a question asked waits for, still reading the projects, to say so
 	// until the answer comes
-	waiting *lsp.Client
+	waiting *languageserver.Client
 	// uses makes the lists of uses, checked place by place across projects
 	uses      navigation.Uses
 	themeSet  bool
 	questions questions
-	servers   *servers.Fleet
+	servers   *fleet.Fleet
 	trail     navigation.Trail
 	hover     navigation.HoverCard
 	// pointer is where the pointer was in the last frame, for a card shown under it
@@ -245,7 +245,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		declarations:  map[workspace.FileReference]tree.Declaration{},
 	}
 	application.workspace.SetDocumentMegabytes(settings.DocumentMegabytes)
-	application.servers = servers.New(servers.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},
+	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},
 		application, application.work, wake)
 	application.overlays = overlaysOf(application)
 	application.uses = navigation.NewUses(application, application.work)

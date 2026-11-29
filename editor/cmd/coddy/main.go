@@ -17,11 +17,11 @@ import (
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/language/jvm"
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
-	"github.com/akrck02/coddy/editor/internal/servers"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/files"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/review"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/uses"
@@ -134,7 +134,7 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		SidebarFolded:     options.CapturePath == "" && remembered(sidebarPreference),
 		HidesStatus:       remembered(statusPreference),
 		Servers:           serversFor(options.CapturePath, *asked.serverMemory, *asked.keepIndexes, installed),
-		ServersWrote:      servers.DefaultWrittenPath(),
+		ServersWrote:      fleet.DefaultWrittenPath(),
 		ServerData:        serverData(*asked.serverData),
 		DocumentMegabytes: rememberedNumber(documentsPreference),
 		Plugins:           installed,
@@ -142,7 +142,7 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		Layouts:           []tree.Layout{jvm.Layout},
 		Declarations:      jvm.Declarations,
 		BuildReaders:      jvmBuilds,
-		Import:            lsp.ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels},
+		Import:            languageserver.ImportHelp{Home: jvm.Gradle, Builds: jvm.Gradle, Parts: jvm.KotlinModels},
 		Libraries:         jvm.Jars,
 		Mentions:          jvm.Imports,
 	}
@@ -171,8 +171,8 @@ func pluginsOff(installed []*plugins.Plugin) string {
 
 // serversFor are the ready plugins' language servers, with the memory and indexes the flags ask
 // for; none for a capture, which should start no program.
-func serversFor(capturePath, memory string, keep int, installed []*plugins.Plugin) []lsp.Server {
-	servers := []lsp.Server{}
+func serversFor(capturePath, memory string, keep int, installed []*plugins.Plugin) []languageserver.Server {
+	servers := []languageserver.Server{}
 	if capturePath != "" {
 		return servers
 	}

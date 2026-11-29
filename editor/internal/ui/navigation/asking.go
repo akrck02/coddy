@@ -4,7 +4,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 )
 
 // RequestWait is how long a request waits for its answer: jdtls may read a big workspace for minutes.
@@ -12,7 +12,7 @@ const RequestWait = 3 * time.Minute
 
 // Asking is what a request about the file open needs: its server, path, text and the text's version.
 type Asking struct {
-	Client  *lsp.Client
+	Client  *languageserver.Client
 	Path    string
 	Text    string
 	Version int
@@ -25,7 +25,7 @@ func (asked Asking) TellFirst() {
 }
 
 // OpenFor opens a file on a server for a question, and returns what closes it after.
-func OpenFor(client *lsp.Client, path string) func() {
+func OpenFor(client *languageserver.Client, path string) func() {
 	if client.IsOpen(path) {
 		return func() {}
 	}

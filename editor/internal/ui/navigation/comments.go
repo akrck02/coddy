@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 )
 
 // commentReader tells which places of files are in comments, colouring each file once.
@@ -27,7 +27,7 @@ func (reader commentReader) mentionOnly(place candidate) bool {
 		return false
 	}
 	line := file.text[place.at.Line]
-	characters := lsp.CharacterColumn(line, place.at.Character)
+	characters := languageserver.CharacterColumn(line, place.at.Character)
 	if !file.coloured[place.at.Line].InComment(highlight.Column(line, characters)) {
 		return false
 	}

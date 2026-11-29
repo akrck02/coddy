@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -33,7 +33,7 @@ func fakeServer(test *testing.T) string {
 			return
 		}
 		fakePath = filepath.Join(folder, "fakeserver")
-		output, err := exec.Command("go", "build", "-o", fakePath, "../../lsp/testdata/fakeserver").CombinedOutput()
+		output, err := exec.Command("go", "build", "-o", fakePath, "../../languageserver/testdata/fakeserver").CombinedOutput()
 		if err != nil {
 			fakeErr = errors.New(err.Error() + "\n" + string(output))
 		}
@@ -45,8 +45,8 @@ func fakeServer(test *testing.T) string {
 }
 
 // fakeGo is a table with the fake server reading Go, logging what it receives to the file given.
-func fakeGo(test *testing.T, log string, environment ...string) []lsp.Server {
-	return []lsp.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"},
+func fakeGo(test *testing.T, log string, environment ...string) []languageserver.Server {
+	return []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"},
 		RootMarkers: []string{"go.mod"}, Install: "go build fakeserver",
 		Environment: append([]string{"FAKE_LSP_LOG=" + log}, environment...)}}
 }
@@ -64,7 +64,7 @@ func logSays(test *testing.T, log, line string) bool {
 }
 
 // readerWithServers opens a file of the lighthouse repository with the fake server for Go.
-func readerWithServers(test *testing.T, open string, servers []lsp.Server) *Window {
+func readerWithServers(test *testing.T, open string, servers []languageserver.Server) *Window {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, WorkingTree: true, Synchronous: true,
 		Open: open, Servers: servers})
 	test.Cleanup(application.servers.Stop)
@@ -116,7 +116,7 @@ func TestServersStopWithTheWindow(test *testing.T) {
 }
 
 func TestAMissingServerIsNamed(test *testing.T) {
-	servers := []lsp.Server{{Name: "nols", Command: "no-such-language-server", Languages: []string{"go"},
+	servers := []languageserver.Server{{Name: "nols", Command: "no-such-language-server", Languages: []string{"go"},
 		Install: "brew install nols"}}
 	application := readerWithServers(test, "lighthouse/notes.txt", servers)
 	window := newWindow(test, application)
@@ -134,8 +134,8 @@ func TestAMissingServerIsNamed(test *testing.T) {
 }
 
 // writingServer is the fake Go server for the whole window, writing .classpath in each project.
-func writingServer(test *testing.T) []lsp.Server {
-	return []lsp.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
+func writingServer(test *testing.T) []languageserver.Server {
+	return []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
 		Environment: []string{"FAKE_LSP_WRITES=.classpath"}}}
 }
 
@@ -260,8 +260,8 @@ func TestAServerWaitsForAnotherToHaveImportedTheProjects(test *testing.T) {
 	log := filepath.Join(test.TempDir(), "log")
 	first := fakeGo(test, log, "FAKE_LSP_READY=ServiceReady")[0]
 	first.Ready.Status = "ServiceReady"
-	second := lsp.Server{Name: "second", Command: fakeServer(test), Languages: []string{"kotlin"}, Import: lsp.Import{After: []string{"fakels"}}}
-	application := readerWithServers(test, "lighthouse/src/lamp.go", []lsp.Server{first, second})
+	second := languageserver.Server{Name: "second", Command: fakeServer(test), Languages: []string{"kotlin"}, Import: languageserver.Import{After: []string{"fakels"}}}
+	application := readerWithServers(test, "lighthouse/src/lamp.go", []languageserver.Server{first, second})
 	window := newWindow(test, application)
 	window.Frames(1)
 	project := application.workspace.Projects[0].Path

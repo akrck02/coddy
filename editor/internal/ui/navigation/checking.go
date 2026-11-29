@@ -3,7 +3,7 @@ package navigation
 import (
 	"context"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 )
 
 // Advance asks each idle server about its next batch of places, starting servers as needed; it runs
@@ -20,7 +20,7 @@ func (uses *Uses) Advance() {
 		return
 	}
 	var waiting []candidate
-	batches, clients := map[string][]candidate{}, map[string]*lsp.Client{}
+	batches, clients := map[string][]candidate{}, map[string]*languageserver.Client{}
 	search.waitingFor = nil
 	for _, place := range search.pending {
 		client, key, reads := uses.host.ClientFor(place.project, place.path)
@@ -45,9 +45,9 @@ func (uses *Uses) Advance() {
 
 // checkPlaces asks a server in the background where the name at each place is declared; a place
 // declared by the searched declaration is a use.
-func (uses *Uses) checkPlaces(search *Search, key string, client *lsp.Client, places []candidate) {
+func (uses *Uses) checkPlaces(search *Search, key string, client *languageserver.Client, places []candidate) {
 	uses.work.Run("uses "+key, func(stop context.Context) func() {
-		answers := make([][]lsp.Location, len(places))
+		answers := make([][]languageserver.Location, len(places))
 		comments := commentReader{}
 		for index, place := range places {
 			if stop.Err() != nil {
@@ -68,7 +68,7 @@ func (uses *Uses) checkPlaces(search *Search, key string, client *lsp.Client, pl
 }
 
 // askDeclaration asks a server where the name at a place is declared, opening the file for it if needed.
-func askDeclaration(stop context.Context, client *lsp.Client, place candidate) []lsp.Location {
+func askDeclaration(stop context.Context, client *languageserver.Client, place candidate) []languageserver.Location {
 	requestContext, cancel := context.WithTimeout(stop, RequestWait)
 	defer cancel()
 	defer OpenFor(client, place.path)()
@@ -79,8 +79,8 @@ func askDeclaration(stop context.Context, client *lsp.Client, place candidate) [
 }
 
 // keepChecked keeps the places whose declaration is the one searched, and lists them.
-func (uses *Uses) keepChecked(search *Search, places []candidate, answers [][]lsp.Location) {
-	declaration := lsp.PathOf(search.declaration.URI)
+func (uses *Uses) keepChecked(search *Search, places []candidate, answers [][]languageserver.Location) {
+	declaration := languageserver.PathOf(search.declaration.URI)
 	projects := uses.host.Projects()
 	for index, place := range places {
 		search.checked++
@@ -88,7 +88,7 @@ func (uses *Uses) keepChecked(search *Search, places []candidate, answers [][]ls
 		for _, answer := range answers[index] {
 			mapped, fromLibrary := FromLibrary(uses.Libraries, projects, answer, search.Name)
 			sameLine := mapped.Range.Start.Line == search.declaration.Range.Start.Line
-			if lsp.PathOf(mapped.URI) == declaration && (sameLine || fromLibrary) {
+			if languageserver.PathOf(mapped.URI) == declaration && (sameLine || fromLibrary) {
 				use := placeLocation(place, search.Name)
 				search.found[placeKey(use)] = use
 				break
@@ -111,7 +111,7 @@ func (uses *Uses) askAgain(search *Search) {
 }
 
 // answeredAgain keeps the uses a server gave when asked again, or notes why it gave none.
-func (uses *Uses) answeredAgain(search *Search, locations []lsp.Location, err error) {
+func (uses *Uses) answeredAgain(search *Search, locations []languageserver.Location, err error) {
 	if uses.search != search {
 		return // a newer search
 	}

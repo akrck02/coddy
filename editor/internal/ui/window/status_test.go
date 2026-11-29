@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/servers"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/go-ui/uitest"
 )
 
@@ -87,18 +87,18 @@ func clickText(test *testing.T, window *uitest.Window, start string) {
 }
 
 func TestTheServersButtonSaysTheReadersMode(test *testing.T) {
-	ready := servers.View{State: servers.Ready, Fraction: 1}
-	reading := servers.View{State: servers.Working, Fraction: 0.4}
+	ready := fleet.View{State: fleet.Ready, Fraction: 1}
+	reading := fleet.View{State: fleet.Working, Fraction: 0.4}
 	cases := []struct {
-		views    []servers.View
+		views    []fleet.View
 		mode     serversMode
 		fraction float32
 		broken   bool
 	}{
 		{nil, textOnly, -1, false},
-		{[]servers.View{{State: servers.Resting, Fraction: -1}}, textOnly, -1, false},
-		{[]servers.View{ready, reading}, serversLoading, 0.4, false},
-		{[]servers.View{ready, {State: servers.Broken, Fraction: -1}}, serversFull, 1, true},
+		{[]fleet.View{{State: fleet.Resting, Fraction: -1}}, textOnly, -1, false},
+		{[]fleet.View{ready, reading}, serversLoading, 0.4, false},
+		{[]fleet.View{ready, {State: fleet.Broken, Fraction: -1}}, serversFull, 1, true},
 	}
 	for _, each := range cases {
 		mode, fraction, broken := modeOf(each.views)

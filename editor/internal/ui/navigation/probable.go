@@ -3,7 +3,7 @@ package navigation
 import (
 	"os"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 )
 
 // A place not confirmed by its server yet (still reading, or none reads its file) is shown at once
@@ -19,11 +19,11 @@ type Mentions interface {
 
 // markProbable keeps the places to check whose file surely names the declaration, reading each file once.
 func markProbable(search *Search, mentions Mentions) {
-	search.probable = map[string]lsp.Location{}
+	search.probable = map[string]languageserver.Location{}
 	if mentions == nil {
 		return
 	}
-	declared, err := os.ReadFile(lsp.PathOf(search.declaration.URI))
+	declared, err := os.ReadFile(languageserver.PathOf(search.declaration.URI))
 	if err != nil {
 		return
 	}
@@ -41,8 +41,8 @@ func markProbable(search *Search, mentions Mentions) {
 }
 
 // placeLocation is a place of a file, as long as the name.
-func placeLocation(place candidate, name string) lsp.Location {
+func placeLocation(place candidate, name string) languageserver.Location {
 	end := place.at
 	end.Character += len([]rune(name))
-	return lsp.Location{URI: lsp.FileURI(place.path), Range: lsp.Range{Start: place.at, End: end}}
+	return languageserver.Location{URI: languageserver.FileURI(place.path), Range: languageserver.Range{Start: place.at, End: end}}
 }

@@ -1,7 +1,7 @@
 package navigation
 
 import (
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/document"
 )
@@ -18,7 +18,7 @@ type Libraries interface {
 
 // FromLibrary turns a location in a library into its source when a project open holds it, and
 // tells whether it did.
-func FromLibrary(libraries Libraries, projects []*project.Project, location lsp.Location, name string) (lsp.Location, bool) {
+func FromLibrary(libraries Libraries, projects []*project.Project, location languageserver.Location, name string) (languageserver.Location, bool) {
 	if libraries == nil {
 		return location, false
 	}
@@ -31,6 +31,6 @@ func FromLibrary(libraries Libraries, projects []*project.Project, location lsp.
 	if len(lines) > 0 {
 		text = lines[min(line, len(lines)-1)]
 	}
-	at := lsp.Position{Line: line, Character: lsp.UTF16Column(text, column)}
-	return lsp.Location{URI: lsp.FileURI(source), Range: lsp.Range{Start: at, End: at}}, true
+	at := languageserver.Position{Line: line, Character: languageserver.UTF16Column(text, column)}
+	return languageserver.Location{URI: languageserver.FileURI(source), Range: languageserver.Range{Start: at, End: at}}, true
 }

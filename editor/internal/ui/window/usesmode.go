@@ -1,7 +1,7 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
@@ -18,7 +18,7 @@ func (application *Window) usesHolder() (mode.UsesHolder, bool) {
 
 // ClientFor is the running server of a file of a project, by its key; reads tells whether any
 // server reads the file, client is nil while it starts.
-func (application *Window) ClientFor(project, path string) (*lsp.Client, string, bool) {
+func (application *Window) ClientFor(project, path string) (*languageserver.Client, string, bool) {
 	return application.servers.ClientFor(project, path)
 }
 

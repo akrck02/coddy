@@ -3,8 +3,8 @@ package window
 import (
 	"path/filepath"
 
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/project"
-	"github.com/akrck02/coddy/editor/internal/servers"
 )
 
 // The window is the servers' Host: what follows is what they ask of it.
@@ -15,12 +15,12 @@ func (application *Window) InSight(project *project.Project) bool {
 }
 
 // servedFile is the file open as its server is told it: none unless it is on disk and editable.
-func (application *Window) servedFile() servers.OpenFile {
+func (application *Window) servedFile() fleet.OpenFile {
 	view := &application.viewer
 	if !view.IsOpen() || view.Project == nil {
-		return servers.OpenFile{}
+		return fleet.OpenFile{}
 	}
-	open := servers.OpenFile{Project: view.Project.Path}
+	open := fleet.OpenFile{Project: view.Project.Path}
 	if view.Document == nil || !view.Document.Editable {
 		return open
 	}

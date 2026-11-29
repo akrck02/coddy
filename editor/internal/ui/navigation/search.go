@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/format"
-	"github.com/akrck02/coddy/editor/internal/lsp"
-	"github.com/akrck02/coddy/editor/internal/servers"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
@@ -16,13 +16,13 @@ type Question struct {
 	Name  string
 	Home  int
 	Asked Asking
-	At    lsp.Position
+	At    languageserver.Position
 }
 
 // Answer is what the file's server and git gave a question: the server's uses, the declaration,
 // and each project's places holding the name, by folder.
 type Answer struct {
-	Locations, Declared []lsp.Location
+	Locations, Declared []languageserver.Location
 	Hits                map[string][]versioncontrol.Hit
 	// Busy tells that the server was still reading the projects: it is asked again once done
 	Busy bool
@@ -36,11 +36,11 @@ type Search struct {
 	// askedAgain is why the server, asked again once it had read the projects, did not answer
 	askedAgain error
 	// declaration is where the name is declared, when known
-	declaration lsp.Location
+	declaration languageserver.Location
 	known       bool
-	found       map[string]lsp.Location // the uses, by path and line
+	found       map[string]languageserver.Location // the uses, by path and line
 	// probable are the places not checked yet whose file names the declaration for sure
-	probable  map[string]lsp.Location
+	probable  map[string]languageserver.Location
 	pending   []candidate
 	checking  map[string]bool // the servers asked about some places now, by key
 	checked   int
@@ -52,13 +52,13 @@ type Search struct {
 	// shownUses are the counts shown last: found, probable and checked
 	shownUses [3]int
 	// waitingFor is a server still reading the projects: asked now it would answer nothing
-	waitingFor *lsp.Client
+	waitingFor *languageserver.Client
 }
 
 // candidate is a place of another file that holds the name, to check.
 type candidate struct {
 	path, project string
-	at            lsp.Position
+	at            languageserver.Position
 }
 
 // Busy tells whether the file's server was still reading the projects, to be asked again once done.
@@ -80,13 +80,13 @@ func (search *Search) note() string {
 	}
 	var words []string
 	if search.busy {
-		words = append(words, "more once "+servers.StatusOf(asked.Server.Name, asked.Progress(), time.Now()))
+		words = append(words, "more once "+fleet.StatusOf(asked.Server.Name, asked.Progress(), time.Now()))
 	}
 	if search.askedAgain != nil {
 		words = append(words, asked.Server.Name+" could not be asked again, some may be missing: "+search.askedAgain.Error())
 	}
 	if waiting := search.waitingFor; waiting != nil && waiting != asked {
-		words = append(words, "some wait for "+servers.StatusOf(waiting.Server.Name, waiting.Progress(), time.Now()))
+		words = append(words, "some wait for "+fleet.StatusOf(waiting.Server.Name, waiting.Progress(), time.Now()))
 	}
 	if search.checked < search.total-search.unchecked {
 		words = append(words, fmt.Sprintf("checking %d of %d places in %s", search.checked, search.total-search.unchecked,

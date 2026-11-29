@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/install"
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/go-renderer/failure"
 )
 
@@ -151,7 +151,7 @@ type ServerImport struct {
 	After []string `json:"after"`
 }
 
-// ServerModels are a server's words for the model it imported (lsp.ModelExport).
+// ServerModels are a server's words for the model it imported (languageserver.ModelExport).
 type ServerModels struct {
 	Command string `json:"command"`
 	File    string `json:"file"`
@@ -220,10 +220,10 @@ func (manifest Manifest) check() (problem string) {
 
 // Server is the plugin's program as a language server; found is false for a plugin that does not
 // speak the Language Server Protocol.
-func (manifest Manifest) Server() (server lsp.Server, found bool) {
+func (manifest Manifest) Server() (server languageserver.Server, found bool) {
 	declared := manifest.Contributes.LanguageServer
 	if manifest.Speaks != SpeaksLanguageServer || declared == nil || len(manifest.Command) == 0 {
-		return lsp.Server{}, false
+		return languageserver.Server{}, false
 	}
 	server = declared.server(manifest.Command)
 	for _, requirement := range manifest.Requires {
@@ -234,28 +234,28 @@ func (manifest Manifest) Server() (server lsp.Server, found bool) {
 	return server, true
 }
 
-func (declared LanguageServer) server(command []string) lsp.Server {
-	return lsp.Server{
+func (declared LanguageServer) server(command []string) languageserver.Server {
+	return languageserver.Server{
 		Name: filepath.Base(command[0]), Command: command[0], Arguments: slices.Clone(command[1:]),
 		Languages: declared.Languages, RootMarkers: declared.RootMarkers,
 		DataFlag: declared.DataFlag, OnePerWindow: declared.OnePerWindow, ReadsAll: declared.ReadsAll,
 		Options: declared.InitializationOptions, FoldersInOptions: declared.FoldersInOptions,
 		Settings: declared.Settings,
-		Ready:    lsp.Readiness{Status: declared.Ready.Status, AfterWork: declared.Ready.AfterWork},
-		Memory:   lsp.Memory{Most: declared.Memory.Most, Flag: declared.Memory.Flag, Variable: declared.Memory.Variable},
-		Index: lsp.Index{Folder: declared.Index.Folder, Keep: declared.Index.Keep, Option: declared.Index.Option,
+		Ready:    languageserver.Readiness{Status: declared.Ready.Status, AfterWork: declared.Ready.AfterWork},
+		Memory:   languageserver.Memory{Most: declared.Memory.Most, Flag: declared.Memory.Flag, Variable: declared.Memory.Variable},
+		Index: languageserver.Index{Folder: declared.Index.Folder, Keep: declared.Index.Keep, Option: declared.Index.Option,
 			Retired: declared.Index.Retired, NeedsFree: declared.Index.NeedsFreeGigabytes * bytesPerGigabyte},
-		Import: lsp.Import{Models: declared.Import.models(), OwnHome: declared.Import.OwnHome, After: declared.Import.After},
+		Import: languageserver.Import{Models: declared.Import.models(), OwnHome: declared.Import.OwnHome, After: declared.Import.After},
 	}
 }
 
 // models are the words for a server's models, nil when it keeps none.
-func (declared ServerImport) models() *lsp.ModelExport {
+func (declared ServerImport) models() *languageserver.ModelExport {
 	if declared.Models == nil {
 		return nil
 	}
 	words := declared.Models
-	return &lsp.ModelExport{Command: words.Command, File: words.File, Option: words.Option, Tool: words.Tool}
+	return &languageserver.ModelExport{Command: words.Command, File: words.File, Option: words.Option, Tool: words.Tool}
 }
 
 // Find reads every plugin installed in a folder, one subfolder each; each is on unless named in

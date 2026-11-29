@@ -10,7 +10,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/files"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/review"
@@ -38,7 +38,7 @@ func readerOfUses(test *testing.T) (*Window, *uitest.Window) {
 		// Kotlin's server is not installed: its use of Lamp is never confirmed
 		"src/main/kotlin/org/harbour/Pier.kt": "package org.harbour\n\nimport org.lighthouse.Lamp\n\nval lamp = Lamp()\n",
 	})
-	servers := []lsp.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"java"}, Environment: []string{"FAKE_LSP_JARS=1"}},
+	servers := []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"java"}, Environment: []string{"FAKE_LSP_JARS=1"}},
 		{Name: "kotlinls", Command: "kotlinls-not-installed", Languages: []string{"kotlin"}}}
 	application, err := New(withJava(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true,
 		Open: "lighthouse/src/main/java/org/lighthouse/Lamp.java", Servers: servers}), files.New(), review.New(""), uses.New([]builds.Reader{jvm.GradleBuilds, jvm.MavenBuilds}))

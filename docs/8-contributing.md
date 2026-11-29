@@ -13,7 +13,7 @@ Coddy writes a file of a repository only when someone saves it, and git only rea
   anywhere else; the marks of the files viewed and the record of what language servers wrote,
   both kept in the reader's own folder, are the only other places allowed.
 - Language servers are other programs and may write in a repository (`jdtls` does). What they
-  write is never the person's change: `servers.Written.SortOut` takes it out of the review, and
+  write is never the person's change: `fleet.Written.SortOut` takes it out of the review, and
   the sidebar lists it. A server never edits a file the person reads: the client answers every
   `workspace/applyEdit` with "not applied".
 - Every git command goes through `editor/internal/versioncontrol/git`, which runs only the commands on its read-only
@@ -65,8 +65,8 @@ editor/                        a module of its own: Coddy, built on the sdk
     format/                    a count of things and a first capital, in English
       highlight/               Chroma's tokens, cut into lines of coloured pieces
       markdown/                a Markdown file read into blocks, for the viewer to lay out
-    lsp/                       language servers: what to ask them, over jsonrpc, and how to run one
-    servers/                   the language servers a window runs: start, tell, rest, install
+    languageserver/            one language server: how to run it and what to ask it, over jsonrpc
+      fleet/                   the language servers a window runs: start, tell, rest, install
     plugins/                   the plugins installed: their manifests, their programs, their actions
       keyring/                 the secrets plugins keep, in the system's keyring
     install/                   finding the programs Coddy runs, and installing a missing one
@@ -89,7 +89,7 @@ How these lean on each other, floor by floor, is in [how it is made](4-how-it-is
 | `TestOnlyMainKnowsJava` | no package imports `language/jvm`: `main` hands it out |
 | `TestTheThemeKnowsNeitherTheControlsNorVersionControl` | `theme` imports neither `controls` nor `versioncontrol` |
 | `TestTheLanguageTableImportsNothingOfTheReader` | `language` is data, and imports nothing of Coddy |
-| `TestJavaKnowsNothingOfTheLanguageServers` | `jvm` does not import `lsp` |
+| `TestJavaKnowsNothingOfTheLanguageServers` | `jvm` does not import `languageserver` |
 
 Tests check what the program does, and the arrows that keep it apart. How the code is written
 (the length of a function or a file, how imports are grouped, a reason beside each `_ =`, the

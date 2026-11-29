@@ -5,30 +5,30 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 )
 
 var officialFolder = filepath.Join("..", "..", "..", "plugins")
 
 func TestTheOfficialLanguagePluginsRunTheirServersAsCoddyDidBefore(test *testing.T) {
-	want := map[string]lsp.Server{
+	want := map[string]languageserver.Server{
 		"go": {Name: "gopls", Command: "gopls", Arguments: []string{}, Languages: []string{"go"}, RootMarkers: []string{"go.mod"},
 			Install: "go install golang.org/x/tools/gopls@latest", InstallEnvironment: []string{"GOTOOLCHAIN=auto"}},
 		"java": {Name: "jdtls", Command: "jdtls", Languages: []string{"java"}, OnePerWindow: true, DataFlag: "-data", FoldersInOptions: true,
 			Arguments: []string{"--jvm-arg=-Djava.import.generatesMetadataFilesAtProjectRoot=false"},
-			Install:   "brew install jdtls", Ready: lsp.Readiness{Status: "ServiceReady"}, ReadsAll: true,
+			Install:   "brew install jdtls", Ready: languageserver.Readiness{Status: "ServiceReady"}, ReadsAll: true,
 			Options: map[string]any{"extendedClientCapabilities": map[string]any{"classFileContentsSupport": true}},
 			Settings: map[string]any{"java": map[string]any{
 				"import":        map[string]any{"generatesMetadataFilesAtProjectRoot": false},
 				"autobuild":     map[string]any{"enabled": false},
 				"configuration": map[string]any{"updateBuildConfiguration": "disabled"},
 			}},
-			Memory: lsp.Memory{Most: "2g", Flag: "--jvm-arg=-Xmx"}, Import: lsp.Import{OwnHome: true}},
+			Memory: languageserver.Memory{Most: "2g", Flag: "--jvm-arg=-Xmx"}, Import: languageserver.Import{OwnHome: true}},
 		"kotlin": {Name: "kotlin-lsp", Command: "kotlin-lsp", Arguments: []string{"--stdio"}, DataFlag: "--system-path",
 			Languages: []string{"kotlin"}, OnePerWindow: true, Install: "brew install JetBrains/utils/kotlin-lsp",
-			Index: lsp.Index{Folder: "indexes", Keep: 1, Option: "indexDir", Retired: []string{"rocks"}, NeedsFree: 10 << 30}, ReadsAll: true,
-			Import: lsp.Import{Models: &lsp.ModelExport{Command: "exportWorkspace", File: "workspace.json", Option: "buildTools", Tool: "json"}, OwnHome: true, After: []string{"jdtls"}}, Ready: lsp.Readiness{AfterWork: true},
-			Memory: lsp.Memory{Most: "2g", Variable: "IJ_JAVA_OPTIONS"}},
+			Index: languageserver.Index{Folder: "indexes", Keep: 1, Option: "indexDir", Retired: []string{"rocks"}, NeedsFree: 10 << 30}, ReadsAll: true,
+			Import: languageserver.Import{Models: &languageserver.ModelExport{Command: "exportWorkspace", File: "workspace.json", Option: "buildTools", Tool: "json"}, OwnHome: true, After: []string{"jdtls"}}, Ready: languageserver.Readiness{AfterWork: true},
+			Memory: languageserver.Memory{Most: "2g", Variable: "IJ_JAVA_OPTIONS"}},
 	}
 	for name, server := range want {
 		manifest, err := ReadManifest(filepath.Join(officialFolder, name))

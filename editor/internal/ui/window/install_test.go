@@ -4,23 +4,23 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
-	"github.com/akrck02/coddy/editor/internal/servers"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 )
 
 // absentServer is a Go server that is not on this computer, installed with an installer that is.
-func absentServer(install string) []lsp.Server {
-	return []lsp.Server{{Name: "lampls", Command: "no-such-lamp-server-here", Languages: []string{"go"}, Install: install}}
+func absentServer(install string) []languageserver.Server {
+	return []languageserver.Server{{Name: "lampls", Command: "no-such-lamp-server-here", Languages: []string{"go"}, Install: install}}
 }
 
 // viewNamed is the view of a server by its name, empty when it is not among them.
-func viewNamed(views []servers.View, name string) servers.View {
+func viewNamed(views []fleet.View, name string) fleet.View {
 	for _, view := range views {
 		if view.Name == name {
 			return view
 		}
 	}
-	return servers.View{}
+	return fleet.View{}
 }
 
 // It lands where go install puts commands, off the PATH, and starts there for the file open.
@@ -31,7 +31,7 @@ func TestAMissingServerIsInstalledFromThePanelAndStarts(test *testing.T) {
 	test.Setenv("GOBIN", bin)
 	server.Install = "cp " + server.Command + " " + filepath.Join(bin, "lampls-installed")
 	server.Command = "lampls-installed"
-	application := readerWithServers(test, "lighthouse/src/lamp.go", []lsp.Server{server})
+	application := readerWithServers(test, "lighthouse/src/lamp.go", []languageserver.Server{server})
 	window := newWindow(test, application)
 	window.Frames(2)
 	if !application.servers.Missing("fakels") {

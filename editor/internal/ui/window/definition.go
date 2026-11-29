@@ -4,7 +4,7 @@ import (
 	"context"
 	"path/filepath"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
@@ -41,9 +41,9 @@ func (application *Window) runningServer(waking bool) (navigation.Asking, string
 }
 
 // positionOf is a place of the file open as the protocol counts it.
-func (application *Window) positionOf(place viewer.Place) lsp.Position {
+func (application *Window) positionOf(place viewer.Place) languageserver.Position {
 	line := application.viewer.LineText(place.Line)
-	return lsp.Position{Line: place.Line, Character: lsp.UTF16Column(line, place.Column)}
+	return languageserver.Position{Line: place.Line, Character: languageserver.UTF16Column(line, place.Column)}
 }
 
 // GoToDefinition opens where the name at a place is declared, keeping the spot to go back to.
@@ -81,7 +81,7 @@ func (application *Window) GoToDefinition(place viewer.Place) {
 }
 
 // waitFor says, until the answer comes, that a question waits for a server still reading.
-func (application *Window) waitFor(client *lsp.Client) {
+func (application *Window) waitFor(client *languageserver.Client) {
 	application.waiting = nil
 	if !client.Ready() {
 		application.waiting = client
@@ -99,15 +99,15 @@ func (application *Window) definitionAsked() {
 }
 
 // goToLocation opens a server's location when it is in a project open, keeping the spot left.
-func (application *Window) goToLocation(from navigation.Spot, location lsp.Location) {
-	path := lsp.PathOf(location.URI)
+func (application *Window) goToLocation(from navigation.Spot, location languageserver.Location) {
+	path := languageserver.PathOf(location.URI)
 	reference, found := navigation.ReferenceOf(application.workspace.Projects, path)
 	if !found {
 		application.toast = "Outside the projects open: " + navigation.OutsideName(application.settings.Libraries, location.URI, path)
 		return
 	}
 	start := location.Range.Start
-	column := lsp.CharacterColumn(application.LineOf(path, start.Line), start.Character)
+	column := languageserver.CharacterColumn(application.LineOf(path, start.Line), start.Character)
 	application.leavingFor(reference, func() {
 		application.trail.Leave(from)
 		application.viewer.GoToColumn = column

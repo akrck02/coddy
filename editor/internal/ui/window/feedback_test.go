@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
-	"github.com/akrck02/coddy/editor/internal/servers"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 )
 
 func TestTheTimeLeftIsToldByHowLongItTookTheTimeBefore(test *testing.T) {
@@ -29,15 +29,15 @@ func TestTheTimeLeftIsToldByHowLongItTookTheTimeBefore(test *testing.T) {
 }
 
 func TestTheStatusBarSaysAWorkingServerInAFewWords(test *testing.T) {
-	application := newReader(Settings{Servers: []lsp.Server{
+	application := newReader(Settings{Servers: []languageserver.Server{
 		{Name: "kotlin-lsp", Command: "kotlin-lsp", Languages: []string{"kotlin"}},
 		{Name: "jdtls", Command: "jdtls", Languages: []string{"java"}}}})
-	importing := servers.ViewOf(lsp.Progress{Phase: "importing", Percent: -1, Done: 9, Total: 16})
+	importing := fleet.ViewOf(languageserver.Progress{Phase: "importing", Percent: -1, Done: 9, Total: 16})
 	importing.Name = "kotlin-lsp"
 	if words := application.shortStatus(importing); words != "Kotlin · importing 9/16" {
 		test.Errorf("an import says %q", words)
 	}
-	indexing := servers.ViewOf(lsp.Progress{Phase: "indexing", Percent: 45})
+	indexing := fleet.ViewOf(languageserver.Progress{Phase: "indexing", Percent: 45})
 	indexing.Name = "jdtls"
 	if words := application.shortStatus(indexing); words != "Java · indexing 45 %" {
 		test.Errorf("an index says %q", words)
@@ -51,8 +51,8 @@ func TestAProjectLeftOutOfTheServersIsToldWithWhy(test *testing.T) {
 	_ = os.MkdirAll(wrapper, 0o755)
 	_ = os.WriteFile(filepath.Join(wrapper, "gradle-wrapper.properties"),
 		[]byte("distributionUrl=https\\://services.gradle.org/distributions/gradle-4.10.3-bin.zip\n"), 0o644)
-	servers := []lsp.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
-		ReadsAll: true, Import: lsp.Import{OwnHome: true}, Environment: []string{"FAKE_LSP_LOG=" + log}}}
+	servers := []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
+		ReadsAll: true, Import: languageserver.Import{OwnHome: true}, Environment: []string{"FAKE_LSP_LOG=" + log}}}
 	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true,
 		Open: "lighthouse/src/lamp.go", Servers: servers})
 	test.Cleanup(application.servers.Stop)

@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
@@ -32,9 +32,9 @@ func ReferenceOf(projects []*project.Project, path string) (workspace.FileRefere
 }
 
 // Declares tells whether a location is the declaration of the name at a place of a file.
-func Declares(location lsp.Location, path string, at lsp.Position) bool {
+func Declares(location languageserver.Location, path string, at languageserver.Position) bool {
 	start, end := location.Range.Start, location.Range.End
-	return lsp.PathOf(location.URI) == path && start.Line == at.Line && end.Line == at.Line &&
+	return languageserver.PathOf(location.URI) == path && start.Line == at.Line && end.Line == at.Line &&
 		start.Character <= at.Character && at.Character <= end.Character
 }
 
@@ -101,7 +101,7 @@ func isNameBefore(line string, at int) bool {
 }
 
 // placeKey names a place by its file, line and character.
-func placeKey(location lsp.Location) string {
+func placeKey(location languageserver.Location) string {
 	start := location.Range.Start
-	return lsp.PathOf(location.URI) + ":" + strconv.Itoa(start.Line) + ":" + strconv.Itoa(start.Character)
+	return languageserver.PathOf(location.URI) + ":" + strconv.Itoa(start.Line) + ":" + strconv.Itoa(start.Character)
 }

@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/format"
-	"github.com/akrck02/coddy/editor/internal/lsp"
-	"github.com/akrck02/coddy/editor/internal/servers"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -39,8 +39,8 @@ func (application *Window) LeftOut(project int) string {
 
 // timeLeft says about how long a working server has left, by how long it took the time before:
 // "~40 s", "~3 min"; "" when it is ready, was never timed, or already took longer.
-func timeLeft(view servers.View, now time.Time) string {
-	if view.Client == nil || view.State == servers.Ready || view.State == servers.Broken {
+func timeLeft(view fleet.View, now time.Time) string {
+	if view.Client == nil || view.State == fleet.Ready || view.State == fleet.Broken {
 		return ""
 	}
 	return leftWords(view.Client.LastReading(), now.Sub(view.Progress.Started))
@@ -59,17 +59,17 @@ func leftWords(last, elapsed time.Duration) string {
 }
 
 // lastTime says how long a server took the time before: "last time 1:12"; "" when unknown.
-func lastTime(view servers.View) string {
+func lastTime(view fleet.View) string {
 	if view.Client == nil || view.Client.LastReading() == 0 {
 		return ""
 	}
-	return "last time " + servers.Clock(view.Client.LastReading())
+	return "last time " + fleet.Clock(view.Client.LastReading())
 }
 
 // shortStatus is a working server in a few words, for the status bar: "Java · indexing 45 %".
-func (application *Window) shortStatus(view servers.View) string {
+func (application *Window) shortStatus(view fleet.View) string {
 	words := application.languageOf(view.Name) + " · " + strings.ToLower(strings.SplitN(view.Headline, " · ", 2)[0])
-	done, total := servers.ProjectsDone(view.Progress)
+	done, total := fleet.ProjectsDone(view.Progress)
 	switch {
 	case total > 1:
 		words += fmt.Sprintf(" %d/%d", done, total)
@@ -88,7 +88,7 @@ func (application *Window) buildNotes(context *ui.Context) {
 	application.buildLeftOutNote(context)
 }
 
-// leftOutNoteWidth is the width of the note that says why a project is left out of the servers.
+// leftOutNoteWidth is the width of the note that says why a project is left out of the fleet.
 const leftOutNoteWidth = 320
 
 // buildLeftOutNote says why a project is left out while the pointer rests on its sidebar mark.
@@ -121,9 +121,9 @@ func (application *Window) buildLeftOutNote(context *ui.Context) {
 
 // waitingWords say what a question waits for, and about how long is left: "Waiting for kotlin-lsp
 // · importing (9 of 16) · 0:48 · ~40 s left".
-func waitingWords(client *lsp.Client, now time.Time) string {
-	words := "Waiting for " + servers.StatusOf(client.Server.Name, client.Progress(), now)
-	if left := timeLeft(servers.RunningView(client), now); left != "" {
+func waitingWords(client *languageserver.Client, now time.Time) string {
+	words := "Waiting for " + fleet.StatusOf(client.Server.Name, client.Progress(), now)
+	if left := timeLeft(fleet.RunningView(client), now); left != "" {
 		words += " · " + left + " left"
 	}
 	return words

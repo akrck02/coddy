@@ -4,7 +4,7 @@ import (
 	"context"
 	"path/filepath"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 )
@@ -15,7 +15,7 @@ func (application *Window) UsersOf(use mode.Use, done func(declaration string, u
 	project := application.workspace.Projects[use.File.Project]
 	path := filepath.Join(project.Path, filepath.FromSlash(use.File.Path))
 	text := application.LineOf(path, use.Line-1)
-	at := lsp.Position{Line: use.Line - 1, Character: lsp.UTF16Column(text, use.Start)}
+	at := languageserver.Position{Line: use.Line - 1, Character: languageserver.UTF16Column(text, use.Start)}
 	client, _, reads := application.servers.ClientFor(project.Path, path)
 	switch {
 	case !reads:
@@ -30,8 +30,8 @@ func (application *Window) UsersOf(use mode.Use, done func(declaration string, u
 		defer cancel()
 		defer navigation.OpenFor(client, path)()
 		symbols, _ := client.Symbols(requestContext, path) // no symbols: the use is in no declaration, as told
-		around, found := lsp.Enclosing(symbols, at)
-		var locations []lsp.Location
+		around, found := languageserver.Enclosing(symbols, at)
+		var locations []languageserver.Location
 		if found {
 			locations, _ = client.References(requestContext, path, around.Selection.Start) // no answer: no users
 		}
@@ -46,10 +46,10 @@ func (application *Window) UsersOf(use mode.Use, done func(declaration string, u
 }
 
 // usersFound are the uses of a declaration, but its own name where it is declared.
-func (application *Window) usersFound(locations []lsp.Location, path string, declared lsp.Symbol) []mode.Use {
+func (application *Window) usersFound(locations []languageserver.Location, path string, declared languageserver.Symbol) []mode.Use {
 	var users []mode.Use
 	for _, location := range locations {
-		if lsp.PathOf(location.URI) == path && location.Range.Start.Line == declared.Selection.Start.Line {
+		if languageserver.PathOf(location.URI) == path && location.Range.Start.Line == declared.Selection.Start.Line {
 			continue
 		}
 		if user, known := navigation.ModeUseOf(application, location); known {

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/editor/internal/work"
@@ -66,14 +66,14 @@ func Grep(stop context.Context, queue *work.Queue, projects []*project.Project, 
 // Begin lists the uses the file's server gave, and checks the other places once the declaration is known.
 func (uses *Uses) Begin(question Question, answer Answer) {
 	search := &Search{Question: question, busy: answer.Busy}
-	search.found, search.checking, search.projects = map[string]lsp.Location{}, map[string]bool{}, map[string]bool{}
+	search.found, search.checking, search.projects = map[string]languageserver.Location{}, map[string]bool{}, map[string]bool{}
 	for _, location := range answer.Locations {
 		search.found[placeKey(location)] = location
 	}
 	if len(answer.Declared) > 0 {
 		projects := uses.host.Projects()
 		search.declaration, _ = FromLibrary(uses.Libraries, projects, answer.Declared[0], search.Name)
-		_, search.known = ReferenceOf(projects, lsp.PathOf(search.declaration.URI))
+		_, search.known = ReferenceOf(projects, languageserver.PathOf(search.declaration.URI))
 	}
 	if search.known {
 		uses.addCandidates(search, answer.Hits)
@@ -111,8 +111,8 @@ func candidatesOf(search *Search, hits map[string][]versioncontrol.Hit) []candid
 		for _, hit := range found {
 			path := filepath.Join(project, filepath.FromSlash(hit.Path))
 			for _, column := range wordColumns(hit.Text, search.Name) {
-				at := lsp.Position{Line: hit.Line - 1, Character: lsp.UTF16Column(hit.Text, len([]rune(hit.Text[:column])))}
-				if _, known := search.found[placeKey(lsp.Location{URI: lsp.FileURI(path), Range: lsp.Range{Start: at}})]; !known {
+				at := languageserver.Position{Line: hit.Line - 1, Character: languageserver.UTF16Column(hit.Text, len([]rune(hit.Text[:column])))}
+				if _, known := search.found[placeKey(languageserver.Location{URI: languageserver.FileURI(path), Range: languageserver.Range{Start: at}})]; !known {
 					places = append(places, candidate{path: path, project: project, at: at})
 				}
 			}

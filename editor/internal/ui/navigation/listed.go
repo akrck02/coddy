@@ -1,7 +1,7 @@
 package navigation
 
 import (
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 )
@@ -18,18 +18,18 @@ func Listed(host Host, search *Search) []finder.Use {
 }
 
 // FinderUseOf is a place a server gave as a use listed in the finder, when it is in a project open.
-func FinderUseOf(host Host, location lsp.Location) (finder.Use, bool) {
-	path := lsp.PathOf(location.URI)
+func FinderUseOf(host Host, location languageserver.Location) (finder.Use, bool) {
+	path := languageserver.PathOf(location.URI)
 	reference, found := ReferenceOf(host.Projects(), path)
 	if !found {
 		return finder.Use{}, false
 	}
 	start, end := location.Range.Start, location.Range.End
 	text := host.LineOf(path, start.Line)
-	column := lsp.CharacterColumn(text, start.Character)
+	column := languageserver.CharacterColumn(text, start.Character)
 	length := 0
 	if end.Line == start.Line {
-		length = lsp.CharacterColumn(text, end.Character) - column
+		length = languageserver.CharacterColumn(text, end.Character) - column
 	}
 	byteColumn := len(string([]rune(text)[:min(column, len([]rune(text)))]))
 	return finder.Use{Project: reference.Project, Path: reference.Path, Line: start.Line + 1,
@@ -57,18 +57,18 @@ func ModeUses(host Host, search *Search) []mode.Use {
 }
 
 // ModeUseOf is a place a server gave as a use of the uses mode, when it is in a project open.
-func ModeUseOf(host Host, location lsp.Location) (mode.Use, bool) {
-	path := lsp.PathOf(location.URI)
+func ModeUseOf(host Host, location languageserver.Location) (mode.Use, bool) {
+	path := languageserver.PathOf(location.URI)
 	reference, found := ReferenceOf(host.Projects(), path)
 	if !found {
 		return mode.Use{}, false
 	}
 	start, end := location.Range.Start, location.Range.End
 	text := host.LineOf(path, start.Line)
-	column := lsp.CharacterColumn(text, start.Character)
+	column := languageserver.CharacterColumn(text, start.Character)
 	last := column
 	if end.Line == start.Line {
-		last = lsp.CharacterColumn(text, end.Character)
+		last = languageserver.CharacterColumn(text, end.Character)
 	}
 	return mode.Use{File: reference, Line: start.Line + 1, Start: column, End: last}, true
 }

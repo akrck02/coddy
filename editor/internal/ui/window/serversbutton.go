@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/format"
-	"github.com/akrck02/coddy/editor/internal/servers"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -23,18 +23,18 @@ const (
 
 // modeOf is the reader's mode by its servers, how far those still reading are (-1 when they
 // cannot tell), and whether one cannot run.
-func modeOf(views []servers.View) (mode serversMode, fraction float32, broken bool) {
+func modeOf(views []fleet.View) (mode serversMode, fraction float32, broken bool) {
 	ready, working, known, sum := 0, false, 0, float32(0)
 	for _, view := range views {
 		switch view.State {
-		case servers.Ready:
+		case fleet.Ready:
 			ready++
-		case servers.Working, servers.Starting:
+		case fleet.Working, fleet.Starting:
 			working = true
 			if view.Fraction >= 0 {
 				known, sum = known+1, sum+view.Fraction
 			}
-		case servers.Broken:
+		case fleet.Broken:
 			broken = true
 		}
 	}
@@ -98,11 +98,11 @@ func (application *Window) buildServersButton(context *ui.Context) {
 
 // buildWorkWords says beside the mark what the first server at work does, how far it is and about
 // how long it has left: "Kotlin · importing 9/16 · ~1 min", "+1" when another works too.
-func (application *Window) buildWorkWords(context *ui.Context, views []servers.View) {
+func (application *Window) buildWorkWords(context *ui.Context, views []fleet.View) {
 	palette := context.Theme
-	var working []servers.View
+	var working []fleet.View
 	for _, view := range views {
-		if view.Client != nil && (view.State == servers.Working || view.State == servers.Starting) {
+		if view.Client != nil && (view.State == fleet.Working || view.State == fleet.Starting) {
 			working = append(working, view)
 		}
 	}
@@ -210,7 +210,7 @@ const serversListWidth = 340
 
 // buildServersList is the popover of the servers' button: the mode in words, each server with its
 // state, and the way to the servers panel.
-func (application *Window) buildServersList(context *ui.Context, views []servers.View, mode serversMode) {
+func (application *Window) buildServersList(context *ui.Context, views []fleet.View, mode serversMode) {
 	palette := context.Theme
 	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	clipped := ui.Look{Clip: true}
@@ -233,7 +233,7 @@ func (application *Window) buildServersList(context *ui.Context, views []servers
 }
 
 // buildServerLine is a server in the list: its dot, language and name, and what it does under them.
-func (application *Window) buildServerLine(context *ui.Context, view servers.View, quiet ui.TextStyle) {
+func (application *Window) buildServerLine(context *ui.Context, view fleet.View, quiet ui.TextStyle) {
 	palette := context.Theme
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 2}, func() {
 		context.Box(ui.Layout{Width: ui.Grow(), Gap: 8, AlignY: ui.Center}, func() {

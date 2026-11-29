@@ -8,8 +8,8 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/format"
 	"github.com/akrck02/coddy/editor/internal/language"
-	"github.com/akrck02/coddy/editor/internal/lsp"
-	"github.com/akrck02/coddy/editor/internal/servers"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -72,12 +72,12 @@ func (application *Window) languageOf(name string) string {
 
 // buildServerCard is one server: its state, a few words of what it does and how far it is, and
 // on asking, its projects and its last messages.
-func (application *Window) buildServerCard(context *ui.Context, view servers.View) {
+func (application *Window) buildServerCard(context *ui.Context, view fleet.View) {
 	palette := context.Theme
 	card := ui.Look{Fill: palette.Sunken, Radius: 8}
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Padding: ui.Pad(14), Gap: 8}, card, func() {
 		application.buildCardHead(context, view)
-		if view.State == servers.Working && view.Fraction >= 0 { // a bar of a length nobody knows would say 0 %
+		if view.State == fleet.Working && view.Fraction >= 0 { // a bar of a length nobody knows would say 0 %
 			application.buildBar(context, view.Fraction, dotColour(palette, view.State))
 		}
 		quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
@@ -92,7 +92,7 @@ func (application *Window) buildServerCard(context *ui.Context, view servers.Vie
 		application.buildGradleLine(context, view)
 		buildModelsLine(context, view)
 		buildLeftOut(context, view.LeftOut)
-		if activity := strings.TrimSpace(view.Progress.Detail); activity != "" && view.State != servers.Ready {
+		if activity := strings.TrimSpace(view.Progress.Detail); activity != "" && view.State != fleet.Ready {
 			if fitted := context.Elide(activity, quiet, serversPanelWidth-80); fitted != "" {
 				context.Text(fitted, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet})
 			}
@@ -103,7 +103,7 @@ func (application *Window) buildServerCard(context *ui.Context, view servers.Vie
 
 // buildCardHead is a card's first line: the state's dot, the name, the few words, the time it has
 // worked, and the button that stops a running server.
-func (application *Window) buildCardHead(context *ui.Context, view servers.View) {
+func (application *Window) buildCardHead(context *ui.Context, view fleet.View) {
 	palette := context.Theme
 	context.Box(ui.Layout{Width: ui.Grow(), Gap: 10, AlignY: ui.Center}, func() {
 		buildDot(context, view.State, 10)
@@ -127,7 +127,7 @@ func (application *Window) buildCardHead(context *ui.Context, view servers.View)
 }
 
 // cardFacts are a running server's facts in a line: its projects, what it takes, when it started.
-func (application *Window) cardFacts(view servers.View) string {
+func (application *Window) cardFacts(view fleet.View) string {
 	facts := format.Count(len(view.Progress.Projects), "project")
 	if usage := application.servers.Usage(view.Key); usage != "" {
 		facts += " · " + usage
@@ -136,7 +136,7 @@ func (application *Window) cardFacts(view servers.View) string {
 }
 
 // buildCardDetails is the link that shows a server's projects and its last messages, and them.
-func (application *Window) buildCardDetails(context *ui.Context, view servers.View) {
+func (application *Window) buildCardDetails(context *ui.Context, view fleet.View) {
 	if application.serverDetails == nil {
 		application.serverDetails = map[string]bool{}
 	}
@@ -160,7 +160,7 @@ func (application *Window) buildCardDetails(context *ui.Context, view servers.Vi
 }
 
 // buildServerProjects lists the projects a server reads, with how far it is with each.
-func (application *Window) buildServerProjects(context *ui.Context, projects []lsp.ProjectProgress) {
+func (application *Window) buildServerProjects(context *ui.Context, projects []languageserver.ProjectProgress) {
 	palette := context.Theme
 	small := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	for _, project := range projects {
@@ -169,7 +169,7 @@ func (application *Window) buildServerProjects(context *ui.Context, projects []l
 			context.Box(ui.Layout{Width: ui.Fixed(80)}, func() { context.Text(project.State, small) })
 			took := ""
 			if project.Took > 0 {
-				took = servers.Clock(project.Took)
+				took = fleet.Clock(project.Took)
 			}
 			context.Box(ui.Layout{Width: ui.Fixed(44)}, func() { context.Text(took, small) })
 		})
@@ -177,7 +177,7 @@ func (application *Window) buildServerProjects(context *ui.Context, projects []l
 }
 
 // buildServerLog shows a server's last messages, errors in the warning colour.
-func (application *Window) buildServerLog(context *ui.Context, log []lsp.Message) {
+func (application *Window) buildServerLog(context *ui.Context, log []languageserver.Message) {
 	if len(log) == 0 {
 		return
 	}
@@ -198,7 +198,7 @@ func (application *Window) buildServerLog(context *ui.Context, log []lsp.Message
 
 // buildGradleLine says what a server that imports Gradle builds does with Gradle: its daemons
 // running, or those the reader stopped once it was done importing.
-func (application *Window) buildGradleLine(context *ui.Context, view servers.View) {
+func (application *Window) buildGradleLine(context *ui.Context, view fleet.View) {
 	if !view.Client.Server.Import.OwnHome {
 		return
 	}
@@ -222,7 +222,7 @@ func (application *Window) buildGradleLine(context *ui.Context, view servers.Vie
 
 // buildModelsLine says, for a server given the models of its projects, how it read them: from
 // their models, or imported with Gradle and their models kept.
-func buildModelsLine(context *ui.Context, view servers.View) {
+func buildModelsLine(context *ui.Context, view fleet.View) {
 	if view.Client.Server.Import.Models == nil {
 		return
 	}
@@ -262,7 +262,7 @@ func modelWords(fromModel, imported int, keptAt time.Time, why string) (string, 
 
 // buildLeftOut lists the projects a server leaves out, each with why: their uses are found by
 // their text only.
-func buildLeftOut(context *ui.Context, left []servers.LeftOutProject) {
+func buildLeftOut(context *ui.Context, left []fleet.LeftOutProject) {
 	if len(left) == 0 {
 		return
 	}
@@ -288,23 +288,23 @@ func buildLeftOut(context *ui.Context, left []servers.LeftOutProject) {
 
 // dotColour is the colour of a server's state: green when ready, the accent while it works, quiet
 // while it starts or rests, the warning's when it cannot run.
-func dotColour(palette ui.Theme, state servers.State) draw2d.Color {
+func dotColour(palette ui.Theme, state fleet.State) draw2d.Color {
 	switch state {
-	case servers.Ready:
+	case fleet.Ready:
 		return palette.Positive
-	case servers.Working:
+	case fleet.Working:
 		return palette.Primary
-	case servers.Broken:
+	case fleet.Broken:
 		return palette.Warning
 	}
 	return palette.InkQuiet
 }
 
 // buildDot is a server's state as a small round mark.
-func buildDot(context *ui.Context, state servers.State, size float32) {
+func buildDot(context *ui.Context, state fleet.State, size float32) {
 	colour := dotColour(context.Theme, state)
 	context.Paint(ui.Layout{Width: ui.Fixed(size), Height: ui.Fixed(size)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
-		if state == servers.Resting {
+		if state == fleet.Resting {
 			drawing.Rectangle(area, size/2, draw2d.Color{}, colour, 1.5)
 			return
 		}

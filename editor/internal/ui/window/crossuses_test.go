@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 )
 
@@ -57,7 +57,7 @@ func TestUsesAreFoundInOtherProjectsThroughTheirJars(test *testing.T) {
 		"src/main/java/org/harbour/Buoy.java": "package org.harbour;\n\nimport org.lighthouse.Lamp;\n\n" +
 			"/** Lit as a Lamp is.\n * @see Lamp\n */\npublic class Buoy {\n}\n",
 	})
-	servers := []lsp.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"java"}, Environment: []string{"FAKE_LSP_JARS=1"}}}
+	servers := []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"java"}, Environment: []string{"FAKE_LSP_JARS=1"}}}
 	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true,
 		Open: "lighthouse/src/main/java/org/lighthouse/Lamp.java", Servers: servers})
 	test.Cleanup(application.servers.Stop)

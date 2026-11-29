@@ -30,9 +30,9 @@ ui/viewer · sidebar · finder · settings                 the panes
 ui/shortcut · controls · pane                           what every pane shares
 ui/theme                                                the colours and the icons
 ────────────────────────────────────────────────────────the interface above, the domain below
-servers · workspace · plugins                           what the window runs and keeps open
+languageserver/fleet · workspace · plugins              what the window runs and keeps open
 language/jvm                                            Java and Kotlin, which only main imports
-project · lsp · text                                    the domain
+project · languageserver · text                         the domain
 format/highlight · format/markdown                      formatting text
 versioncontrol/git                                      git, which only plugins imports
 versioncontrol · language · format · install · work · plugins/keyring   the base
@@ -52,7 +52,7 @@ the window imports no mode; the domain imports nothing of the interface; the lan
 imports nothing at all.
 
 Why so many floors? Because each one can be tested alone. `workspace` reads projects without a
-window. `servers` runs language servers for a fake host. A pane draws for a test window that
+window. `fleet` runs language servers for a fake host. A pane draws for a test window that
 answers a handful of questions.
 
 ## 🖼️ How a frame is built
@@ -65,7 +65,7 @@ program's `Window.Build` (`editor/internal/ui/window/build.go`) is that descript
    since the last frame (a repository read, a server's answer).
 2. **Handle the keys.** One action runs (see below), the open file takes what was typed, the
    folds follow the caret.
-3. **Tell the servers.** `servers.Serve` gets the file open and tells its server only if the text
+3. **Tell the servers.** `fleet.Serve` gets the file open and tells its server only if the text
    changed since it was told; `navigation.Uses.Advance` moves a search of uses a step on.
 4. **Describe the panes.** The mode rail, the sidebar, the title bar and the viewer (or the
    hint of a folder chosen in the sidebar, or a mode's own page), then the status bar.
@@ -203,7 +203,7 @@ and all of it lives in `editor/internal/language/jvm`: the tree as IntelliJ lays
 class file declares (its badge), Gradle's and Maven's builds, the help their servers need with
 Gradle (a Gradle home of their own, its daemons stopped, the models kept), and the source of a
 class a server points into a jar. No package imports `jvm` but `main`: each part of Coddy declares
-the little it needs (`tree.Layout`, `builds.Reader`, `lsp.Home`, `lsp.Builds`, `lsp.ModelParts`, `navigation.Libraries`, `navigation.Mentions`,
+the little it needs (`tree.Layout`, `builds.Reader`, `languageserver.Home`, `languageserver.Builds`, `languageserver.ModelParts`, `navigation.Libraries`, `navigation.Mentions`,
 `tree.Declarations`), and `main` gives it `jvm`'s. Another language with
 such needs is a package beside `jvm` and a few lines in `main`.
 
@@ -225,8 +225,8 @@ What is kept, and what makes it stale:
 | The command table | `window.startModes` | never: it is made once, when the window starts |
 | Markdown laid out | `viewer` | the document or its edit version changes |
 | The documents read | `workspace` | the file's time or size on disk changed, checked when it is opened |
-| What each server was told | `servers` | the open file's text changed |
-| The servers' views (status bar, panel) | `servers.Fleet.Views` | a server says something new (`lsp.Client.Version`), one starts, stops or rests, the projects change; each second while one is at work |
+| What each server was told | `fleet` | the open file's text changed |
+| The servers' views (status bar, panel) | `fleet.Fleet.Views` | a server says something new (`languageserver.Client.Version`), one starts, stops or rests, the projects change; each second while one is at work |
 
 Two of these deserve a word more.
 

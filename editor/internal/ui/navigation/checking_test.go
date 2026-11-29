@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/sdk/jsonrpc"
 )
@@ -17,7 +17,7 @@ type shownHost struct {
 
 func (host *shownHost) Projects() []*project.Project        { return nil }
 func (host *shownHost) LineOf(path string, line int) string { return "" }
-func (host *shownHost) ClientFor(project, path string) (*lsp.Client, string, bool) {
+func (host *shownHost) ClientFor(project, path string) (*languageserver.Client, string, bool) {
 	return nil, "", false
 }
 func (host *shownHost) ShowUses(search *Search, note string, opening bool) {
@@ -29,7 +29,7 @@ func (host *shownHost) NoteUses(note string) { host.noted = note }
 func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 	host := &shownHost{}
 	uses := NewUses(host, nil)
-	search := &Search{known: true, found: map[string]lsp.Location{}}
+	search := &Search{known: true, found: map[string]languageserver.Location{}}
 	uses.search = search
 	uses.show(search, true)
 	search.unchecked++ // the note says one more place no server reads; the uses are the same
@@ -40,7 +40,7 @@ func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 	if !strings.Contains(host.noted, "in files no server reads") {
 		test.Errorf("the note shown is %q", host.noted)
 	}
-	search.found["somewhere:9"] = lsp.Location{}
+	search.found["somewhere:9"] = languageserver.Location{}
 	uses.note(search)
 	if host.shown != 2 {
 		test.Error("a use found was not laid out")
@@ -50,8 +50,8 @@ func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 func TestAServerThatFailsWhenAskedAgainIsToldInTheNote(test *testing.T) {
 	host := &shownHost{}
 	uses := NewUses(host, nil)
-	search := &Search{known: true, found: map[string]lsp.Location{"somewhere:9": {}}}
-	search.Asked.Client = &lsp.Client{Server: lsp.Server{Name: "gopls"}}
+	search := &Search{known: true, found: map[string]languageserver.Location{"somewhere:9": {}}}
+	search.Asked.Client = &languageserver.Client{Server: languageserver.Server{Name: "gopls"}}
 	uses.search = search
 	uses.answeredAgain(search, nil, jsonrpc.RequestFailed)
 	if !strings.Contains(host.noted, "gopls could not be asked again") {

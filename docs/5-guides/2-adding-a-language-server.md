@@ -33,7 +33,7 @@ starting, then ready.
 
 ## How it is run
 
-`editor/internal/servers` runs the servers of the plugins on. For a file open, it finds the server whose `Languages` holds the
+`editor/internal/languageserver/fleet` runs the servers of the plugins on. For a file open, it finds the server whose `Languages` holds the
 file's `ServerLanguage`, and its root: the nearest folder above the file with one of `RootMarkers`.
 One server runs per root, unless `OnePerWindow` asks for one for the whole window, each project a
 workspace folder (as jdtls wants).
@@ -47,7 +47,7 @@ asks for a while rests (it is stopped) and starts again when needed. When its co
 A server on the Java virtual machine, or one that imports its projects' builds, needs more
 fields: the [plugin guide](5-writing-a-plugin.md) lists each, and `plugins/java` and
 `plugins/kotlin` use most of them. A server that imports builds is helped through three small
-contracts of `lsp`: `Home` (a home of its own for the build tool, whose daemons are stopped),
+contracts of `languageserver`: `Home` (a home of its own for the build tool, whose daemons are stopped),
 `Builds` (a fingerprint of a project's build files, and why it cannot be imported) and
 `ModelParts` (a project's part of the model the server exported). `language/jvm` answers them for
 Gradle and kotlin-lsp, and `main` hands them to the servers. The server's own words for its model
@@ -57,7 +57,7 @@ its manifest, under `import.models`.
 ## Checking it
 
 ```bash
-go test ./internal/lsp ./internal/servers
+go test ./internal/languageserver/...
 ```
 
-The tests run a fake server (`editor/internal/lsp/fake_test.go`), so they need no real one installed.
+The tests run a fake server (`editor/internal/languageserver/fake_test.go`), so they need no real one installed.

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/lsp"
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/go-ui/uitest"
 )
 
@@ -17,7 +17,7 @@ import (
 func inSightReader(test *testing.T, environment ...string) (*Window, *uitest.Window, string, string) {
 	folder, log := makeRepository(test), filepath.Join(test.TempDir(), "log")
 	addHarbour(test, folder)
-	servers := []lsp.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
+	servers := []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
 		Environment: append([]string{"FAKE_LSP_LOG=" + log}, environment...)}}
 	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true, OnlyChanged: true,
 		Open: "lighthouse/src/lamp.go", Servers: servers})
@@ -66,7 +66,7 @@ func TestAServerThatDoesNotFollowFoldersStartsAgainForThem(test *testing.T) {
 }
 
 // folderList is what a client reads, or nothing for none.
-func folderList(client *lsp.Client) []string {
+func folderList(client *languageserver.Client) []string {
 	if client == nil {
 		return nil
 	}
@@ -76,7 +76,7 @@ func folderList(client *lsp.Client) []string {
 func TestAServerWithAnIndexPerSetReadsEveryProjectWhateverIsInSight(test *testing.T) {
 	folder, log := makeRepository(test), filepath.Join(test.TempDir(), "log")
 	addHarbour(test, folder)
-	servers := []lsp.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
+	servers := []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
 		ReadsAll: true, Environment: []string{"FAKE_LSP_LOG=" + log, "FAKE_LSP_NO_FOLDERS=1"}}}
 	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true, OnlyChanged: true,
 		Open: "lighthouse/src/lamp.go", Servers: servers})
@@ -103,8 +103,8 @@ func TestAServerThatImportsBuildsLeavesOutABuildItCannotImport(test *testing.T) 
 	_ = os.MkdirAll(wrapper, 0o755)
 	_ = os.WriteFile(filepath.Join(wrapper, "gradle-wrapper.properties"),
 		[]byte("distributionUrl=https\\://services.gradle.org/distributions/gradle-4.10.3-bin.zip\n"), 0o644)
-	servers := []lsp.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
-		ReadsAll: true, Import: lsp.Import{OwnHome: true}, Environment: []string{"FAKE_LSP_LOG=" + log}}}
+	servers := []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
+		ReadsAll: true, Import: languageserver.Import{OwnHome: true}, Environment: []string{"FAKE_LSP_LOG=" + log}}}
 	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true,
 		Open: "lighthouse/src/lamp.go", Servers: servers})
 	test.Cleanup(application.servers.Stop)
