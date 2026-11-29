@@ -170,18 +170,18 @@ func TestAVersionControlNeedsAMarkerAndACommand(test *testing.T) {
 
 func TestAReviewSourceListsItsPullRequestsAndTheirComments(test *testing.T) {
 	plugin := fake(test)
-	reviews, err := plugin.Reviews(context.Background(), test.TempDir())
+	reviews, err := Ask(context.Background(), plugin, sdk.ReviewListMethod, sdk.FolderParams{Folder: test.TempDir()})
 	if err != nil || len(reviews) != 1 || reviews[0].ID != "7" || reviews[0].HeadRef != "feature/brighter" || reviews[0].BaseRef != "main" {
 		test.Fatalf("the pull requests are %+v (%v)", reviews, err)
 	}
-	comments, err := plugin.ReviewComments(context.Background(), test.TempDir(), "7")
+	comments, err := Ask(context.Background(), plugin, sdk.ReviewCommentsMethod, sdk.ReviewParams{Folder: test.TempDir(), ID: "7"})
 	if err != nil || len(comments) != 1 || comments[0].File != "src/lamp.go" || comments[0].Line != 4 {
 		test.Errorf("the comments are %+v (%v)", comments, err)
 	}
 }
 
 func TestAReviewSourceThatCrashesIsToldWithItsCode(test *testing.T) {
-	_, err := fake(test).ReviewComments(context.Background(), test.TempDir(), "8")
+	_, err := Ask(context.Background(), fake(test), sdk.ReviewCommentsMethod, sdk.ReviewParams{Folder: test.TempDir(), ID: "8"})
 	if !errors.Is(err, Crashed) {
 		test.Errorf("a crash gave %v, want plugins.crashed", err)
 	}

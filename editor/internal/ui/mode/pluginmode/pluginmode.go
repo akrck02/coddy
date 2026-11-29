@@ -130,8 +130,7 @@ func (pluginMode *Mode) askNext() {
 	pluginMode.asking, pluginMode.sentWidth, pluginMode.sentHeight = true, params.Width, params.Height
 	plugin := pluginMode.plugin
 	pluginMode.window.Run("plugin mode "+plugin.Name, func(stop context.Context) func() {
-		var result screen.Result
-		err := plugin.DrawMode(stop, params, &result)
+		result, err := plugins.Ask(stop, plugin, screen.FrameMethod, params)
 		return func() { pluginMode.take(result, err) }
 	})
 }

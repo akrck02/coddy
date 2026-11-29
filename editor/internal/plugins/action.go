@@ -26,6 +26,6 @@ func (plugin *Plugin) Run(stop context.Context, params sdk.ActionParams) (sdk.Ac
 	}
 	asking, cancel := context.WithTimeout(stop, actionSeconds*time.Second)
 	defer cancel()
-	err = conn.Call(asking, sdk.RunActionMethod, params, &result)
+	err = conn.Call(asking, string(sdk.RunActionMethod), params, &result)
 	return result, plugin.problem(params.Action, err)
 }

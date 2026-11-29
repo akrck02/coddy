@@ -68,7 +68,7 @@ func (application *Window) listReviews(plugin *plugins.Plugin) {
 	}
 	path := project.Path
 	application.work.Run(reviewWork, func(stop context.Context) func() {
-		reviews, err := plugin.Reviews(stop, path)
+		reviews, err := plugins.Ask(stop, plugin, sdk.ReviewListMethod, sdk.FolderParams{Folder: path})
 		return func() { application.showReviews(plugin, path, reviews, err) }
 	})
 }
@@ -128,7 +128,7 @@ func (application *Window) chooseReview(plugin *plugins.Plugin, path string, cho
 		if err != nil {
 			return func() { application.toast = err.Error() }
 		}
-		comments, err := plugin.ReviewComments(stop, path, chosen.ID)
+		comments, err := plugins.Ask(stop, plugin, sdk.ReviewCommentsMethod, sdk.ReviewParams{Folder: path, ID: chosen.ID})
 		return func() {
 			plugin.Tell(err)
 			if err != nil {

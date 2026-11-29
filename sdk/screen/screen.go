@@ -14,6 +14,9 @@ import (
 	"github.com/akrck02/go-ui/remote"
 )
 
+// FrameMethod is sdk.ModeFrameMethod with its params and result.
+const FrameMethod sdk.Request[Params, Result] = sdk.ModeFrameMethod
+
 // Params are mode/frame's params.
 type Params struct {
 	Width  float32  `json:"width"`

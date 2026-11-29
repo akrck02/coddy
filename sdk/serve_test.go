@@ -47,12 +47,12 @@ func TestAPluginAnswersInitializeAndItsActionsUntilCoddyCloses(test *testing.T) 
 	}
 	conn, close := coddy(test, Handlers{RunAction: run})
 	var started InitializeResult
-	err := conn.Call(within(test), InitializeMethod, InitializeParams{ProtocolVersion: ProtocolVersion}, &started)
+	err := conn.Call(within(test), string(InitializeMethod), InitializeParams{ProtocolVersion: ProtocolVersion}, &started)
 	if err != nil || started.ProtocolVersion != ProtocolVersion {
 		test.Errorf("initialize answered %+v (%v)", started, err)
 	}
 	var done ActionResult
-	err = conn.Call(within(test), RunActionMethod, ActionParams{Action: "count", File: "/lamp.go"}, &done)
+	err = conn.Call(within(test), string(RunActionMethod), ActionParams{Action: "count", File: "/lamp.go"}, &done)
 	if err != nil || done.Note != "ran count on /lamp.go" {
 		test.Errorf("the action answered %+v (%v)", done, err)
 	}
@@ -67,7 +67,7 @@ func TestARequestThePluginDoesNotAnswerIsAnErrorReplyNotAnEnd(test *testing.T) {
 	if err := conn.Call(within(test), "tree/list", nil, nil); !errors.Is(err, jsonrpc.RequestFailed) {
 		test.Errorf("an unknown request gave %v", err)
 	}
-	err := conn.Call(within(test), RunActionMethod, ActionParams{Action: "count"}, nil)
+	err := conn.Call(within(test), string(RunActionMethod), ActionParams{Action: "count"}, nil)
 	// the error crosses the pipe as text only, so its code is found by name
 	if !errors.Is(err, jsonrpc.RequestFailed) || !strings.Contains(err.Error(), noFile.Name()) {
 		test.Errorf("a failed action gave %v, want its error", err)
@@ -80,7 +80,7 @@ func TestARequestThePluginDoesNotAnswerIsAnErrorReplyNotAnEnd(test *testing.T) {
 func TestEachErrorCarriesItsCode(test *testing.T) {
 	_, unknown := resultOf(Handlers{}, "tree/list", nil)
 	run := func(ActionParams) (ActionResult, error) { return ActionResult{}, nil }
-	_, badParams := resultOf(Handlers{RunAction: run}, RunActionMethod, []byte(`"not an object"`))
+	_, badParams := resultOf(Handlers{RunAction: run}, string(RunActionMethod), []byte(`"not an object"`))
 	if !failure.Is(unknown, jsonrpc.UnknownMethod) {
 		test.Errorf("a request not answered gave %v", unknown)
 	}
@@ -94,7 +94,7 @@ func TestAPluginIsGivenItsSettingsAsItStarts(test *testing.T) {
 	conn, close := coddy(test, Handlers{Initialize: func(settings map[string]any) { given = settings }})
 	asked := InitializeParams{ProtocolVersion: ProtocolVersion, Settings: map[string]any{"host": "lamps.example.com", "dim": true}}
 	var started InitializeResult
-	if err := conn.Call(within(test), InitializeMethod, asked, &started); err != nil || started.ProtocolVersion != ProtocolVersion {
+	if err := conn.Call(within(test), string(InitializeMethod), asked, &started); err != nil || started.ProtocolVersion != ProtocolVersion {
 		test.Fatalf("initialize answered %+v (%v)", started, err)
 	}
 	if given["host"] != "lamps.example.com" || given["dim"] != true {

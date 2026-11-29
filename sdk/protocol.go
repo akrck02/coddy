@@ -21,12 +21,17 @@ package sdk
 // ProtocolVersion is the version of these messages; Coddy leaves off a plugin that answers another.
 const ProtocolVersion = 1
 
+// Request is a method of the protocol, typed with what it is asked and what it answers, so Coddy
+// and a plugin in Go are held by the compiler to the same messages, as vscode-jsonrpc's
+// RequestType holds the Language Server Protocol's. It is only the method's name: it costs nothing.
+type Request[Asked, Answer any] string
+
 // The methods Coddy calls.
 const (
-	// InitializeMethod is the first request: InitializeParams in, InitializeResult out.
-	InitializeMethod = "initialize"
-	// RunActionMethod runs an action of the manifest: ActionParams in, ActionResult out.
-	RunActionMethod = "action/run"
+	// InitializeMethod is the first request.
+	InitializeMethod Request[InitializeParams, InitializeResult] = "initialize"
+	// RunActionMethod runs an action of the manifest.
+	RunActionMethod Request[ActionParams, ActionResult] = "action/run"
 )
 
 // InitializeParams is what Coddy says of itself when the plugin starts.
@@ -64,19 +69,19 @@ type ActionResult struct {
 // The methods Coddy calls on a version control plugin. Each runs in the repository's folder;
 // paths are relative to it, with forward slashes.
 const (
-	// BranchMethod: FolderParams in, the name of what is checked out out.
-	BranchMethod = "versionControl/branch"
-	// DefaultBaseMethod: FolderParams in, the revision to compare against when the person chose
-	// none ("" for none) out.
-	DefaultBaseMethod = "versionControl/defaultBase"
-	// FilesMethod: FolderParams in, every file it knows and every new one it does not ignore out.
-	FilesMethod = "versionControl/files"
-	// ChangesMethod: CompareParams in, the files changed since the base, as []Change, out.
-	ChangesMethod = "versionControl/changes"
-	// ReadMethod: ReadParams in, the text of a file at a revision out.
-	ReadMethod = "versionControl/read"
-	// DiffMethod: DiffParams in, a changed file's unified diff against the base out.
-	DiffMethod = "versionControl/diff"
+	// BranchMethod answers the name of what is checked out.
+	BranchMethod Request[FolderParams, string] = "versionControl/branch"
+	// DefaultBaseMethod answers the revision to compare against when the person chose none ("" for
+	// none).
+	DefaultBaseMethod Request[FolderParams, string] = "versionControl/defaultBase"
+	// FilesMethod answers every file it knows and every new one it does not ignore.
+	FilesMethod Request[FolderParams, []string] = "versionControl/files"
+	// ChangesMethod answers the files changed since the base.
+	ChangesMethod Request[CompareParams, []Change] = "versionControl/changes"
+	// ReadMethod answers the text of a file at a revision.
+	ReadMethod Request[ReadParams, string] = "versionControl/read"
+	// DiffMethod answers a changed file's unified diff against the base.
+	DiffMethod Request[DiffParams, string] = "versionControl/diff"
 )
 
 // LastCommit is the revision Coddy asks for to read the last commit, whatever the version
@@ -132,11 +137,10 @@ type VersionControl interface {
 
 // The methods Coddy calls on a review source plugin. Each runs in the project's folder.
 const (
-	// ReviewListMethod: FolderParams in, the open pull requests, as []Review, out.
-	ReviewListMethod = "review/list"
-	// ReviewCommentsMethod: ReviewParams in, the comments on the pull request's lines, as
-	// []ReviewComment, out.
-	ReviewCommentsMethod = "review/comments"
+	// ReviewListMethod answers the open pull requests.
+	ReviewListMethod Request[FolderParams, []Review] = "review/list"
+	// ReviewCommentsMethod answers the comments on the pull request's lines.
+	ReviewCommentsMethod Request[ReviewParams, []ReviewComment] = "review/comments"
 )
 
 // TODO(akrck02): posting a comment and approving a pull request; the prototype only reads.

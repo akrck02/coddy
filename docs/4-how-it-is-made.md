@@ -43,7 +43,10 @@ repository holds two more Go modules beside the editor. `sdk/` is what a plugin 
 the `sdk` package is the protocol plugins speak, and `sdk/jsonrpc` the connection both sides of it
 read and write through. Coddy talks to language servers and to plugins with the same
 `jsonrpc.Conn`, and a plugin answers with it too, so one connection is written and tested once.
-The official plugins are the third module, `plugins/`, built on the sdk alone. The editor and the
+Each method of the protocol is an `sdk.Request`, its name typed with what it is asked and what it
+answers, as vscode-jsonrpc's `RequestType` types the Language Server Protocol's. Coddy asks any of
+them with one function, `plugins.Ask`. The sdk answers them with handlers of those very types, so
+the compiler keeps both sides to the same messages. The official plugins are the third module, `plugins/`, built on the sdk alone. The editor and the
 plugins both depend on the sdk and never on each other, and Go keeps them from reaching into the
 editor's `editor/internal/`. The [contributing guide](8-contributing.md)
 says in one line what each one holds; `editor/cmd/coddy/rules_test.go` checks the floors that

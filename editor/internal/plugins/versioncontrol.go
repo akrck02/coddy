@@ -16,31 +16,27 @@ type VersionControlContribution struct {
 
 // VersionControl reads repositories through the plugin. Its methods wait for the plugin, so they
 // run off the frame.
+//
+// TODO(akrck02): a version control's failure shows on its project, not yet in the plugin's state
+// in the settings, which Tell keeps on the frame goroutine.
 func (plugin *Plugin) VersionControl() versioncontrol.VersionControl { return pluginControl{plugin} }
 
 type pluginControl struct{ plugin *Plugin }
 
 func (control pluginControl) Branch(folder string) (string, error) {
-	var branch string
-	err := control.ask(context.Background(), sdk.BranchMethod, sdk.FolderParams{Folder: folder}, &branch)
-	return branch, err
+	return Ask(context.Background(), control.plugin, sdk.BranchMethod, sdk.FolderParams{Folder: folder})
 }
 
 func (control pluginControl) DefaultBase(folder string) (string, error) {
-	var base string
-	err := control.ask(context.Background(), sdk.DefaultBaseMethod, sdk.FolderParams{Folder: folder}, &base)
-	return base, err
+	return Ask(context.Background(), control.plugin, sdk.DefaultBaseMethod, sdk.FolderParams{Folder: folder})
 }
 
 func (control pluginControl) Files(stop context.Context, folder string) ([]string, error) {
-	var files []string
-	err := control.ask(stop, sdk.FilesMethod, sdk.FolderParams{Folder: folder}, &files)
-	return files, err
+	return Ask(stop, control.plugin, sdk.FilesMethod, sdk.FolderParams{Folder: folder})
 }
 
 func (control pluginControl) Changes(stop context.Context, folder string, comparison versioncontrol.Comparison) ([]versioncontrol.Change, error) {
-	var answered []sdk.Change
-	err := control.ask(stop, sdk.ChangesMethod, compareParams(folder, comparison), &answered)
+	answered, err := Ask(stop, control.plugin, sdk.ChangesMethod, compareParams(folder, comparison))
 	changes := make([]versioncontrol.Change, 0, len(answered))
 	for _, change := range answered {
 		changes = append(changes, changeOf(change))
@@ -49,25 +45,17 @@ func (control pluginControl) Changes(stop context.Context, folder string, compar
 }
 
 func (control pluginControl) ReadAt(folder, revision, path string) ([]byte, error) {
-	var text string
-	asked := sdk.ReadParams{Folder: folder, Revision: revision, Path: path}
-	err := control.ask(context.Background(), sdk.ReadMethod, asked, &text)
+	text, err := Ask(context.Background(), control.plugin, sdk.ReadMethod, sdk.ReadParams{Folder: folder, Revision: revision, Path: path})
 	return []byte(text), err
 }
 
 func (control pluginControl) Diff(folder string, comparison versioncontrol.Comparison, change versioncontrol.Change) (versioncontrol.FileDiff, error) {
-	var unified string
 	asked := sdk.DiffParams{CompareParams: compareParams(folder, comparison), Path: change.Path, OldPath: change.OldPath}
-	if err := control.ask(context.Background(), sdk.DiffMethod, asked, &unified); err != nil {
+	unified, err := Ask(context.Background(), control.plugin, sdk.DiffMethod, asked)
+	if err != nil {
 		return versioncontrol.FileDiff{}, err
 	}
 	return versioncontrol.ParseUnifiedDiff([]byte(unified))
-}
-
-// TODO(akrck02): a version control's failure shows on its project, not yet in the plugin's state
-// in the settings, which Tell keeps on the frame goroutine.
-func (control pluginControl) ask(stop context.Context, method string, params, result any) error {
-	return control.plugin.ask(stop, method, params, result)
 }
 
 func compareParams(folder string, comparison versioncontrol.Comparison) sdk.CompareParams {
