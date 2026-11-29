@@ -1,0 +1,32 @@
+package languageserver
+
+import "encoding/json"
+
+// handle answers the server's own requests. It never applies an edit: no server changes a file.
+func (client *Client) handle(method string, params json.RawMessage) (any, error) {
+	switch method {
+	case "workspace/applyEdit":
+		return map[string]any{"applied": false, "failureReason": "coddy does not let a language server edit files"}, nil
+	case "$/progress":
+		client.noteProgress(params)
+	case "language/status":
+		client.noteStatus(params)
+	case "intellij/importLog":
+		client.noteImport(params)
+	case "window/logMessage", "window/showMessage":
+		client.noteLog(params)
+	case "workspace/configuration":
+		var asked struct {
+			Items []struct {
+				Section string `json:"section"`
+			} `json:"items"`
+		}
+		_ = json.Unmarshal(params, &asked)       // an unreadable question gets the defaults
+		answers := make([]any, len(asked.Items)) // null: the server's defaults
+		for index, item := range asked.Items {
+			answers[index] = client.Server.setting(item.Section)
+		}
+		return answers, nil
+	}
+	return nil, nil // registrations, progress and messages need no more than a reply
+}

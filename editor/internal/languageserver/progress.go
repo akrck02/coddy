@@ -1,16 +1,12 @@
 package languageserver
 
 import (
-	"context"
 	"encoding/json"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/akrck02/coddy/sdk/jsonrpc"
-	"github.com/akrck02/go-renderer/failure"
 )
 
 // Progress is what a server says it is doing, to show the person.
@@ -32,16 +28,6 @@ type ProjectProgress struct {
 	State string // "waiting", "importing", "imported", "reading" or "read"
 	Took  time.Duration
 }
-
-// Message is a line a server logged or showed.
-type Message struct {
-	At    time.Time
-	Error bool
-	Text  string
-}
-
-// logLength is how many of a server's messages are kept.
-const logLength = 50
 
 // work is one piece of work a server reports by $/progress.
 type work struct {
@@ -149,25 +135,6 @@ func (client *Client) noteImport(params json.RawMessage) {
 	project := client.projectOf(strings.TrimSpace(folder))
 	client.imported[project] = time.Now()
 	client.importing = filepath.Base(project)
-	client.changed()
-}
-
-// noteLog keeps a message a server logged or showed.
-func (client *Client) noteLog(params json.RawMessage) {
-	var logged struct {
-		Type    int    `json:"type"`
-		Message string `json:"message"`
-	}
-	if json.Unmarshal(params, &logged) != nil || strings.TrimSpace(logged.Message) == "" {
-		return
-	}
-	client.lock.Lock()
-	defer client.lock.Unlock()
-	first, _, _ := strings.Cut(strings.TrimSpace(logged.Message), "\n")
-	client.log = append(client.log, Message{At: time.Now(), Error: logged.Type == 1, Text: first})
-	if len(client.log) > logLength {
-		client.log = client.log[len(client.log)-logLength:]
-	}
 	client.changed()
 }
 
@@ -282,102 +249,4 @@ func phaseOf(title string) string {
 		return "working"
 	}
 	return lower
-}
-
-// Busy tells whether the server reports work still running.
-func (client *Client) Busy() bool {
-	client.lock.Lock()
-	defer client.lock.Unlock()
-	return len(client.working) > 0
-}
-
-// idleCheck is how often a request waiting for a busy server looks again.
-const idleCheck = 200 * time.Millisecond
-
-// waitIdle waits for the server to end the work it reports.
-func (client *Client) waitIdle(requestContext context.Context) error {
-	ticker := time.NewTicker(idleCheck)
-	defer ticker.Stop()
-	for client.Busy() {
-		select {
-		case <-ticker.C:
-		case <-requestContext.Done():
-			return failure.Wrap(jsonrpc.RequestFailed, "waiting for "+client.Server.Name+" to finish reading", requestContext.Err())
-		case <-client.conn.Done():
-			return failure.Wrap(jsonrpc.Stopped, client.Server.Name, client.conn.Err())
-		}
-	}
-	return nil
-}
-
-// askTries is how many times a request answered with nothing by a busy server is asked again.
-const askTries = 3
-
-// ask sends a request at once, since a server still reading answers what it has read. An empty
-// answer is asked again once the server is ready, or idle: kotlin-lsp answers empty while importing.
-func (client *Client) ask(requestContext context.Context, method string, params any, empty func(json.RawMessage) bool) (json.RawMessage, error) {
-	client.noteAsked()
-	defer client.noteAsked()
-	if !client.isReady() {
-		var raw json.RawMessage
-		if err := client.conn.Call(requestContext, method, params, &raw); err == nil && !empty(raw) {
-			return raw, nil
-		}
-		if err := client.waitReady(requestContext); err != nil {
-			return nil, err
-		}
-	}
-	for try := 1; ; try++ {
-		busy := client.Busy()
-		var raw json.RawMessage
-		if err := client.conn.Call(requestContext, method, params, &raw); err != nil {
-			return nil, err
-		}
-		if !empty(raw) || !(busy || client.Busy()) || try == askTries {
-			return raw, nil
-		}
-		if err := client.waitIdle(requestContext); err != nil {
-			return nil, err
-		}
-	}
-}
-
-// noteAsked notes that the server was asked something, or answered.
-func (client *Client) noteAsked() {
-	client.lock.Lock()
-	client.askedAt = time.Now()
-	client.lock.Unlock()
-}
-
-// QuietSince is when the server was last asked, answered or ended its work; at least its start.
-func (client *Client) QuietSince() time.Time {
-	client.lock.Lock()
-	defer client.lock.Unlock()
-	quiet := client.started
-	for _, moment := range []time.Time{client.readyAt, client.idleAt, client.askedAt} {
-		if moment.After(quiet) {
-			quiet = moment
-		}
-	}
-	return quiet
-}
-
-// workGrace is how long a Ready.AfterWork server may take to begin work: kotlin-lsp took up to 24 s.
-const workGrace = 45 * time.Second
-
-// readyWithoutWork makes a Ready.AfterWork server ready when it begins no work within workGrace.
-func (client *Client) readyWithoutWork() {
-	timer := time.NewTimer(workGrace)
-	defer timer.Stop()
-	select {
-	case <-client.exited:
-		return
-	case <-timer.C:
-	}
-	client.lock.Lock()
-	begun := len(client.working) > 0 || len(client.imported) > 0
-	client.lock.Unlock()
-	if !begun {
-		client.becomeReady()
-	}
 }

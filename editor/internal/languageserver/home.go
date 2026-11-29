@@ -15,21 +15,6 @@ type Home interface {
 	Daemons(dataFolder string) int
 }
 
-// Builds is what a build tool tells of a project.
-type Builds interface {
-	// Fingerprint names the project's build files as they are now; "" when it has none.
-	Fingerprint(project string) string
-	// CannotImport says why the project cannot be imported; "" when it can.
-	CannotImport(project string) string
-}
-
-// ModelParts reads the model a server exported of every project it imported.
-type ModelParts interface {
-	// Part is a project's part of the whole model, and how many modules it holds.
-	Part(whole map[string]any, project string) (map[string]any, int)
-	Modules(whole map[string]any) int
-}
-
 // Once a server has imported, its build tool's daemons (half a gigabyte or more each for Gradle)
 // only wait, so the reader stops them; a later import starts them again.
 const (

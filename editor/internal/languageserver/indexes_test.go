@@ -84,3 +84,14 @@ func TestARetiredIndexIsRemoved(test *testing.T) {
 		test.Error("the retired index is still there")
 	}
 }
+
+func TestTheIndexesOfAServerAreMeasured(test *testing.T) {
+	data := test.TempDir()
+	index := filepath.Join(data, "workspaces", "0123456789abcdef0123456789abcdef")
+	_ = os.MkdirAll(index, 0o755)
+	_ = os.WriteFile(filepath.Join(index, "lamp"), make([]byte, 1000), 0o644)
+	_ = os.WriteFile(filepath.Join(data, "other"), make([]byte, 50), 0o644)
+	if size := IndexesSize(data, Server{Index: Index{Folder: "workspaces"}}); size != 1000 {
+		test.Errorf("the indexes take %d bytes, want 1000", size)
+	}
+}

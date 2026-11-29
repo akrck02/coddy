@@ -70,46 +70,6 @@ type Index struct {
 	NeedsFree uint64
 }
 
-// Import is how a server that imports its projects' builds is helped with them.
-type Import struct {
-	// Models keeps each imported project's model, read again while its build files stay the same;
-	// nil keeps none.
-	Models *ModelExport
-	// OwnHome gives the server's build tool a home of its own, whose daemons the reader stops.
-	OwnHome bool
-	// After are the servers whose import it waits for: two imports at once take too much memory.
-	After []string
-	// Help is what knows the build tool and the model; a part left nil gives none of its help.
-	Help ImportHelp
-}
-
-// ModelExport is how a server exports the model it imported, and reads it back from a folder
-// (kotlin-lsp's: exportWorkspace writes workspace.json, read by its json build tool).
-type ModelExport struct {
-	Command string // the workspace/executeCommand that writes the model into a folder
-	File    string // the model's file in that folder, and in the folder a project is read from
-	Option  string // the initialization option that names each such folder's build tool
-	Tool    string // the build tool, named in Option, that reads File
-}
-
-// ImportHelp is the help a server's imports get from what knows their build tool and model.
-type ImportHelp struct {
-	Home   Home
-	Builds Builds
-	Parts  ModelParts
-}
-
-// ownsHome tells whether the server is given a home of its own for its build tool.
-func (server Server) ownsHome(dataFolder string) bool {
-	return server.Import.OwnHome && server.Import.Help.Home != nil && dataFolder != ""
-}
-
-// keepsModels tells whether the server's imported models are kept.
-func (server Server) keepsModels(dataFolder string) bool {
-	help := server.Import.Help
-	return server.Import.Models != nil && help.Builds != nil && help.Parts != nil && dataFolder != ""
-}
-
 // setting is the value of a section of settings, "java" or "java.import", if there is one.
 func (server Server) setting(section string) any {
 	var found any = server.Settings

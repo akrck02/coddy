@@ -107,3 +107,11 @@ func depth(relative string) int {
 	}
 	return count
 }
+
+// IndexesSize is how many bytes a server's indexes take in its data folder.
+func IndexesSize(dataFolder string, server Server) int64 {
+	if server.Index.Folder == "" || dataFolder == "" {
+		return 0
+	}
+	return FolderSize(filepath.Join(dataFolder, server.Index.Folder))
+}

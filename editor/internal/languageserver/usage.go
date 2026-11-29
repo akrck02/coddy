@@ -14,9 +14,6 @@ func (client *Client) Process() int {
 	return client.command.Process.Pid
 }
 
-// DataFolder is the folder the server keeps its index in; "" when it has none.
-func (client *Client) DataFolder() string { return client.data }
-
 // MemoryOf is how many bytes a process and its descendants hold in memory; 0 when unknown. jdtls's
 // JVM and Gradle daemons are descendants of the process started.
 func MemoryOf(process int) int64 {
