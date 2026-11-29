@@ -1,9 +1,13 @@
-package viewer
+package title
 
 import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // width is a text's width at 7 pixels a letter.
@@ -44,5 +48,16 @@ func TestTheSavedMarkShowsAMomentAndFades(test *testing.T) {
 		if shown := savedMarkAt(each.elapsed); shown != each.want {
 			test.Errorf("%v after a save the mark shows %v, want %v", each.elapsed, shown, each.want)
 		}
+	}
+}
+
+func TestTheProjectIsNamedFromTheWorkspaceAndNamelessOnceGone(test *testing.T) {
+	open := &workspace.Workspace{Projects: []*project.Project{{Name: "harbour"}}}
+	title := New(pane.Models{Workspace: open})
+	if name := title.projectName(workspace.FileReference{Project: 0}); name != "harbour" {
+		test.Errorf("the project is named %q", name)
+	}
+	if name := title.projectName(workspace.FileReference{Project: 1}); name != "" {
+		test.Errorf("a project no longer open is named %q", name)
 	}
 }

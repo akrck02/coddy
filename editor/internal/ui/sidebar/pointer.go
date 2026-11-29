@@ -63,3 +63,36 @@ func (sidebar *Sidebar) onCheck(index int, x float32) bool {
 func (sidebar *Sidebar) rowLeft(row Row) float32 {
 	return sidebar.list.Area.X + sidebarMargin + float32(row.Depth)*indentWidth
 }
+
+// rowMark is a mark at the right of a project's row that the pointer can land on.
+type rowMark int
+
+const (
+	serverBadgeMark rowMark = iota
+	leftOutMark
+)
+
+// markPlace is a mark of one row.
+type markPlace struct {
+	row  int
+	mark rowMark
+}
+
+// markAreas are where each row's marks were painted last, from their left to their right x, so a
+// click or the pointer finds them.
+type markAreas map[markPlace][2]float32
+
+// onMark tells whether x on a row falls on one of its project's marks.
+func (sidebar *Sidebar) onMark(index int, mark rowMark, x float32) bool {
+	span, shown := sidebar.marks[markPlace{index, mark}]
+	return shown && index < len(sidebar.Rows) && sidebar.Rows[index].Kind == ProjectRow && x >= span[0] && x <= span[1]
+}
+
+// PointedLeftOut is the project whose left-out mark is under the pointer, for the window to say why.
+func (sidebar *Sidebar) PointedLeftOut(x, y float32) (project int, found bool) {
+	index := sidebar.list.RowAt(x, y)
+	if index < 0 || !sidebar.onMark(index, leftOutMark, x) {
+		return -1, false
+	}
+	return sidebar.Rows[index].Project, true
+}

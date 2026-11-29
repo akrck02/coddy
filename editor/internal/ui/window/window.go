@@ -27,6 +27,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/statusbar"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer/title"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/failure"
@@ -140,11 +141,12 @@ type Window struct {
 	// reviewing lists the pull requests to choose from; the one chosen is the workspace's
 	reviewing reviewDialog
 
-	sidebar sidebar.Sidebar
-	viewer  viewer.Viewer
-	finder  finder.Finder
-	base    baseDialog
-	focus   focusedPane
+	sidebar   sidebar.Sidebar
+	viewer    viewer.Viewer
+	fileTitle title.Title // the file open's name above it
+	finder    finder.Finder
+	base      baseDialog
+	focus     focusedPane
 	// sidebarFolded hides the sidebar; focusBefore is where the keyboard was in the last frame, to
 	// bring the sidebar back when the keyboard goes to it
 	sidebarFolded bool
@@ -235,6 +237,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 	application.startModes(modes, settings.Mode)
 	application.startSettingsScreen()
 	application.viewer = viewer.New(application.models)
+	application.fileTitle = title.New(application.models)
 	if settings.Synchronous {
 		application.viewer.ColourPause = 0 // one frame, or a test: colour at once
 		application.viewer.HoverPause = 0

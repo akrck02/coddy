@@ -1,5 +1,5 @@
-// Package viewer is the view of one file both modes share: a header naming it, and its text, as
-// the changes or as the whole file, with a gutter, folds and marks.
+// Package viewer is the view of one file both modes share: its text, as the changes or as the
+// whole file, with a gutter, folds and marks, and the buttons that choose how it shows.
 package viewer
 
 import (
@@ -89,6 +89,7 @@ type Viewer struct {
 	Document  *document.Document
 	Request   int // counts the files asked for, so a slow read that was overtaken is dropped
 	showing   bool
+	savedAt   time.Time
 
 	Mode Mode
 	// shown is the mode's presentation; scrollMarks its marks along the scroll bar
@@ -123,7 +124,6 @@ type Viewer struct {
 	// numbers and foldWords are made once each, as painting needs them every frame
 	numbers   map[int]string
 	foldWords map[foldLabel]string
-	header    header
 	problem   kept.Words[*document.Document]
 
 	// formatted shows a Markdown file as it reads; formatting is its text laid out last

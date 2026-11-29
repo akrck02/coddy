@@ -35,6 +35,7 @@ ui/viewer · sidebar · finder · settings · statusbar     the panes
 ui/settings/keymap · settings/plugincards               the settings' keys and plugins sections
 ui/viewer/formatted                                     Markdown laid out, for the viewer
 ui/sidebar/wordfilter                                   paths found by the words typed, for the sidebar
+ui/viewer/title                                         the open file's name, crumbs and change, above it
 ui/shortcut · controls · pane · kept                    what every pane shares
 ui/theme                                                the colours and the icons
 ────────────────────────────────────────────────────────the interface above, the domain below

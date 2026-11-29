@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer/title"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -37,7 +38,7 @@ func (application *Window) buildTitleBar(context *ui.Context) {
 				return
 			}
 			if file {
-				application.viewer.BuildTitle(context, application, room, compact)
+				application.fileTitle.Build(context, application.openFileTitle(), room, compact)
 				return
 			}
 			application.buildWorkspaceTitle(context)
@@ -139,4 +140,12 @@ func (application *Window) buildMenu(context *ui.Context) {
 			application.closeAll()
 		}
 	})
+}
+
+// openFileTitle is what the title says of the file open.
+func (application *Window) openFileTitle() title.File {
+	view := &application.viewer
+	return title.File{Reference: view.Reference, Document: view.Document,
+		Added: view.Added, Gone: view.Gone, ShowsStatus: view.ShowsStatus(application),
+		Unsaved: view.Unsaved(), SavedAt: view.SavedAt()}
 }

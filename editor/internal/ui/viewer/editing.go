@@ -79,10 +79,13 @@ func (view *Viewer) Unsaved() bool { return view.showing && view.Edit != nil && 
 // EditedFrom is what the file was when the edits started from it, for saving over it safely.
 func (view *Viewer) EditedFrom() document.Stamp { return view.editedFrom }
 
+// SavedAt is when the file was saved last, zero for never.
+func (view *Viewer) SavedAt() time.Time { return view.savedAt }
+
 // Saved records that the buffer was written: what it wrote, and the file's stamp now.
 func (view *Viewer) Saved(content string, stamp document.Stamp) {
 	view.Edit.MarkSaved()
-	view.editedFrom, view.header.savedAt = stamp, time.Now()
+	view.editedFrom, view.savedAt = stamp, time.Now()
 	if view.Document != nil {
 		view.Document.Text, view.Document.Stamp = content, stamp
 	}
