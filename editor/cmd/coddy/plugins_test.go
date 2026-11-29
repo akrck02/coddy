@@ -3,6 +3,7 @@ package main
 import (
 	"testing"
 
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 )
 
@@ -39,7 +40,7 @@ func TestOnlyThePluginsOffAreRememberedForTheNextTime(test *testing.T) {
 func TestTheFlagsSetTheMemoryAndIndexesOfThePluginServers(test *testing.T) {
 	kotlin := &plugins.Plugin{Manifest: plugins.Manifest{Name: "kotlin", Command: []string{"kotlin-lsp"}, Speaks: plugins.SpeaksLanguageServer,
 		Contributes: plugins.Contributions{LanguageServer: &plugins.LanguageServer{Languages: []string{"kotlin"},
-			Memory: plugins.ServerMemory{Most: "2g"}, Index: plugins.ServerIndex{Folder: "indexes", Keep: 1}}}}}
+			Memory: languageserver.Memory{Most: "2g"}, Index: plugins.ServerIndex{Folder: "indexes", Keep: 1}}}}}
 	kotlin.Turn(true)
 	servers := serversFor("", "6g", 3, []*plugins.Plugin{kotlin})
 	if len(servers) != 1 || servers[0].Memory.Most != "6g" || servers[0].Index.Keep != 3 {

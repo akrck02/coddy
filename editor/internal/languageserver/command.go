@@ -3,7 +3,6 @@ package languageserver
 import (
 	"os"
 	"os/exec"
-	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/go-renderer/failure"
@@ -23,8 +22,7 @@ func commandOf(path string, server Server, dataFolder string) *exec.Cmd {
 	case server.Memory.Most != "" && server.Memory.Flag != "":
 		arguments = append(arguments, server.Memory.Flag+server.Memory.Most)
 	case server.Memory.Most != "" && server.Memory.Variable != "":
-		options := append([]string{"-Xmx" + server.Memory.Most}, server.Memory.JVMOptions...)
-		environment = append(environment, server.Memory.Variable+"="+strings.Join(options, " "))
+		environment = append(environment, server.Memory.Variable+"=-Xmx"+server.Memory.Most)
 	}
 	command := exec.Command(path, arguments...)
 	command.Env = environment

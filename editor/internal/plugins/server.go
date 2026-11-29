@@ -26,27 +26,11 @@ type LanguageServer struct {
 	InitializationOptions map[string]any `json:"initializationOptions"`
 	FoldersInOptions      bool           `json:"foldersInOptions"`
 	// Settings are the server's settings by section, as workspace/configuration asks for them.
-	Settings map[string]any `json:"settings"`
-	Ready    ServerReady    `json:"ready"`
-	Memory   ServerMemory   `json:"memory"`
-	Index    ServerIndex    `json:"index"`
-	Import   ServerImport   `json:"import"`
-}
-
-// ServerReady is when a server is ready; without either field, once it is initialized.
-type ServerReady struct {
-	// Status is the language/status type it sends once ready ("ServiceReady").
-	Status string `json:"status"`
-	// AfterWork makes it ready once the first work it reports ends.
-	AfterWork bool `json:"afterWork"`
-}
-
-// ServerMemory is the most memory a server's JVM may take ("2g"), given after Flag on its command
-// line ("--jvm-arg=-Xmx") or in Variable, an environment variable of JVM options.
-type ServerMemory struct {
-	Most     string `json:"most"`
-	Flag     string `json:"flag"`
-	Variable string `json:"variable"`
+	Settings map[string]any           `json:"settings"`
+	Ready    languageserver.Readiness `json:"ready"`
+	Memory   languageserver.Memory    `json:"memory"`
+	Index    ServerIndex              `json:"index"`
+	Import   ServerImport             `json:"import"`
 }
 
 // ServerIndex is where, in its data folder, a server keeps its indexes (one per set of
@@ -65,21 +49,13 @@ type ServerIndex struct {
 // ServerImport is how Coddy helps a server that imports its projects' builds.
 type ServerImport struct {
 	// Models keeps each imported project's model, reused while its build files do not change.
-	Models *ServerModels `json:"models"`
+	Models *languageserver.ModelExport `json:"models"`
 	// OwnHome gives the server's build tool a home of its own, whose daemons stop with it.
 	OwnHome bool `json:"ownHome"`
 	// After are the servers whose import this one waits for before it starts.
 	After []string `json:"after"`
 	// Log is the notification naming each project the server begins to import, after Prefix.
 	Log languageserver.ImportLog `json:"log"`
-}
-
-// ServerModels are a server's words for the model it imported (languageserver.ModelExport).
-type ServerModels struct {
-	Command string `json:"command"`
-	File    string `json:"file"`
-	Option  string `json:"option"`
-	Tool    string `json:"tool"`
 }
 
 const bytesPerGigabyte = 1 << 30
@@ -107,20 +83,10 @@ func (declared LanguageServer) server(command []string) languageserver.Server {
 		DataFlag: declared.DataFlag, OnePerWindow: declared.OnePerWindow, ReadsAll: declared.ReadsAll,
 		Options: declared.InitializationOptions, FoldersInOptions: declared.FoldersInOptions,
 		Settings: declared.Settings,
-		Ready:    languageserver.Readiness{Status: declared.Ready.Status, AfterWork: declared.Ready.AfterWork},
-		Memory:   languageserver.Memory{Most: declared.Memory.Most, Flag: declared.Memory.Flag, Variable: declared.Memory.Variable},
+		Ready:    declared.Ready, Memory: declared.Memory,
 		Index: languageserver.Index{Folder: declared.Index.Folder, Keep: declared.Index.Keep, Option: declared.Index.Option,
 			Retired: declared.Index.Retired, NeedsFree: declared.Index.NeedsFreeGigabytes * bytesPerGigabyte},
-		Import: languageserver.Import{Models: declared.Import.models(), OwnHome: declared.Import.OwnHome, After: declared.Import.After,
+		Import: languageserver.Import{Models: declared.Import.Models, OwnHome: declared.Import.OwnHome, After: declared.Import.After,
 			Log: declared.Import.Log},
 	}
-}
-
-// models are the words for a server's models, nil when it keeps none.
-func (declared ServerImport) models() *languageserver.ModelExport {
-	if declared.Models == nil {
-		return nil
-	}
-	words := declared.Models
-	return &languageserver.ModelExport{Command: words.Command, File: words.File, Option: words.Option, Tool: words.Tool}
 }

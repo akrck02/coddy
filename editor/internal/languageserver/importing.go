@@ -31,12 +31,13 @@ type Import struct {
 }
 
 // ModelExport is how a server exports the model it imported, and reads it back from a folder
-// (kotlin-lsp's: exportWorkspace writes workspace.json, read by its json build tool).
+// (kotlin-lsp's: exportWorkspace writes workspace.json, read by its json build tool). A
+// plugin.json declares it as is.
 type ModelExport struct {
-	Command string // the workspace/executeCommand that writes the model into a folder
-	File    string // the model's file in that folder, and in the folder a project is read from
-	Option  string // the initialization option that names each such folder's build tool
-	Tool    string // the build tool, named in Option, that reads File
+	Command string `json:"command"` // the workspace/executeCommand that writes the model into a folder
+	File    string `json:"file"`    // the model's file in that folder, and in the folder a project is read from
+	Option  string `json:"option"`  // the initialization option that names each such folder's build tool
+	Tool    string `json:"tool"`    // the build tool, named in Option, that reads File
 }
 
 // ImportLog is a notification whose message names a project a server begins to import, after

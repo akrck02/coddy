@@ -36,23 +36,23 @@ type Server struct {
 	Import   Import
 }
 
-// Readiness is when a server has read the projects. Without either field, it is ready once initialized.
+// Readiness is when a server has read the projects. Without either field, it is ready once
+// initialized. A plugin.json declares it as is.
 type Readiness struct {
 	// Status is the language/status type the server sends once ready (jdtls's ServiceReady).
-	Status string
+	Status string `json:"status"`
 	// AfterWork makes a server ready once its first reported work ends, or after workGrace if it
 	// reports none: kotlin-lsp answers nothing until its import is done.
-	AfterWork bool
+	AfterWork bool `json:"afterWork"`
 }
 
-// Memory is what a server's JVM may take, and how it is told.
+// Memory is what a server's JVM may take, and how it is told. A plugin.json declares it as is.
 type Memory struct {
-	// Most is the JVM's memory limit ("2g"), given with Flag or in Variable, a JVM options variable.
-	Most     string
-	Flag     string
-	Variable string
-	// JVMOptions go in Variable after the memory limit.
-	JVMOptions []string
+	// Most is the JVM's memory limit ("2g"), given after Flag on the command line
+	// ("--jvm-arg=-Xmx") or in Variable, an environment variable of JVM options.
+	Most     string `json:"most"`
+	Flag     string `json:"flag"`
+	Variable string `json:"variable"`
 }
 
 // Index is where a server keeps its index in its data folder, and how much of it the reader keeps.
