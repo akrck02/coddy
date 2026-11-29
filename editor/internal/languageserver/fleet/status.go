@@ -11,24 +11,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 )
 
-// watchProgress redraws the window when a server's progress changes, and each second until it is ready.
-func (fleet *Fleet) watchProgress(client *languageserver.Client) {
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-client.Changes():
-			fleet.wake()
-		case <-ticker.C:
-			if !client.Ready() {
-				fleet.wake()
-			}
-		case <-client.Done():
-			return
-		}
-	}
-}
-
 // Status is what each server is doing, in one line.
 func (fleet *Fleet) Status() string {
 	var texts []string
