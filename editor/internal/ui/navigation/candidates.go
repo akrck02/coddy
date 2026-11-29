@@ -4,7 +4,6 @@ import (
 	"context"
 	"path/filepath"
 	"sort"
-	"sync"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -20,21 +19,7 @@ type candidate struct {
 
 // Grep searches every project for a name as a whole word, as many at once as are read together.
 func Grep(stop context.Context, queue *work.Queue, projects []*project.Project, name string, options versioncontrol.SearchOptions) map[string][]versioncontrol.Hit {
-	found := make([][]versioncontrol.Hit, len(projects))
-	var group sync.WaitGroup
-	for position, project := range projects {
-		group.Add(1)
-		go func() {
-			defer group.Done()
-			queue.Read(stop, func() {
-				if project.Control != nil {
-					// a project that cannot be searched adds no places to check
-					found[position], _ = versioncontrol.Search(stop, project.Control, project.Path, name, options)
-				}
-			})
-		}()
-	}
-	group.Wait()
+	found := project.SearchEach(stop, queue.Read, projects, name, options)
 	byProject := map[string][]versioncontrol.Hit{}
 	for position, project := range projects {
 		byProject[project.Path] = found[position]

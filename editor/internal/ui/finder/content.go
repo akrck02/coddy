@@ -3,18 +3,11 @@ package finder
 import (
 	"context"
 	"sort"
-	"sync"
 	"time"
 
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
-
-// searchedProject is a project the content search reads: its place in the window and its folder.
-type searchedProject struct {
-	project int
-	path    string
-	control versioncontrol.VersionControl
-}
 
 // searchContent looks for a text in every project shown, a few at a time, after a typing pause.
 func (finder *Finder) searchContent(window Window, text string) {
@@ -23,7 +16,7 @@ func (finder *Finder) searchContent(window Window, text string) {
 		finder.Hits, finder.searching, finder.truncated = nil, false, false
 		return
 	}
-	projects := searchableProjects(window, finder.Project)
+	indexes, projects := searchableProjects(window, finder.Project)
 	options := versioncontrol.SearchOptions{WorkingTree: window.WorkingTree(), PerFile: contentPerFile}
 	synchronous := window.Synchronous()
 	finder.searching = true
@@ -35,47 +28,28 @@ func (finder *Finder) searchContent(window Window, text string) {
 				return nil // a newer search, typed during the pause
 			}
 		}
-		found := grepProjects(stop, window, projects, text, options)
-		return func() { finder.takeHits(window, projects, found) }
+		found := project.SearchEach(stop, window.Read, projects, text, options)
+		return func() { finder.takeHits(window, indexes, found) }
 	})
 }
 
-// searchableProjects lists the projects the finder may search: every one, or only one when only is not -1.
-func searchableProjects(window Window, only int) []searchedProject {
-	var projects []searchedProject
-	for index, project := range window.Projects() {
+// searchableProjects lists the projects the finder may search, and their places in the window:
+// every one, or only one when only is not -1.
+func searchableProjects(window Window, only int) (indexes []int, projects []*project.Project) {
+	for index, each := range window.Projects() {
 		if window.Searchable(index) && (only < 0 || index == only) {
-			projects = append(projects, searchedProject{index, project.Path, project.Control})
+			indexes = append(indexes, index)
+			projects = append(projects, each)
 		}
 	}
-	return projects
-}
-
-// grepProjects searches the projects as many at once as the window allows, hits in project order.
-func grepProjects(stop context.Context, window Window, projects []searchedProject, text string, options versioncontrol.SearchOptions) [][]versioncontrol.Hit {
-	found := make([][]versioncontrol.Hit, len(projects))
-	var group sync.WaitGroup
-	for position, project := range projects {
-		group.Add(1)
-		go func() {
-			defer group.Done()
-			window.Read(stop, func() {
-				if project.control != nil {
-					// a project that cannot be searched shows no lines
-					found[position], _ = versioncontrol.Search(stop, project.control, project.path, text, options)
-				}
-			})
-		}()
-	}
-	group.Wait()
-	return found
+	return indexes, projects
 }
 
 // takeHits lists the hits found, the development's own files first, up to the limit.
-func (finder *Finder) takeHits(window Window, projects []searchedProject, found [][]versioncontrol.Hit) {
+func (finder *Finder) takeHits(window Window, indexes []int, found [][]versioncontrol.Hit) {
 	finder.Hits, finder.truncated = nil, false
 	for position, hits := range found {
-		index := projects[position].project
+		index := indexes[position]
 		if index >= len(window.Projects()) {
 			continue
 		}
