@@ -123,6 +123,9 @@ func TestACrashIsToldWithItsCodeAndThePluginStartsAgainOnItsNextUse(test *testin
 	if !errors.Is(err, Crashed) || plugin.State() != "Failed: plugins.crashed" {
 		test.Fatalf("a crash gave %v, the state %q", err, plugin.State())
 	}
+	if !strings.Contains(err.Error(), plugin.Name+": crash") {
+		test.Errorf("the crash is told %q, without the action that crashed", err)
+	}
 	noted, err := Ask(context.Background(), plugin, sdk.RunActionMethod, sdk.ActionParams{Action: "note", File: "/lamp.go"})
 	if err != nil || noted.Note == "" {
 		test.Errorf("after a crash the plugin answered %+v, %v", noted, err)

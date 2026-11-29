@@ -31,7 +31,7 @@ func Ask[Asked, Answer any](stop context.Context, plugin *Plugin, request sdk.Re
 	method := string(request)
 	asking, cancel := context.WithTimeout(stop, waitOf(method))
 	defer cancel()
-	return answer, plugin.problem(method, conn.Call(asking, method, asked, &answer))
+	return answer, plugin.problem(nameOf(method, asked), conn.Call(asking, method, asked, &answer))
 }
 
 // waitOf is how long the answer to a request may take.
@@ -40,6 +40,15 @@ func waitOf(method string) time.Duration {
 		return actionSeconds * time.Second
 	}
 	return readSeconds * time.Second
+}
+
+// nameOf names a request in its errors: an action by its own id, so a person knows which one
+// failed, and any other by its method.
+func nameOf(method string, asked any) string {
+	if action, isAction := asked.(sdk.ActionParams); isAction {
+		return action.Action
+	}
+	return method
 }
 
 // problem codes a call's error, and stops a plugin that crashed or timed out to start afresh.
