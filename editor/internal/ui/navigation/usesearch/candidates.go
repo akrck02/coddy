@@ -43,9 +43,11 @@ func (uses *Uses) addCandidates(search *Search, hits map[string][]versioncontrol
 		search.left, places = len(places)-usesCheckLimit, places[:usesCheckLimit]
 	}
 	search.pending, search.total = places, len(places)
+	projects := map[string]bool{}
 	for _, place := range places {
-		search.projects[place.project] = true
+		projects[place.project] = true
 	}
+	search.projects = len(projects)
 	markProbable(search, uses.Mentions)
 }
 

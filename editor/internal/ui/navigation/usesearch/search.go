@@ -37,9 +37,9 @@ type Search struct {
 	busy bool
 	// askedAgain is why the server, asked again once it had read the projects, did not answer
 	askedAgain error
-	// declaration is where the name is declared, when known
+	// declaration is where the name is declared, when a project open holds it; its URI is "" when
+	// not, and then only the file's server's uses are listed
 	declaration languageserver.Location
-	known       bool
 	found       map[string]languageserver.Location // the uses, by path and line
 	// probable are the places not checked yet whose file names the declaration for sure
 	probable  map[string]languageserver.Location
@@ -47,12 +47,10 @@ type Search struct {
 	checking  map[string]bool // the servers asked about some places now, by key
 	checked   int
 	total     int
-	projects  map[string]bool // the projects the places are in
-	left      int             // places past the limit, not checked
-	unchecked int             // places no server reads
-	noted     string          // the note shown last
-	// shownUses are the counts shown last: found, probable and checked
-	shownUses [3]int
+	projects  int    // how many projects the places are in
+	left      int    // places past the limit, not checked
+	unchecked int    // places no server reads
+	noted     string // the note shown last
 	// waitingFor is a server still reading the projects: asked now it would answer nothing
 	waitingFor *languageserver.Client
 }
@@ -63,15 +61,10 @@ func (search *Search) Busy() bool { return search.busy }
 // Noted is the note shown last on how the search goes.
 func (search *Search) Noted() string { return search.noted }
 
-// shown tells which uses a search has: how many found, probable and checked.
-func (search *Search) shown() [3]int {
-	return [3]int{len(search.found), len(search.probable), search.checked}
-}
-
 // note says how the list of uses is still being made, or what it left out.
 func (search *Search) note() string {
 	asked := search.Asked.Client
-	if !search.known {
+	if search.declaration.URI == "" {
 		return "only " + asked.Server.Name + "'s: its declaration is not in a project open"
 	}
 	var words []string
@@ -86,7 +79,7 @@ func (search *Search) note() string {
 	}
 	if search.checked < search.total-search.unchecked {
 		words = append(words, fmt.Sprintf("checking %d of %d places in %s", search.checked, search.total-search.unchecked,
-			english.Count(len(search.projects), "project")))
+			english.Count(search.projects, "project")))
 	}
 	if probable := len(search.probable); probable > 0 {
 		words = append(words, english.Count(probable, "probable use")+" not confirmed yet, marked ?")

@@ -38,16 +38,18 @@ func (uses *Uses) Last() *Search { return uses.search }
 // Begin lists the uses the file's server gave, and checks the other places once the declaration is known.
 func (uses *Uses) Begin(question Question, answer Answer) {
 	search := &Search{Question: question, busy: answer.Busy}
-	search.found, search.checking, search.projects = map[string]languageserver.Location{}, map[string]bool{}, map[string]bool{}
+	search.found, search.checking = map[string]languageserver.Location{}, map[string]bool{}
 	for _, location := range answer.Locations {
 		search.found[placeKey(location)] = location
 	}
 	if len(answer.Declared) > 0 {
 		projects := uses.host.Projects()
-		search.declaration, _ = navigation.FromLibrary(uses.Libraries, projects, answer.Declared[0], search.Name)
-		_, search.known = workspace.ReferenceOf(projects, languageserver.PathOf(search.declaration.URI))
+		declaration, _ := navigation.FromLibrary(uses.Libraries, projects, answer.Declared[0], search.Name)
+		if _, inProject := workspace.ReferenceOf(projects, languageserver.PathOf(declaration.URI)); inProject {
+			search.declaration = declaration
+		}
 	}
-	if search.known {
+	if search.declaration.URI != "" {
 		uses.addCandidates(search, answer.Hits)
 	}
 	uses.search = search

@@ -29,7 +29,7 @@ func (host *shownHost) NoteUses(note string) { host.noted = note }
 func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 	host := &shownHost{}
 	uses := NewUses(host, nil)
-	search := &Search{known: true, found: map[string]languageserver.Location{}}
+	search := &Search{declaration: languageserver.Location{URI: "file:///lighthouse/lamp.go"}, found: map[string]languageserver.Location{}}
 	uses.search = search
 	uses.show(search, true)
 	search.unchecked++ // the note says one more place no server reads; the uses are the same
@@ -40,17 +40,12 @@ func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 	if !strings.Contains(host.noted, "in files no server reads") {
 		test.Errorf("the note shown is %q", host.noted)
 	}
-	search.found["somewhere:9"] = languageserver.Location{}
-	uses.note(search)
-	if host.shown != 2 {
-		test.Error("a use found was not laid out")
-	}
 }
 
 func TestAServerThatFailsWhenAskedAgainIsToldInTheNote(test *testing.T) {
 	host := &shownHost{}
 	uses := NewUses(host, nil)
-	search := &Search{known: true, found: map[string]languageserver.Location{"somewhere:9": {}}}
+	search := &Search{declaration: languageserver.Location{URI: "file:///lighthouse/lamp.go"}, found: map[string]languageserver.Location{"somewhere:9": {}}}
 	search.Asked.Client = &languageserver.Client{Server: languageserver.Server{Name: "gopls"}}
 	uses.search = search
 	uses.answeredAgain(search, nil, jsonrpc.RequestFailed)
@@ -59,5 +54,19 @@ func TestAServerThatFailsWhenAskedAgainIsToldInTheNote(test *testing.T) {
 	}
 	if len(search.found) != 1 {
 		test.Errorf("the uses found before were lost: %d left", len(search.found))
+	}
+}
+
+// The note alone is said again cheaply, so a use a server confirms must lay the uses out itself.
+func TestAUseConfirmedIsLaidOutAtOnce(test *testing.T) {
+	host := &shownHost{}
+	uses := NewUses(host, nil)
+	declared := languageserver.Location{URI: "file:///lighthouse/lamp.go"}
+	search := &Search{Question: Question{Name: "Lamp"}, declaration: declared, found: map[string]languageserver.Location{}}
+	uses.search = search
+	place := candidate{path: "/harbour/quay.go", project: "/harbour", at: languageserver.Position{Line: 3, Character: 8}}
+	uses.keepChecked(search, []candidate{place}, [][]languageserver.Location{{declared}})
+	if len(search.found) != 1 || host.shown != 1 {
+		test.Errorf("a confirmed use left %d found and laid the uses out %d times, want 1 and 1", len(search.found), host.shown)
 	}
 }

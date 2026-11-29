@@ -123,19 +123,16 @@ func (uses *Uses) answeredAgain(search *Search, locations []languageserver.Locat
 	uses.show(search, false)
 }
 
-// show shows the uses found so far and the search's note; opening tells it has just begun.
+// show shows the uses found so far and the search's note; opening tells it has just begun. Every
+// change of the uses found, probable or checked shows them at once.
 func (uses *Uses) show(search *Search, opening bool) {
-	search.noted, search.shownUses = search.note(), search.shown()
+	search.noted = search.note()
 	uses.host.ShowUses(search, search.noted, opening)
 }
 
 // note says again how the search goes, when that changed, without laying the uses out again:
-// the note changes with each word of a server's progress.
+// the note changes with each word of a server's progress, the uses only where show is called.
 func (uses *Uses) note(search *Search) {
-	if search.shown() != search.shownUses {
-		uses.show(search, false)
-		return
-	}
 	note := search.note()
 	if note == search.noted {
 		return
