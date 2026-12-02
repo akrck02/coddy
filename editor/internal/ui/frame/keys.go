@@ -36,11 +36,6 @@ func (keys Keys) Shift() bool { return keys.Down(input.KeyShift) }
 // Alt tells whether Alt (Option on a Mac) is held.
 func (keys Keys) Alt() bool { return keys.Down(input.KeyAlt) }
 
-// Plain is a key pressed with no Command, Control or Alt: a one-letter shortcut.
-func (keys Keys) Plain(key input.Key) bool {
-	return keys.Pressed(key) && !keys.Command() && !keys.Down(input.KeyAlt)
-}
-
 func (keys Keys) Clicked() bool {
 	return keys.state != nil && keys.state.ButtonPressed(input.MouseLeft)
 }

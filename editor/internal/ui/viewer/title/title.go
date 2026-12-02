@@ -13,7 +13,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -110,7 +109,7 @@ func (title *Title) buildChange(context *ui.Context, file File, compact bool) {
 	small := palette.SmallTextSize
 	context.Box(ui.Layout{Width: ui.Fixed(4)}, nil)
 	if !compact {
-		context.Text(statusName(change.Status), ui.TextStyle{Size: small, Color: controls.StatusColour(palette, change.Status)})
+		context.Text(change.Status.Word(), ui.TextStyle{Size: small, Color: controls.StatusColour(palette, change.Status)})
 	}
 	if change.OldPath != change.Path && !compact {
 		context.Text("from "+change.OldPath, ui.TextStyle{Size: small, Color: palette.InkQuiet})
@@ -203,23 +202,6 @@ func crumbs(folder string, width func(string) float32, room float32) []string {
 func splitPath(slashed string) (folder, name string) {
 	folder, name = path.Split(slashed)
 	return strings.TrimSuffix(folder, "/"), name
-}
-
-// statusName is the word for how a file changed.
-func statusName(status versioncontrol.Status) string {
-	switch status {
-	case versioncontrol.Added:
-		return "Added"
-	case versioncontrol.Deleted:
-		return "Deleted"
-	case versioncontrol.Renamed:
-		return "Renamed"
-	case versioncontrol.Copied:
-		return "Copied"
-	case versioncontrol.TypeChanged:
-		return "Type changed"
-	}
-	return "Modified"
 }
 
 // addedWords and goneWords are the counts of lines changed.

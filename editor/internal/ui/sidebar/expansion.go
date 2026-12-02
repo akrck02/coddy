@@ -19,13 +19,7 @@ func (sidebar *Sidebar) Leave(window Window) {
 	left := sidebar.models.Workspace.ProjectIndex(sidebar.Entered)
 	sidebar.Entered = ""
 	sidebar.Rebuild(window)
-	for index, row := range sidebar.Rows {
-		if row.Kind == ProjectRow && row.Project == left {
-			sidebar.Selected = index
-			sidebar.list.Reveal(index)
-			return
-		}
-	}
+	sidebar.selectRow(ProjectRow, left, "")
 }
 
 // SetExpanded opens or closes a project or a folder.

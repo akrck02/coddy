@@ -51,27 +51,22 @@ func modeOf(views []fleet.View) (mode serversMode, fraction float32, broken bool
 	return textOnly, -1, broken
 }
 
-// modeWords say the mode in a few words, for the button's tooltip.
-func modeWords(mode serversMode) string {
-	switch mode { // whole sentences, not joined, so the bar drawn each frame makes none
-	case serversFull:
-		return "Ready: names are followed by what they mean"
-	case serversLoading:
-		return "Reading the projects: uses found meanwhile by their text are marked ?"
-	}
-	return "Text only: no server answers, so uses are found by their text, marked ?"
+// modeTexts are each mode's name, a short line of what it means for following names, and both as
+// the button's tooltip: whole sentences joined once, so the bar drawn each frame makes none.
+var modeTexts = [...]struct{ title, explanation, tooltip string }{
+	textOnly:       {textOnlyTitle, textOnlyExplanation, textOnlyTitle + ": " + textOnlyExplanation},
+	serversLoading: {loadingTitle, loadingExplanation, loadingTitle + ": " + loadingExplanation},
+	serversFull:    {readyTitle, readyExplanation, readyTitle + ": " + readyExplanation},
 }
 
-// modeTitle is the mode's name and a short line of what it means for following names.
-func modeTitle(mode serversMode) (string, string) {
-	switch mode {
-	case serversFull:
-		return "Ready", "names are followed by what they mean"
-	case serversLoading:
-		return "Reading the projects", "uses found meanwhile by their text are marked ?"
-	}
-	return "Text only", "no server answers, so uses are found by their text, marked ?"
-}
+const (
+	textOnlyTitle       = "Text only"
+	textOnlyExplanation = "no server answers, so uses are found by their text, marked ?"
+	loadingTitle        = "Reading the projects"
+	loadingExplanation  = "uses found meanwhile by their text are marked ?"
+	readyTitle          = "Ready"
+	readyExplanation    = "names are followed by what they mean"
+)
 
 // BuildButton is the status bar's button for the language servers: a bolt, crossed out while
 // only the text answers, ringed with their progress, green once ready, dotted when one cannot run.
@@ -79,9 +74,8 @@ func (panel *Panel) BuildButton(context *ui.Context) {
 	views := panel.fleet.Views()
 	mode, fraction, broken := modeOf(views)
 	palette := context.Theme
-	hovered := ui.Look{Fill: panel.models.Appearance.Look().Hover, Radius: 4}
 	layout := ui.Layout{Padding: ui.PadXY(6, 2), Gap: 5, AlignY: ui.Center}
-	if context.Clickable("Language servers", layout, ui.Looks{Hovered: hovered, Pressed: hovered}, func() {
+	if context.Clickable("Language servers", layout, panel.hoverLooks(), func() {
 		panel.buildModeMark(context, mode, fraction, broken)
 		panel.buildWorkWords(context, views)
 	}) {
@@ -91,7 +85,7 @@ func (panel *Panel) BuildButton(context *ui.Context) {
 		panel.buildServersList(context, views, mode)
 	})
 	if !panel.listed {
-		context.Tooltip(modeWords(mode))
+		context.Tooltip(modeTexts[mode].tooltip)
 	}
 	panel.buildLeftOutCount(context)
 }
@@ -164,9 +158,8 @@ func (panel *Panel) buildLeftOutCount(context *ui.Context) {
 		return
 	}
 	palette := context.Theme
-	hovered := ui.Look{Fill: panel.models.Appearance.Look().Hover, Radius: 4}
 	layout := ui.Layout{Padding: ui.PadXY(6, 2), Gap: 5, AlignY: ui.Center}
-	if context.Clickable("Projects left out", layout, ui.Looks{Hovered: hovered, Pressed: hovered}, func() {
+	if context.Clickable("Projects left out", layout, panel.hoverLooks(), func() {
 		context.IconSized("triangle-alert", 13, palette.Warning)
 		context.Text(strconv.Itoa(count)+" left out", ui.TextStyle{Size: palette.SmallTextSize, Color: palette.Warning})
 	}) {
@@ -251,10 +244,10 @@ func (panel *Panel) buildServersList(context *ui.Context, views []fleet.View, mo
 	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	clipped := ui.Look{Clip: true}
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Fixed(serversListWidth), Padding: ui.Pad(12), Gap: 10}, clipped, func() {
-		title, explanation := modeTitle(mode)
+		texts := modeTexts[mode]
 		context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 2}, clipped, func() {
-			context.Text(title, ui.TextStyle{Weight: draw2d.Bold})
-			context.Text(english.Capitalised(explanation), quiet)
+			context.Text(texts.title, ui.TextStyle{Weight: draw2d.Bold})
+			context.Text(english.Capitalised(texts.explanation), quiet)
 		})
 		for _, view := range views {
 			panel.buildServerLine(context, view, quiet)

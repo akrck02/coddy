@@ -135,7 +135,7 @@ func (view *Viewer) Close() {
 	view.Document = nil
 	view.Editing.stop()
 	view.Request++
-	view.layout.shown = presentationFor(view.Mode, view.Document)
+	view.layOut()
 }
 
 // Start begins showing a file, before its text has been read.
@@ -162,7 +162,7 @@ func (view *Viewer) Start(reference workspace.FileReference, project *project.Pr
 	view.folds.opened = map[int]bool{}
 	view.List.Offset, view.List.OffsetX = 0, 0
 	view.clickedSome = false
-	view.layout.shown = presentationFor(view.Mode, view.Document)
+	view.layOut()
 }
 
 // Show puts a file's text in the view once it has been read: as its diff when showChanges asks for
@@ -198,10 +198,7 @@ func (view *Viewer) SetUses(uses map[int][]diff.Span) {
 	if view.Mode == UsesView && len(uses) == 0 {
 		view.Mode = FileView
 	}
-	view.layout.shown = presentationFor(view.Mode, view.Document)
-	if view.Document != nil {
-		view.layOut()
-	}
+	view.layOut()
 }
 
 // Reopen opens the file again when its project was read again, as it may have changed, keeping

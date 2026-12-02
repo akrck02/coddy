@@ -185,10 +185,9 @@ func (finder *Finder) buildPanel(context *ui.Context, window Window) {
 	x, y := context.Pointer()
 	if index := finder.list.RowAt(x, y); index >= 0 && !onBar {
 		context.SetPointer(ui.PointerHand)
-	}
-	if index := finder.list.RowAt(x, y); index >= 0 && !onBar && finder.models.Keys.Clicked() {
-		finder.selected = index
-		submitted = true
+		if finder.models.Keys.Clicked() {
+			finder.selected, submitted = index, true
+		}
 	}
 	rows := min(max(count, 1), finder.source().mostRows())
 	height := float32(rows) * finder.source().rowHeight()

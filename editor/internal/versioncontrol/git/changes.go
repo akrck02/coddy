@@ -2,18 +2,24 @@ package git
 
 import (
 	"context"
-	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"strconv"
 	"strings"
+
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// Changes lists the files a development changed since it left the base.
-func (control) Changes(stop context.Context, repository string, comparison versioncontrol.Comparison) ([]versioncontrol.Change, error) {
-	arguments := []string{"diff", "--name-status", "-z", "-M", "--no-ext-diff", "--no-textconv", comparison.MergeBase}
+// diffArguments are git diff's, with some options, over what a comparison measures, up to "--".
+func diffArguments(comparison versioncontrol.Comparison, options ...string) []string {
+	arguments := append(append([]string{"diff"}, options...), "-M", "--no-ext-diff", "--no-textconv", comparison.MergeBase)
 	if !comparison.OnDisk() {
 		arguments = append(arguments, comparison.Last())
 	}
-	output, err := runStoppable(stop, repository, append(arguments, "--")...)
+	return append(arguments, "--")
+}
+
+// Changes lists the files a development changed since it left the base.
+func (control) Changes(stop context.Context, repository string, comparison versioncontrol.Comparison) ([]versioncontrol.Change, error) {
+	output, err := runStoppable(stop, repository, diffArguments(comparison, "--name-status", "-z")...)
 	if err != nil {
 		return nil, err
 	}
@@ -62,11 +68,7 @@ const everyLine = "--unified=1000000"
 
 // Diff compares one changed file with the base, keeping every line.
 func (control) Diff(repository string, comparison versioncontrol.Comparison, change versioncontrol.Change) (versioncontrol.FileDiff, error) {
-	arguments := []string{"diff", "--no-ext-diff", "--no-textconv", "--no-color", "-M", everyLine, comparison.MergeBase}
-	if !comparison.OnDisk() {
-		arguments = append(arguments, comparison.Last())
-	}
-	arguments = append(arguments, "--", change.Path)
+	arguments := append(diffArguments(comparison, "--no-color", everyLine), change.Path)
 	if change.OldPath != change.Path {
 		arguments = append(arguments, change.OldPath)
 	}
@@ -80,11 +82,7 @@ func (control) Diff(repository string, comparison versioncontrol.Comparison, cha
 // CountLines counts the lines each changed file adds and removes, by its current path; untracked
 // files are not counted here.
 func (control) CountLines(stop context.Context, repository string, comparison versioncontrol.Comparison) (map[string]versioncontrol.LineCounts, error) {
-	arguments := []string{"diff", "--numstat", "-z", "-M", "--no-ext-diff", "--no-textconv", comparison.MergeBase}
-	if !comparison.OnDisk() {
-		arguments = append(arguments, comparison.Last())
-	}
-	output, err := runStoppable(stop, repository, append(arguments, "--")...)
+	output, err := runStoppable(stop, repository, diffArguments(comparison, "--numstat", "-z")...)
 	if err != nil {
 		return nil, err
 	}

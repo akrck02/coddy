@@ -53,8 +53,15 @@ func (sidebar *Sidebar) RevealFolder(window Window, project int, folder string) 
 
 // selectRow selects and reveals the row of a kind, project and path, and tells whether there was one.
 func (sidebar *Sidebar) selectRow(kind RowKind, project int, path string) bool {
+	return sidebar.selectFirst(func(row Row) bool {
+		return row.Kind == kind && row.Project == project && (kind == ProjectRow || row.Path == path)
+	})
+}
+
+// selectFirst selects and reveals the first row found, and tells whether there was one.
+func (sidebar *Sidebar) selectFirst(found func(row Row) bool) bool {
 	for index, row := range sidebar.Rows {
-		if row.Kind == kind && row.Project == project && (kind == ProjectRow || row.Path == path) {
+		if found(row) {
 			sidebar.Selected = index
 			sidebar.list.Reveal(index)
 			return true
@@ -152,18 +159,6 @@ func (sidebar *Sidebar) SelectedRow() (Row, bool) {
 		return Row{}, false
 	}
 	return sidebar.Rows[sidebar.Selected], true
-}
-
-// selectFirstFile selects the first file listed, if any, and tells whether there was one.
-func (sidebar *Sidebar) selectFirstFile() bool {
-	for index, row := range sidebar.Rows {
-		if row.Kind == FileRow {
-			sidebar.Selected = index
-			sidebar.list.Reveal(index)
-			return true
-		}
-	}
-	return false
 }
 
 // expandOrEnter opens the selected project or folder, or steps into it when it is open.

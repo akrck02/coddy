@@ -147,8 +147,7 @@ func (panel *Panel) buildCardDetails(context *ui.Context, view fleet.View) {
 		label, icon = "Hide details", "chevron-down"
 	}
 	palette := context.Theme
-	hovered := ui.Look{Fill: panel.models.Appearance.Look().Hover, Radius: 4}
-	if context.Clickable("details "+view.Name, ui.Layout{Padding: ui.PadXY(4, 2), Gap: 4, AlignY: ui.Center}, ui.Looks{Hovered: hovered, Pressed: hovered}, func() {
+	if context.Clickable("details "+view.Name, ui.Layout{Padding: ui.PadXY(4, 2), Gap: 4, AlignY: ui.Center}, panel.hoverLooks(), func() {
 		context.IconSized(icon, 12, palette.Primary)
 		context.Text(label, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.Primary})
 	}) {
@@ -209,19 +208,14 @@ func (panel *Panel) buildDaemonsLine(context *ui.Context, view fleet.View) {
 		subject = "Its build tool"
 	}
 	palette := context.Theme
-	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
 	running, released, at := view.Daemons, view.Released, view.ReleasedAt
 	switch {
 	case running > 0:
-		context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
-			context.IconSized("cog", 12, palette.InkSoft)
-			context.Text(fmt.Sprintf("%s: %s of its own running, stopped once it is done; yours are left alone", subject, english.Count(running, "daemon")), quiet)
-		})
+		buildIconLine(context, "cog", palette.InkSoft,
+			fmt.Sprintf("%s: %s of its own running, stopped once it is done; yours are left alone", subject, english.Count(running, "daemon")))
 	case released > 0:
-		context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
-			context.IconSized("check", 12, palette.Positive)
-			context.Text(fmt.Sprintf("%s stopped once done: %s released at %s", subject, english.Count(released, "daemon"), at.Format("15:04")), quiet)
-		})
+		buildIconLine(context, "check", palette.Positive,
+			fmt.Sprintf("%s stopped once done: %s released at %s", subject, english.Count(released, "daemon"), at.Format("15:04")))
 	}
 }
 
@@ -241,10 +235,21 @@ func buildModelsLine(context *ui.Context, view fleet.View) {
 	if trouble {
 		icon, colour = "triangle-alert", palette.Warning
 	}
+	buildIconLine(context, icon, colour, words)
+}
+
+// buildIconLine is a line of small words after a small icon in a colour.
+func buildIconLine(context *ui.Context, icon string, colour draw2d.Color, words string) {
 	context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {
 		context.IconSized(icon, 12, colour)
-		context.Text(words, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
+		context.Text(words, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
 	})
+}
+
+// hoverLooks are how a clickable line of the servers' views shows under the pointer and pressed.
+func (panel *Panel) hoverLooks() ui.Looks {
+	hovered := ui.Look{Fill: panel.models.Appearance.Look().Hover, Radius: 4}
+	return ui.Looks{Hovered: hovered, Pressed: hovered}
 }
 
 // modelWords say how a server read its projects with a build tool, and whether their models could

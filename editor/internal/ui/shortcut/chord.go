@@ -4,6 +4,7 @@ package shortcut
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/ui/frame"
@@ -32,10 +33,7 @@ func keyNames() []namedKey {
 		names = append(names, namedKey{digit, name, name})
 	}
 	for function := input.KeyF1; function <= input.KeyF12; function++ {
-		name := "F" + string(rune('1'+function-input.KeyF1))
-		if function > input.KeyF9 {
-			name = "F1" + string(rune('0'+function-input.KeyF10))
-		}
+		name := "F" + strconv.Itoa(int(function-input.KeyF1)+1)
 		names = append(names, namedKey{function, name, name})
 	}
 	return append(names,

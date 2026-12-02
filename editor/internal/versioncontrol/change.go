@@ -15,24 +15,17 @@ const (
 	TypeChanged
 )
 
+// letters are the one-letter marks git gives the statuses; Unchanged has none.
+var letters = [...]string{Added: "A", Modified: "M", Deleted: "D", Renamed: "R", Copied: "C", TypeChanged: "T"}
+
 // Letter is the one-letter mark git gives a status.
-func (status Status) Letter() string {
-	switch status {
-	case Added:
-		return "A"
-	case Modified:
-		return "M"
-	case Deleted:
-		return "D"
-	case Renamed:
-		return "R"
-	case Copied:
-		return "C"
-	case TypeChanged:
-		return "T"
-	}
-	return ""
-}
+func (status Status) Letter() string { return letters[status] }
+
+// words are the statuses as people read them; Unchanged has none.
+var words = [...]string{Added: "Added", Modified: "Modified", Deleted: "Deleted", Renamed: "Renamed", Copied: "Copied", TypeChanged: "Type changed"}
+
+// Word is how a file changed, in a word: "Added", "Renamed".
+func (status Status) Word() string { return words[status] }
 
 // Change is a file a development added, changed, deleted or renamed.
 type Change struct {
@@ -67,17 +60,10 @@ func (comparison Comparison) OnDisk() bool { return comparison.WorkingTree && co
 
 // StatusOf is the status of a git letter ("A", "M", "D", "R"…); any other is Modified.
 func StatusOf(letter byte) Status {
-	switch letter {
-	case 'A':
-		return Added
-	case 'D':
-		return Deleted
-	case 'R':
-		return Renamed
-	case 'C':
-		return Copied
-	case 'T':
-		return TypeChanged
+	for status, mark := range letters {
+		if mark != "" && mark[0] == letter {
+			return Status(status)
+		}
 	}
 	return Modified
 }
