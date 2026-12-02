@@ -68,7 +68,7 @@ type Preferences struct {
 func (application *Window) Preferences() Preferences {
 	chosen := Preferences{
 		OnlyChanged: application.sidebar.OnlyChanged(), ReadOnly: application.settings.ReadOnly,
-		SidebarFolded: application.sidebarFolded, HidesStatus: application.sidebar.HidesStatus,
+		SidebarFolded: application.sidebarFold.folded, HidesStatus: application.sidebar.HidesStatus,
 		Theme: application.appearance.Theme().Name, KeyProfile: application.commands.Chosen(),
 		DocumentMegabytes: application.workspace.Documents.Megabytes(), Folders: application.workspace.Folders,
 		Plugins: application.settings.Plugins,

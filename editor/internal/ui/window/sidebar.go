@@ -33,31 +33,11 @@ func (application *Window) buildSidebar(context *ui.Context) {
 	context.Frame(ui.Layout{Width: ui.Fixed(1), Height: ui.Grow()}, ui.Look{Fill: context.Theme.Line}, nil)
 }
 
-// toggleSidebar folds the sidebar away, the file taking its room and the keyboard, or brings it
-// back with the keyboard in it.
-func (application *Window) toggleSidebar() {
-	application.sidebarFolded = !application.sidebarFolded
-	if !application.sidebarFolded {
-		application.focus = sidebarPane
-	} else if application.viewer.IsOpen() {
-		application.focus = viewerPane
-	}
-	application.focusBefore = application.focus
-}
-
-// unfoldForTheKeyboard brings the folded sidebar back when the keyboard has just gone to it.
-func (application *Window) unfoldForTheKeyboard() {
-	if application.sidebarFolded && application.focus == sidebarPane && application.focusBefore != sidebarPane {
-		application.sidebarFolded = false
-	}
-	application.focusBefore = application.focus
-}
-
 // buildFoldButton is the rail's button that folds the sidebar away, or brings it back.
 func (application *Window) buildFoldButton(context *ui.Context) {
 	fold := application.Binding("toggle-sidebar")
 	fold.Description, fold.Icon = "Hide the sidebar", "panel-left-close"
-	if application.sidebarFolded {
+	if application.sidebarFold.folded {
 		fold.Description, fold.Icon = "Show the sidebar", "panel-left-open"
 	}
 	controls.ActionButton(context, fold, false)
@@ -71,3 +51,30 @@ func (application *Window) SidebarFocused() bool { return application.focus == s
 
 // ShowEveryProject shows the projects with no changes again.
 func (application *Window) ShowEveryProject() { application.setOnlyChanged(false) }
+
+// fold is whether the sidebar is folded away, and where the keyboard was in the last frame, to
+// bring the sidebar back when the keyboard goes to it.
+type fold struct {
+	folded bool
+	before focusedPane
+}
+
+// toggle folds the sidebar away, the file open taking its room and the keyboard, or brings it
+// back with the keyboard in it.
+func (sidebarFold *fold) toggle(focus *focusedPane, fileOpen bool) {
+	sidebarFold.folded = !sidebarFold.folded
+	if !sidebarFold.folded {
+		*focus = sidebarPane
+	} else if fileOpen {
+		*focus = viewerPane
+	}
+	sidebarFold.before = *focus
+}
+
+// followKeyboard brings the folded sidebar back when the keyboard has just gone to it.
+func (sidebarFold *fold) followKeyboard(focus focusedPane) {
+	if sidebarFold.folded && focus == sidebarPane && sidebarFold.before != sidebarPane {
+		sidebarFold.folded = false
+	}
+	sidebarFold.before = focus
+}

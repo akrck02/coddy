@@ -140,3 +140,20 @@ func TestAFolderWithNoRepositoryOpensAsAPlainFolder(test *testing.T) {
 		test.Errorf("the projects open are %v, want only recipes", names)
 	}
 }
+
+func TestAFoldedSidebarComesBackOnlyWhenTheKeyboardGoesToIt(test *testing.T) {
+	focus := sidebarPane
+	var sidebarFold fold
+	sidebarFold.toggle(&focus, true)
+	if !sidebarFold.folded || focus != viewerPane {
+		test.Fatalf("folding with a file open leaves the keyboard in %d, folded %t", focus, sidebarFold.folded)
+	}
+	sidebarFold.followKeyboard(viewerPane)
+	if !sidebarFold.folded {
+		test.Error("the sidebar came back while the keyboard stayed in the file")
+	}
+	sidebarFold.followKeyboard(sidebarPane)
+	if sidebarFold.folded {
+		test.Error("the sidebar stayed folded when the keyboard went to it")
+	}
+}

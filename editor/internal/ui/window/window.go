@@ -150,10 +150,8 @@ type Window struct {
 	finder   finder.Finder
 	base     dialogs.Base
 	focus    focusedPane
-	// sidebarFolded hides the sidebar; focusBefore is where the keyboard was in the last frame, to
-	// bring the sidebar back when the keyboard goes to it
-	sidebarFolded bool
-	focusBefore   focusedPane
+	// sidebarFold is whether the sidebar is folded away, following the keyboard
+	sidebarFold fold
 
 	// serversPanel is the status bar's servers button, its list and the servers panel
 	serversPanel *servers.Panel
@@ -212,12 +210,12 @@ type Window struct {
 func New(settings Settings, first mode.Mode, others ...mode.Mode) *Window {
 	modes := append([]mode.Mode{first}, others...)
 	application := &Window{
-		settings:      settings,
-		workspace:     workspace.New(settings.Base, settings.WorkingTree),
-		work:          work.New(settings.Synchronous, wake),
-		tap:           &frame.Tap{},
-		focus:         sidebarPane,
-		sidebarFolded: settings.SidebarFolded,
+		settings:    settings,
+		workspace:   workspace.New(settings.Base, settings.WorkingTree),
+		work:        work.New(settings.Synchronous, wake),
+		tap:         &frame.Tap{},
+		focus:       sidebarPane,
+		sidebarFold: fold{folded: settings.SidebarFolded},
 	}
 	application.workspace.Documents.SetMegabytes(settings.DocumentMegabytes)
 	application.models = pane.Models{Workspace: &application.workspace, Work: application.work, Appearance: &application.appearance,

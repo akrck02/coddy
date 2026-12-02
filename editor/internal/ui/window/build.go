@@ -26,7 +26,7 @@ func (application *Window) Build(context *ui.Context) {
 		application.declarations.ReadWanted()
 	}
 	application.typeInTheFile(context, application.handleKeys(context))
-	application.unfoldForTheKeyboard()
+	application.sidebarFold.followKeyboard(application.focus)
 	application.servers.Serve(application.viewer.ServedFile())
 	application.uses.Advance()
 
@@ -58,7 +58,7 @@ func (application *Window) buildPanes(context *ui.Context) {
 		application.settingsScreen.Build(context)
 		return
 	}
-	if !application.sidebarFolded {
+	if !application.sidebarFold.folded {
 		application.buildSidebar(context)
 	}
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow()}, func() {
@@ -78,7 +78,7 @@ func (application *Window) buildPanes(context *ui.Context) {
 // viewerWidth is the width right of the rail and the sidebar: the title bar's.
 func (application *Window) viewerWidth(windowWidth float32) float32 {
 	width := windowWidth - moderail.Width - 1
-	if !application.sidebarFolded {
+	if !application.sidebarFold.folded {
 		width -= application.sidebar.Width + 1
 	}
 	return max(width, 0)
@@ -220,7 +220,7 @@ func (application *Window) buildNotes(context *ui.Context) {
 	}
 	look := application.appearance.Look()
 	notes.BuildHover(context, look, application.navigator.Card())
-	if application.sidebarFolded {
+	if application.sidebarFold.folded {
 		return
 	}
 	if project, found := application.sidebar.PointedLeftOut(context.Pointer()); found {
