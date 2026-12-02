@@ -26,7 +26,10 @@ func (application *Window) Build(context *ui.Context) {
 	if application.declarations != nil {
 		application.declarations.ReadWanted()
 	}
-	application.typeInTheFile(context, application.handleKeys(context))
+	commandRan := application.handleKeys(context)
+	if !commandRan && application.viewer.TakesTyping() && !application.keyboard.Covered() && !context.WantsKeyboard() {
+		application.viewer.TypeText(application.keys) // the keys no command took are typed in the file
+	}
 	application.sidebarFold.followKeyboard(application.keyboard.Focus)
 	application.servers.Serve(application.viewer.ServedFile())
 	application.uses.Advance()
@@ -162,7 +165,7 @@ func (powers modePowers) countProgress() statusbar.Progress {
 // buildTitleBar is the top of the viewer's side, and does what its menu was asked.
 func (application *Window) buildTitleBar(context *ui.Context) {
 	windowWidth, _ := context.Size()
-	facts := titlebar.Facts{Width: viewerWidth(windowWidth, application.sidebar.Width, application.sidebarFold.folded), Front: application.front(), Folder: &application.folder,
+	facts := titlebar.Facts{Width: viewerWidth(windowWidth, application.sidebar.Width, application.sidebarFold.folded), Front: front(application.powers.covers(), application.folder.Shown, application.viewer.IsOpen()), Folder: &application.folder,
 		ShowsChanges: application.mode.ShowsChanges(), ReadOnly: application.keyboard.ReadOnly,
 		SettingsOpen: application.settingsScreen.Open, HidesStatus: application.sidebar.HidesStatus}
 	if facts.Front == titlebar.FileFront {
@@ -178,14 +181,14 @@ func (application *Window) buildTitleBar(context *ui.Context) {
 
 // front is what is in front, for the title bar to name: a folder chosen or the file open, unless
 // what the mode shows covers them, else the workspace.
-func (application *Window) front() titlebar.Front {
-	if cover := application.powers.cover; cover != nil && cover.Covers() {
+func front(covered, folderShown, fileOpen bool) titlebar.Front {
+	if covered {
 		return titlebar.WorkspaceFront
 	}
 	switch {
-	case application.folder.Shown:
+	case folderShown:
 		return titlebar.FolderFront
-	case application.viewer.IsOpen():
+	case fileOpen:
 		return titlebar.FileFront
 	}
 	return titlebar.WorkspaceFront

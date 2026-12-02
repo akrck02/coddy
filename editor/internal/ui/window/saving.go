@@ -2,6 +2,8 @@ package window
 
 import (
 	"github.com/akrck02/coddy/editor/internal/text"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	ui "github.com/akrck02/go-ui"
 )
@@ -43,8 +45,8 @@ const (
 )
 
 // clipboardEdit cuts or copies the selection to the clipboard, or pastes the clipboard over it.
-func (application *Window) clipboardEdit(context *ui.Context, step int) {
-	application.viewer.Apply(func(buffer *text.Buffer) {
+func clipboardEdit(context *ui.Context, view *viewer.Viewer, step int) {
+	view.Apply(func(buffer *text.Buffer) {
 		switch step {
 		case cutting:
 			if cut := buffer.Cut(); cut != "" {
@@ -60,20 +62,12 @@ func (application *Window) clipboardEdit(context *ui.Context, step int) {
 	})
 }
 
-// typeInTheFile gives the frame's keys to the file being edited, when no command took them.
-func (application *Window) typeInTheFile(context *ui.Context, commandRan bool) {
-	if commandRan || !application.viewer.TakesTyping() || application.keyboard.Covered() || context.WantsKeyboard() {
-		return
-	}
-	application.viewer.TypeText(application.keys)
-}
-
 // copyPath puts the open file's path, from the project's top, on the clipboard.
-func (application *Window) copyPath(context *ui.Context) {
-	if !application.viewer.IsOpen() {
+func copyPath(context *ui.Context, view *viewer.Viewer, toast *pane.Toast) {
+	if !view.IsOpen() {
 		return
 	}
-	path := application.viewer.Project.Name + "/" + application.viewer.Reference.Path
+	path := view.Project.Name + "/" + view.Reference.Path
 	context.Copy(path)
-	application.toast.Say("Copied " + path)
+	toast.Say("Copied " + path)
 }

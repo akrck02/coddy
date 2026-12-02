@@ -24,3 +24,13 @@ type Keyboard struct {
 	// Binding is the action of an id, with the keys of the profile chosen.
 	Binding func(id string) shortcut.Binding
 }
+
+// Toggle moves the keyboard to the other pane: from the sidebar to the viewer while a file is
+// open, else to the sidebar.
+func (keyboard *Keyboard) Toggle(fileOpen bool) {
+	if keyboard.Focus == SidebarFocus && fileOpen {
+		keyboard.Focus = ViewerFocus
+		return
+	}
+	keyboard.Focus = SidebarFocus
+}

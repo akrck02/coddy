@@ -115,14 +115,6 @@ func (application *Window) Target() (file workspace.FileReference, inViewer bool
 	return file, found && (application.keyboard.Focus == pane.ViewerFocus || opened), found
 }
 
-func (application *Window) toggleFocus() {
-	if application.keyboard.Focus == pane.SidebarFocus && application.viewer.IsOpen() {
-		application.keyboard.Focus = pane.ViewerFocus
-		return
-	}
-	application.keyboard.Focus = pane.SidebarFocus
-}
-
 func toggleView(view *viewer.Viewer) {
 	switch {
 	case view.Mode != viewer.FileView:

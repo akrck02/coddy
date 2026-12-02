@@ -134,11 +134,11 @@ func editingCommands(application *Window) []shortcut.Command {
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "redo", Icon: "redo-2", Description: "Redo",
 			Do: func() { application.viewer.Apply(func(buffer *text.Buffer) { buffer.Redo() }) }}, Keys: keys("Command+Shift+Z")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "cut", Icon: "scissors", Description: "Cut",
-			Do: func() { application.clipboardEdit(application.frame, cutting) }}, Keys: keys("Command+X")}},
+			Do: func() { clipboardEdit(application.frame, &application.viewer, cutting) }}, Keys: keys("Command+X")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "copy", Icon: "copy", Description: "Copy",
-			Do: func() { application.clipboardEdit(application.frame, copying) }}, Keys: keys("Command+C")}},
+			Do: func() { clipboardEdit(application.frame, &application.viewer, copying) }}, Keys: keys("Command+C")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "paste", Icon: "clipboard", Description: "Paste",
-			Do: func() { application.clipboardEdit(application.frame, pasting) }}, Keys: keys("Command+V")}},
+			Do: func() { clipboardEdit(application.frame, &application.viewer, pasting) }}, Keys: keys("Command+V")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "select-all", Icon: "text-select", Description: "Select all",
 			Do: func() { application.viewer.Apply(func(buffer *text.Buffer) { buffer.SelectAll() }) }}, Keys: keys("Command+A")}},
 		{Topic: topicEditing, Binding: shortcut.Binding{Action: action.Action{ID: "read-only", Icon: "lock", Description: "Read-only: files are only read, or can be edited",
@@ -156,7 +156,7 @@ func generalCommands(application *Window) []shortcut.Command {
 		{Topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "toggle-sidebar", Icon: "panel-left", Description: "Hide the sidebar, the file taking its room, or show it again",
 			Do: func() { application.sidebarFold.toggle(&application.keyboard.Focus, application.viewer.IsOpen()) }}, Keys: keys("Command+Shift+E")}},
 		{Topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "switch-pane", Icon: "arrow-left-right", Description: "Move between the sidebar and the file",
-			Do: application.toggleFocus}, Keys: []shortcut.Press{shortcut.Chord("Tab").WithAnyModifiers(), shortcut.Chord("Command+Tab")}}},
+			Do: func() { application.keyboard.Toggle(application.viewer.IsOpen()) }}, Keys: []shortcut.Press{shortcut.Chord("Tab").WithAnyModifiers(), shortcut.Chord("Command+Tab")}}},
 		{Topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "show-keys", Icon: "keyboard", Description: "These keys",
 			Do: func() { application.settingsScreen.Toggle(settings.Keys) }}, Keys: keys("F1")}},
 		{Topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "show-settings", Icon: "settings", Description: "Settings",
@@ -199,7 +199,7 @@ func projectCommands(application *Window) []shortcut.Command {
 		{Topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "enter-project", Icon: "log-in", Description: "Enter the project: the sidebar lists only its tree",
 			Do: application.enterCurrentProject}, Keys: keys("Command+E")}},
 		{Topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "copy-path", Icon: "clipboard-copy", Description: "Copy the open file's path",
-			Do: func() { application.copyPath(application.frame) }}, Keys: keys("Command+Shift+C")}},
+			Do: func() { copyPath(application.frame, &application.viewer, &application.toast) }}, Keys: keys("Command+Shift+C")}},
 	}
 }
 
@@ -333,7 +333,7 @@ func modeCommands(application *Window) []shortcut.Command {
 			Do: func() { application.setMode(chosen) }}, Keys: keys(fmt.Sprint("Command+", index+1))}})
 	}
 	return append(result, shortcut.Command{Topic: topicModes, Binding: shortcut.Binding{Action: action.Action{ID: "next-mode", Icon: "repeat", Description: "The next mode",
-		Do: func() { application.nextMode() }}, Keys: keys("Command+Shift+0")}})
+		Do: func() { application.setMode(nextMode(application.modes, application.mode)) }}, Keys: keys("Command+Shift+0")}})
 }
 
 // modesOwnCommands are the keys the modes declare, each kept to its mode, its ID named after it.

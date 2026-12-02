@@ -61,3 +61,19 @@ func TestAChosenRowStaysAmongTheRows(test *testing.T) {
 		}
 	}
 }
+
+func TestTheKeyboardGoesToTheViewerOnlyWhileAFileIsOpen(test *testing.T) {
+	var keyboard Keyboard
+	keyboard.Toggle(false)
+	if keyboard.Focus != SidebarFocus {
+		test.Fatal("the keyboard left the sidebar with no file open")
+	}
+	keyboard.Toggle(true)
+	if keyboard.Focus != ViewerFocus {
+		test.Fatal("the keyboard did not go to the file open")
+	}
+	keyboard.Toggle(true)
+	if keyboard.Focus != SidebarFocus {
+		test.Error("the keyboard did not come back to the sidebar")
+	}
+}

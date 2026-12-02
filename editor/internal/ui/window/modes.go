@@ -62,6 +62,9 @@ type modePowers struct {
 	uses     mode.UsesHolder
 }
 
+// covers tells whether what the mode on shows covers the file and the folder.
+func (powers modePowers) covers() bool { return powers.cover != nil && powers.cover.Covers() }
+
 // turnOn makes a mode the one on, for the window and its sidebar, and finds what it can do.
 func (application *Window) turnOn(chosen mode.Mode) {
 	application.mode = chosen
@@ -80,14 +83,14 @@ func (application *Window) turnOn(chosen mode.Mode) {
 	}
 }
 
-// nextMode turns on the next mode on the rail, going round.
-func (application *Window) nextMode() {
-	for index, each := range application.modes {
-		if each == application.mode {
-			application.setMode(application.modes[(index+1)%len(application.modes)])
-			return
+// nextMode is the mode after the one on, on the rail, going round.
+func nextMode(modes []mode.Mode, on mode.Mode) mode.Mode {
+	for index, each := range modes {
+		if each == on {
+			return modes[(index+1)%len(modes)]
 		}
 	}
+	return on
 }
 
 // buildModeRail is the strip on the far left that chooses the mode, one key each. The settings
