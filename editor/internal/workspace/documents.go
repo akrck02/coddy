@@ -3,7 +3,6 @@ package workspace
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -59,7 +58,7 @@ func ReferenceOf(projects []*project.Project, path string) (FileReference, bool)
 	best, bestLength := -1, 0
 	for index, project := range projects {
 		relative, err := filepath.Rel(project.Path, path)
-		if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		if err != nil || !filepath.IsLocal(relative) {
 			continue
 		}
 		if len(project.Path) > bestLength {

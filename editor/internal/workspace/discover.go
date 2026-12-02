@@ -37,7 +37,7 @@ func (workspace *Workspace) discover(folders []string) []*project.Project {
 			continue
 		}
 		places := placesIn(absolute, inside)
-		if len(places) > 0 && !holdsMore(absolute, places) {
+		if len(places) > 0 && !holdsMoreAt(absolute, "", places) {
 			continue // a folder of repositories alone lists only them
 		}
 		seen[absolute] = true
@@ -60,11 +60,8 @@ func placesIn(folder string, repositories []*project.Project) []string {
 	return places
 }
 
-// holdsMore tells whether a folder holds anything visible besides the repositories at places.
-func holdsMore(folder string, places []string) bool {
-	return holdsMoreAt(folder, "", places)
-}
-
+// holdsMoreAt tells whether a folder holds anything visible at a path inside it ("" for itself)
+// besides the repositories at places.
 func holdsMoreAt(folder, at string, places []string) bool {
 	entries, err := os.ReadDir(filepath.Join(folder, filepath.FromSlash(at)))
 	if err != nil {
@@ -90,14 +87,12 @@ func holdsMoreAt(folder, at string, places []string) bool {
 	return false
 }
 
+// insideAny tells whether a folder is one of the projects' or inside one.
 func insideAny(folder string, projects []*project.Project) bool {
-	for _, each := range projects {
+	return slices.ContainsFunc(projects, func(each *project.Project) bool {
 		relative, err := filepath.Rel(each.Path, folder)
-		if err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-			return true
-		}
-	}
-	return false
+		return err == nil && filepath.IsLocal(relative)
+	})
 }
 
 const (

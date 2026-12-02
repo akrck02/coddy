@@ -134,10 +134,7 @@ func (fleet *Fleet) foldersFor(server languageserver.Server) []string {
 
 // hasFileOf tells whether a project has a file a server reads.
 func hasFileOf(project *project.Project, server languageserver.Server) bool {
-	for _, path := range project.Files {
-		if slices.Contains(server.Languages, language.ServerLanguageOf(path)) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(project.Files, func(path string) bool {
+		return slices.Contains(server.Languages, language.ServerLanguageOf(path))
+	})
 }

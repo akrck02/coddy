@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"path/filepath"
+	"slices"
 	"sort"
 
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
@@ -235,16 +236,10 @@ func (project *Project) setChanges(changes []versioncontrol.Change) {
 	}
 }
 
+// sortedUnique sorts paths and drops those twice, in place.
 func sortedUnique(paths []string) []string {
-	sort.Strings(paths)
-	unique := paths[:0]
-	for index, path := range paths {
-		if index > 0 && path == paths[index-1] {
-			continue
-		}
-		unique = append(unique, path)
-	}
-	return unique
+	slices.Sort(paths)
+	return slices.Compact(paths)
 }
 
 // ServerFile is a file a language server wrote in a project.

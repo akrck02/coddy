@@ -6,6 +6,7 @@ package serverfiles
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -129,7 +130,7 @@ func (written *Record) SortOut(loaded *project.Project, workingTree bool) error 
 		}
 	}
 	loaded.SetAsideServerFiles(found)
-	if sameFiles(known, found) {
+	if maps.Equal(known, found) {
 		return nil
 	}
 	if len(found) == 0 {
@@ -172,19 +173,6 @@ func whoWrote(loaded *project.Project, path, text string, known map[string]proje
 	_, wasChanged := snapshot.Changed[path]
 	existed := wasChanged || snapshot.Files[path]
 	return project.ServerFile{Path: path, Server: snapshot.Server, Text: text, Existed: existed}, true
-}
-
-// sameFiles tells whether two records are equal.
-func sameFiles(one, other map[string]project.ServerFile) bool {
-	if len(one) != len(other) {
-		return false
-	}
-	for path, file := range one {
-		if other[path] != file {
-			return false
-		}
-	}
-	return true
 }
 
 func (written *Record) keep() error {

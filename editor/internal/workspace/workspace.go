@@ -79,12 +79,7 @@ func (workspace *Workspace) Clear() {
 
 // ProjectIndex is where the project of a path is among those open, -1 when none is.
 func (workspace *Workspace) ProjectIndex(path string) int {
-	for index, project := range workspace.Projects {
-		if project.Path == path {
-			return index
-		}
-	}
-	return -1
+	return slices.IndexFunc(workspace.Projects, func(project *project.Project) bool { return project.Path == path })
 }
 
 // Unread empties the project at index, to be read again, and returns its path.

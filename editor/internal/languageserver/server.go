@@ -3,6 +3,7 @@ package languageserver
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -91,10 +92,8 @@ func (server Server) setting(section string) any {
 // ServerFor is the server of a language among those given, if one reads it.
 func ServerFor(servers []Server, language string) (Server, bool) {
 	for _, server := range servers {
-		for _, each := range server.Languages {
-			if each == language {
-				return server, true
-			}
+		if slices.Contains(server.Languages, language) {
+			return server, true
 		}
 	}
 	return Server{}, false

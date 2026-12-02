@@ -225,8 +225,7 @@ func buildModelsLine(context *ui.Context, view fleet.View) {
 	if view.Client.Server.Import.Models == nil {
 		return
 	}
-	read := view.Models
-	words, trouble := modelWords(view.BuildTool, read.FromModel, read.Imported, read.KeptAt, read.Why)
+	words, trouble := modelWords(view.BuildTool, view.FromModel, view.Imported, view.ModelsKeptAt, view.ModelsWhy)
 	if words == "" {
 		return
 	}

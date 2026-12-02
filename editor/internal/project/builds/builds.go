@@ -76,19 +76,9 @@ func leftOut(path string, outputs []string) bool {
 // tidy sorts each list and drops what is twice in it.
 func (build *Build) tidy() {
 	for _, list := range []*[]string{&build.Publishes, &build.Depends, &build.NotUnderstood} {
-		sort.Strings(*list)
-		*list = withoutRepeats(*list)
+		slices.Sort(*list)
+		*list = slices.Compact(*list)
 	}
-}
-
-func withoutRepeats(list []string) []string {
-	var kept []string
-	for index, each := range list {
-		if index == 0 || each != list[index-1] {
-			kept = append(kept, each)
-		}
-	}
-	return kept
 }
 
 // Links are, by project index, the indexes of the projects publishing what each depends on.

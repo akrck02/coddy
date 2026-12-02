@@ -43,7 +43,11 @@ type View struct {
 	LeftOut     []LeftOutProject
 	// LastReading is how long a running server took to read the projects the time before; 0 when unknown
 	LastReading time.Duration
-	Models      ModelsRead
+	// FromModel of its projects were read from their kept model and Imported imported; the models
+	// were last kept at ModelsKeptAt, or not, for ModelsWhy
+	FromModel, Imported int
+	ModelsKeptAt        time.Time
+	ModelsWhy           string
 	// BuildTool names, for a server that imports builds, the tool it imports with ("Gradle")
 	BuildTool string
 	// Usage is what it takes, "memory 1.2 GB · index 4.1 GB", while the panel measures it; "" until then
@@ -53,14 +57,6 @@ type View struct {
 	// Released are how many daemons the reader stopped after its last import, at ReleasedAt
 	Released   int
 	ReleasedAt time.Time
-}
-
-// ModelsRead are how a server given its projects' models read them: how many from their kept
-// model and how many imported, when the models were last kept, and why not ("" when they were).
-type ModelsRead struct {
-	FromModel, Imported int
-	KeptAt              time.Time
-	Why                 string
 }
 
 // LeftOutProject is a project a server does not read, and why.
@@ -131,20 +127,8 @@ func (fleet *Fleet) makeViews() []View {
 	}
 	keys := slices.Sorted(maps.Keys(fleet.places)) // so of one server's clients the same one is shown each time
 	for _, key := range keys {
-		if client := fleet.places[key].client; client != nil {
-			view := RunningView(client)
-			each := fleet.places[key]
-			view.Key, view.LeftOut, view.LastReading = key, fleet.Imports.leftOut(client.Server, fleet.models.Workspace.Projects), each.lastReading
-			if imports := client.Server.Import; imports.OwnHome || imports.Models != nil {
-				view.BuildTool = fleet.help.Tool
-			}
-			view.Models = ModelsRead{FromModel: len(each.models.StandIns), Imported: len(each.models.ToImport),
-				KeptAt: each.modelsAt, Why: each.modelsErr}
-			view.Daemons, view.Released, view.ReleasedAt = each.usage.daemons, each.released, each.releasedAt
-			if each.measured {
-				view.Usage = each.usage.text()
-			}
-			add(view)
+		if each := fleet.places[key]; each.client != nil {
+			add(fleet.runningView(key, each))
 		}
 	}
 	for _, key := range keys {
@@ -152,18 +136,31 @@ func (fleet *Fleet) makeViews() []View {
 			add(View{Key: key, Name: each.name, State: Starting, Headline: "Starting", Fraction: -1})
 		}
 	}
-	for name, server := range fleet.servers {
-		if other := server.waitsOn; other != "" {
-			add(View{Name: name, State: Starting, Headline: "Waits for " + other, Fraction: -1,
-				Why: "It starts once " + other + " has imported the projects, so the two do not import at once."})
-		}
-	}
 	fleet.addStoppedViews(add)
 	sort.SliceStable(views, func(first, second int) bool { return views[first].Name < views[second].Name })
 	return views
 }
 
-// addStoppedViews adds the servers that do not run: resting, not installed, or failed.
+// runningView is a running server with what the fleet knows of it: the projects it leaves out,
+// how it read their models, what it takes and the daemons stopped after its imports.
+func (fleet *Fleet) runningView(key string, each *place) View {
+	client := each.client
+	view := RunningView(client)
+	view.Key, view.LeftOut, view.LastReading = key, fleet.Imports.leftOut(client.Server, fleet.models.Workspace.Projects), each.lastReading
+	if imports := client.Server.Import; imports.OwnHome || imports.Models != nil {
+		view.BuildTool = fleet.help.Tool
+	}
+	view.FromModel, view.Imported = len(each.models.StandIns), len(each.models.ToImport)
+	view.ModelsKeptAt, view.ModelsWhy = each.modelsAt, each.modelsErr
+	view.Daemons, view.Released, view.ReleasedAt = each.usage.daemons, each.released, each.releasedAt
+	if each.measured {
+		view.Usage = each.usage.text()
+	}
+	return view
+}
+
+// addStoppedViews adds the servers that do not run: resting, waiting for another, not installed,
+// or failed.
 func (fleet *Fleet) addStoppedViews(add func(View)) {
 	for _, each := range fleet.places {
 		if each.resting {
@@ -172,13 +169,14 @@ func (fleet *Fleet) addStoppedViews(add func(View)) {
 		}
 	}
 	for name, server := range fleet.servers {
-		if server.missing {
+		switch {
+		case server.waitsOn != "":
+			add(View{Name: name, State: Starting, Headline: "Waits for " + server.waitsOn, Fraction: -1,
+				Why: "It starts once " + server.waitsOn + " has imported the projects, so the two do not import at once."})
+		case server.missing:
 			declared, _ := fleet.Named(name)
 			add(server.view(name, declared.Install))
-		}
-	}
-	for name, server := range fleet.servers {
-		if server.failed != "" {
+		case server.failed != "":
 			add(View{Name: name, State: Broken, Headline: "Did not start", Fraction: -1, Why: server.failed})
 		}
 	}

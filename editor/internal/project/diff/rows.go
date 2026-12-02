@@ -18,13 +18,6 @@ func (row Row) IsFold() bool { return row.Folded > 0 }
 // Rows folds unchanged lines further than context from a change, but the folds opened (by
 // their start in the diff). A negative context shows all.
 func Rows(diff []versioncontrol.DiffLine, context int, opened map[int]bool) []Row {
-	rows := make([]Row, 0, len(diff))
-	if context < 0 {
-		for _, line := range diff {
-			rows = append(rows, Row{Line: line})
-		}
-		return rows
-	}
 	return foldRows(diff, nearChanges(diff, context), opened)
 }
 
@@ -51,8 +44,15 @@ func foldRows(diff []versioncontrol.DiffLine, near []bool, opened map[int]bool) 
 	return rows
 }
 
+// nearChanges tells which lines are within context of a change; every one for a negative context.
 func nearChanges(diff []versioncontrol.DiffLine, context int) []bool {
 	near := make([]bool, len(diff))
+	if context < 0 {
+		for index := range near {
+			near[index] = true
+		}
+		return near
+	}
 	lastChange := -1 << 30
 	for index, line := range diff {
 		if line.Kind != versioncontrol.Context {
@@ -93,28 +93,24 @@ func FocusRows(count int, focus map[int]bool, context int, opened map[int]bool) 
 
 // FocusStarts are the rows where a run of lines in focus starts, to jump from one to the next.
 func FocusStarts(rows []Row, focus map[int]bool) []int {
-	var starts []int
-	previous := false
-	for index, row := range rows {
-		inFocus := !row.IsFold() && focus[row.Line.NewNumber]
-		if inFocus && !previous {
-			starts = append(starts, index)
-		}
-		previous = inFocus
-	}
-	return starts
+	return runStarts(rows, func(line versioncontrol.DiffLine) bool { return focus[line.NewNumber] })
 }
 
 // HunkStarts are the rows where a run of changes starts, to jump from one to the next.
 func HunkStarts(rows []Row) []int {
+	return runStarts(rows, func(line versioncontrol.DiffLine) bool { return line.Kind != versioncontrol.Context })
+}
+
+// runStarts are the rows where a run of lines that are in it starts; a fold ends a run.
+func runStarts(rows []Row, in func(versioncontrol.DiffLine) bool) []int {
 	var starts []int
-	previousChanged := false
+	previous := false
 	for index, row := range rows {
-		changed := !row.IsFold() && row.Line.Kind != versioncontrol.Context
-		if changed && !previousChanged {
+		inRun := !row.IsFold() && in(row.Line)
+		if inRun && !previous {
 			starts = append(starts, index)
 		}
-		previousChanged = changed
+		previous = inRun
 	}
 	return starts
 }

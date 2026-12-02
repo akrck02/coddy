@@ -106,13 +106,7 @@ func depth(relative string) int {
 	if relative == "." {
 		return 0
 	}
-	count := 1
-	for _, character := range relative {
-		if character == filepath.Separator {
-			count++
-		}
-	}
-	return count
+	return strings.Count(relative, string(filepath.Separator)) + 1
 }
 
 // IndexesSize is how many bytes a server's indexes take in its data folder.

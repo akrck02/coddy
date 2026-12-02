@@ -5,7 +5,6 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -52,12 +51,6 @@ func (running *work) note(value workNote) {
 	}
 }
 
-// progressNote is the $/progress a server sends: a begin, a report or an end of a piece of work.
-type progressNote struct {
-	Token json.RawMessage `json:"token"`
-	Value workNote        `json:"value"`
-}
-
 // workNote is what a $/progress says of its work.
 type workNote struct {
 	Kind       string `json:"kind"`
@@ -66,9 +59,12 @@ type workNote struct {
 	Percentage *int   `json:"percentage"`
 }
 
-// noteProgress follows the work a server reports by $/progress: begin, report and end.
+// noteProgress follows the work a server reports by $/progress, by its token: begin, report and end.
 func (client *Client) noteProgress(params json.RawMessage) {
-	var progress progressNote
+	var progress struct {
+		Token json.RawMessage `json:"token"`
+		Value workNote        `json:"value"`
+	}
 	if json.Unmarshal(params, &progress) != nil {
 		return
 	}
@@ -364,7 +360,7 @@ func (report *report) noteFolder(folder string, add bool) bool {
 func (report *report) Folders() []string {
 	report.lock.Lock()
 	defer report.lock.Unlock()
-	return report.sortedFolders()
+	return slices.Sorted(maps.Keys(report.folders))
 }
 
 // HasFolder tells whether a server already reads a workspace folder.
@@ -374,16 +370,11 @@ func (report *report) HasFolder(folder string) bool {
 	return report.folders[folder]
 }
 
-// sortedFolders are the workspace folders, sorted, the lock held.
-func (report *report) sortedFolders() []string {
-	return slices.Sorted(maps.Keys(report.folders))
-}
-
 // Progress is what the server is doing now.
 func (report *report) Progress() Progress {
 	report.lock.Lock()
 	defer report.lock.Unlock()
-	folders := report.sortedFolders()
+	folders := slices.Sorted(maps.Keys(report.folders))
 	progress := Progress{Phase: "ready", Percent: -1, Started: report.started, Since: report.started,
 		Log: append([]Message(nil), report.log...)}
 	// a project read from its model is not imported: it counts as done from the start
@@ -426,9 +417,8 @@ func (report *report) projectStates(folders []string, now time.Time) []ProjectPr
 		} else if len(report.imported) > 0 && busy {
 			state.State, state.Took = "waiting", 0
 		}
-		states = append(states, state)
+		states = append(states, state) // in the folders' order, sorted
 	}
-	sort.Slice(states, func(first, second int) bool { return states[first].Path < states[second].Path })
 	return states
 }
 
