@@ -144,7 +144,9 @@ from the models, or a new method on the pane's interface and its answer in `pane
 What only some windows can do, such as going to a definition (`viewer.Navigator`) or reading what
 files declare (`sidebar.DeclarationReader`), is an interface of its own beside `Window`. The pane checks for it
 and does without it when it is missing, so a test's window only has to answer what every window
-answers. `panes.go` checks at build time that the reader's window has every such power.
+answers. `panes.go` checks at build time that the reader's window has every such power. A power
+that a mode has, such as the review's button in the file's header (`viewer.Marker`), is the
+mode itself, handed to the pane that draws it.
 
 ## Adding a language, a server, a theme, a mode or a plugin
 

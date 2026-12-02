@@ -2,6 +2,7 @@ package window
 
 import (
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
+	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
@@ -13,7 +14,7 @@ import (
 // The window has every power the panes may look for: a name changed on either side would
 // otherwise leave the power out without a word.
 var (
-	_ viewer.Marker       = (*Window)(nil)
+	_ viewer.Marker       = mode.WithFileButton(nil) // the mode's button is the header's
 	_ usesearch.Host      = (*Window)(nil)
 	_ navigation.Host     = (*Window)(nil)
 	_ sidebar.ServerFiles = (*Window)(nil)
@@ -42,25 +43,6 @@ func (application *Window) OpenedFile() (workspace.FileReference, bool) {
 // IsOpened tells whether the viewer shows a file.
 func (application *Window) IsOpened(file workspace.FileReference) bool {
 	return application.viewer.IsOpen() && application.viewer.Reference == file
-}
-
-// FileButton is the viewer header's button for a file, from the mode on; none when it has none.
-func (application *Window) FileButton(file workspace.FileReference) (viewer.Button, bool) {
-	if owner := application.powers.button; owner != nil {
-		return owner.FileButton(file)
-	}
-	return viewer.Button{}, false
-}
-
-// PressFileButton presses the header's button for the file open, moving on as a reviewer would.
-func (application *Window) PressFileButton(file workspace.FileReference) {
-	owner := application.powers.button
-	if owner == nil {
-		return
-	}
-	if _, shown := owner.FileButton(file); shown {
-		owner.Press(file, true)
-	}
 }
 
 // ListEveryFile turns to the first mode that lists every file. It is asked by the sidebar while

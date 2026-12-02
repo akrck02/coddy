@@ -35,9 +35,10 @@ type Window interface {
 
 // Marker is a window that puts a button of its own in the header for a file, such as Viewed.
 type Marker interface {
-	// FileButton is the button for a file, if it has one; PressFileButton presses it.
+	// FileButton is the button for a file, if it has one; Press presses it, moveOn going on to
+	// the next file.
 	FileButton(file workspace.FileReference) (button Button, shown bool)
-	PressFileButton(file workspace.FileReference)
+	Press(file workspace.FileReference, moveOn bool)
 }
 
 // Navigator knows where names are declared and what they are.

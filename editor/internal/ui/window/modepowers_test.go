@@ -6,7 +6,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
-	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // bareMode does only what every mode does: it lists the files and nothing else.
@@ -23,11 +22,9 @@ func (bareMode) ShowsChanges() bool                      { return false }
 func TestAPowerAModeLacksIsNotOffered(test *testing.T) {
 	application := New(Settings{Folders: []string{makeRepository(test)}, WorkingTree: true, Synchronous: true}, bareMode{})
 	window := newWindow(test, application)
-	file := workspace.FileReference{Project: 0, Path: "src/lamp.go"}
-	if _, shown := application.FileButton(file); shown {
+	if application.powers.button != nil {
 		test.Error("a mode with no file button has one in the viewer's header")
 	}
-	application.PressFileButton(file) // nothing to press: it must not stop the reader
 	if progress := application.progress(); progress.Total != 0 || progress.Words != "" {
 		test.Errorf("a mode with no work to count shows %d in the status bar, %q", progress.Total, progress.Words)
 	}

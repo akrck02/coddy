@@ -443,8 +443,8 @@ func TestTheFilesModeHasNothingOfTheReview(test *testing.T) {
 	if application.mode.Name() != "Files" {
 		test.Fatalf("the reader started in the %s mode, want Files", application.mode.Name())
 	}
-	if button, shown := application.FileButton(file); shown {
-		test.Errorf("the files mode shows the review's %q in the bar", button.Tip)
+	if application.powers.button != nil {
+		test.Error("the files mode shows a button of its own in the bar")
 	}
 	if application.progress().Total > 0 {
 		test.Error("the files mode counts the files viewed in the status bar")

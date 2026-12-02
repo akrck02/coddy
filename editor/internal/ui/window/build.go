@@ -203,7 +203,7 @@ func openFileTitle(view *viewer.Viewer) title.File {
 
 // BuildFileButtons are the buttons of the file open, for the title bar.
 func (application *Window) BuildFileButtons(context *ui.Context, compact bool) {
-	title.BuildButtons(context, application, &application.keyboard, &application.viewer, compact, application.mode.ShowsChanges())
+	title.BuildButtons(context, application.powers.button, &application.keyboard, &application.viewer, compact, application.mode.ShowsChanges())
 }
 
 // FileButtonsWidth is how wide the file's buttons are.

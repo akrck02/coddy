@@ -9,7 +9,7 @@ import (
 
 // BuildButtons are the ways to show the file open in a view: its language, Markdown formatted or not, and
 // while reviewing a changed file, its changes' controls.
-func BuildButtons(context *ui.Context, window viewer.Window, keyboard *pane.Keyboard, view *viewer.Viewer, compact, reviewing bool) {
+func BuildButtons(context *ui.Context, marker viewer.Marker, keyboard *pane.Keyboard, view *viewer.Viewer, compact, reviewing bool) {
 	document := view.Document
 	if document == nil {
 		return
@@ -21,7 +21,7 @@ func BuildButtons(context *ui.Context, window viewer.Window, keyboard *pane.Keyb
 		buildFormatSwitch(context, view)
 	}
 	if reviewing && document.Changed && !view.Formatted() {
-		buildViewButtons(context, window, keyboard, view, compact)
+		buildViewButtons(context, marker, keyboard, view, compact)
 	}
 }
 
@@ -45,7 +45,7 @@ func ButtonsWidth(context *ui.Context, view *viewer.Viewer, compact, reviewing b
 }
 
 // buildViewButtons offers the ways to show a changed file; a narrow view drops the folding's word.
-func buildViewButtons(context *ui.Context, window viewer.Window, keyboard *pane.Keyboard, view *viewer.Viewer, compact bool) {
+func buildViewButtons(context *ui.Context, marker viewer.Marker, keyboard *pane.Keyboard, view *viewer.Viewer, compact bool) {
 	context.Box(ui.Layout{Width: ui.Fixed(6)}, nil)
 	if len(view.Hunks) > 0 {
 		buildHunkArrows(context, keyboard)
@@ -63,13 +63,12 @@ func buildViewButtons(context *ui.Context, window viewer.Window, keyboard *pane.
 		}
 	}
 	buildViewSwitch(context, keyboard, view)
-	marker, marks := window.(viewer.Marker)
-	if !marks {
+	if marker == nil {
 		return
 	}
 	if button, shown := marker.FileButton(view.Reference); shown {
 		if context.ToolButton(button.Icon, "", button.Tip, button.On) {
-			marker.PressFileButton(view.Reference)
+			marker.Press(view.Reference, true) // moving on, as a reviewer would
 		}
 	}
 }
