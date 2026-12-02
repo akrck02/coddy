@@ -15,7 +15,7 @@ import (
 func TestEveryCommandHasAnIdOfItsOwn(test *testing.T) {
 	application, _ := readerOfUses(test)
 	seen := map[string]string{}
-	for _, each := range application.allCommands() {
+	for _, each := range application.commands.Commands() {
 		if each.ID == "" {
 			test.Errorf("%q has no id", each.Description)
 		}

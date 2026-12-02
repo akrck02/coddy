@@ -55,7 +55,7 @@ func TestTheKeyboardGoingToTheFoldedSidebarBringsItBack(test *testing.T) {
 	application, window := editingAFile(test)
 	window.Frames(2)
 	press(window, input.KeyE, input.KeySuper, input.KeyShift)
-	if !application.Preferences().SidebarFolded || !application.editing() {
+	if !application.Preferences().SidebarFolded || !application.Editing() {
 		test.Fatal("⌘⇧E while editing did not fold the sidebar, or stopped the editing")
 	}
 	press(window, input.KeyS)

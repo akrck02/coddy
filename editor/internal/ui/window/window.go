@@ -197,10 +197,11 @@ type Window struct {
 	uses      usesearch.Uses
 	navigator *navigation.Navigator
 	// waiting is the server a question waits for while it reads the projects, to say so
-	waiting   navigation.Waiting
-	themeSet  bool
-	questions questions
-	servers   *fleet.Fleet
+	waiting  navigation.Waiting
+	themeSet bool
+	// edits keeps the edits of the file open safe
+	edits   edits
+	servers *fleet.Fleet
 	// serversWrote is what servers wrote in the repositories, kept across starts of the reader
 	serversWrote *serverfiles.Record
 }
@@ -241,6 +242,9 @@ func New(settings Settings, first mode.Mode, others ...mode.Mode) *Window {
 	application.startThemes(settings)
 	application.plugins = plugincards.NewInstalled(settings.Plugins, settings.PluginsFolder, application.work, application.toast.Say, application.tellProblem)
 	application.viewer = viewer.New(application.models) // before the modes: the one on gives it its page
+	application.edits = edits{viewer: &application.viewer, workspace: &application.workspace, toast: &application.toast,
+		readOnly: &application.settings.ReadOnly, readOnlyHint: func() string { return application.Binding("read-only").Hint() },
+		reload: application.reload, reopen: application.OpenFile}
 	application.viewer.Navigator = application.navigator
 	application.startModes(modes, settings.Mode)
 	application.startSettingsScreen()

@@ -98,7 +98,7 @@ func overlaysOf(application *Window) []overlay {
 		{func() bool { return application.base.Open }, application.buildBaseDialog},
 		{application.pluginMenu.DialogOpen, application.pluginMenu.BuildDialog},
 		{application.serversPanel.IsOpen, application.serversPanel.BuildPanel},
-		{func() bool { return application.questions.unsaved.Open || application.questions.conflict.Open }, application.buildQuestions},
+		{application.edits.asking, application.edits.build},
 	}
 }
 

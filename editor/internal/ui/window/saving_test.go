@@ -19,7 +19,7 @@ func editingKeeper(test *testing.T) (*Window, *uitest.Window, string) {
 	window := newWindow(test, application)
 	application.focus = viewerPane
 	application.viewer.SetMode(viewer.FileView)
-	if !application.editing() {
+	if !application.Editing() {
 		test.Fatal("keeper.go is not being edited")
 	}
 	return application, window, filepath.Join(application.workspace.Projects[0].Path, "src", "keeper.go")
@@ -53,7 +53,7 @@ func TestSavingAFileChangedOnDiskAsks(test *testing.T) {
 	typeText(window, "x")
 	os.WriteFile(path, []byte("theirs\n"), 0o644)
 	press(window, input.KeyS, input.KeySuper)
-	if !application.questions.conflict.Open {
+	if !application.edits.conflict.Open {
 		test.Fatal("saving over a file changed on disk did not ask")
 	}
 	if content, _ := os.ReadFile(path); string(content) != "theirs\n" {
@@ -80,16 +80,16 @@ func TestClosingAnEditedFileAsks(test *testing.T) {
 	application, window, path := editingKeeper(test)
 	typeText(window, "x")
 	other := workspace.FileReference{Project: 0, Path: "src/lamp.go"}
-	application.openFile(other)
+	application.OpenFile(other)
 	window.Frames(2)
-	if !application.questions.unsaved.Open || application.viewer.Reference == other {
+	if !application.edits.unsaved.Open || application.viewer.Reference == other {
 		test.Fatal("opening another file did not ask about the edits")
 	}
 	answer(test, window, "Cancel")
 	if application.viewer.Reference == other || !application.viewer.Editing.Unsaved() {
 		test.Fatal("cancelling lost the file or its edits")
 	}
-	application.openFile(other)
+	application.OpenFile(other)
 	window.Frames(2)
 	answer(test, window, "Don't save")
 	if application.viewer.Reference != other {
@@ -104,7 +104,7 @@ func TestQuittingWithEditsAsks(test *testing.T) {
 	application, window, _ := editingKeeper(test)
 	typeText(window, "x")
 	press(window, input.KeyQ, input.KeySuper)
-	if !application.questions.unsaved.Open {
+	if !application.edits.unsaved.Open {
 		test.Error("⌘Q with edits not saved did not ask")
 	}
 }
@@ -135,7 +135,7 @@ func TestSavingAfterReadingAgainStillAsksAboutAChangeOnDisk(test *testing.T) {
 	os.WriteFile(path, []byte("theirs\n"), 0o644)
 	press(window, input.KeyR, input.KeySuper)
 	press(window, input.KeyS, input.KeySuper)
-	if !application.questions.conflict.Open {
+	if !application.edits.conflict.Open {
 		test.Error("after ⌘R, saving overwrote a change on disk without asking")
 	}
 	if content, _ := os.ReadFile(path); string(content) != "theirs\n" {
@@ -147,7 +147,7 @@ func TestCountingOnlyCommitsAsksBeforeLosingEdits(test *testing.T) {
 	application, window, _ := editingKeeper(test)
 	typeText(window, "x")
 	press(window, input.KeyW, input.KeySuper, input.KeyShift)
-	if !application.questions.unsaved.Open || !application.workspace.WorkingTree {
+	if !application.edits.unsaved.Open || !application.workspace.WorkingTree {
 		test.Fatal("⌘⇧W read the files again without asking about the edits")
 	}
 	answer(test, window, "Cancel")
@@ -164,7 +164,7 @@ func TestSavingWhileTheFileIsReadAgainDoesNotCrash(test *testing.T) {
 	if !strings.HasPrefix(application.viewer.Editing.Buffer.Text(), "xd") || application.viewer.Mode != viewer.FileView {
 		test.Error("a letter typed while the file was read again ran a command")
 	}
-	if !application.save() {
+	if !application.edits.save() {
 		test.Error("the edits could not be saved while the file was read again")
 	}
 }
@@ -177,7 +177,7 @@ func TestSavingInTheReviewModeKeepsTheWholeFile(test *testing.T) {
 	press(window, input.KeyD, input.KeySuper)
 	typeText(window, "// ")
 	press(window, input.KeyS, input.KeySuper)
-	if application.viewer.Mode != viewer.FileView || !application.editing() {
+	if application.viewer.Mode != viewer.FileView || !application.Editing() {
 		test.Error("saving went back to the diff and stopped editing")
 	}
 }
@@ -187,7 +187,7 @@ func TestSavingFromTheQuestionAfterAConflictStillOpensTheOtherFile(test *testing
 	typeText(window, "x")
 	os.WriteFile(path, []byte("theirs\n"), 0o644)
 	other := workspace.FileReference{Project: 0, Path: "src/lamp.go"}
-	application.openFile(other)
+	application.OpenFile(other)
 	window.Frames(2)
 	answer(test, window, "Save")
 	answer(test, window, "Keep mine")
@@ -202,14 +202,14 @@ func TestEscOnTheQuestionAboutEditsForgetsWhatWasAskedFor(test *testing.T) {
 	application, window, path := editingKeeper(test)
 	typeText(window, "x")
 	edited := application.viewer.Reference
-	application.openFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
+	application.OpenFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
 	window.Frames(2)
-	if !application.questions.unsaved.Open {
+	if !application.edits.unsaved.Open {
 		test.Fatal("opening another file did not ask about the edits")
 	}
 	press(window, input.KeyEscape)
 	window.Frames(2)
-	if application.questions.unsaved.Open || application.viewer.Reference != edited || !application.viewer.Editing.Unsaved() {
+	if application.edits.unsaved.Open || application.viewer.Reference != edited || !application.viewer.Editing.Unsaved() {
 		test.Fatal("Esc did not leave the edited file open with its edits")
 	}
 	if err := os.WriteFile(path, []byte("theirs\n"), 0o644); err != nil {

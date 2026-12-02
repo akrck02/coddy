@@ -2,6 +2,7 @@ package window
 
 import (
 	"fmt"
+	platform "github.com/akrck02/go-ui/window"
 	"slices"
 	"strings"
 
@@ -32,7 +33,7 @@ func (application *Window) handleKeys(context *ui.Context) bool {
 		return false // the keys pressed become a command's, in the settings
 	}
 	dialogOpen := application.ModalOpen() || context.WantsKeyboard()
-	typing := application.editing()
+	typing := application.Editing()
 	pressed, found := application.commands.Pressed(application.keys, typing, func(each shortcut.Command) bool {
 		return application.answers(each, dialogOpen)
 	})
@@ -57,9 +58,9 @@ func (application *Window) isIn(where shortcut.Place) bool {
 	case inSidebar:
 		return application.focus == sidebarPane
 	case inViewer:
-		return application.focus == viewerPane && !application.editing()
+		return application.focus == viewerPane && !application.Editing()
 	case editing:
-		return application.editing()
+		return application.Editing()
 	case inFinder:
 		return application.finder.Open
 	case inSettings:
@@ -118,7 +119,7 @@ func (application *Window) editingCommands() []shortcut.Command {
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "stop-editing", Icon: "pencil-off", Description: "Stop editing: the sidebar takes the keyboard",
 			Do: func() { application.focus = sidebarPane }}, Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()}}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "save", Icon: "save", Description: "Save",
-			Do: func() { application.save() }}, Keys: keys("Command+S")}},
+			Do: func() { application.edits.save() }}, Keys: keys("Command+S")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "undo", Icon: "undo-2", Description: "Undo",
 			Do: func() { application.viewer.Apply(func(buffer *text.Buffer) { buffer.Undo() }) }}, Keys: keys("Command+Z")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "redo", Icon: "redo-2", Description: "Redo",
@@ -140,7 +141,7 @@ func (application *Window) editingCommands() []shortcut.Command {
 func (application *Window) generalCommands() []shortcut.Command {
 	return []shortcut.Command{
 		{Topic: topicWindow, InDialogs: true, Binding: shortcut.Binding{Action: action.Action{ID: "quit", Icon: "log-out", Description: "Quit",
-			Do: application.quit}, Keys: keys("Command+Q")}},
+			Do: func() { application.edits.keep(platform.Quit) }}, Keys: keys("Command+Q")}},
 		{Topic: topicWindow, InDialogs: true, Binding: shortcut.Binding{Action: action.Action{ID: "full-screen", Icon: "maximize", Description: "The whole screen, or a window again",
 			Do: func() { application.frame.SetFullscreen(!application.frame.Fullscreen()) }}, Keys: keys("F11")}},
 		{Topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "toggle-sidebar", Icon: "panel-left", Description: "Hide the sidebar, the file taking its room, or show it again",
@@ -210,9 +211,9 @@ func (application *Window) changeCommands() []shortcut.Command {
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "toggle-diff", Icon: "git-compare-arrows", Description: "Diff or the whole file",
 			Do: application.toggleView}, Keys: keys("Command+D")}},
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "only-changes", Icon: "filter", Description: "Only the changes, projects and files, or everything (sidebar and finder)",
-			Do: func() { application.setOnlyChanged(!application.OnlyChanged()) }}, Keys: keys("Command+Shift+G")}},
+			Do: func() { application.setOnlyChanged(!application.sidebar.OnlyChanged()) }}, Keys: keys("Command+Shift+G")}},
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "working-tree", Icon: "file-pen-line", Description: "Count the changes not committed yet, or only commits",
-			Do: func() { application.keepingEdits(application.toggleWorkingTree) }}, Keys: keys("Command+Shift+W")}},
+			Do: func() { application.edits.keep(application.toggleWorkingTree) }}, Keys: keys("Command+Shift+W")}},
 	}
 }
 
@@ -368,9 +369,6 @@ func (application *Window) ownCommands() []shortcut.Command {
 	}
 	return own
 }
-
-// allCommands are every command in the order tried, made when the modes start or a key changes.
-func (application *Window) allCommands() []shortcut.Command { return application.commands.Commands() }
 
 // The topics are the sections of the keys screen a command is listed in, in the order they show.
 const (

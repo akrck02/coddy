@@ -29,7 +29,7 @@ func (application *Window) Candidates() []finder.Candidate { return application.
 // Searchable tells whether the finder's content search looks in a project.
 func (application *Window) Searchable(index int) bool {
 	project := application.workspace.Projects[index]
-	return project.Loaded && !application.Hidden(project) && application.inScope(workspace.FileReference{Project: index})
+	return project.Loaded && !application.Hidden(project) && application.Shows(workspace.FileReference{Project: index})
 }
 
 // OpenAt opens a file at a line, shows it in the sidebar and gives it the keyboard.
@@ -38,9 +38,6 @@ func (application *Window) OpenAt(file workspace.FileReference, line int) {
 	application.sidebar.RevealFile(application, file)
 	application.focus = viewerPane
 }
-
-// OpenFile shows a file in the viewer.
-func (application *Window) OpenFile(file workspace.FileReference) { application.openFile(file) }
 
 // OpenedFile is the file the viewer shows, if any.
 func (application *Window) OpenedFile() (workspace.FileReference, bool) {
@@ -86,12 +83,9 @@ func (application *Window) ListEveryFile() {
 // ChangedFiles are the files the development changed, in the order n goes through them.
 func (application *Window) ChangedFiles() []workspace.FileReference { return application.changedOrder }
 
-// Shows tells whether a file is in the project entered, if any.
-func (application *Window) Shows(file workspace.FileReference) bool { return application.inScope(file) }
-
 // Reveal opens a file and shows it in the sidebar.
 func (application *Window) Reveal(file workspace.FileReference) {
-	application.openFile(file)
+	application.OpenFile(file)
 	application.sidebar.RevealFile(application, file)
 }
 

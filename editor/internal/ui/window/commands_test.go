@@ -30,7 +30,7 @@ func shadows(first, second shortcut.Command) bool {
 
 // An inner place's key may come before the window's same key.
 func TestNoTwoCommandsShareAKeyInOnePlace(test *testing.T) {
-	commands := newReader(Settings{Synchronous: true}).allCommands()
+	commands := newReader(Settings{Synchronous: true}).commands.Commands()
 	for firstIndex, first := range commands {
 		for secondIndex := firstIndex; secondIndex < len(commands); secondIndex++ {
 			second := commands[secondIndex]
@@ -57,7 +57,7 @@ func TestNoTwoCommandsShareAKeyInOnePlace(test *testing.T) {
 // A mistyped text would name no keys and run nothing.
 func TestEveryKeyDeclaredNamesAKey(test *testing.T) {
 	application, _ := readerOfUses(test)
-	for _, each := range application.allCommands() {
+	for _, each := range application.commands.Commands() {
 		for _, press := range each.Keys {
 			if press.Key == input.KeyUnknown {
 				test.Errorf("%q has a key that names none", each.Description)
@@ -84,7 +84,7 @@ func TestTheHelpListsEveryCommand(test *testing.T) {
 		texts = append(texts, window.Texts()...)
 	}
 	shown := strings.Join(strings.Fields(strings.Join(texts, " ")), " ")
-	for _, command := range application.allCommands() {
+	for _, command := range application.commands.Commands() {
 		if command.Owner != "" && command.Owner != application.mode.Name() {
 			continue // a key of another mode, listed while that mode is on
 		}
@@ -102,7 +102,7 @@ func TestTheHelpListsEveryCommand(test *testing.T) {
 
 // Every command of the whole window keeps a key that types nothing.
 func TestNoCommandTakesAKeyThatTypesWhileEditing(test *testing.T) {
-	for _, command := range newReader(Settings{Synchronous: true}).allCommands() {
+	for _, command := range newReader(Settings{Synchronous: true}).commands.Commands() {
 		working := 0
 		for _, press := range command.Keys {
 			if !press.Types() {
@@ -125,7 +125,7 @@ func editingAFile(test *testing.T) (*Window, *uitest.Window) {
 	window := newWindow(test, application)
 	application.focus = viewerPane
 	application.viewer.SetMode(viewer.FileView)
-	if !application.editing() {
+	if !application.Editing() {
 		test.Fatal("the file open is not being edited")
 	}
 	return application, window
@@ -146,7 +146,7 @@ func TestAPlainLetterRunsNoCommandWhileEditing(test *testing.T) {
 func TestEscStopsEditing(test *testing.T) {
 	application, window := editingAFile(test)
 	press(window, input.KeyEscape)
-	if application.editing() || application.focus != sidebarPane {
+	if application.Editing() || application.focus != sidebarPane {
 		test.Error("Esc did not give the keyboard to the sidebar")
 	}
 }
@@ -169,7 +169,7 @@ func TestTheCodeScrolledAwayFromTheCaretStaysWhereItWasScrolled(test *testing.T)
 // Such a key is typed into a field by mistake, and is another letter on other keyboards.
 func TestNoShortcutIsALetterNumberOrSignAlone(test *testing.T) {
 	application, _ := readerOfUses(test)
-	for _, each := range application.allCommands() {
+	for _, each := range application.commands.Commands() {
 		for _, press := range each.Keys {
 			if !shortcut.Safe(press) {
 				test.Errorf("%q runs %q alone", shortcut.Label(press), each.Description)

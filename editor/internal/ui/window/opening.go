@@ -6,13 +6,13 @@ import (
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
-// openFile opens a file in the viewer, read on another goroutine, once unsaved edits are safe.
-func (application *Window) openFile(reference workspace.FileReference) {
+// OpenFile opens a file in the viewer, read on another goroutine, once unsaved edits are safe.
+func (application *Window) OpenFile(reference workspace.FileReference) {
 	if reference.Project < 0 || reference.Project >= len(application.workspace.Projects) {
 		return
 	}
 	if application.viewer.Editing.Unsaved() && reference != application.viewer.Reference {
-		application.keepingEdits(func() { application.openFile(reference) })
+		application.edits.keep(func() { application.OpenFile(reference) })
 		return
 	}
 	project := application.workspace.Projects[reference.Project]
@@ -40,7 +40,7 @@ func (application *Window) openFile(reference workspace.FileReference) {
 // OpenFileAt opens a file and shows one of its lines, marked; 0 shows its top (or first change).
 func (application *Window) OpenFileAt(reference workspace.FileReference, line int) {
 	application.viewer.GoTo = line
-	application.openFile(reference)
+	application.OpenFile(reference)
 	view := &application.viewer
 	if view.GoTo > 0 && view.Document != nil && view.Reference == reference {
 		view.RevealLine(view.GoTo)
@@ -51,7 +51,7 @@ func (application *Window) OpenFileAt(reference workspace.FileReference, line in
 func (application *Window) stepChangedFile(step int) {
 	var order []workspace.FileReference
 	for _, reference := range application.changedOrder {
-		if application.inScope(reference) && !application.sidebar.LeavesOut(application.workspace.Projects[reference.Project], reference.Path) {
+		if application.Shows(reference) && !application.sidebar.LeavesOut(application.workspace.Projects[reference.Project], reference.Path) {
 			order = append(order, reference)
 		}
 	}
@@ -70,7 +70,7 @@ func (application *Window) stepChangedFile(step int) {
 		next = len(order) - 1
 	}
 	next = (next + len(order)) % len(order)
-	application.openFile(order[next])
+	application.OpenFile(order[next])
 	application.sidebar.RevealFile(application, order[next])
 }
 
@@ -79,7 +79,7 @@ func (application *Window) openByLabel(label string) {
 	for _, candidate := range application.candidates {
 		if candidate.Label == label {
 			reference := workspace.FileReference{Project: candidate.Project, Path: candidate.Path}
-			application.openFile(reference)
+			application.OpenFile(reference)
 			application.sidebar.RevealFile(application, reference)
 			application.focus = viewerPane
 			return

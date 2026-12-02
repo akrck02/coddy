@@ -20,9 +20,6 @@ func newSidebar(settings Settings, models pane.Models) sidebar.Sidebar {
 // it is hidden, and always in a mode that lists only the changes.
 func (application *Window) ShowsStatus() bool { return application.sidebar.ShowsStatus() }
 
-// OnlyChanged tells whether only the projects with changes are shown, to remember it.
-func (application *Window) OnlyChanged() bool { return application.sidebar.OnlyChanged() }
-
 // buildSidebar is the sidebar, as wide as it was left, with the line after it.
 func (application *Window) buildSidebar(context *ui.Context) {
 	// at most two fifths of the window, so the code keeps its room in a narrow one

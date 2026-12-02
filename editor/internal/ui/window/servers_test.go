@@ -112,7 +112,7 @@ func TestAServerStartsOnFirstUse(test *testing.T) {
 	if runningCount(application) != 0 {
 		test.Fatal("a server started before a file of its language was opened")
 	}
-	application.openFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
+	application.OpenFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
 	window.Frames(2)
 	if runningCount(application) != 1 || !logSays(test, log, "opened lamp.go package lamp") {
 		test.Fatalf("opening lamp.go ran %d servers", runningCount(application))
@@ -154,7 +154,7 @@ func TestAMissingServerIsNamed(test *testing.T) {
 		Install: "brew install nols"}}
 	application := readerWithServers(test, "lighthouse/notes.txt", servers)
 	window := newWindow(test, application)
-	application.openFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
+	application.OpenFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
 	window.Frames(1)
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "nols is not installed: brew install nols") {
 		test.Errorf("the window shows %q", shown)
@@ -337,7 +337,7 @@ func TestTheFileLeftIsClosedOnItsServer(test *testing.T) {
 	application := readerWithServers(test, "lighthouse/src/lamp.go", fakeGo(test, log))
 	window := newWindow(test, application)
 	window.Frames(2)
-	application.openFile(workspace.FileReference{Project: 0, Path: "src/beam.go"})
+	application.OpenFile(workspace.FileReference{Project: 0, Path: "src/beam.go"})
 	window.Frames(2)
 	if !logSays(test, log, "opened beam.go") || !logSays(test, log, "closed lamp.go") {
 		test.Error("opening beam.go did not close lamp.go on the server")

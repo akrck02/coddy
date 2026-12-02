@@ -94,7 +94,7 @@ func TestReadOnlyModeSavesNothing(test *testing.T) {
 	typeText(window, "x")
 	press(window, input.KeyL, input.KeySuper, input.KeyShift)
 	press(window, input.KeyS, input.KeySuper)
-	if application.save() {
+	if application.edits.save() {
 		test.Error("a read-only window saved")
 	}
 	if content, _ := os.ReadFile(path); strings.HasPrefix(string(content), "x") {

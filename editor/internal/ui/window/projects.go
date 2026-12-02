@@ -15,7 +15,7 @@ import (
 // openFolders adds repositories, or the repositories inside folders, and reads them.
 func (application *Window) openFolders(folders []string) {
 	if application.viewer.Editing.Unsaved() {
-		application.keepingEdits(func() { application.openFolders(folders) })
+		application.edits.keep(func() { application.openFolders(folders) })
 		return
 	}
 	application.workspace.Marked = plugins.VersionControls(application.settings.Plugins)
@@ -27,7 +27,7 @@ func (application *Window) openFolders(folders []string) {
 // closeAll forgets every project.
 func (application *Window) closeAll() {
 	if application.viewer.Editing.Unsaved() {
-		application.keepingEdits(application.closeAll)
+		application.edits.keep(application.closeAll)
 		return
 	}
 	application.workspace.Clear()
@@ -65,7 +65,7 @@ func (application *Window) reload(index int) {
 			}
 			application.workspace.Loaded(loaded)
 			application.projectsChanged()
-			application.viewer.Reopen(path, application.openFile)
+			application.viewer.Reopen(path, application.OpenFile)
 		}
 	}, settle)
 }
@@ -96,9 +96,9 @@ func (application *Window) projectsChanged() {
 	application.folder.Shown = application.folder.Shown && application.folder.Project < len(application.workspace.Projects)
 }
 
-// inScope tells whether a file is among those n, m and v go through: every project's, or only
+// Shows tells whether a file is among those n, m and v go through: every project's, or only
 // those of the project the sidebar is in.
-func (application *Window) inScope(reference workspace.FileReference) bool {
+func (application *Window) Shows(reference workspace.FileReference) bool {
 	entered := application.sidebar.Entered
 	return entered == "" || application.workspace.Projects[reference.Project].Path == entered
 }
@@ -118,7 +118,7 @@ func (application *Window) projectsWithChanges() int {
 // changes. One still being read, or that could not be read, stays in sight.
 func (application *Window) Hidden(project *project.Project) bool {
 	// a project where only a server wrote stays, to show its files (badge and list)
-	return application.OnlyChanged() && project.Loaded && len(project.Changes) == 0 && len(project.ServerFiles) == 0 && project.Error == nil
+	return application.sidebar.OnlyChanged() && project.Loaded && len(project.Changes) == 0 && len(project.ServerFiles) == 0 && project.Error == nil
 }
 
 // setOnlyChanged shows only the projects with changes, or every project.
@@ -204,7 +204,7 @@ func (application *Window) OpenFolder() {
 // openChosenFolder makes a folder chosen in the system's chooser the workspace, in place of the
 // one open: the folder itself when it is a repository or holds none, else the repositories in it.
 func (application *Window) openChosenFolder(folder string) {
-	application.keepingEdits(func() {
+	application.edits.keep(func() {
 		application.workspace.Clear()
 		application.openFolders([]string{folder})
 	})
