@@ -192,3 +192,15 @@ func TestAProjectIsFoundByItsPathAmongThoseOpen(test *testing.T) {
 		test.Errorf("a path not open is at %d, want -1", index)
 	}
 }
+
+func TestAProjectUnreadKeepsItsNameAndTheFolderItWasFoundIn(test *testing.T) {
+	opened := New("", true)
+	opened.Projects = []*project.Project{{Name: "lighthouse", Path: "/harbour/lighthouse", Root: "/harbour", Loaded: true}}
+	if path := opened.Unread(0); path != "/harbour/lighthouse" {
+		test.Errorf("Unread gave %q, want the project's path", path)
+	}
+	unread := opened.Projects[0]
+	if unread.Loaded || unread.Name != "lighthouse" || unread.Root != "/harbour" {
+		test.Errorf("the project unread is %+v, want lighthouse found in /harbour and not loaded", *unread)
+	}
+}
