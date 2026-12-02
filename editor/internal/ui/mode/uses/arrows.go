@@ -57,7 +57,7 @@ func (canvas *canvas) paintLine(drawing *draw2d.List, from, to draw2d.Point, col
 	count := max(int(math.Ceil(float64(length*scale/pieceSide))), 1)
 	for piece := range count {
 		start, end := along(from, to, float32(piece)/float32(count)), along(from, to, float32(piece+1)/float32(count))
-		picture, corner := canvas.piece(pieceKey{from: from, to: to, level: level, piece: piece}, start, end, scale)
+		picture, corner := canvas.pieces.picture(pieceKey{from: from, to: to, level: level, piece: piece}, start, end, scale)
 		width, height := picture.Size()
 		left, top := canvas.toScreen(corner.X, corner.Y)
 		area := draw2d.Rectangle{X: left, Y: top, Width: float32(width) / scale * canvas.zoom, Height: float32(height) / scale * canvas.zoom}
@@ -77,16 +77,20 @@ func overlaps(one, other draw2d.Rectangle) bool {
 	return one.X < other.X+other.Width && other.X < one.X+one.Width && one.Y < other.Y+other.Height && other.Y < one.Y+one.Height
 }
 
-// piece is the picture of a piece of a line, drawn once, and the canvas point of its corner.
-func (canvas *canvas) piece(key pieceKey, start, end draw2d.Point, scale float32) (*draw2d.Image, draw2d.Point) {
+// pieces are the pictures of the arrows' pieces drawn, by line, zoom level and place, kept until
+// there are keptPieces of them.
+type pieces map[pieceKey]*draw2d.Image
+
+// picture is the picture of a piece of a line, drawn once, and the canvas point of its corner.
+func (kept *pieces) picture(key pieceKey, start, end draw2d.Point, scale float32) (*draw2d.Image, draw2d.Point) {
 	half := max(arrowWidth*scale, thinnest) / 2
 	margin := (half + 1) / scale
 	corner := draw2d.Point{X: min(start.X, end.X) - margin, Y: min(start.Y, end.Y) - margin}
-	if picture, kept := canvas.pieces[key]; kept {
+	if picture, found := (*kept)[key]; found {
 		return picture, corner
 	}
-	if canvas.pieces == nil || len(canvas.pieces) >= keptPieces {
-		canvas.pieces = map[pieceKey]*draw2d.Image{}
+	if *kept == nil || len(*kept) >= keptPieces {
+		*kept = pieces{}
 	}
 	width := int(math.Ceil(float64((abs(end.X-start.X) + 2*margin) * scale)))
 	height := int(math.Ceil(float64((abs(end.Y-start.Y) + 2*margin) * scale)))
@@ -95,7 +99,7 @@ func (canvas *canvas) piece(key pieceKey, start, end draw2d.Point, scale float32
 		return draw2d.Point{X: (point.X - corner.X) * scale, Y: (point.Y - corner.Y) * scale}
 	}
 	coverLine(picture.Pixels, place(start), place(end), half)
-	canvas.pieces[key] = picture
+	(*kept)[key] = picture
 	return picture, corner
 }
 

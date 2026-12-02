@@ -53,7 +53,7 @@ type canvas struct {
 	dragging         bool
 	lastX, lastY     float32
 	hovered          int
-	pieces           map[pieceKey]*draw2d.Image // the arrows' pieces drawn, by zoom level (arrows.go)
+	pieces           pieces
 }
 
 const (

@@ -34,10 +34,7 @@ type Mode struct {
 	area draw2d.Rectangle
 	// sentWidth and sentHeight are the size the last frame was asked for
 	sentWidth, sentHeight float32
-	// waiting are the inputs still to send; presses and releases are kept apart so no click is lost
-	waiting []remote.Input
-	// last is the input sent or waiting last
-	last remote.Input
+	inputs                inputs
 	// asking tells whether a frame is being asked for now
 	asking bool
 }
@@ -45,6 +42,7 @@ type Mode struct {
 // New is the mode of a plugin that contributes one.
 func New(plugin *plugins.Plugin) *Mode { return &Mode{plugin: plugin} }
 
+// Name is the mode's name, as the plugin gives it.
 func (pluginMode *Mode) Name() string { return pluginMode.plugin.Contributes.Mode.Name }
 
 // Icon is the plugin's icon for its mode, or a puzzle piece.
@@ -55,16 +53,20 @@ func (pluginMode *Mode) Icon() string {
 	return defaultIcon
 }
 
+// Description is the rail's tooltip: the mode's name and its plugin.
 func (pluginMode *Mode) Description() string {
 	return pluginMode.Name() + ": a mode of the " + pluginMode.plugin.Name + " plugin"
 }
 
+// Start gives the mode its window and models.
 func (pluginMode *Mode) Start(window mode.Window, models pane.Models) {
 	pluginMode.window, pluginMode.models = window, models
 }
 
+// ShowsChanges is false: the plugin's screen shows no file.
 func (pluginMode *Mode) ShowsChanges() bool { return false }
 
+// ChangesOnly is false: the sidebar lists every file.
 func (pluginMode *Mode) ChangesOnly() bool { return false }
 
 // Decorate adds nothing to the sidebar's rows: the mode's own things are on its screen.
@@ -78,7 +80,7 @@ func (pluginMode *Mode) Covers() bool { return true }
 func (pluginMode *Mode) BuildOverViewer(context *ui.Context) bool {
 	pluginMode.noteInput(context)
 	if pluginMode.area.Width != pluginMode.sentWidth || pluginMode.area.Height != pluginMode.sentHeight {
-		pluginMode.wait(pluginMode.last, true)
+		pluginMode.inputs.add(pluginMode.inputs.last, true)
 	}
 	pluginMode.askNext()
 	if pluginMode.area.Width == 0 {
@@ -96,41 +98,33 @@ func (pluginMode *Mode) noteInput(context *ui.Context) {
 	x, y := context.Pointer()
 	area := pluginMode.area
 	inside := x >= area.X && y >= area.Y && x < area.X+area.Width && y < area.Y+area.Height
-	given := remote.Input{PointerX: x - area.X, PointerY: y - area.Y, PointerDown: context.Pressing() && (inside || pluginMode.last.PointerDown)}
+	given := remote.Input{PointerX: x - area.X, PointerY: y - area.Y, PointerDown: context.Pressing() && (inside || pluginMode.inputs.last.PointerDown)}
 	if inside {
 		_, given.Wheel = pluginMode.models.Keys.Wheel()
 	}
-	wasInside := pluginMode.last.PointerX >= 0 && pluginMode.last.PointerY >= 0 && pluginMode.last.PointerX < area.Width && pluginMode.last.PointerY < area.Height
-	moved := given.PointerX != pluginMode.last.PointerX || given.PointerY != pluginMode.last.PointerY
-	if !inside && !wasInside && given.PointerDown == pluginMode.last.PointerDown {
+	wasInside := pluginMode.inputs.last.PointerX >= 0 && pluginMode.inputs.last.PointerY >= 0 && pluginMode.inputs.last.PointerX < area.Width && pluginMode.inputs.last.PointerY < area.Height
+	moved := given.PointerX != pluginMode.inputs.last.PointerX || given.PointerY != pluginMode.inputs.last.PointerY
+	if !inside && !wasInside && given.PointerDown == pluginMode.inputs.last.PointerDown {
 		return // the pointer is elsewhere, and was
 	}
-	if moved || given.Wheel != 0 || given.PointerDown != pluginMode.last.PointerDown {
-		pluginMode.wait(given, given.PointerDown != pluginMode.last.PointerDown)
+	if moved || given.Wheel != 0 || given.PointerDown != pluginMode.inputs.last.PointerDown {
+		pluginMode.inputs.add(given, given.PointerDown != pluginMode.inputs.last.PointerDown)
 	}
-}
-
-// wait queues an input to send, merged with the last one waiting unless apart.
-func (pluginMode *Mode) wait(given remote.Input, apart bool) {
-	pluginMode.last = given
-	if count := len(pluginMode.waiting); count > 0 && !apart {
-		given.Wheel += pluginMode.waiting[count-1].Wheel
-		pluginMode.waiting[count-1] = given
-		return
-	}
-	pluginMode.waiting = append(pluginMode.waiting, given)
 }
 
 // askNext asks the plugin, in the background, for the frame of the next input waiting.
 func (pluginMode *Mode) askNext() {
-	if pluginMode.asking || len(pluginMode.waiting) == 0 || pluginMode.area.Width == 0 {
+	if pluginMode.asking || pluginMode.area.Width == 0 {
+		return
+	}
+	input, found := pluginMode.inputs.next()
+	if !found {
 		return
 	}
 	params := screen.Params{
 		Width: pluginMode.area.Width, Height: pluginMode.area.Height,
-		Theme: pluginMode.models.Appearance.Look().Theme, Input: pluginMode.waiting[0], Folders: pluginMode.folders(),
+		Theme: pluginMode.models.Appearance.Look().Theme, Input: input, Folders: pluginMode.folders(),
 	}
-	pluginMode.waiting = pluginMode.waiting[1:]
 	pluginMode.asking, pluginMode.sentWidth, pluginMode.sentHeight = true, params.Width, params.Height
 	plugin := pluginMode.plugin
 	pluginMode.models.Work.Run("plugin mode "+plugin.Name, func(stop context.Context) func() {
@@ -152,7 +146,7 @@ func (pluginMode *Mode) take(result screen.Result, err error) {
 		pluginMode.open(*result.Open)
 	}
 	if result.Frame.Again {
-		pluginMode.wait(remote.Input{PointerX: pluginMode.last.PointerX, PointerY: pluginMode.last.PointerY, PointerDown: pluginMode.last.PointerDown}, false)
+		pluginMode.inputs.add(remote.Input{PointerX: pluginMode.inputs.last.PointerX, PointerY: pluginMode.inputs.last.PointerY, PointerDown: pluginMode.inputs.last.PointerDown}, false)
 	}
 }
 
