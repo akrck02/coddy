@@ -1,6 +1,9 @@
 package tree
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestAChainOfLoneFoldersIsOneFolder(test *testing.T) {
 	tree := Build([]string{"src/main/java/com/lamp/Lamp.java", "src/main/java/com/lamp/Beam.java", "README.md"},
@@ -26,5 +29,17 @@ func TestAPlainFoldersTreeHasAPlaceForEachProjectInside(test *testing.T) {
 	}
 	if place := chain.Folders[0]; !place.IsProject || place.Path != "archive/projects/harbour" || place.Name != "harbour" {
 		test.Errorf("the place is %+v, want harbour, the place of a project", place)
+	}
+}
+
+// n and m go through changed files as the sidebar lists them, so a folder's files come after its folders'.
+func TestAWalkVisitsAFoldersFilesAfterThoseOfItsFolders(test *testing.T) {
+	var visited []string
+	Build([]string{"README.md", "src/lamp.go", "src/beam/beam.go"}, nil).Walk(func(path string) {
+		visited = append(visited, path)
+	})
+	want := []string{"src/beam/beam.go", "src/lamp.go", "README.md"}
+	if !slices.Equal(visited, want) {
+		test.Errorf("visited %q, want %q", visited, want)
 	}
 }

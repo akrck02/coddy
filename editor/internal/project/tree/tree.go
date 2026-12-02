@@ -132,3 +132,13 @@ const (
 	TestResourceRoot            // src/test/resources
 	PackageFolder               // a package inside a source root
 )
+
+// Walk visits a folder's files in the order a tree shows them: its folders' files first.
+func (folder *Folder) Walk(visit func(path string)) {
+	for _, child := range folder.Folders {
+		child.Walk(visit)
+	}
+	for _, path := range folder.Files {
+		visit(path)
+	}
+}

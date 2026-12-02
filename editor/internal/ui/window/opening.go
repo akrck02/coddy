@@ -3,19 +3,8 @@ package window
 import (
 	"context"
 
-	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
-
-// walkFiles visits a tree's files in the order the sidebar shows them: folders first.
-func walkFiles(folder *tree.Folder, visit func(path string)) {
-	for _, child := range folder.Folders {
-		walkFiles(child, visit)
-	}
-	for _, path := range folder.Files {
-		visit(path)
-	}
-}
 
 // openFile opens a file in the viewer, read on another goroutine, once unsaved edits are safe.
 func (application *Window) openFile(reference workspace.FileReference) {

@@ -87,7 +87,7 @@ func (application *Window) projectsChanged() {
 			})
 		}
 		tree := tree.Build(project.ChangedPaths(), nil)
-		walkFiles(tree, func(path string) {
+		tree.Walk(func(path string) {
 			application.changedOrder = append(application.changedOrder, workspace.FileReference{Project: index, Path: path})
 		})
 	}
