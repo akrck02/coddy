@@ -233,7 +233,7 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 	application.uses = usesearch.NewUses(application, application.models, application.servers, &application.viewer, &application.waiting)
 	application.uses.Libraries, application.uses.Mentions = chosen.Libraries, chosen.Mentions
 	application.navigator = navigation.NewNavigator(application, application.models, &application.viewer, application.servers, chosen.Libraries,
-		&application.uses, &application.waiting)
+		application.uses.FindUses, &application.waiting)
 	application.sidebar = newSidebar(chosen, application.models)
 	application.sidebar.LeftOuter = application.serversPanel
 	if chosen.Declarations != nil {

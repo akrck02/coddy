@@ -24,9 +24,10 @@ type Navigator struct {
 	toast     *pane.Toast
 	// libraries find the source of what a library declares; nil leaves places in libraries
 	libraries Libraries
-	uses      UsesFinder
-	trail     trail.Trail
-	waiting   *Waiting
+	// findUses finds the uses of a name asked about: usesearch's
+	findUses func(question Question)
+	trail    trail.Trail
+	waiting  *Waiting
 	// card is what the server says of the name the pointer rests on, at the pointer
 	card               HoverCard
 	pointerX, pointerY float32
@@ -41,17 +42,12 @@ type Host interface {
 	OpenFileAt(file workspace.FileReference, line int)
 }
 
-// UsesFinder finds the uses of a name asked about: usesearch's.
-type UsesFinder interface {
-	FindUses(question Question)
-}
-
 // NewNavigator follows the names of the file a viewer has open, asking the servers given and
-// looking in libraries, says what it waits for in waiting, and finds their uses with uses.
+// looking in libraries, says what it waits for in waiting, and finds their uses with findUses.
 func NewNavigator(host Host, models pane.Models, view *viewer.Viewer, servers *fleet.Fleet, libraries Libraries,
-	uses UsesFinder, waiting *Waiting) *Navigator {
+	findUses func(question Question), waiting *Waiting) *Navigator {
 	return &Navigator{host: host, viewer: view, servers: servers, workspace: models.Workspace, work: models.Work,
-		toast: models.Toast, libraries: libraries, uses: uses, waiting: waiting}
+		toast: models.Toast, libraries: libraries, findUses: findUses, waiting: waiting}
 }
 
 // LineOf is a line of a file on disk, from 0, with the unsaved edits when the viewer has it open.
@@ -135,7 +131,7 @@ func (navigator *Navigator) GoToDefinition(place viewer.Place) {
 			case len(locations) == 0:
 				navigator.toast.Say("No declaration found")
 			case Declares(locations[0], asked.Path, question.At):
-				navigator.uses.FindUses(question)
+				navigator.findUses(question)
 			default:
 				location, _ := FromLibrary(navigator.libraries, navigator.workspace.Projects, locations[0], question.Name)
 				navigator.goToLocation(from, location)
@@ -228,5 +224,5 @@ func (navigator *Navigator) UsesAsked() {
 	if !ready {
 		return
 	}
-	navigator.uses.FindUses(navigator.questionAt(place, asked))
+	navigator.findUses(navigator.questionAt(place, asked))
 }

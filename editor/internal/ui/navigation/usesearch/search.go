@@ -10,17 +10,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
-	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
-
-// Answer is what the file's server and git gave a question: the server's uses, the declaration,
-// and each project's places holding the name, by folder.
-type Answer struct {
-	Locations, Declared []languageserver.Location
-	Hits                map[string][]versioncontrol.Hit
-	// Busy tells that the server was still reading the projects: it is asked again once done
-	Busy bool
-}
 
 // Search is a list of uses being made: the file's server's, then places in other projects holding
 // the name, each checked with its own server.

@@ -50,7 +50,7 @@ func TestOnlyCoddysOwnPluginsAreVerified(test *testing.T) {
 		{&Plugin{Manifest: manifest.Manifest{Name: "go", Author: "Someone"}}, false},
 	}
 	for _, each := range cases {
-		if got := isVerified(each.plugin); got != each.want {
+		if got := each.plugin.Verified(); got != each.want {
 			test.Errorf("%s by %q verified is %v, want %v", each.plugin.Name, each.plugin.Author, got, each.want)
 		}
 	}

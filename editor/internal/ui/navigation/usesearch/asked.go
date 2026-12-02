@@ -33,18 +33,17 @@ func (uses *Uses) FindUses(question navigation.Question) {
 		requestContext, cancel := context.WithTimeout(stop, navigation.RequestWait)
 		defer cancel()
 		asked.TellFirst()
-		answer := Answer{Busy: !asked.Client.Ready()}
+		busy := !asked.Client.Ready()
 		locations, err := asked.Client.References(requestContext, asked.Path, at)
-		answer.Locations = locations
-		answer.Declared, _ = asked.Client.Definition(requestContext, asked.Path, at) // no declaration: only the server's uses are listed
-		answer.Hits = Grep(stop, uses.work, projects, question.Name, options)
+		declared, _ := asked.Client.Definition(requestContext, asked.Path, at) // no declaration: only the server's uses are listed
+		hits := Grep(stop, uses.work, projects, question.Name, options)
 		return func() {
 			uses.waiting.Done()
 			if err != nil {
 				uses.toast.Say("The uses could not be found: " + err.Error())
 				return
 			}
-			uses.Begin(question, answer)
+			uses.begin(question, busy, locations, declared, hits)
 		}
 	})
 }

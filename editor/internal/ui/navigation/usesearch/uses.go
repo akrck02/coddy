@@ -8,6 +8,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
@@ -55,22 +56,25 @@ func NewUses(host Host, models pane.Models, servers *fleet.Fleet, view *viewer.V
 // Last is the last search made, nil before the first.
 func (uses *Uses) Last() *Search { return uses.search }
 
-// Begin lists the uses the file's server gave, and checks the other places once the declaration is known.
-func (uses *Uses) Begin(question navigation.Question, answer Answer) {
-	search := &Search{Question: question, busy: answer.Busy}
+// begin lists the uses the file's server gave, and checks the places holding the name, by folder,
+// once the declaration is known. busy tells that the server was still reading the projects: it is
+// asked again once done.
+func (uses *Uses) begin(question navigation.Question, busy bool, locations, declared []languageserver.Location,
+	hits map[string][]versioncontrol.Hit) {
+	search := &Search{Question: question, busy: busy}
 	search.found, search.checking = map[string]languageserver.Location{}, map[string]bool{}
-	for _, location := range answer.Locations {
+	for _, location := range locations {
 		search.found[placeKey(location)] = location
 	}
-	if len(answer.Declared) > 0 {
+	if len(declared) > 0 {
 		projects := uses.workspace.Projects
-		declaration, _ := navigation.FromLibrary(uses.Libraries, projects, answer.Declared[0], search.Name)
+		declaration, _ := navigation.FromLibrary(uses.Libraries, projects, declared[0], search.Name)
 		if _, inProject := workspace.ReferenceOf(projects, languageserver.PathOf(declaration.URI)); inProject {
 			search.declaration = declaration
 		}
 	}
 	if search.declaration.URI != "" {
-		uses.addCandidates(search, answer.Hits)
+		uses.addCandidates(search, hits)
 	}
 	uses.search = search
 	uses.show(search, true)
