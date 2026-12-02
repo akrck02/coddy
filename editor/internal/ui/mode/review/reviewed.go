@@ -18,6 +18,9 @@ import (
 type Reviewed struct {
 	path   string
 	marked map[string]map[string]string // repository → file → the fingerprint it was viewed at
+	// edits counts the files marked or unmarked, for what is counted from the marks to know when
+	// to count again
+	edits int
 }
 
 // OpenReviewed reads what was viewed from a file; a missing or unreadable file starts empty, and
@@ -56,6 +59,7 @@ func (reviewed *Reviewed) SetViewed(project *project.Project, path string, viewe
 	if !known {
 		return nil
 	}
+	reviewed.edits++
 	files := reviewed.marked[project.Path]
 	if files == nil {
 		files = map[string]string{}
@@ -81,6 +85,10 @@ func (reviewed *Reviewed) SetViewed(project *project.Project, path string, viewe
 	}
 	return nil
 }
+
+// Edits counts the files marked or unmarked so far: what is counted from the marks is counted
+// again when it changes.
+func (reviewed *Reviewed) Edits() int { return reviewed.edits }
 
 // Progress counts a project's changed files viewed so far.
 func (reviewed *Reviewed) Progress(project *project.Project) (viewed, total int) {

@@ -5,14 +5,13 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
-	"github.com/akrck02/go-renderer/draw2d"
-	ui "github.com/akrck02/go-ui"
 )
 
 // Mode is the review mode: only the files the development changed, opened on their changes,
@@ -21,6 +20,9 @@ type Mode struct {
 	window   mode.Window
 	models   pane.Models
 	reviewed *Reviewed
+	// rows are the overview's rows by project, and headingWords the line under its title
+	rows         map[*project.Project]*overviewRow
+	headingWords kept.Value[heading, string]
 }
 
 // New makes the review mode, keeping the marks at path; an empty path keeps nothing on disk.
@@ -185,127 +187,4 @@ func (review *Mode) Bindings() []shortcut.Binding {
 				review.Press(file, inViewer)
 			}
 		}}, Keys: []shortcut.Press{shortcut.Chord("Command+Shift+V")}}}
-}
-
-// BuildInsteadOfAFile shows the overview while no file is open, when anything changed.
-func (review *Mode) BuildInsteadOfAFile(context *ui.Context) bool {
-	if len(review.models.Projects.ChangedFiles()) == 0 {
-		return false
-	}
-	review.buildOverview(context)
-	return true
-}
-
-func (review *Mode) projectsWithChanges() int {
-	count := 0
-	for _, project := range review.models.Workspace.Projects {
-		if len(project.Changes) > 0 {
-			count++
-		}
-	}
-	return count
-}
-
-// buildOverview lists each changed project, its branch, its changes and how much was viewed.
-func (review *Mode) buildOverview(context *ui.Context) {
-	palette := context.Theme
-	look := review.models.Appearance.Look()
-	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow()}, ui.Look{Fill: look.Editor}, func() {
-		context.ScrollArea("overview", ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow(), Padding: ui.PadXY(40, 32), Gap: 6}, func() {
-			viewed, total := review.Progress()
-			context.Text("Review", ui.TextStyle{Size: palette.HeadingSize, Weight: draw2d.Bold})
-			context.Text(fmt.Sprintf("%d changed files in %d projects · %d viewed", total, review.projectsWithChanges(), viewed),
-				ui.TextStyle{Color: palette.InkSoft})
-			context.Caption("⌘⇧V marks the file open as viewed and opens the next one · ⌘⇧N / ⌘⇧M go through the changed files · ⇧⇧ finds any file")
-			context.Box(ui.Layout{Height: ui.Fixed(16)}, nil)
-			for index, project := range review.models.Workspace.Projects {
-				if len(project.Changes) == 0 {
-					continue
-				}
-				review.buildOverviewRow(context, index, project)
-			}
-			if total == 0 && review.models.Workspace.Reading() == 0 {
-				context.Caption("Nothing changed against the base in the projects open.")
-			}
-		})
-	})
-}
-
-func (review *Mode) buildOverviewRow(context *ui.Context, index int, project *project.Project) {
-	palette := context.Theme
-	look := review.models.Appearance.Look()
-	viewed, total := review.reviewed.Progress(project)
-	normal := ui.Look{Fill: palette.Surface, Radius: 8, Border: look.Hover, BorderWidth: 1}
-	hovered := normal
-	hovered.Fill = look.Hover
-	layout := ui.Layout{Width: ui.Grow(), Padding: ui.PadXY(16, 12), Gap: 16, AlignY: ui.Center}
-	if context.Clickable("project "+project.Path, layout, ui.Looks{Normal: normal, Hovered: hovered, Pressed: hovered}, func() {
-		context.IconSized("git-branch", 16, palette.InkQuiet)
-		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 2}, func() {
-			context.Text(project.Name, ui.TextStyle{Weight: draw2d.Medium})
-			where := project.Branch
-			if project.Base != "" {
-				where = fmt.Sprintf("%s ← %s · %d commits", project.Branch, project.Base, project.Ahead)
-			}
-			context.Text(where, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet})
-		})
-		buildCounts(context, project)
-		review.buildProjectProgress(context, viewed, total)
-	}) {
-		review.openFirstUnviewedOf(index)
-	}
-}
-
-// buildCounts says how many files a project changed, and the lines added and removed.
-func buildCounts(context *ui.Context, project *project.Project) {
-	palette := context.Theme
-	added, removed := project.TotalCounts()
-	context.Text(fmt.Sprintf("%d files", len(project.Changes)), ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
-	if added > 0 {
-		context.Text(fmt.Sprintf("+%d", added), ui.TextStyle{Size: palette.SmallTextSize, Weight: draw2d.Mono, Color: palette.Positive})
-	}
-	if removed > 0 {
-		context.Text(fmt.Sprintf("−%d", removed), ui.TextStyle{Size: palette.SmallTextSize, Weight: draw2d.Mono, Color: palette.Danger})
-	}
-}
-
-// buildProjectProgress is a bar of the files viewed in a project, green once all are.
-func (review *Mode) buildProjectProgress(context *ui.Context, viewed, total int) {
-	palette := context.Theme
-	track := review.models.Appearance.Look().Hover.Mix(palette.Ink, 0.12)
-	colour := palette.InkQuiet
-	if viewed == total {
-		colour = palette.Positive
-	}
-	context.Paint(ui.Layout{Width: ui.Fixed(64), Height: ui.Fixed(4)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
-		drawing.Rectangle(area, 2, track, draw2d.Color{}, 0)
-		if viewed > 0 {
-			done := area
-			done.Width = area.Width * float32(viewed) / float32(max(total, 1))
-			drawing.Rectangle(done, 2, colour, draw2d.Color{}, 0)
-		}
-	})
-	context.Text(fmt.Sprintf("%d/%d", viewed, total), ui.TextStyle{Size: palette.SmallTextSize, Weight: draw2d.Mono, Color: colour})
-}
-
-// openFirstUnviewedOf opens a project's first changed file not viewed yet, or its first one.
-func (review *Mode) openFirstUnviewedOf(project int) {
-	var first *workspace.FileReference
-	for _, file := range review.models.Projects.ChangedFiles() {
-		if file.Project != project {
-			continue
-		}
-		if first == nil {
-			chosen := file
-			first = &chosen
-		}
-		if !review.IsViewed(file) {
-			first = &file
-			break
-		}
-	}
-	if first != nil {
-		review.window.Reveal(*first)
-		review.models.Keyboard.Focus = pane.ViewerFocus
-	}
 }
