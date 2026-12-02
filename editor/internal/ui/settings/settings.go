@@ -3,10 +3,9 @@
 package settings
 
 import (
-	"strings"
-
 	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/linewrap"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"github.com/akrck02/coddy/editor/internal/ui/settings/plugincards"
@@ -171,13 +170,7 @@ func (screen *Screen) Bindings() []shortcut.Binding {
 		}, Do: func() { screen.Open = false }}, Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()}}}
 }
 
-// note is a small note under a part of a screen; a word too long for a line ends in "…".
-func note(context *ui.Context, note string) {
-	style := ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft}
-	space := context.Measurer().MeasureText(" ", style.Size, style.Weight, 0).Width
-	context.Frame(ui.Layout{Width: ui.Grow(), Gap: space, Wrap: true}, ui.Look{Clip: true}, func() {
-		for _, word := range strings.Fields(note) {
-			context.Text(word, style)
-		}
-	})
+// note is a small note under a part of a screen, in soft ink, wrapped to the screen's width.
+func note(context *ui.Context, text string) {
+	linewrap.Paragraph(context, text, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
 }

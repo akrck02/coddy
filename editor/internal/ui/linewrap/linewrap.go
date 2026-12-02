@@ -1,5 +1,6 @@
 // Package linewrap breaks lines of text to a width, between words or after a comma or an opening
-// bracket, as a card or a panel draws a long note or a signature.
+// bracket, as a card or a panel draws a long note or a signature (Lines); or draws prose that
+// wraps to whatever width its box is given (Paragraph).
 package linewrap
 
 import "strings"

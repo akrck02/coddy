@@ -2,11 +2,11 @@ package plugincards
 
 import (
 	"strconv"
-	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/linewrap"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -21,23 +21,22 @@ const stepNumberSize = 24
 // prerequisites is the sheet that tells what a plugin needs before it works, while it shows.
 type prerequisites struct {
 	plugin *plugins.Plugin
-	intro  []string
+	intro  string
 	steps  []prerequisite
 }
 
 // prerequisite is one program a plugin misses; command is "" when Coddy runs it or the plugin
 // gives none.
 type prerequisite struct {
-	number       string
-	program      string
-	advice       []string
-	command      string
-	commandWords []string
+	number  string
+	program string
+	advice  string
+	command string
 }
 
 // openPrerequisites shows what a plugin needs before it works, in a sheet over the plugins.
 func (section *Section) openPrerequisites(plugin *plugins.Plugin) {
-	sheet := &prerequisites{plugin: plugin, intro: strings.Fields(introOf(plugin))}
+	sheet := &prerequisites{plugin: plugin, intro: introOf(plugin)}
 	for index, missing := range plugin.Missing {
 		step := prerequisiteOf(missing)
 		step.number = strconv.Itoa(index + 1)
@@ -59,13 +58,13 @@ func introOf(plugin *plugins.Plugin) string {
 func prerequisiteOf(missing plugins.Missing) prerequisite {
 	switch {
 	case missing.Runnable:
-		return prerequisite{program: missing.Program, advice: strings.Fields("Coddy can install it for you.")}
+		return prerequisite{program: missing.Program, advice: "Coddy can install it for you."}
 	case missing.Command != "":
-		return prerequisite{program: missing.Program, command: missing.Command, commandWords: strings.Fields(missing.Command),
-			advice: strings.Fields(handInstallAdvice(missing.Program, missing.Command))}
+		return prerequisite{program: missing.Program, command: missing.Command,
+			advice: handInstallAdvice(missing.Program, missing.Command)}
 	}
 	return prerequisite{program: missing.Program,
-		advice: strings.Fields("The plugin does not say how to install it here. Install it as its own site explains, so that it is on your PATH.")}
+		advice: "The plugin does not say how to install it here. Install it as its own site explains, so that it is on your PATH."}
 }
 
 // handInstallAdvice says why a command is run by hand: it asks for a password, which a window has
@@ -106,7 +105,7 @@ func (section *Section) buildPrerequisitesHeading(context *ui.Context, sheet *pr
 		section.buildBadge(context, section.installed.badges[sheet.plugin])
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 4}, func() {
 			context.Text("Almost ready", ui.TextStyle{Size: palette.TextSize + 3, Weight: draw2d.Bold})
-			buildParagraph(context, sheet.intro, ui.TextStyle{Color: palette.InkSoft})
+			linewrap.Paragraph(context, sheet.intro, ui.TextStyle{Color: palette.InkSoft})
 		})
 	})
 }
@@ -124,7 +123,7 @@ func buildPrerequisite(context *ui.Context, look theme.Look, step prerequisite) 
 				context.Text(step.program, ui.TextStyle{Size: palette.TextSize + 1, Weight: draw2d.Bold})
 				tag(context, "Not installed", controls.WarningInk)
 			})
-			buildParagraph(context, step.advice, ui.TextStyle{Color: palette.InkSoft})
+			linewrap.Paragraph(context, step.advice, ui.TextStyle{Color: palette.InkSoft})
 			if step.command != "" {
 				buildCommand(context, step)
 			}
@@ -148,7 +147,7 @@ func buildCommand(context *ui.Context, step prerequisite) {
 	strip := ui.Look{Fill: palette.Sunken, Radius: 8}
 	context.Frame(ui.Layout{Width: ui.Grow(), Padding: ui.Padding{Left: 12, Right: 4, Top: 6, Bottom: 6}, Gap: 8, AlignY: ui.Center}, strip, func() {
 		context.Text("$", ui.TextStyle{Weight: draw2d.Mono, Color: palette.InkQuiet})
-		buildParagraph(context, step.commandWords, code)
+		linewrap.Paragraph(context, step.command, code)
 		if context.ToolButton("copy", "Copy", "Copy the command", false) {
 			context.Copy(step.command)
 		}

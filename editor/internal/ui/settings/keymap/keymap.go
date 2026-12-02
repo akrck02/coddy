@@ -9,6 +9,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/frame"
+	"github.com/akrck02/coddy/editor/internal/ui/linewrap"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
@@ -169,12 +170,7 @@ func (editor *Editor) buildRow(context *ui.Context, row Row, editable bool) {
 		context.Box(ui.Layout{Width: ui.Grow(), Gap: 12, AlignY: ui.Center}, func() {
 			context.IconSized(row.Icon, keyIconSize, palette.InkSoft)
 			context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 2}, func() {
-				// go-ui draws a text on one line, so the words wrap as pieces of a box
-				context.Box(ui.Layout{Width: ui.Grow(), Gap: 4, Wrap: true}, func() {
-					for _, word := range strings.Fields(row.Description) {
-						context.Label(word)
-					}
-				})
+				linewrap.Paragraph(context, row.Description, ui.TextStyle{})
 				if row.Where != "" {
 					context.Text(row.Where, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet})
 				}

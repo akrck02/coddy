@@ -2,10 +2,10 @@ package plugincards
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/plugins/manifest"
+	"github.com/akrck02/coddy/editor/internal/ui/linewrap"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -22,16 +22,13 @@ type pluginSettings struct {
 	drafts map[string]string
 	// choices are the index chosen of each choice
 	choices map[string]int
-	// descriptions are each setting's description split into words once, to wrap to the sheet
-	descriptions map[string][]string
 }
 
 // openSettings shows a plugin's settings, in a sheet over the plugins.
 func (section *Section) openSettings(plugin *plugins.Plugin) {
 	sheet := &pluginSettings{plugin: plugin, installed: section.installed, title: plugin.Name + " settings",
-		drafts: map[string]string{}, choices: map[string]int{}, descriptions: map[string][]string{}}
+		drafts: map[string]string{}, choices: map[string]int{}}
 	for _, setting := range plugin.Settings {
-		sheet.descriptions[setting.ID] = strings.Fields(setting.Description)
 		value, _ := plugin.Values[setting.ID].(string)
 		switch setting.Type {
 		case manifest.SettingText, manifest.SettingSecret:
@@ -76,7 +73,7 @@ func (sheet *pluginSettings) buildSetting(context *ui.Context, setting manifest.
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 8}, func() {
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 2}, func() {
 			sheet.buildSettingTitle(context, setting)
-			sheet.buildDescription(context, setting.ID)
+			linewrap.Paragraph(context, setting.Description, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
 		})
 		switch setting.Type {
 		case manifest.SettingChoice:
@@ -85,15 +82,6 @@ func (sheet *pluginSettings) buildSetting(context *ui.Context, setting manifest.
 			sheet.buildField(context, setting)
 		}
 	})
-}
-
-// buildDescription is what a setting is for, in soft ink, wrapped to the sheet's width.
-func (sheet *pluginSettings) buildDescription(context *ui.Context, id string) {
-	words := sheet.descriptions[id]
-	if len(words) == 0 {
-		return
-	}
-	buildParagraph(context, words, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
 }
 
 // buildSettingTitle is a setting's title, with its switch at the right for a boolean.

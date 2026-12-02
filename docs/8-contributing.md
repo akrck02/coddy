@@ -66,7 +66,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       frame/                   what the person did in one frame: the keys, the clicks, the wheel
       kept/                    a value made from data and kept until the data changes, such as a label's words
       controls/                Coddy's own controls two panes or more draw: action buttons, key caps, crumbs, tab chips, rows, file icons
-      linewrap/                long lines broken to a width, for cards and panels
+      linewrap/                long lines broken to a width, and prose wrapped to its box
       dialogs/                 the sheets over the window: the base, a list to choose from, a question
       pluginmenu/              what plugins add to the menu: their actions, and pull requests to review
       chosenfolder/            a folder chosen in the sidebar, shown in the file's place as a hint
