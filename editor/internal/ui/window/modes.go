@@ -28,7 +28,7 @@ func (application *Window) startModes(modes []mode.Mode, name string) {
 		}
 	}
 	application.turnOn(chosen)
-	application.loadKeyProfiles()
+	application.commands = loadKeyProfiles(application)
 }
 
 // setMode turns a mode on; the file open stays open, shown as the mode shows a file.
@@ -103,7 +103,7 @@ func (application *Window) buildModeRail(context *ui.Context) {
 			application.setMode(clicked)
 		}
 		context.Spacer()
-		application.buildFoldButton(context)
+		application.sidebarFold.buildButton(context, application.Binding("toggle-sidebar"))
 	})
 }
 

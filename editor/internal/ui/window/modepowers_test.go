@@ -34,7 +34,7 @@ func TestAPowerAModeLacksIsNotOffered(test *testing.T) {
 	if application.viewer.Page != nil {
 		test.Error("a mode with no page of its own shows one")
 	}
-	if len(application.ownCommands()) != 0 {
+	if len(modesOwnCommands(application)) != 0 {
 		test.Error("a mode with no keys of its own has some")
 	}
 	window.Frames(2)

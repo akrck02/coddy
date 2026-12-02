@@ -45,7 +45,7 @@ func TestAPluginsModeIsPaintedWhereTheViewerIs(test *testing.T) {
 		test.Fatal("the plugin's screen is not painted")
 	}
 	windowWidth, _ := window.Context().Size()
-	if left := windowWidth - application.viewerWidth(windowWidth); count.Area.X < left {
+	if left := windowWidth - viewerWidth(windowWidth, application.sidebar.Width, application.sidebarFold.folded); count.Area.X < left {
 		test.Errorf("the plugin's button is at x %v, left of the viewer, which starts at %v", count.Area.X, left)
 	}
 }

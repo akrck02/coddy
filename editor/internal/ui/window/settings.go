@@ -2,7 +2,6 @@ package window
 
 import (
 	"github.com/akrck02/coddy/editor/internal/plugins"
-	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 )
@@ -36,11 +35,6 @@ func (application *Window) startThemes(settings Settings) {
 	if settings.IconThemesFolder != "" {
 		application.appearance.IconThemesFolder = settings.IconThemesFolder
 	}
-}
-
-// startSettingsScreen makes the settings' screen, once the keymap and the plugins are made.
-func (application *Window) startSettingsScreen() {
-	application.settingsScreen = settings.New(application.models, &application.commands, application.keySections, &application.plugins)
 }
 
 // Preferences are what the reader chose while the window ran, kept to start the same the next time.

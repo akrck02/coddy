@@ -359,17 +359,6 @@ func (application *Window) OwnBinding(id string) shortcut.Binding {
 	return application.Binding(application.ownPrefix + id)
 }
 
-// ownCommands are the keys of the mode on that are kept to it.
-func (application *Window) ownCommands() []shortcut.Command {
-	var own []shortcut.Command
-	for _, each := range modesOwnCommands(application) {
-		if each.Owner == application.mode.Name() {
-			own = append(own, each)
-		}
-	}
-	return own
-}
-
 // The topics are the sections of the keys screen a command is listed in, in the order they show.
 const (
 	topicProjects = iota
@@ -402,7 +391,7 @@ var placeNames = map[shortcut.Place]string{inSidebar: "In the sidebar", inViewer
 
 // loadKeyProfiles reads the person's profiles of keys, chooses the one the settings name, if it
 // is there, and makes the commands with its keys. A profile that cannot be read is told, and left out.
-func (application *Window) loadKeyProfiles() {
+func loadKeyProfiles(application *Window) shortcut.Keymap {
 	profiles, problems := keyprofile.LoadProfiles(application.settings.keymapsFolder(), application.settings.KeyProfile)
 	for _, problem := range problems {
 		application.tell(problem)
@@ -411,7 +400,7 @@ func (application *Window) loadKeyProfiles() {
 	if err != nil {
 		application.toast.Say(err.Error()) // TestEveryCommandHasAnIdOfItsOwn keeps this from happening
 	}
-	application.commands = keymap
+	return keymap
 }
 
 // keymapsFolder is where the profiles of keys are kept.
@@ -451,8 +440,8 @@ func (application *Window) Binding(id string) shortcut.Binding {
 
 // keySections are every command, by topic, with the keys of the profile chosen, for the keys
 // screen; a double click, which selects a word, closes the caret's section.
-func (application *Window) keySections() []keymap.Section {
-	sections := keymap.Sections(topics, application.commands.Commands(), placeNames)
+func keySections(commands *shortcut.Keymap) []keymap.Section {
+	sections := keymap.Sections(topics, commands.Commands(), placeNames)
 	// the mouse is no action, but listed so the section is whole; it cannot change
 	sections[topicCaret].Rows = append(sections[topicCaret].Rows, keymap.Row{Icon: "text-select", Description: "Select a word", Keys: []string{"Double click"}})
 	return sections

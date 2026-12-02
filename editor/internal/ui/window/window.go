@@ -5,6 +5,7 @@ package window
 import (
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/declarations"
+	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"sync/atomic"
 
 	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
@@ -169,7 +170,7 @@ type Window struct {
 	// frame is the frame being built, for actions that use the clipboard or the whole screen
 	frame *ui.Context
 	// overlays are the dialogs drawn over the window: see overlaysOf
-	overlays []overlay
+	overlays overlays
 	// folder is a folder chosen in the sidebar, shown in the file's place
 	folder chosenfolder.Folder
 	// modes are the ways of looking at the workspace, in the rail's order; mode is the one on
@@ -207,57 +208,57 @@ type Window struct {
 // New makes a reader for these settings, with its modes in the rail's order, then the plugins':
 // the first, on at the start unless the settings name another, and the others. Driver must be
 // given to the window it runs in.
-func New(settings Settings, first mode.Mode, others ...mode.Mode) *Window {
+func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 	modes := append([]mode.Mode{first}, others...)
 	application := &Window{
-		settings:    settings,
-		workspace:   workspace.New(settings.Base, settings.WorkingTree),
-		work:        work.New(settings.Synchronous, wake),
+		settings:    chosen,
+		workspace:   workspace.New(chosen.Base, chosen.WorkingTree),
+		work:        work.New(chosen.Synchronous, wake),
 		tap:         &frame.Tap{},
 		focus:       sidebarPane,
-		sidebarFold: fold{folded: settings.SidebarFolded},
+		sidebarFold: fold{folded: chosen.SidebarFolded},
 	}
-	application.workspace.Documents.SetMegabytes(settings.DocumentMegabytes)
+	application.workspace.Documents.SetMegabytes(chosen.DocumentMegabytes)
 	application.models = pane.Models{Workspace: &application.workspace, Work: application.work, Appearance: &application.appearance,
 		Keys: &application.keys, Toast: &application.toast}
 	application.finder = finder.New(application.models)
-	application.pluginMenu = pluginmenu.New(application.models, application, &application.viewer, settings.Plugins)
-	application.serversWrote = serverfiles.Open(settings.ServersWrote)
-	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Written: application.serversWrote, Data: settings.ServerData, Import: settings.Import},
+	application.pluginMenu = pluginmenu.New(application.models, application, &application.viewer, chosen.Plugins)
+	application.serversWrote = serverfiles.Open(chosen.ServersWrote)
+	application.servers = fleet.New(fleet.Settings{Table: chosen.Servers, Written: application.serversWrote, Data: chosen.ServerData, Import: chosen.Import},
 		fleet.Models{Workspace: &application.workspace, InSight: func(project *project.Project) bool { return !application.Hidden(project) }, Toast: application.toast.Say}, application.work, wake)
 	application.serversPanel = servers.New(application.models, application.servers)
 	application.overlays = overlaysOf(application)
 	application.uses = usesearch.NewUses(application, application.models, application.servers, &application.viewer, &application.waiting)
-	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
-	application.navigator = navigation.NewNavigator(application, application.models, &application.viewer, application.servers, settings.Libraries,
+	application.uses.Libraries, application.uses.Mentions = chosen.Libraries, chosen.Mentions
+	application.navigator = navigation.NewNavigator(application, application.models, &application.viewer, application.servers, chosen.Libraries,
 		&application.uses, &application.waiting)
-	application.sidebar = newSidebar(settings, application.models)
+	application.sidebar = newSidebar(chosen, application.models)
 	application.sidebar.LeftOuter = application.serversPanel
-	if settings.Declarations != nil {
-		application.declarations = declarations.New(settings.Declarations, &application.workspace, application.work)
+	if chosen.Declarations != nil {
+		application.declarations = declarations.New(chosen.Declarations, &application.workspace, application.work)
 		application.sidebar.Declarations = application.declarations
 	}
-	application.startThemes(settings)
-	application.plugins = plugincards.NewInstalled(settings.Plugins, settings.PluginsFolder, application.work, application.toast.Say, application.tell)
+	application.startThemes(chosen)
+	application.plugins = plugincards.NewInstalled(chosen.Plugins, chosen.PluginsFolder, application.work, application.toast.Say, application.tell)
 	application.viewer = viewer.New(application.models) // before the modes: the one on gives it its page
 	application.edits = edits{viewer: &application.viewer, workspace: &application.workspace, toast: &application.toast,
 		readOnly: &application.settings.ReadOnly, readOnlyHint: func() string { return application.Binding("read-only").Hint() },
 		reload: application.reload, reopen: application.OpenFile}
 	application.viewer.Navigator = application.navigator
-	application.startModes(modes, settings.Mode)
-	application.startSettingsScreen()
+	application.startModes(modes, chosen.Mode)
+	application.settingsScreen = settings.New(application.models, &application.commands, func() []keymap.Section { return keySections(&application.commands) }, &application.plugins)
 	application.titleBar = titlebar.New(application.models)
-	if settings.Synchronous {
+	if chosen.Synchronous {
 		application.viewer.Editing.ColourPause = 0 // one frame, or a test: colour at once
 		application.viewer.HoverPause = 0
 	}
-	application.openFolders(settings.Folders)
-	if settings.Open != "" {
-		application.openByLabel(settings.Open)
+	application.openFolders(chosen.Folders)
+	if chosen.Open != "" {
+		application.openByLabel(chosen.Open)
 	}
-	if settings.Find != "" {
+	if chosen.Find != "" {
 		application.finder.Show(finder.ContentScope)
-		application.finder.Query = settings.Find
+		application.finder.Query = chosen.Find
 	}
 	return application
 }

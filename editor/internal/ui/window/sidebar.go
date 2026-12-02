@@ -3,6 +3,7 @@ package window
 import (
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	ui "github.com/akrck02/go-ui"
 )
@@ -34,10 +35,9 @@ func (application *Window) buildSidebar(context *ui.Context) {
 }
 
 // buildFoldButton is the rail's button that folds the sidebar away, or brings it back.
-func (application *Window) buildFoldButton(context *ui.Context) {
-	fold := application.Binding("toggle-sidebar")
+func (sidebarFold *fold) buildButton(context *ui.Context, fold shortcut.Binding) {
 	fold.Description, fold.Icon = "Hide the sidebar", "panel-left-close"
-	if application.sidebarFold.folded {
+	if sidebarFold.folded {
 		fold.Description, fold.Icon = "Show the sidebar", "panel-left-open"
 	}
 	controls.ActionButton(context, fold, false)

@@ -38,7 +38,7 @@ func (application *Window) Build(context *ui.Context) {
 		application.buildStatusBar(context)
 	})
 
-	application.buildOverlays(context)
+	application.overlays.build(context)
 	application.buildNotes(context)
 	application.navigator.PointAt(context.Pointer())
 	if application.toast.Build(context, time.Now()) {
@@ -76,10 +76,10 @@ func (application *Window) buildPanes(context *ui.Context) {
 }
 
 // viewerWidth is the width right of the rail and the sidebar: the title bar's.
-func (application *Window) viewerWidth(windowWidth float32) float32 {
+func viewerWidth(windowWidth, sidebarWidth float32, sidebarFolded bool) float32 {
 	width := windowWidth - moderail.Width - 1
-	if !application.sidebarFold.folded {
-		width -= application.sidebar.Width + 1
+	if !sidebarFolded {
+		width -= sidebarWidth + 1
 	}
 	return max(width, 0)
 }
@@ -91,9 +91,12 @@ type overlay struct {
 	build func(context *ui.Context)
 }
 
-// overlaysOf lists the window's overlays in the order they are drawn, the last one on top.
-func overlaysOf(application *Window) []overlay {
-	return []overlay{
+// overlays are the window's overlays in the order they are drawn, the last one on top.
+type overlays []overlay
+
+// overlaysOf lists the window's overlays.
+func overlaysOf(application *Window) overlays {
+	return overlays{
 		{func() bool { return application.finder.Open }, func(context *ui.Context) { application.finder.Build(context, application) }},
 		{func() bool { return application.base.Open }, application.buildBaseDialog},
 		{application.pluginMenu.DialogOpen, application.pluginMenu.BuildDialog},
@@ -102,26 +105,28 @@ func overlaysOf(application *Window) []overlay {
 	}
 }
 
-// buildOverlays draws the overlays that are open.
-func (application *Window) buildOverlays(context *ui.Context) {
-	for _, each := range application.overlays {
+// build draws the overlays that are open.
+func (all overlays) build(context *ui.Context) {
+	for _, each := range all {
 		if each.open() {
 			each.build(context)
 		}
 	}
 }
 
-// ModalOpen tells whether the settings or an overlay cover the window, taking the input.
-func (application *Window) ModalOpen() bool {
-	if application.settingsScreen.Open {
-		return true
-	}
-	for _, each := range application.overlays {
+// anyOpen tells whether an overlay is open.
+func (all overlays) anyOpen() bool {
+	for _, each := range all {
 		if each.open() {
 			return true
 		}
 	}
 	return false
+}
+
+// ModalOpen tells whether the settings or an overlay cover the window, taking the input.
+func (application *Window) ModalOpen() bool {
+	return application.settingsScreen.Open || application.overlays.anyOpen()
 }
 
 // buildStatusBar says where the development stands, with the facts of this frame.
@@ -161,7 +166,7 @@ func (powers modePowers) countProgress() statusbar.Progress {
 // buildTitleBar is the top of the viewer's side, and does what its menu was asked.
 func (application *Window) buildTitleBar(context *ui.Context) {
 	windowWidth, _ := context.Size()
-	facts := titlebar.Facts{Width: application.viewerWidth(windowWidth), Front: application.front(), Folder: &application.folder,
+	facts := titlebar.Facts{Width: viewerWidth(windowWidth, application.sidebar.Width, application.sidebarFold.folded), Front: application.front(), Folder: &application.folder,
 		ShowsChanges: application.mode.ShowsChanges(), ReadOnly: application.settings.ReadOnly,
 		SettingsOpen: application.settingsScreen.Open, HidesStatus: application.sidebar.HidesStatus}
 	if facts.Front == titlebar.FileFront {

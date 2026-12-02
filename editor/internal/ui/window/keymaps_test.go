@@ -99,7 +99,7 @@ func TestTheKeysScreenListsTheActionsByTopic(test *testing.T) {
 	application, _ := keysReader(test)
 	newWindow(test, application)
 	titles := map[string]bool{}
-	for _, section := range application.keySections() {
+	for _, section := range keySections(&application.commands) {
 		titles[section.Title] = len(section.Rows) > 0
 	}
 	for _, title := range []string{"Projects and files", "Finding", "Changes and review", "Code", "Editing", "View", "Window", "Modes"} {
@@ -108,7 +108,7 @@ func TestTheKeysScreenListsTheActionsByTopic(test *testing.T) {
 		}
 	}
 	var changed []keymap.Row
-	for _, section := range application.keySections() {
+	for _, section := range keySections(&application.commands) {
 		for _, row := range section.Rows {
 			if row.Changed {
 				changed = append(changed, row)
