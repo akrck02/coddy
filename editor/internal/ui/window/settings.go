@@ -5,7 +5,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
-	ui "github.com/akrck02/go-ui"
 )
 
 // What follows are the window's settings: those the program keeps between runs, and the settings
@@ -23,17 +22,13 @@ func (application *Window) setReadOnly(on bool) {
 	}
 }
 
-// tellProblem tells of a picture that cannot be drawn, when the window was given how.
-func (application *Window) tellProblem(problem error) {
-	if application.tell != nil {
-		application.tell(problem)
-	}
-}
-
 // startThemes chooses the theme and the icon theme the window starts in, among those offered.
 func (application *Window) startThemes(settings Settings) {
 	application.tell = settings.Tell
-	application.appearance = theme.NewAppearance(settings.Themes, settings.Theme, settings.Dark, settings.IconThemes, settings.IconTheme, application.tellProblem)
+	if application.tell == nil {
+		application.tell = func(error) {} // the problems go untold, as the settings ask
+	}
+	application.appearance = theme.NewAppearance(settings.Themes, settings.Theme, settings.Dark, settings.IconThemes, settings.IconTheme, application.tell)
 	application.appearance.ThemesFolder, application.appearance.IconThemesFolder = theme.Folder(), icontheme.Folder()
 	if settings.ThemesFolder != "" {
 		application.appearance.ThemesFolder = settings.ThemesFolder
@@ -41,11 +36,6 @@ func (application *Window) startThemes(settings Settings) {
 	if settings.IconThemesFolder != "" {
 		application.appearance.IconThemesFolder = settings.IconThemesFolder
 	}
-}
-
-// applyTheme gives the window's theme to the interface.
-func (application *Window) applyTheme(context *ui.Context) {
-	context.Theme = application.appearance.Look().Theme
 }
 
 // startSettingsScreen makes the settings' screen, once the keymap and the plugins are made.

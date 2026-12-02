@@ -38,7 +38,7 @@ func (application *Window) setMode(chosen mode.Mode) {
 	}
 	application.turnOn(chosen)
 	application.sidebar.Stale = true
-	application.viewer.SetUses(application.usesOfFile(application.viewer.Reference))
+	application.viewer.SetUses(application.powers.usesOfFile(application.viewer.Reference))
 	switch {
 	case len(application.viewer.Uses) > 0:
 		application.viewer.SetMode(viewer.UsesView)
@@ -151,7 +151,7 @@ func (application *Window) markUses() {
 	if !view.IsOpen() {
 		return
 	}
-	marked := application.usesOfFile(view.Reference)
+	marked := application.powers.usesOfFile(view.Reference)
 	view.SetUses(marked)
 	if len(marked) > 0 && view.Mode == viewer.FileView && view.Editing.Buffer == nil {
 		view.SetMode(viewer.UsesView)
@@ -159,8 +159,8 @@ func (application *Window) markUses() {
 }
 
 // usesOfFile are the uses to mark in a file: those of the uses mode, while it is on.
-func (application *Window) usesOfFile(file workspace.FileReference) map[int][]diff.Span {
-	if holder := application.powers.uses; holder != nil {
+func (powers modePowers) usesOfFile(file workspace.FileReference) map[int][]diff.Span {
+	if holder := powers.uses; holder != nil {
 		return holder.UsesIn(file)
 	}
 	return nil

@@ -18,8 +18,8 @@ func (application *Window) OpenFile(reference workspace.FileReference) {
 	project := application.workspace.Projects[reference.Project]
 	application.folder.Shown = false
 	application.viewer.Start(reference, project)
-	application.viewer.Uses = application.usesOfFile(reference)
-	application.viewer.Comments = application.commentsOf(project, reference.Path)
+	application.viewer.Uses = application.powers.usesOfFile(reference)
+	application.viewer.Comments = commentsOf(&application.workspace, project, reference.Path)
 	if document, cached := application.workspace.Document(reference); cached {
 		application.viewer.Show(document, application.mode.ShowsChanges())
 		return

@@ -15,7 +15,7 @@ import (
 // Build describes the whole window for a frame; give it to window.Run.
 func (application *Window) Build(context *ui.Context) {
 	if !application.themeSet {
-		application.applyTheme(context)
+		context.Theme = application.appearance.Look().Theme
 		application.themeSet = true
 	}
 	application.keys = application.tap.Keys()
@@ -127,7 +127,7 @@ func (application *Window) ModalOpen() bool {
 // buildStatusBar says where the development stands, with the facts of this frame.
 func (application *Window) buildStatusBar(context *ui.Context) {
 	facts := statusbar.Facts{Loading: application.workspace.Reading(), ChangedFiles: len(application.changedOrder),
-		ChangedProjects: application.projectsWithChanges(), Projects: len(application.workspace.Projects),
+		ChangedProjects: projectsWithChanges(application.workspace.Projects), Projects: len(application.workspace.Projects),
 		CommitsOnly: !application.workspace.WorkingTree, ReadOnly: application.settings.ReadOnly}
 	facts.Progress = application.progress()
 	if application.viewer.IsOpen() {
@@ -143,16 +143,16 @@ func (application *Window) buildStatusBar(context *ui.Context) {
 // progress is how far the mode on has gone in its work, counted again only when the sidebar's rows
 // are made again, as only then can it change.
 func (application *Window) progress() statusbar.Progress {
-	return application.statusBar.ProgressOf(statusbar.Counted{Listings: application.sidebar.Rebuilds(), Mode: application.mode}, application.countProgress)
+	return application.statusBar.ProgressOf(statusbar.Counted{Listings: application.sidebar.Rebuilds(), Mode: application.mode}, application.powers.countProgress)
 }
 
-// countProgress is how far the mode on has gone in its work, and its words, for the status bar.
-func (application *Window) countProgress() statusbar.Progress {
+// countProgress is how far the mode has gone in its work, and its words, for the status bar.
+func (powers modePowers) countProgress() statusbar.Progress {
 	var counted statusbar.Progress
-	if application.powers.progress != nil {
-		counted.Done, counted.Total = application.powers.progress.Progress()
+	if powers.progress != nil {
+		counted.Done, counted.Total = powers.progress.Progress()
 	}
-	if header := application.powers.header; header != nil && counted.Total > 0 {
+	if header := powers.header; header != nil && counted.Total > 0 {
 		counted.Words = header.Header()
 	}
 	return counted

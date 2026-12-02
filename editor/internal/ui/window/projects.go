@@ -104,9 +104,9 @@ func (application *Window) Shows(reference workspace.FileReference) bool {
 }
 
 // projectsWithChanges counts the projects the development changed.
-func (application *Window) projectsWithChanges() int {
+func projectsWithChanges(projects []*project.Project) int {
 	count := 0
-	for _, project := range application.workspace.Projects {
+	for _, project := range projects {
 		if len(project.Changes) > 0 {
 			count++
 		}
@@ -271,13 +271,13 @@ func (application *Window) ShowReview(path string) {
 			break
 		}
 	}
-	application.viewer.Comments = application.commentsOf(application.viewer.Project, application.viewer.Reference.Path)
+	application.viewer.Comments = commentsOf(&application.workspace, application.viewer.Project, application.viewer.Reference.Path)
 }
 
 // commentsOf are the comments on a file of a project, when a pull request of it is reviewed.
-func (application *Window) commentsOf(project *project.Project, file string) map[int]string {
+func commentsOf(opened *workspace.Workspace, project *project.Project, file string) map[int]string {
 	if project == nil {
 		return nil
 	}
-	return application.workspace.ReviewComments(project.Path, file)
+	return opened.ReviewComments(project.Path, file)
 }

@@ -149,7 +149,7 @@ func TestTheDiffOfAChangedFileMarksItsLines(test *testing.T) {
 	if len(application.viewer.Hunks) != 1 {
 		test.Errorf("found %d runs of changes, want 1", len(application.viewer.Hunks))
 	}
-	application.toggleView()
+	toggleView(&application.viewer)
 	// five lines, and the empty one after the last line break, where the caret can go
 	if application.viewer.Mode != viewer.FileView || application.viewer.RowCount() != 6 {
 		test.Errorf("the file view shows %d lines, want 5 and an empty one", application.viewer.RowCount())

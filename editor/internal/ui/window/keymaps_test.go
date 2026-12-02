@@ -175,7 +175,7 @@ func TestAKeyChangedIsStillThereAfterARestart(test *testing.T) {
 	}
 	chooser := &folderChooser{}
 	restarted := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true,
-		KeymapsFolder: application.keymapsFolder(), KeyProfile: application.Preferences().KeyProfile, ChooseFolder: chooser.choose})
+		KeymapsFolder: application.settings.keymapsFolder(), KeyProfile: application.Preferences().KeyProfile, ChooseFolder: chooser.choose})
 	window := newWindow(test, restarted)
 	press(window, input.KeyF, input.KeySuper)
 	if chooser.opened != 1 {

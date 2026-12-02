@@ -128,8 +128,7 @@ func (application *Window) toggleFocus() {
 	application.focus = sidebarPane
 }
 
-func (application *Window) toggleView() {
-	view := &application.viewer
+func toggleView(view *viewer.Viewer) {
 	switch {
 	case view.Mode != viewer.FileView:
 		view.SetMode(viewer.FileView)

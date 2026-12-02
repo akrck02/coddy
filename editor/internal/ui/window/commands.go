@@ -209,7 +209,7 @@ func changeCommands(application *Window) []shortcut.Command {
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "previous-change", Icon: "diff", Description: "Previous change in the file",
 			Do: func() { application.viewer.List.StepTo(application.viewer.Hunks, -1) }}, Keys: keys("Shift+F7")}},
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "toggle-diff", Icon: "git-compare-arrows", Description: "Diff or the whole file",
-			Do: application.toggleView}, Keys: keys("Command+D")}},
+			Do: func() { toggleView(&application.viewer) }}, Keys: keys("Command+D")}},
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "only-changes", Icon: "filter", Description: "Only the changes, projects and files, or everything (sidebar and finder)",
 			Do: func() { application.setOnlyChanged(!application.sidebar.OnlyChanged()) }}, Keys: keys("Command+Shift+G")}},
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "working-tree", Icon: "file-pen-line", Description: "Count the changes not committed yet, or only commits",
@@ -227,9 +227,9 @@ func viewCommands(application *Window) []shortcut.Command {
 				}
 			}}, Keys: keys("Command+U")}},
 		{Topic: topicView, Binding: shortcut.Binding{Action: action.Action{ID: "fold-all", Icon: "chevrons-down-up", Description: "Fold every unchanged line",
-			Do: func() { application.foldUnchanged(true) }}, Keys: keys("Command+Shift+Minus")}},
+			Do: func() { foldUnchanged(&application.viewer, true) }}, Keys: keys("Command+Shift+Minus")}},
 		{Topic: topicView, Binding: shortcut.Binding{Action: action.Action{ID: "unfold-all", Icon: "chevrons-up-down", Description: "Show every unchanged line",
-			Do: func() { application.foldUnchanged(false) }}, Keys: keys("Command+Shift+Plus")}},
+			Do: func() { foldUnchanged(&application.viewer, false) }}, Keys: keys("Command+Shift+Plus")}},
 		{Topic: topicView, Binding: shortcut.Binding{Action: action.Action{ID: "zoom-in", Icon: "zoom-in", Description: "Larger code (or ⌘ and the wheel over the code)",
 			Do: func() { application.viewer.Zoom(1) }}, Keys: keys("Command+Plus")}},
 		{Topic: topicView, Binding: shortcut.Binding{Action: action.Action{ID: "zoom-out", Icon: "zoom-out", Description: "Smaller code",
@@ -306,9 +306,9 @@ func viewerCommands(application *Window) []shortcut.Command {
 }
 
 // foldUnchanged folds every unchanged line of the diff, or shows them all.
-func (application *Window) foldUnchanged(fold bool) {
-	if application.viewer.Mode != viewer.FileView && application.viewer.Unfolded() == fold {
-		application.viewer.ToggleContext()
+func foldUnchanged(view *viewer.Viewer, fold bool) {
+	if view.Mode != viewer.FileView && view.Unfolded() == fold {
+		view.ToggleContext()
 	}
 }
 
@@ -403,9 +403,9 @@ var placeNames = map[shortcut.Place]string{inSidebar: "In the sidebar", inViewer
 // loadKeyProfiles reads the person's profiles of keys, chooses the one the settings name, if it
 // is there, and makes the commands with its keys. A profile that cannot be read is told, and left out.
 func (application *Window) loadKeyProfiles() {
-	profiles, problems := keyprofile.LoadProfiles(application.keymapsFolder(), application.settings.KeyProfile)
+	profiles, problems := keyprofile.LoadProfiles(application.settings.keymapsFolder(), application.settings.KeyProfile)
 	for _, problem := range problems {
-		application.tellProblem(problem)
+		application.tell(problem)
 	}
 	keymap, err := shortcut.NewKeymap(profiles, func() []shortcut.Command { return listCommands(application) })
 	if err != nil {
@@ -415,9 +415,9 @@ func (application *Window) loadKeyProfiles() {
 }
 
 // keymapsFolder is where the profiles of keys are kept.
-func (application *Window) keymapsFolder() string {
-	if application.settings.KeymapsFolder != "" {
-		return application.settings.KeymapsFolder
+func (settings Settings) keymapsFolder() string {
+	if settings.KeymapsFolder != "" {
+		return settings.KeymapsFolder
 	}
 	return keyprofile.Folder()
 }

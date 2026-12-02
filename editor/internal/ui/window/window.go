@@ -238,7 +238,7 @@ func New(settings Settings, first mode.Mode, others ...mode.Mode) *Window {
 		application.sidebar.Declarations = application.declarations
 	}
 	application.startThemes(settings)
-	application.plugins = plugincards.NewInstalled(settings.Plugins, settings.PluginsFolder, application.work, application.toast.Say, application.tellProblem)
+	application.plugins = plugincards.NewInstalled(settings.Plugins, settings.PluginsFolder, application.work, application.toast.Say, application.tell)
 	application.viewer = viewer.New(application.models) // before the modes: the one on gives it its page
 	application.edits = edits{viewer: &application.viewer, workspace: &application.workspace, toast: &application.toast,
 		readOnly: &application.settings.ReadOnly, readOnlyHint: func() string { return application.Binding("read-only").Hint() },
