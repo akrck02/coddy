@@ -275,7 +275,7 @@ func makePanes(application *Window, chosen Settings) {
 		readOnly: &application.keyboard.ReadOnly, readOnlyHint: func() string { return application.keyboard.Binding("read-only").Hint() },
 		reload: application.projects.reload, reopen: application.OpenFile}
 	application.titleBar = titlebar.New(application.models, &application.viewer)
-	application.titleBar.Menu = &application.pluginMenu
+	application.titleBar.MenuItems = application.pluginMenu.BuildItems
 }
 
 // openAtStart opens the folders the settings name, then the file, and the finder on the text to

@@ -65,13 +65,8 @@ type Bar struct {
 	fileTitle title.Title
 	// viewer is the file open, whose buttons the bar shows
 	viewer *viewer.Viewer
-	// Menu gives the menu's items of the plugins and the review sources; nil gives none
-	Menu Menu
-}
-
-// Menu is what adds items of its own to the bar's menu.
-type Menu interface {
-	BuildItems(context *ui.Context)
+	// MenuItems are the menu's items of the plugins and the review sources; nil gives none
+	MenuItems func(context *ui.Context)
 }
 
 // New is the title bar of the models' workspace and of the file the viewer shows.
@@ -169,8 +164,8 @@ func (bar *Bar) buildMenu(context *ui.Context, hidesStatus bool) Asked {
 		if context.MenuItem(statusIcon, status, "") {
 			asked = ToggleStatus
 		}
-		if bar.Menu != nil {
-			bar.Menu.BuildItems(context)
+		if bar.MenuItems != nil {
+			bar.MenuItems(context)
 		}
 		context.Separator()
 		if context.MenuItem("x", "Close all projects", "") {
