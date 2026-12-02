@@ -59,7 +59,9 @@ apart from your changes. The window is [Go UI](https://github.com/akrck02/go-ui)
 
 ## 🧭 The modes, and what it does
 
-It has two modes, chosen on the rail at the far left (or with `⌘1`, `⌘2`, `⌘⇧0`):
+It has three modes of its own, Files, Review and Uses, and a plugin may add more. Each has a
+button on the rail at the far left, and a key by its place there (`⌘1`, `⌘2`, `⌘3`; `⌘⇧0` goes
+to the next one):
 
 - **Files** (the default) is for reading code: every file of every project in a tree, the changed
   ones named in colour (green added, amber modified, red deleted), and a file opens whole with its
@@ -85,7 +87,7 @@ It has two modes, chosen on the rail at the far left (or with `⌘1`, `⌘2`, `�
 - **Shows what the development changed in each project**: added, modified, deleted and renamed
   files, measured from where the branch left its base (`git merge-base`), so what landed on the base
   since is not counted. The base is each project's `origin/HEAD`, or the first of `origin/main`,
-  `origin/master`, `main`, `master`, `develop`; `⌘⇧B` (or `-base`) chooses another branch, tag or
+  `origin/master`, `main`, `master`, `origin/develop`, `develop`; `⌘⇧B` (or `-base`) chooses another branch, tag or
   commit for one project or for all of them. Changes not committed yet count too, unless `⌘⇧W` (or
   `-committed`) leaves them out.
 - **Reads a changed file as a diff**, both sides interleaved with their line numbers, whole at first
@@ -172,7 +174,7 @@ It has two modes, chosen on the rail at the far left (or with `⌘1`, `⌘2`, `�
   and that its uses are found by their text; and the panel's list. The status bar's
   left shows, as icons, the files changed, the projects with changes, and in the Review mode how much was viewed. Servers
   start once the projects are read, and read only the projects in sight.
-- **A mode for the uses of a name** (`⌥F7`, or `⌘3` once a search was made): the sidebar lists only
+- **A mode for the uses of a name** (`⌥F7` searches and turns it on; `⌘3` comes back to the last search): the sidebar lists only
   the files that use it, by project, the name's own first, then those with changes, each with its
   count. A file opens with its uses marked and the lines away from them folded, still editable
   (`⌘D` shows it whole). `F3` and `⇧F3` go from use to use across files, `⌥V` ticks one as seen, and
@@ -227,7 +229,7 @@ It has two modes, chosen on the rail at the far left (or with `⌘1`, `⌘2`, `�
   counts and the progress. A dashed badge on the project, `kotlin-lsp · 4`, lists those files to open
   them, and the reader remembers them after a restart. Edits a server asks to make
   (`workspace/applyEdit`) are refused.
-- **A read-only mode**: the lock in the title bar (in the Files and Uses modes), `⌘⇧L` or `-read-only` turn editing off, and
+- **A read-only mode**: the lock in the title bar (in every mode but Review), `⌘⇧L` or `-read-only` turn editing off, and
   the choice is remembered.
 - **Writes a file only when you save it; git only reads.** Language servers may write their own
   files, shown apart as above. It only runs `git cat-file`, `diff`,
@@ -246,7 +248,7 @@ The interface follows what review tools have settled on, and keeps colour for me
   it, green, amber and red only for added, changed and removed, blue only for where you are.
   Bubble 4 gives the shapes, spacing and type.
 - **The settings are a screen of their own**, in place of the sidebar and the file, opened from
-  the gear in the bar over the file (`⌘,`; `?` opens them on the keys) and closed with Esc. Their
+  the gear in the bar over the file (`⌘,`; `F1` opens them on the keys) and closed with Esc. Their
   sections are listed on the left: *Appearance*, each theme as a small window painted in it and
   each icon theme as a card of a few of its icons; *Memory*, how much memory the files you
   open may keep (a slider from 32 to 512 MB that says about how many files that is, 64 to start with, remembered), so going back to one is

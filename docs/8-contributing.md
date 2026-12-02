@@ -40,7 +40,7 @@ editor/                        a module of its own: Coddy, built on the sdk
   cmd/coddy/                   the program: flags, the modes it registers, the window
   internal/
     ui/                        the interface: a folder, not a package
-      window/                  the window: layout, mode rail, commands, unsaved edits, the sidebar's fold
+      window/                  the window: layout, commands, overlays, unsaved edits, the sidebar's fold
       servers/                 the language servers' button, its list and their panel
       statusbar/               the bar at the bottom: changed files, projects, progress, branch
       viewer/                  a file's view: whole, as its changes, or as the uses of a name
@@ -141,20 +141,25 @@ toast, the keyboard, the file open and the projects in sight, as Zed hands each 
   mode's marks change. The window's `projects` type answers it, and also opens, reads and
   closes the projects.
 
-The finder, the sidebar, the viewer and the servers' panel take the models in `New`, and a mode
-in `Start`. The finder is also given the files it finds by name, and the title bar the viewer,
-whose buttons it draws, and the menu that plugins add items to. A pane reads them itself, so the
+Every pane takes the models when it is made (the finder, the sidebar, the viewer, the title bar, the
+settings, the plugins' menu, the servers' panel, the navigator and the search of uses), and a
+mode in `Start`. The finder is also given the files it finds by name, and the title bar the
+viewer, whose buttons it draws, and the items plugins add to its menu. A pane reads them itself, so the
 window passes no call through to them.
 
 What only the window knows (how to open a file and reveal it, what the keys act on) each pane
 asks through an interface of its own named `Window`, such as `OpenFile(file)`, and `window.Window`
-implements all of them in `editor/internal/ui/window/panes.go`. A new need is either a field read
-from the models, or a new method on the pane's interface and its answer in `panes.go`.
+implements all of them. Each answer lives beside the window's job it belongs to (`OpenFile` in
+`opening.go`, `ShowUses` in `modes.go`); `panes.go` holds those that belong to no other. A new
+need is either a field read from the models, or a new method on the pane's interface and its
+answer in the window's file for that job.
 
-What only some windows can do, such as going to a definition (`viewer.Navigator`) or reading what
-files declare (`sidebar.DeclarationReader`), is an interface of its own beside `Window`. The pane checks for it
-and does without it when it is missing, so a test's window only has to answer what every window
-answers. `panes.go` checks at build time that the reader's window has every such power. A power
+A part only some readers have, such as going to a definition (`viewer.Navigator`) or reading
+what files declare (`sidebar.DeclarationReader`), is an interface of its own, handed to the pane
+in a field; nil means there is none, and the pane does without it. A power the window itself
+may lack, such as listing the files servers wrote (`sidebar.ServerFiles`), the pane checks for
+on its `Window`. Either way a test's window only has to answer what every window answers.
+`panes.go` checks at build time that the reader's window has every such power. A power
 that a mode has, such as the review's button in the file's header (`viewer.Marker`), is the
 mode itself, handed to the pane that draws it.
 

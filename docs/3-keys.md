@@ -62,11 +62,12 @@ Coddy starts again with the profile chosen last.
 | `⌘1` … `⌘9`, `⌘⇧0` | A mode by its place on the rail; the next mode |
 | `⌘⇧V` | In the Review mode: mark the file as viewed, and open the next one not viewed |
 | `⌘⇧E` | Hide the sidebar, the file taking its room, or show it again |
-| `Tab` (`⌃Tab`) | Move between the sidebar and the file |
+| `Tab` (`⌘Tab`) | Move between the sidebar and the file |
 | `⌘⇧L` | Read-only, or editing |
 | `⌘+` / `⌘-`, `⌘0` | Larger / smaller code, or its first size |
 | `⌘⇧C` | Copy the open file's path |
 | `F11` | The whole screen, or a window again |
+| `⌘Q` | Quit, once unsaved edits are kept or dropped |
 | `⌘,`, `F1` | The settings; `F1` opens them on the keys. `Esc` closes them |
 | `↑ ↓ ← →`, `PgUp PgDn`, `Home End`, `Space`, `Enter` | Move in the sidebar, or scroll the file |
 | `↑ ↓`, `PgUp PgDn`, `Tab` | In the finder: move through what it found; switch between names and text |

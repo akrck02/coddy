@@ -95,7 +95,7 @@ func (view *Viewer) buildFormatted(context *ui.Context, window Window) {
 	if laidOut := view.Markdown.laidOut; laidOut != nil {
 		view.List.Count = int(math.Ceil(float64((laidOut.height + 2*formattedMargin) / view.List.RowHeight)))
 	}
-	view.List.Width = 0
+	view.List.ContentWidth = 0
 	if !view.models.Keyboard.Covered() {
 		keys := *view.models.Keys
 		view.List.Follow(context, keys, context.Theme.ScrollStep)

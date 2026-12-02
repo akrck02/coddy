@@ -38,7 +38,7 @@ func TestOneStepSidewaysScrollsFourCharacters(test *testing.T) {
 	view := presenting(false, nil)
 	view.List.RowHeight = rowHeight
 	view.font.charWidth = 10
-	view.List.Width = 1000
+	view.List.ContentWidth = 1000
 	view.ScrollSideways(1)
 	if view.List.OffsetX != 40 {
 		test.Errorf("a step sideways scrolled %v pixels, want 40: four characters of 10", view.List.OffsetX)

@@ -15,7 +15,8 @@ type Scroller struct {
 	OffsetX   float32 // how far right, for long lines
 	RowHeight float32
 	Count     int
-	Width     float32 // the content's width, for scrolling sideways; 0 = no sideways scroll
+	// ContentWidth is how wide the rows are, for scrolling sideways; 0 scrolls no way but down
+	ContentWidth float32
 	// Margin is the room above the first row and below the last, in pixels
 	Margin float32
 
@@ -29,8 +30,10 @@ type Scroller struct {
 	dragStart     float32 // the pointer's y when the thumb was taken, less the thumb's top
 }
 
+// ScrollBarWidth is how wide the scroll bar along the right edge is, in pixels.
 const ScrollBarWidth float32 = 8
 
+// ContentHeight is how tall every row is together, with the margins above and below them.
 func (list *Scroller) ContentHeight() float32 {
 	return float32(list.Count)*list.RowHeight + 2*list.Margin
 }
@@ -39,7 +42,7 @@ func (list *Scroller) ContentHeight() float32 {
 func (list *Scroller) Clamp() {
 	list.Offset = min(list.Offset, list.ContentHeight()-list.Area.Height)
 	list.Offset = max(list.Offset, 0)
-	list.OffsetX = min(list.OffsetX, list.Width-list.Area.Width+40)
+	list.OffsetX = min(list.OffsetX, list.ContentWidth-list.Area.Width+40)
 	list.OffsetX = max(list.OffsetX, 0)
 }
 

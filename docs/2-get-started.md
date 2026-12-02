@@ -25,6 +25,9 @@ go build -C editor -o ../out/coddy ./cmd/coddy
 | `-all` | Show every project, even if only the changes were shown last time |
 | `-read-only` | Start read-only: files are only read, not edited |
 | `-light` | Start in One Light (the theme is chosen in the settings otherwise, and remembered) |
+| `-server-data folder` | Keep the language servers' indexes in this folder, another disk say (remembered) |
+| `-server-memory 2g` | The most memory each Java language server may take (default 2g) |
+| `-keep-indexes 1` | How many of kotlin-lsp's indexes to keep, one per set of projects, about 5 GB each (default 1) |
 | `-width`, `-height`, `-capture shot.png` | go-ui's window flags; `-capture` draws one frame to a picture |
 
 ```bash

@@ -33,7 +33,7 @@ func (view *Viewer) paint(context *ui.Context, window Window, drawing *draw2d.Li
 		return
 	}
 	painter := view.startPainting(context, window, drawing)
-	view.List.Width = 0
+	view.List.ContentWidth = 0
 	drawing.PushClip(painter.area)
 	first, last := view.List.Visible()
 	for index := first; index < last; index++ {
@@ -118,7 +118,7 @@ func (painter painting) number(number int, left, width, baseline float32, colour
 func (painter painting) code(line highlight.Line, baseline float32) {
 	area, font := painter.codeArea, painter.font
 	width := float32(line.Columns) * font.charWidth
-	painter.list.Width = max(painter.list.Width, width)
+	painter.list.ContentWidth = max(painter.list.ContentWidth, width)
 	painter.drawing.PushClip(area)
 	for _, span := range line.Spans {
 		x := area.X + float32(span.Column)*font.charWidth - painter.list.OffsetX

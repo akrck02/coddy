@@ -28,15 +28,17 @@ cmd/coddy                                               the program: flags, pref
 ui/mode/files · review · uses · pluginmode              the modes
 ui/window                                               the shell: layout, focus, keys, overlays
 ui/navigation/usesearch                                 the uses of a name, across the projects
-ui/navigation                                           going to a name: its declaration, its card
+ui/navigation · notes                                   going to a name: its declaration, its card drawn
 ui/navigation/trail                                     the way back, and forward again
-ui/mode                                                 what a mode is, and what it may do
+ui/mode · moderail                                      what a mode is, what it may do, and the rail that chooses it
+ui/titlebar                                             the bar over the file, which draws the viewer's buttons
 ui/viewer · sidebar · finder · settings · statusbar     the panes
 ui/pluginmenu                                           what plugins add to the menu: actions, pull requests
 ui/settings/keymap · settings/plugincards               the settings' keys and plugins sections
 ui/viewer/formatted                                     Markdown laid out, for the viewer
 ui/sidebar/wordfilter                                   paths found by the words typed, for the sidebar
 ui/viewer/title                                         the open file's name, crumbs, change and view buttons, above it
+ui/chosenfolder · dialogs · declarations                a folder's hint, the sheets, what files declare
 ui/shortcut · shortcut/keyprofile · controls · pane · kept · linewrap   what every pane shares
 ui/frame                                                the keys, clicks and wheel of one frame
 ui/theme                                                the colours and the icons
@@ -81,16 +83,16 @@ program's `Window.Build` (`editor/internal/ui/window/build.go`) is that descript
 
 1. **Take what came back.** `work.Take` applies the results of the background jobs that finished
    since the last frame (a repository read, a server's answer).
-2. **Handle the keys.** One action runs (see below), the open file takes what was typed, the
-   folds follow the caret. Whether a command acts is worked out from where the keyboard is in
+2. **Handle the keys.** One action runs (see below), the open file takes what was typed, and
+   the folded sidebar comes back if the keyboard went to it. Whether a command acts is worked out from where the keyboard is in
    this frame (`keyboardPlace`): its pane, whether it types in a file, the dialog open.
 3. **Tell the servers.** `fleet.Serve` gets the file open and tells its server only if the text
    changed since it was told; `usesearch.Uses.Advance` moves a search of uses a step on.
 4. **Describe the panes.** The mode rail, the sidebar, the title bar and the viewer (or the
    hint of a folder chosen in the sidebar, or a mode's own page), then the status bar.
-5. **Draw the overlays.** The dialogs over the window are one list, `overlays`
-   (`editor/internal/ui/window/build.go`): the finder, the base dialog, the servers' panel,
-   the questions about unsaved edits. Each says whether it is open and how it is drawn; the list
+5. **Draw the overlays.** The dialogs over the window are one list, `overlays`, made once by
+   `overlaysOf` (`editor/internal/ui/window/build.go`): the finder, the base dialog, the plugins'
+   dialog, the servers' panel, the questions about unsaved edits. Each says whether it is open and how it is drawn; the list
    draws the open ones and tells whether any is, so a new dialog is one line, and the panes stop
    taking keys while it is up. The sheets
    themselves are in `editor/internal/ui/dialogs`: each shows what it is given and tells what was
@@ -103,8 +105,16 @@ file's edits safe, saving them, asking before they are lost and asking when the 
 disk; `fold` remembers whether the sidebar is folded away and brings it back when the keyboard
 goes to it; `projects` opens, reads and closes the projects and keeps what is in sight of
 them, with `listing`, the files the finder can open and the changed files in the sidebar's
-order; `baseChoice` asks what to compare against and compares the projects again. The table of
-commands is built once, by functions that take the window the commands act on
+order; `baseChoice` asks what to compare against and compares the projects again.
+
+A mode may have powers beyond every mode's, such as a button in the file's header, a progress
+for the status bar, a page of its own, or a view that covers the file. Whether the mode on has
+them only changes with the mode, so `turnOn` asks once, as the mode is turned on, and keeps the
+answers in `modePowers`. A power the mode lacks is nil, and the frame does without it. The rule
+is the one below, in what is kept between frames: what changes with data is worked out when the
+data changes.
+
+The table of commands is built by functions that take the window the commands act on
 (`editingCommands`, `viewCommands`…), because a table is data, not something the window does.
 
 The sidebar, the code and the finder's results are not boxes of Go UI but lists the program
@@ -282,7 +292,8 @@ What is kept, and what makes it stale:
 | What each file declares (the tree's letters) | `workspace`, by project path | the project is read again |
 | The open file's place on disk | `viewer.Viewer.Path` | another file is opened |
 | Where each use of a name is drawn, in screen columns | `viewer` (`columnsOfUses`) | the uses or the file change |
-| The start of the mode's own action IDs | `window` (`OwnBinding`) | another mode is turned on |
+| The start of the mode's own action IDs, for `OwnBinding` | `window` (`ownPrefix`) | another mode is turned on |
+| What the mode on can do beyond every mode | `window` (`modePowers`) | another mode is turned on |
 | Each file's server root and key | `fleet` | the projects change |
 | What each server was told | `fleet` | the open file's `document.TextVersion` changed |
 | The servers' views (status bar, panel) | `fleet.Fleet.Views` | a server says something new (`languageserver.Client.Version`), one starts, stops or rests, the projects change; each second while one is at work |

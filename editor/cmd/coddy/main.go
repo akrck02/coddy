@@ -81,7 +81,7 @@ type commandLine struct {
 
 func registerFlags() commandLine {
 	asked := commandLine{
-		base:        flag.String("base", "", "compare every project against this branch, tag or commit (default: each one's main or master)"),
+		base:        flag.String("base", "", "compare every project against this branch, tag or commit (default: each one's default branch)"),
 		committed:   flag.Bool("committed", false, "compare the last commit only, leaving out changes not committed yet"),
 		light:       flag.Bool("light", false, "start in the light theme, One Light (the theme is chosen in the settings otherwise, and remembered)"),
 		open:        flag.String("open", "", "open this file at the start, as project/path/in/it"),

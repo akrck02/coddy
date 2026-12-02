@@ -1,5 +1,6 @@
 // Package window is the reader's window: projects and their files on the left, a file or its diff on
-// the right, a finder over every file, all moved through from the keyboard. It only reads.
+// the right, a finder over every file, all moved through from the keyboard. It holds the panes,
+// answers what they ask of it, and writes a file only when the person saves it.
 package window
 
 import (
@@ -49,14 +50,16 @@ type Settings struct {
 	Dark  bool
 	// Themes are the themes the settings offer; nil offers the reader's own.
 	Themes []theme.Theme
-	// ThemesFolder is the folder the settings say a person's own themes are read from.
+	// ThemesFolder is the folder the settings say a person's own themes are read from; "" is the
+	// reader's own.
 	ThemesFolder string
 	// IconTheme names the icon theme files and folders are drawn with, among IconThemes; "" or
 	// one not there draws Lucide's icons, tinted by the theme.
 	IconTheme string
 	// IconThemes are the icon themes the settings offer, besides Lucide's.
 	IconThemes []icontheme.Theme
-	// IconThemesFolder is the folder the settings say a person's own icon themes are read from.
+	// IconThemesFolder is the folder the settings say a person's own icon themes are read from; ""
+	// is the reader's own.
 	IconThemesFolder string
 	// KeyProfile names the profile of keys to start with, among those in KeymapsFolder; "" or one
 	// not there starts with Coddy's own keys.
@@ -80,7 +83,7 @@ type Settings struct {
 	// Synchronous reads everything before the first frame instead of in the background: for
 	// capturing a frame to a picture, where there is only one frame.
 	Synchronous bool
-	// ReadOnly stops editing: files are only read, as before editing came.
+	// ReadOnly stops editing: files are only read.
 	ReadOnly bool
 	// SidebarFolded starts with the sidebar folded away, the file taking the window's width.
 	SidebarFolded bool
@@ -176,8 +179,8 @@ type Window struct {
 	declarations *declarations.Reader
 	tap          *frame.Tap
 	keys         frame.Keys
-	// models are the workspace, the work, the appearance, the keys and the toast, as each pane is
-	// given them when it is made
+	// models are what each pane is given when it is made: the workspace, the work, the appearance,
+	// the keys, the toast, the keyboard, the file open and the projects in sight
 	models pane.Models
 	// toast is the note at the bottom of the window
 	toast pane.Toast

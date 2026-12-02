@@ -122,7 +122,7 @@ func (code *codeOnScreen) reveal(list *pane.Scroller, buffer *text.Buffer) {
 		list.OffsetX = max(x-margin, 0)
 	case x > list.OffsetX+code.width-margin:
 		list.OffsetX = x - code.width + margin
-		list.Width = max(list.Width, x+margin)
+		list.ContentWidth = max(list.ContentWidth, x+margin)
 	}
 }
 
