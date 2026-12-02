@@ -162,3 +162,22 @@ func framesUntil(window *uitest.Window, done func() bool) bool {
 	}
 	return done()
 }
+
+// A server asked something a moment ago keeps running: only one quiet for the whole rest time rests.
+func TestAServerAskedAMomentAgoDoesNotRest(test *testing.T) {
+	log := filepath.Join(test.TempDir(), "log")
+	application := readerWithServers(test, "lighthouse/src/lamp.go", fakeGo(test, log))
+	application.servers.Rest = 3 * time.Second
+	window := newWindow(test, application)
+	key := "fakels " + application.workspace.Projects[0].Path
+	first := application.servers.Running(key)
+	if first == nil {
+		test.Fatal("no server runs for lamp.go")
+	}
+	for deadline := time.Now().Add(time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		window.Frames(1)
+	}
+	if application.servers.Running(key) != first {
+		test.Errorf("the server rested a second after it was asked, with a rest time of three: the panel says %q", serversSay(application))
+	}
+}
