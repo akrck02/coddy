@@ -8,8 +8,8 @@ func TestAProjectKeepsTheSnapshotTakenBeforeTheFirstServer(test *testing.T) {
 	record := Open("")
 	first := &Snapshot{Server: "lamp-server", Files: map[string]bool{"keeper.go": true}}
 	later := &Snapshot{Server: "quay-server", Files: map[string]bool{"keeper.go": true, "written.bin": true}}
-	record.KeepSnapshot("/harbour", first)
-	record.KeepSnapshot("/harbour", later)
+	record.KeepSnapshots(map[string]*Snapshot{"/harbour": first})
+	record.KeepSnapshots(map[string]*Snapshot{"/harbour": later})
 	if kept := record.Snapshot("/harbour"); kept != first {
 		test.Errorf("the record keeps the snapshot before %s, want the one before lamp-server", kept.Server)
 	}
