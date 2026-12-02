@@ -3,15 +3,13 @@
 package mode
 
 import (
-	"github.com/akrck02/coddy/editor/internal/project/diff"
-
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
-	"github.com/akrck02/coddy/editor/internal/workspace"
-
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	ui "github.com/akrck02/go-ui"
 )
 

@@ -2,9 +2,9 @@ package window
 
 import (
 	"fmt"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"testing"
 
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/input"
 	"github.com/akrck02/go-ui/uitest"
 )

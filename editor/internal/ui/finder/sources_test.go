@@ -6,14 +6,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
-	"github.com/akrck02/coddy/editor/internal/work"
-	"github.com/akrck02/coddy/editor/internal/workspace"
-
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
+	"github.com/akrck02/coddy/editor/internal/work"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // fakeWindow is a window of one project that keeps the file it opened; the finder's models are
@@ -25,7 +24,6 @@ type fakeWindow struct {
 	openedLine int
 }
 
-func (window *fakeWindow) Candidates() []Candidate     { return window.candidates }
 func (window *fakeWindow) Searchable(project int) bool { return true }
 
 func (window *fakeWindow) OpenAt(file workspace.FileReference, line int) {
@@ -60,7 +58,7 @@ func newFakeWindow(test *testing.T) *fakeWindow {
 
 func TestTheNamesSourceFindsAFileByPartOfItsNameAndOpensItAtItsTop(test *testing.T) {
 	window := newFakeWindow(test)
-	finder := New(window.models)
+	finder := New(window.models, &window.candidates)
 	finder.Show(NamesScope)
 	finder.Query = "lamp"
 	finder.refresh(window)
@@ -75,7 +73,7 @@ func TestTheNamesSourceFindsAFileByPartOfItsNameAndOpensItAtItsTop(test *testing
 
 func TestTheContentSourceFindsTheLinesThatHoldTheTextAndOpensOneAtItsLine(test *testing.T) {
 	window := newFakeWindow(test)
-	finder := New(window.models)
+	finder := New(window.models, &window.candidates)
 	finder.Show(ContentScope)
 	finder.Query = "Keeper"
 	finder.refresh(window)
@@ -90,7 +88,7 @@ func TestTheContentSourceFindsTheLinesThatHoldTheTextAndOpensOneAtItsLine(test *
 
 func TestTheContentSourceWaitsForTwoLetters(test *testing.T) {
 	window := newFakeWindow(test)
-	finder := New(window.models)
+	finder := New(window.models, &window.candidates)
 	finder.Show(ContentScope)
 	finder.Query = "K"
 	finder.refresh(window)
@@ -101,7 +99,7 @@ func TestTheContentSourceWaitsForTwoLetters(test *testing.T) {
 
 func TestTheReferencesSourceNarrowsTheUsesByFileOrLine(test *testing.T) {
 	window := newFakeWindow(test)
-	finder := New(window.models)
+	finder := New(window.models, &window.candidates)
 	finder.ShowUses(window, "uses of Keeper", []Use{
 		{Project: 0, Path: "lamp.go", Line: 4, Column: 5, Length: 6, Text: "func Keeper() {}"},
 		{Project: 0, Path: "tower.go", Line: 9, Column: 1, Length: 6, Text: "Keeper()"},

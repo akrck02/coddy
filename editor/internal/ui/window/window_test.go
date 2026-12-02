@@ -1,7 +1,6 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,15 +13,15 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
-	"github.com/akrck02/coddy/editor/internal/workspace"
-
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/files"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/pluginmode"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/review"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/input"
 	"github.com/akrck02/go-ui/uitest"
 )

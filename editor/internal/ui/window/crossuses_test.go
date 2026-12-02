@@ -1,7 +1,6 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 )
 

@@ -1,11 +1,11 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/ui/moderail"
 	"strings"
 
 	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/moderail"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"

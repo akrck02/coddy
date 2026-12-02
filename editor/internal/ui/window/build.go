@@ -1,15 +1,15 @@
 package window
 
 import (
+	"time"
+
 	"github.com/akrck02/coddy/editor/internal/ui/moderail"
 	"github.com/akrck02/coddy/editor/internal/ui/notes"
+	"github.com/akrck02/coddy/editor/internal/ui/servers"
+	"github.com/akrck02/coddy/editor/internal/ui/statusbar"
 	"github.com/akrck02/coddy/editor/internal/ui/titlebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer/title"
-	"time"
-
-	"github.com/akrck02/coddy/editor/internal/ui/servers"
-	"github.com/akrck02/coddy/editor/internal/ui/statusbar"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -206,11 +206,6 @@ func (application *Window) BuildFileButtons(context *ui.Context, compact bool) {
 // FileButtonsWidth is how wide the file's buttons are.
 func (application *Window) FileButtonsWidth(context *ui.Context, compact bool) float32 {
 	return title.ButtonsWidth(context, &application.viewer, compact, application.mode.ShowsChanges())
-}
-
-// BuildMenuItems are the title bar menu's items of the plugins and the review sources on.
-func (application *Window) BuildMenuItems(context *ui.Context) {
-	application.pluginMenu.BuildItems(context)
 }
 
 // buildNotes are the notes of the pointer resting: a hover card, or why a project is left out.

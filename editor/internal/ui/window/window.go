@@ -3,23 +3,18 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/project"
-	"github.com/akrck02/coddy/editor/internal/ui/declarations"
-	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"sync/atomic"
-
-	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
-	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
-	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
-
-	"github.com/akrck02/coddy/editor/internal/project/builds"
-	"github.com/akrck02/coddy/editor/internal/project/tree"
-	ui "github.com/akrck02/go-ui"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
+	"github.com/akrck02/coddy/editor/internal/project/tree"
+	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
+	"github.com/akrck02/coddy/editor/internal/ui/declarations"
+	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
@@ -29,15 +24,18 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/pluginmenu"
 	"github.com/akrck02/coddy/editor/internal/ui/servers"
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
+	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"github.com/akrck02/coddy/editor/internal/ui/settings/plugincards"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/statusbar"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 	"github.com/akrck02/coddy/editor/internal/ui/titlebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
+	ui "github.com/akrck02/go-ui"
 	"github.com/akrck02/go-ui/uidrive"
 	platform "github.com/akrck02/go-ui/window"
 )
@@ -216,7 +214,7 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 		Keys: &application.keys, Toast: &application.toast, Keyboard: &application.keyboard}
 	application.keyboard.Covered = func() bool { return application.settingsScreen.Open || application.overlays.anyOpen() }
 	application.keyboard.Binding = func(id string) shortcut.Binding { return bindingOf(&application.commands, id) }
-	application.finder = finder.New(application.models)
+	application.finder = finder.New(application.models, &application.files.candidates)
 	application.pluginMenu = pluginmenu.New(application.models, application, &application.viewer, chosen.Plugins)
 	application.serversWrote = serverfiles.Open(chosen.ServersWrote)
 	application.servers = fleet.New(fleet.Settings{Table: chosen.Servers, Written: application.serversWrote, Data: chosen.ServerData, Import: chosen.Import},
@@ -248,6 +246,7 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 	application.startModes(modes, chosen.Mode)
 	application.settingsScreen = settings.New(application.models, &application.commands, func() []keymap.Section { return keySections(&application.commands) }, &application.plugins)
 	application.titleBar = titlebar.New(application.models)
+	application.titleBar.Menu = &application.pluginMenu
 	if chosen.Synchronous {
 		application.viewer.Editing.ColourPause = 0 // one frame, or a test: colour at once
 		application.viewer.HoverPause = 0

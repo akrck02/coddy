@@ -34,8 +34,6 @@ type Window interface {
 	// BuildFileButtons are the buttons of the file open; FileButtonsWidth is how wide they are.
 	BuildFileButtons(context *ui.Context, compact bool)
 	FileButtonsWidth(context *ui.Context, compact bool) float32
-	// BuildMenuItems are the menu's items that plugins and review sources give.
-	BuildMenuItems(context *ui.Context)
 }
 
 // Front is what the bar names: the workspace, a folder chosen in the sidebar, or the file open.
@@ -70,6 +68,13 @@ const (
 type Bar struct {
 	models    pane.Models
 	fileTitle title.Title
+	// Menu gives the menu's items of the plugins and the review sources; nil gives none
+	Menu Menu
+}
+
+// Menu is what adds items of its own to the bar's menu.
+type Menu interface {
+	BuildItems(context *ui.Context)
 }
 
 // New is the title bar of the models' workspace.
@@ -165,7 +170,9 @@ func (bar *Bar) buildMenu(context *ui.Context, window Window, hidesStatus bool) 
 		if context.MenuItem(statusIcon, status, "") {
 			asked = ToggleStatus
 		}
-		window.BuildMenuItems(context)
+		if bar.Menu != nil {
+			bar.Menu.BuildItems(context)
+		}
 		context.Separator()
 		if context.MenuItem("x", "Close all projects", "") {
 			asked = CloseAll

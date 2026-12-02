@@ -1,9 +1,9 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"testing"
 
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/go-renderer/input"
 )

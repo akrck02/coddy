@@ -54,7 +54,7 @@ func (namesSource) tabbed() Scope               { return ContentScope }
 func (namesSource) nothingFound(*Finder) string { return "No file matches" }
 
 func (namesSource) find(finder *Finder, window Window) {
-	finder.matches = fuzzyFind(window.Candidates(), finder.Query, finderLimit)
+	finder.matches = fuzzyFind(*finder.candidates, finder.Query, finderLimit)
 }
 
 func (namesSource) chosen(finder *Finder, row int) (workspace.FileReference, int) {

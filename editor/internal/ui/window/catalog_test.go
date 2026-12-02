@@ -2,10 +2,10 @@ package window
 
 import (
 	"errors"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/action"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 )
 
 // Whatever asks for actions by name (a command line, a language model's tool) gets what the keys do.

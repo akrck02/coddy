@@ -132,7 +132,8 @@ A pane never imports `window`. What the window only holds, it hands over when th
 toast and the keyboard, as Zed hands each view its model. `pane.Keyboard` says which pane has the
 keyboard (a pane moves it there itself), whether a dialog covers the window, whether editing is
 off, and the binding of each action by its name. The finder, the sidebar, the viewer and the servers' panel
-take the models in `New`, and a mode in `Start`. A pane reads them itself, so the window passes no
+take the models in `New`, and a mode in `Start`. The finder is also given the files it finds by
+name, and the title bar the menu that plugins add items to. A pane reads them itself, so the window passes no
 call through to them.
 
 What only the window knows (which file is open, what is hidden) each pane

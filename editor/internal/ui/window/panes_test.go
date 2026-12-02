@@ -1,12 +1,12 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/input"
 )
 

@@ -1,23 +1,22 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/language/jvm/gradle"
 	"github.com/akrck02/coddy/editor/internal/language/jvm/maven"
-	"github.com/akrck02/coddy/editor/internal/project/builds"
-	"github.com/akrck02/coddy/editor/internal/workspace"
-
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/files"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/review"
 	"github.com/akrck02/coddy/editor/internal/ui/mode/uses"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/input"
 	uitest "github.com/akrck02/go-ui/uitest"
 )

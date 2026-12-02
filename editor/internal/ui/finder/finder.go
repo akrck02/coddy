@@ -29,8 +29,6 @@ const (
 
 // Window is what the finder needs from the window it opens over.
 type Window interface {
-	// Candidates are every file the names search can find.
-	Candidates() []Candidate
 	// Searchable tells whether the content search looks in a project: read, shown and entered, if any.
 	Searchable(project int) bool
 	// OpenAt opens a file at a line, shows it in the sidebar and gives it the keyboard.
@@ -40,6 +38,8 @@ type Window interface {
 // Finder finds a file by part of its name or a text it holds, in any project, and opens it at the line.
 type Finder struct {
 	models pane.Models
+	// candidates are every file the names search can find
+	candidates *[]Candidate
 
 	Open      bool
 	focusNext bool
@@ -102,8 +102,11 @@ const (
 	finderPanelRadius = 14
 )
 
-// New is a finder that reads and acts on the models.
-func New(models pane.Models) Finder { return Finder{models: models} }
+// New is a finder that reads and acts on the models, and finds files by name among candidates,
+// kept by the window as the projects change.
+func New(models pane.Models, candidates *[]Candidate) Finder {
+	return Finder{models: models, candidates: candidates}
+}
 
 // Show opens the finder on a scope, with nothing typed, searching every project.
 func (finder *Finder) Show(scope Scope) {

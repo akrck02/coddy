@@ -2,9 +2,6 @@ package window
 
 import (
 	"errors"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	"github.com/akrck02/go-renderer/draw2d"
-	"github.com/akrck02/go-ui/uitest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,9 +13,12 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
+	"github.com/akrck02/go-renderer/draw2d"
 	"github.com/akrck02/go-renderer/input"
+	"github.com/akrck02/go-ui/uitest"
 )
 
 var (

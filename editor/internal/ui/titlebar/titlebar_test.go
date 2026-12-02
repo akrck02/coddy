@@ -24,7 +24,6 @@ func binding(id string) shortcut.Binding {
 }
 func (window) BuildFileButtons(*ui.Context, bool)         {}
 func (window) FileButtonsWidth(*ui.Context, bool) float32 { return 0 }
-func (window) BuildMenuItems(*ui.Context)                 {}
 
 // models are a workspace of the folders, a theme and actions named by their ids, as the window
 // gives the bar.

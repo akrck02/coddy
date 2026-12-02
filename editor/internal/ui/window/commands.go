@@ -2,8 +2,6 @@ package window
 
 import (
 	"fmt"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	platform "github.com/akrck02/go-ui/window"
 	"slices"
 	"strings"
 
@@ -11,12 +9,14 @@ import (
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/settings"
 	"github.com/akrck02/coddy/editor/internal/ui/settings/keymap"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut/keyprofile"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	ui "github.com/akrck02/go-ui"
+	platform "github.com/akrck02/go-ui/window"
 )
 
 // The places a command works in, besides shortcut.Anywhere: a pane, a dialog, or a file being edited.
@@ -33,10 +33,11 @@ func (application *Window) handleKeys(context *ui.Context) bool {
 	if application.settingsScreen.Recording() {
 		return false // the keys pressed become a command's, in the settings
 	}
-	dialogOpen := application.keyboard.Covered() || context.WantsKeyboard()
-	typing := application.viewer.TakesTyping()
-	pressed, found := application.commands.Pressed(application.keys, typing, func(each shortcut.Command) bool {
-		return application.answers(each, dialogOpen)
+	here := keyboardPlace{focus: application.keyboard.Focus, typing: application.viewer.TakesTyping(),
+		finder: application.finder.Open, settings: application.settingsScreen.Open,
+		covered: application.keyboard.Covered() || context.WantsKeyboard()}
+	pressed, found := application.commands.Pressed(application.keys, here.typing, func(each shortcut.Command) bool {
+		return here.answers(each)
 	})
 	if found {
 		pressed.Do()
@@ -44,28 +45,35 @@ func (application *Window) handleKeys(context *ui.Context) bool {
 	return found
 }
 
+// keyboardPlace is where the keyboard is in a frame, for the commands to answer: the pane it is
+// in, whether it types in a file, which dialog is open, and whether one covers the window.
+type keyboardPlace struct {
+	focus                             pane.Focus
+	typing, finder, settings, covered bool
+}
+
 // answers tells whether a command whose key was pressed acts now: the keyboard is where it works,
-// a dialog is open only when it works in them, and its action applies.
-func (application *Window) answers(each shortcut.Command, dialogOpen bool) bool {
-	if dialogOpen && !each.InDialogs {
+// a dialog covers the window only when it works in them, and its action applies.
+func (here keyboardPlace) answers(each shortcut.Command) bool {
+	if here.covered && !each.InDialogs {
 		return false
 	}
-	return application.isIn(each.Place) && (each.Applies == nil || each.Applies())
+	return here.isIn(each.Place) && (each.Applies == nil || each.Applies())
 }
 
 // isIn tells whether the keyboard is in a place.
-func (application *Window) isIn(where shortcut.Place) bool {
+func (here keyboardPlace) isIn(where shortcut.Place) bool {
 	switch where {
 	case inSidebar:
-		return application.keyboard.Focus == pane.SidebarFocus
+		return here.focus == pane.SidebarFocus
 	case inViewer:
-		return application.keyboard.Focus == pane.ViewerFocus && !application.viewer.TakesTyping()
+		return here.focus == pane.ViewerFocus && !here.typing
 	case editing:
-		return application.viewer.TakesTyping()
+		return here.typing
 	case inFinder:
-		return application.finder.Open
+		return here.finder
 	case inSettings:
-		return application.settingsScreen.Open
+		return here.settings
 	}
 	return true
 }

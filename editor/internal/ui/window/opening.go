@@ -2,8 +2,8 @@ package window
 
 import (
 	"context"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 

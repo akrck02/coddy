@@ -82,7 +82,8 @@ program's `Window.Build` (`editor/internal/ui/window/build.go`) is that descript
 1. **Take what came back.** `work.Take` applies the results of the background jobs that finished
    since the last frame (a repository read, a server's answer).
 2. **Handle the keys.** One action runs (see below), the open file takes what was typed, the
-   folds follow the caret.
+   folds follow the caret. Whether a command acts is worked out from where the keyboard is in
+   this frame (`keyboardPlace`): its pane, whether it types in a file, the dialog open.
 3. **Tell the servers.** `fleet.Serve` gets the file open and tells its server only if the text
    changed since it was told; `usesearch.Uses.Advance` moves a search of uses a step on.
 4. **Describe the panes.** The mode rail, the sidebar, the title bar and the viewer (or the

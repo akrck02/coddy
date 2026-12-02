@@ -2,14 +2,14 @@ package window
 
 import (
 	"context"
-	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	ui "github.com/akrck02/go-ui"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/workspace"
+	ui "github.com/akrck02/go-ui"
 )
 
 // openFolders adds repositories, or the repositories inside folders, and reads them.

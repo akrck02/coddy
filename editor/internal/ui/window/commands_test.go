@@ -1,11 +1,12 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"strings"
 	"testing"
 
+	"github.com/akrck02/coddy/editor/internal/action"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/go-renderer/input"
@@ -175,6 +176,31 @@ func TestNoShortcutIsALetterNumberOrSignAlone(test *testing.T) {
 			if !shortcut.Safe(press) {
 				test.Errorf("%q runs %q alone", shortcut.Label(press), each.Description)
 			}
+		}
+	}
+}
+
+func TestACommandActsOnlyWhereTheKeyboardIsAndUnderADialogOnlyWhenItWorksThere(test *testing.T) {
+	inTheFile := keyboardPlace{focus: pane.ViewerFocus}
+	typing := keyboardPlace{focus: pane.ViewerFocus, typing: true}
+	covered := keyboardPlace{focus: pane.SidebarFocus, covered: true, finder: true}
+	cases := []struct {
+		name    string
+		here    keyboardPlace
+		command shortcut.Command
+		want    bool
+	}{
+		{"a viewer key in the file", inTheFile, shortcut.Command{Place: inViewer}, true},
+		{"a viewer key while typing", typing, shortcut.Command{Place: inViewer}, false},
+		{"an editing key while typing", typing, shortcut.Command{Place: editing}, true},
+		{"a sidebar key in the file", inTheFile, shortcut.Command{Place: inSidebar}, false},
+		{"a key of anywhere under a dialog", covered, shortcut.Command{}, false},
+		{"a finder key under the finder", covered, shortcut.Command{Place: inFinder, InDialogs: true}, true},
+		{"a key whose action cannot act", inTheFile, shortcut.Command{Binding: shortcut.Binding{Action: action.Action{Applies: func() bool { return false }}}}, false},
+	}
+	for _, each := range cases {
+		if got := each.here.answers(each.command); got != each.want {
+			test.Errorf("%s: answers %t, want %t", each.name, got, each.want)
 		}
 	}
 }

@@ -21,9 +21,6 @@ var (
 
 // What the panes ask of the window: each pane declares the little it needs as an interface.
 
-// Candidates are every file the finder can find by name.
-func (application *Window) Candidates() []finder.Candidate { return application.files.candidates }
-
 // Searchable tells whether the finder's content search looks in a project.
 func (application *Window) Searchable(index int) bool {
 	project := application.workspace.Projects[index]
