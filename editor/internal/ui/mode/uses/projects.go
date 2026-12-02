@@ -9,6 +9,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/builds"
+	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	ui "github.com/akrck02/go-ui"
@@ -28,6 +29,15 @@ type projectsGraph struct {
 	// reused to tell which are shown now
 	kept             *scene
 	keptShown, shown []bool
+	// caption is the line under the graph, made again only when what it says changes
+	caption kept.Value[captionWords, string]
+}
+
+// captionWords are what the line under the graph says: the name lit, and how many dependencies
+// the builds declare in a way not read.
+type captionWords struct {
+	name          string
+	notUnderstood int
 }
 
 // forget has the graph laid out again, as what it lights changed.
@@ -199,17 +209,24 @@ func (graph *projectsGraph) build(context *ui.Context, window mode.Window, model
 		chosen := laid.boxes[clicked].target
 		models.Toast.Say(projects[chosen].Name + " publishes " + strings.Join(graph.builds[chosen].Publishes, ", "))
 	}
-	context.Caption(graph.notUnderstood() + "Edged: changed · lit: uses " + found.name + " · the wheel zooms · drag to move · 0 fits it in again")
+	context.Caption(graph.caption.Of(captionWords{found.name, graph.notUnderstood()}, projectsCaption))
 }
 
-// notUnderstood says how many dependencies the builds declare in a way not read, if any.
-func (graph *projectsGraph) notUnderstood() string {
+// notUnderstood is how many dependencies the builds declare in a way not read.
+func (graph *projectsGraph) notUnderstood() int {
 	count := 0
 	for _, build := range graph.builds {
 		count += len(build.NotUnderstood)
 	}
-	if count == 0 {
-		return ""
+	return count
+}
+
+// projectsCaption is the line under the graph: what it shows, and the dependencies not
+// understood, if any.
+func projectsCaption(words captionWords) string {
+	caption := "Edged: changed · lit: uses " + words.name + " · the wheel zooms · drag to move · 0 fits it in again"
+	if words.notUnderstood == 0 {
+		return caption
 	}
-	return fmt.Sprintf("%d dependencies not understood (a catalog, or made in code) · ", count)
+	return fmt.Sprintf("%d dependencies not understood (a catalog, or made in code) · ", words.notUnderstood) + caption
 }

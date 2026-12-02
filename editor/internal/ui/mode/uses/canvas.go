@@ -54,6 +54,11 @@ type canvas struct {
 	lastX, lastY     float32
 	hovered          int
 	pieces           pieces
+	// shown and look are what the last frame painted, kept for painter
+	shown scene
+	look  theme.Look
+	// painter paints shown, made once: a closure made each frame would cost an allocation
+	painter func(area draw2d.Rectangle, drawing *draw2d.List)
 }
 
 const (
@@ -159,16 +164,24 @@ func (canvas *canvas) build(context *ui.Context, keys frame.Keys, look theme.Loo
 		}
 		clicked = canvas.follow(context, keys, graph)
 	}
-	context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Grow()}, func(area draw2d.Rectangle, drawing *draw2d.List) {
-		if area.Width != canvas.area.Width || area.Height != canvas.area.Height {
-			canvas.fitted = false
-		}
-		canvas.area = area
-		drawing.PushClip(area)
-		canvas.paint(drawing, look, graph)
-		drawing.PopClip()
-	})
+	canvas.shown, canvas.look = graph, look
+	if canvas.painter == nil {
+		canvas.painter = canvas.paintShown
+	}
+	context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Grow()}, canvas.painter)
 	return clicked
+}
+
+// paintShown paints the scene shown in the area the canvas was laid out in, fitting it again when
+// the area changed size.
+func (canvas *canvas) paintShown(area draw2d.Rectangle, drawing *draw2d.List) {
+	if area.Width != canvas.area.Width || area.Height != canvas.area.Height {
+		canvas.fitted = false
+	}
+	canvas.area = area
+	drawing.PushClip(area)
+	canvas.paint(drawing, canvas.look, canvas.shown)
+	drawing.PopClip()
 }
 
 // paint draws the groups, then the arrows, then the boxes over them.
