@@ -323,7 +323,7 @@ What is kept, and what makes it stale:
 | Where each use of a name is drawn, in screen columns | `viewer` (`columnsOfUses`) | the uses or the file change |
 | The start of the mode's own action IDs, for `OwnBinding` | `window` (`ownPrefix`) | another mode is turned on |
 | What the mode on can do beyond every mode | `window` (`modePowers`) | another mode is turned on |
-| Each file's server key, which holds its root | `fleet` | the projects change |
+| Each file's server, and its key, which holds its root | `fleet` | the projects change |
 | What each server was told | `fleet` | the open file's `document.TextVersion` changed |
 | The servers' views (status bar, panel) | `fleet.Fleet.Views` | a server says something new (`languageserver.Client.ProgressVersion`), one starts, stops, rests or is measured, the projects change; each second while one is at work |
 

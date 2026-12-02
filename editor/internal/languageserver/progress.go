@@ -364,6 +364,21 @@ func (report *report) Folders() []string {
 	return slices.Sorted(maps.Keys(report.folders))
 }
 
+// ReadsExactly tells whether the server reads these workspace folders and no other.
+func (report *report) ReadsExactly(folders []string) bool {
+	report.lock.Lock()
+	defer report.lock.Unlock()
+	if len(report.folders) != len(folders) {
+		return false
+	}
+	for _, folder := range folders {
+		if !report.folders[folder] {
+			return false
+		}
+	}
+	return true
+}
+
 // HasFolder tells whether a server already reads a workspace folder.
 func (report *report) HasFolder(folder string) bool {
 	report.lock.Lock()

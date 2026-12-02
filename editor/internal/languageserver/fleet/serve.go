@@ -37,21 +37,28 @@ func toldOf(open OpenFile) told {
 	return told{path: open.Path, text: document.VersionOf(open.Document, open.Buffer)}
 }
 
+// served is the server that reads a file and the Key it runs under; found is false when none does.
+type served struct {
+	server languageserver.Server
+	key    string
+	found  bool
+}
+
 // serverFor is the server for a file of a project, and the Key it runs under, when one reads it.
+// Both are kept by path, as Serve asks each frame and finding a root reads the disk.
 func (fleet *Fleet) serverFor(project, path string) (server languageserver.Server, key string, found bool) {
-	server, found = languageserver.ServerFor(fleet.table, language.ServerLanguageOf(path))
-	if !found {
-		return languageserver.Server{}, "", false
+	if known, cached := fleet.served[path]; cached {
+		return known.server, known.key, known.found
 	}
-	key, known := fleet.keys[path]
-	if !known {
+	server, found = languageserver.ServerFor(fleet.table, language.ServerLanguageOf(path))
+	if found {
 		root := server.RootOf(project, path)
 		key = Key(server, root)
-		fleet.keys[path] = key
 		running := fleet.at(key) // named here: a key is never split back, as a name and a root may hold spaces
 		running.name, running.root = server.Name, root
 	}
-	return server, key, true
+	fleet.served[path] = served{server: server, key: key, found: found}
+	return server, key, found
 }
 
 // usable tells whether a server can run: it is installed and did not fail.
@@ -138,11 +145,10 @@ func (fleet *Fleet) Asked(open OpenFile, waking bool) (*languageserver.Client, i
 // ClientFor is the running server of a file, starting it when it is not, and its key; reads is
 // false when no usable server reads the file.
 func (fleet *Fleet) ClientFor(project, path string) (client *languageserver.Client, key string, reads bool) {
-	server, found := languageserver.ServerFor(fleet.table, language.ServerLanguageOf(path))
+	server, key, found := fleet.serverFor(project, path)
 	if !found || !fleet.standingOf(server.Name).usable() {
 		return nil, "", false
 	}
-	server, key, _ = fleet.serverFor(project, path)
 	fleet.Wake(key)
 	running := fleet.at(key)
 	client = running.client

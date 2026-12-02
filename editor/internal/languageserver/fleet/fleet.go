@@ -73,7 +73,7 @@ type Fleet struct {
 	stopped     bool // the window closed: a server that starts now stops at once
 	// written is what servers wrote in the repositories, and what each project held before
 	written      *serverfiles.Record
-	keys         map[string]string // the Key of the server of each file asked, cached as finding its root reads the disk
+	served       map[string]served // the server of each file asked, by path
 	sight        sight
 	watchingRest bool
 	measuring    bool
@@ -91,9 +91,9 @@ type place struct {
 	// stopping: stopped but not ended; a new one waits, as jdtls saves its workspace in the shared
 	// data folder as it stops
 	stopping bool
-	told     told   // the file it was told last
-	restart  string // the set of projects it is started again for; "" for none
-	usage    usage  // what it takes, measured while asked
+	told     told     // the file it was told last
+	restart  []string // the projects it is started again for; nil for none
+	usage    usage    // what it takes, measured while asked
 	measured bool
 	// released counts the build tool's daemons stopped after its last import, at releasedAt
 	released   int
@@ -134,7 +134,7 @@ func New(settings Settings, models Models, queue *work.Queue, wake func()) *Flee
 	return &Fleet{Rest: DefaultRest, FreeSpace: machine.FreeSpace, models: models, work: queue, wake: wake, table: settings.Table, help: settings.Import,
 		data: settings.Data, places: map[string]*place{}, servers: map[string]*standing{},
 		written: written,
-		keys:    map[string]string{}, sight: sight{adding: map[string]bool{}, projects: map[string][]string{}},
+		served:  map[string]served{}, sight: sight{adding: map[string]bool{}, projects: map[string][]string{}},
 		Imports: &ImportChecks{builds: settings.Import.Builds, reasons: map[string]string{}}}
 }
 
@@ -205,7 +205,7 @@ func (fleet *Fleet) Crashes(name string) int { return fleet.standingOf(name).cra
 
 // ProjectsChanged forgets what is worked out from the projects, as a go.mod may have come or gone.
 func (fleet *Fleet) ProjectsChanged() {
-	clear(fleet.keys)
+	clear(fleet.served)
 	clear(fleet.sight.projects)
 }
 

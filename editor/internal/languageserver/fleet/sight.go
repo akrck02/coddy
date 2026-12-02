@@ -4,7 +4,6 @@ import (
 	"context"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/language"
@@ -35,16 +34,21 @@ func (fleet *Fleet) followSight(client *languageserver.Client, server languagese
 		fleet.tellSight(client, server, wanted)
 		return
 	}
-	reading := client.Folders()
-	slices.Sort(wanted)
-	set := strings.Join(wanted, "\n")
-	if fleet.loading() || slices.Equal(wanted, reading) || fleet.at(key).restart == set {
+	running := fleet.at(key)
+	if fleet.loading() || client.ReadsExactly(wanted) || slices.Equal(running.restart, wanted) {
 		return
 	}
 	if !client.Ready() {
 		return // a restart would throw an import away
 	}
-	fleet.at(key).restart = set
+	running.restart = wanted
+	fleet.restartLater(server, key, client)
+}
+
+// restartLater restarts a server once the projects in sight stayed the same for restartPause.
+// It is apart from followSight, which runs every frame: the job holding the server would move
+// followSight's copy of it to the heap each time.
+func (fleet *Fleet) restartLater(server languageserver.Server, key string, client *languageserver.Client) {
 	fleet.work.Run("restart "+key, func(stop context.Context) func() {
 		if !fleet.work.Synchronous() {
 			select {
@@ -59,6 +63,9 @@ func (fleet *Fleet) followSight(client *languageserver.Client, server languagese
 
 // tellSight adds to a server the projects that came into sight, and takes away those that left.
 func (fleet *Fleet) tellSight(client *languageserver.Client, server languageserver.Server, wanted []string) {
+	if client.ReadsExactly(wanted) {
+		return
+	}
 	for _, project := range wanted {
 		if !fleet.sight.adding[project] && !client.HasFolder(project) {
 			fleet.addFolder(client, server.Name, project)
@@ -91,10 +98,9 @@ func (fleet *Fleet) addFolder(client *languageserver.Client, server, project str
 // restart stops a server so the next frame starts it for the projects in sight.
 func (fleet *Fleet) restart(server languageserver.Server, key string, client *languageserver.Client) {
 	running := fleet.at(key)
-	running.restart = ""
+	running.restart = nil
 	wanted := fleet.foldersFor(server)
-	slices.Sort(wanted)
-	if running.client != client || slices.Equal(wanted, client.Folders()) {
+	if running.client != client || client.ReadsExactly(wanted) {
 		return // it stopped meanwhile, or the projects came back to those it reads
 	}
 	running.forget()
@@ -109,27 +115,30 @@ func (fleet *Fleet) foldersFor(server languageserver.Server) []string {
 	if !server.OnePerWindow {
 		return nil
 	}
-	importable := func(project string) bool {
-		can, asked := fleet.Imports.importable(server, project)
-		if asked {
-			fleet.touched() // the views list the projects left out
-		}
-		return can
-	}
 	folders, worked := fleet.sight.projects[server.Name]
 	if !worked {
 		for _, project := range fleet.models.Workspace.Projects {
-			if (server.ReadsAll || fleet.models.InSight(project)) && hasFileOf(project, server) && importable(project.Path) {
+			if (server.ReadsAll || fleet.models.InSight(project)) && hasFileOf(project, server) && fleet.importable(server, project.Path) {
 				folders = append(folders, project.Path)
 			}
 		}
 		fleet.sight.projects[server.Name] = folders
 	}
 	open := fleet.sight.open
-	if open != "" && !slices.Contains(folders, open) && importable(open) {
+	if open != "" && !slices.Contains(folders, open) && fleet.importable(server, open) {
 		folders = append(slices.Clip(folders), open)
 	}
 	return folders
+}
+
+// importable tells whether a server can import a project's build; the views list the projects it
+// cannot, so they are made again the first time one is asked.
+func (fleet *Fleet) importable(server languageserver.Server, project string) bool {
+	can, asked := fleet.Imports.importable(server, project)
+	if asked {
+		fleet.touched()
+	}
+	return can
 }
 
 // hasFileOf tells whether a project has a file a server reads.

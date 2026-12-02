@@ -42,18 +42,18 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 	if !server.OnePerWindow {
 		projects = []string{project}
 	}
-	data := dataFolderOf(fleet.data, server)
-	options := loadOptionsOf(fleet.models.Workspace, projects)
-	launch := languageserver.Launch{Root: root, Folders: folders, DataFolder: data, OnChange: fleet.wake}
+	launch := languageserver.Launch{Root: root, Folders: folders, DataFolder: dataFolderOf(fleet.data, server), OnChange: fleet.wake}
+	fleet.launch(server, key, launch, loadOptionsOf(fleet.models.Workspace, projects))
+}
+
+// launch starts a server on the queue, once it has room for its index and its projects are
+// snapshotted; options are how each project is read, to snapshot it.
+func (fleet *Fleet) launch(server languageserver.Server, key string, launch languageserver.Launch, options map[string]project.LoadOptions) {
+	data := launch.DataFolder
 	fleet.work.Run("start "+key, func(context.Context) func() {
 		removed, _ := datafolder.PruneIndexes(data, server, time.Now()) // an index it cannot remove stays
 		if why := roomFor(fleet.FreeSpace, server, data); why != "" {
-			return func() {
-				running.starting = false
-				standing.failed = why
-				fleet.touched()
-				fleet.models.Toast(server.Name + " did not start: " + why)
-			}
+			return func() { fleet.lacksRoom(server.Name, key, why) }
 		}
 		snapshots := serverfiles.TakeEach(server.Name, options)
 		models, lastReading := fromDataFolder(fleet.help, server, &launch)
@@ -64,12 +64,21 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 			if len(removed) > 0 {
 				fleet.models.Toast(server.Name + ": removed " + english.Count(len(removed), "old index") + " of projects no longer open")
 			}
+			running := fleet.at(key)
 			running.models, running.modelsAt, running.modelsErr, running.lastReading = models, time.Time{}, "", lastReading
 			if fleet.started(server, key, client, err) {
 				fleet.written.KeepSnapshots(snapshots) // a server that never ran wrote nothing
 			}
 		}
 	})
+}
+
+// lacksRoom leaves a server that lacks disk space for its index unstarted, and says why.
+func (fleet *Fleet) lacksRoom(name, key, why string) {
+	fleet.at(key).starting = false
+	fleet.standingOf(name).failed = why
+	fleet.touched()
+	fleet.models.Toast(name + " did not start: " + why)
 }
 
 // started keeps and watches a server that started, or says why it did not; true when it runs.
