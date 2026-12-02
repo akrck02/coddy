@@ -73,6 +73,7 @@ func lamps() (*Mode, *window) {
 	})}
 	uses := New(nil)
 	uses.Start(fake, fake.models)
+	uses.SearchWith(fake)
 	uses.SetUses("Lamp", 1, []mode.Use{
 		{File: workspace.FileReference{Project: 0, Path: "Quay.java"}, Line: 4, Start: 4, End: 8},
 		{File: workspace.FileReference{Project: 2, Path: "Keeper.java"}, Line: 9, Start: 2, End: 6},

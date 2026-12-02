@@ -53,8 +53,8 @@ func (trail *Trail) Take(step int, current Spot, open bool) {
 	*to = append(*to, current)
 }
 
-// Behind is how many places back the trail keeps.
-func (trail *Trail) Behind() int { return len(trail.back) }
+// behind is how many places back the trail keeps.
+func (trail *Trail) behind() int { return len(trail.back) }
 
 // ways are the list a step takes its spot from, and the one it keeps the place left in.
 func (trail *Trail) ways(step int) (from, to *[]Spot) {

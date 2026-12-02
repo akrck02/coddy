@@ -151,8 +151,8 @@ func workingTreeNote(on bool) string {
 	return "Comparing the last commit only"
 }
 
-// leavingFor runs going once unsaved edits are kept or dropped; a cancel does nothing.
-func (application *Window) leavingFor(reference workspace.FileReference, going func()) {
+// LeaveFor runs going once unsaved edits are kept or dropped; a cancel does nothing.
+func (application *Window) LeaveFor(reference workspace.FileReference, going func()) {
 	if application.viewer.Reference != reference {
 		application.keepingEdits(going)
 		return

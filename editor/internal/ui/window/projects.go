@@ -214,7 +214,7 @@ func (application *Window) openChosenFolder(folder string) {
 // selected, or for every project.
 func (application *Window) openBaseDialog() {
 	project := ""
-	if shown := application.shownProject(); shown != nil {
+	if shown := application.ShownProject(); shown != nil {
 		project = shown.Path
 	}
 	ref := application.workspace.Base
@@ -244,4 +244,40 @@ func (application *Window) applyBase(chosen dialogs.Comparison) {
 		application.reload(index)
 	}
 	application.projectsChanged()
+}
+
+// ShownProject is the project shown: the one of the file open, or of the row selected; nil for none.
+func (application *Window) ShownProject() *project.Project {
+	projects := application.workspace.Projects
+	if application.viewer.IsOpen() && application.viewer.Project != nil {
+		return application.viewer.Project
+	}
+	if row, selected := application.sidebar.SelectedRow(); selected && row.Project >= 0 && row.Project < len(projects) {
+		return projects[row.Project]
+	}
+	return nil
+}
+
+// ShowReview reads a project again, now reviewed, turns on the first mode that shows the changes,
+// and gives the viewer the pull request's comments.
+func (application *Window) ShowReview(path string) {
+	if index := application.workspace.ProjectIndex(path); index >= 0 {
+		application.reload(index)
+	}
+	application.projectsChanged()
+	for _, each := range application.modes {
+		if each.ShowsChanges() {
+			application.setMode(each)
+			break
+		}
+	}
+	application.viewer.Comments = application.commentsOf(application.viewer.Project, application.viewer.Reference.Path)
+}
+
+// commentsOf are the comments on a file of a project, when a pull request of it is reviewed.
+func (application *Window) commentsOf(project *project.Project, file string) map[int]string {
+	if project == nil {
+		return nil
+	}
+	return application.workspace.ReviewComments(project.Path, file)
 }

@@ -15,8 +15,8 @@ func TestGoingBackAndForwardReturnsToEachPlace(test *testing.T) {
 	if !found || forward != second {
 		test.Errorf("forward leads to %v (%t), want %v", forward, found, second)
 	}
-	if trail.Behind() != 0 {
-		test.Errorf("the trail keeps %d places back after going back, want 0", trail.Behind())
+	if trail.behind() != 0 {
+		test.Errorf("the trail keeps %d places back after going back, want 0", trail.behind())
 	}
 }
 
@@ -35,7 +35,7 @@ func TestTheTrailKeepsItsLengthAtMost(test *testing.T) {
 	for line := 1; line <= trailLength+10; line++ {
 		trail.Leave(Spot{Path: "/sea/a.go", Line: line})
 	}
-	if trail.Behind() != trailLength {
-		test.Errorf("the trail keeps %d places back, want %d", trail.Behind(), trailLength)
+	if trail.behind() != trailLength {
+		test.Errorf("the trail keeps %d places back, want %d", trail.behind(), trailLength)
 	}
 }

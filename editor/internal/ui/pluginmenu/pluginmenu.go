@@ -8,24 +8,23 @@ import (
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	ui "github.com/akrck02/go-ui"
 )
 
 // Window is what the menu asks of the window it is in.
 type Window interface {
-	// FileOpen is the path on disk of the file open, "" when none is.
-	FileOpen() string
-	// ReviewedProject is the project a pull request is chosen for, nil with none open.
-	ReviewedProject() *project.Project
-	// Review compares a project's head against base, with a pull request's comments by file and
-	// by line, and shows its changes.
-	Review(path, head, base string, comments map[string]map[int]string)
+	// ShownProject is the project shown: the one of the file open, or of the row selected; nil for none.
+	ShownProject() *project.Project
+	// ShowReview reads a project again, now reviewed, and shows its changes and comments.
+	ShowReview(path string)
 }
 
 // Menu is the plugins' part of the menu, and what it keeps between frames.
 type Menu struct {
 	models    pane.Models
 	window    Window
+	viewer    *viewer.Viewer
 	installed []*plugins.Plugin
 	// made is the file an action made last, which the menu offers to open
 	made made
@@ -33,9 +32,18 @@ type Menu struct {
 	reviewing reviewing
 }
 
-// New is the plugins' part of the menu of a window, for the plugins installed.
-func New(models pane.Models, window Window, installed []*plugins.Plugin) Menu {
-	return Menu{models: models, window: window, installed: installed}
+// New is the plugins' part of the menu of a window, acting on the file its viewer has open, for
+// the plugins installed.
+func New(models pane.Models, window Window, view *viewer.Viewer, installed []*plugins.Plugin) Menu {
+	return Menu{models: models, window: window, viewer: view, installed: installed}
+}
+
+// fileOpen is the path on disk of the file open, "" when none is.
+func (menu *Menu) fileOpen() string {
+	if !menu.viewer.IsOpen() || menu.viewer.Project == nil {
+		return ""
+	}
+	return menu.viewer.Path()
 }
 
 // BuildItems are the menu's items of the plugins ready: each action, while a file is open, the

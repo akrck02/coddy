@@ -72,7 +72,7 @@ func TestDefinitionOpensTheDeclaration(test *testing.T) {
 func TestBackReturnsToThePlaceBefore(test *testing.T) {
 	application, window := followingNames(test)
 	application.viewer.PlaceCaret(viewer.Place{Line: 3, Column: 20})
-	application.GoToDefinition(viewer.Place{Line: 3, Column: 20})
+	application.navigator.GoToDefinition(viewer.Place{Line: 3, Column: 20})
 	window.Frames(1)
 	press(window, input.KeyLeftBracket, input.KeySuper)
 	if !isAt(application, "harbour", "src/use.go", 4) {
@@ -83,8 +83,9 @@ func TestBackReturnsToThePlaceBefore(test *testing.T) {
 	if !isAt(application, "lighthouse", "src/keeper.go", 4) {
 		test.Errorf("⌘] went to %s at line %d, want src/keeper.go again", application.viewer.Reference.Path, application.viewer.MarkedLine)
 	}
-	if application.trail.Behind() != 1 {
-		test.Errorf("the trail keeps %d places back, want 1", application.trail.Behind())
+	press(window, input.KeyLeftBracket, input.KeySuper)
+	if !isAt(application, "harbour", "src/use.go", 4) {
+		test.Errorf("⌘[ after ⌘] went to %s at line %d, want harbour's src/use.go again", application.viewer.Reference.Path, application.viewer.MarkedLine)
 	}
 }
 
@@ -92,11 +93,10 @@ func TestACancelledJumpLeavesNoTrail(test *testing.T) {
 	application, window := followingNames(test)
 	application.viewer.PlaceCaret(viewer.Place{Line: 2, Column: 2})
 	typeText(window, "x") // an edit not saved, in the comment: going to another file asks first
-	application.GoToDefinition(keeperUse)
+	application.navigator.GoToDefinition(keeperUse)
 	window.Frames(1)
-	if !application.questions.unsaved.Open || application.trail.Behind() != 0 || application.viewer.GoToColumn != 0 {
-		test.Errorf("while asking, the trail has %d places back and the column %d is set (asking %t)",
-			application.trail.Behind(), application.viewer.GoToColumn, application.questions.unsaved.Open)
+	if !application.questions.unsaved.Open || application.viewer.GoToColumn != 0 {
+		test.Errorf("while asking, the column %d is set (asking %t)", application.viewer.GoToColumn, application.questions.unsaved.Open)
 	}
 }
 
@@ -127,7 +127,7 @@ func TestHoverShowsTheServersText(test *testing.T) {
 	window.MoveTo(application.viewer.PointOf(keeperUse))
 	window.Frames(3)
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "Keeper from the fake server") {
-		test.Fatalf("resting on Keeper shows no card: %q", application.hover.Text)
+		test.Fatalf("resting on Keeper shows no card: %q", application.navigator.Card().Text)
 	}
 	window.MoveTo(application.viewer.PointOf(viewer.Place{Line: 0, Column: 2}))
 	window.Frames(3)

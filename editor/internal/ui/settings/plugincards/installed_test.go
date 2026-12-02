@@ -8,7 +8,7 @@ func TestTheProgramIsAskedToStartAgainOnlyAfterARestart(test *testing.T) {
 	if installed.RestartAsked() {
 		test.Fatal("plugins nobody restarted ask to start again")
 	}
-	installed.Restart()
+	installed.restart()
 	if !installed.RestartAsked() {
 		test.Error("plugins restarted do not ask to start again")
 	}

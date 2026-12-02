@@ -243,13 +243,13 @@ func (application *Window) codeCommands() []shortcut.Command {
 	viewerOpen := func() bool { return application.viewer.IsOpen() }
 	return []shortcut.Command{
 		{Topic: topicCode, Binding: shortcut.Binding{Action: action.Action{ID: "find-uses", Icon: "list-tree", Description: "Every use of the name at the caret, or clicked",
-			Applies: viewerOpen, Do: application.usesAsked}, Keys: keys("Alt+F7", "Shift+F12")}},
+			Applies: viewerOpen, Do: application.navigator.UsesAsked}, Keys: keys("Alt+F7", "Shift+F12")}},
 		{Topic: topicCode, Binding: shortcut.Binding{Action: action.Action{ID: "go-to-declaration", Icon: "locate", Description: "Go to the declaration of the name at the caret, or clicked, or ⌘-click it; on the declaration, its uses",
-			Applies: viewerOpen, Do: application.definitionAsked}, Keys: keys("Command+B", "F12")}},
+			Applies: viewerOpen, Do: application.navigator.DefinitionAsked}, Keys: keys("Command+B", "F12")}},
 		{Topic: topicCode, Binding: shortcut.Binding{Action: action.Action{ID: "back", Icon: "history", Description: "Back, after following a name",
-			Do: func() { application.stepTrail(-1) }}, Keys: keys("Command+[", "Command+Alt+Left")}},
+			Do: func() { application.navigator.StepTrail(-1) }}, Keys: keys("Command+[", "Command+Alt+Left")}},
 		{Topic: topicCode, Binding: shortcut.Binding{Action: action.Action{ID: "forward", Icon: "history", Description: "Forward, after going back",
-			Do: func() { application.stepTrail(1) }}, Keys: keys("Command+]", "Command+Alt+Right")}},
+			Do: func() { application.navigator.StepTrail(1) }}, Keys: keys("Command+]", "Command+Alt+Right")}},
 	}
 }
 

@@ -180,7 +180,7 @@ func (section *Section) buildPluginBar(context *ui.Context, plugin *plugins.Plug
 			context.Text("Installing…", ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
 		case plugin.Installable():
 			if context.ToolButton("download", "", "Install what it needs", false) {
-				section.installed.InstallMissing(plugin)
+				section.installed.installMissing(plugin)
 			}
 		}
 		if plugin.Warning != "" && buildWarning(context, plugin.Warning) && len(plugin.Missing) > 0 {

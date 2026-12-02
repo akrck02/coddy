@@ -20,26 +20,18 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 )
 
-// Host is what the uses mode needs from its window beyond any mode's: searching again.
-type Host interface {
-	mode.Window
-	// SearchUsesAgain makes the last search of uses again, from the start.
-	SearchUsesAgain()
-	// UsersOf asks the server of a use's file for the declaration the use is in and who uses it;
-	// done gets them once known. It tells whether it asked.
-	UsersOf(use mode.Use, done func(declaration string, users []mode.Use)) bool
-}
-
 // Mode is the uses mode.
 type Mode struct {
 	// readers read the projects' builds, for the graph of what depends on what
 	readers []builds.Reader
 	window  mode.Window
 	models  pane.Models
-	name    string
-	home    int
-	uses    []mode.Use // in the order n goes through them
-	note    string
+	// search searches the uses again and finds who uses a declaration; nil does neither
+	search mode.UsesSearch
+	name   string
+	home   int
+	uses   []mode.Use // in the order n goes through them
+	note   string
 	// tabWords and pageWords are the titles' counts, written when what they count changes
 	tabWords, pageWords kept.Value[usesTally, string]
 	seen                map[mode.Use]bool
@@ -116,6 +108,9 @@ func (uses *Mode) SetUses(name string, home int, found []mode.Use, note string) 
 	uses.count()
 	uses.window.Relist()
 }
+
+// SearchWith gives the mode what searches the uses again and finds who uses a declaration.
+func (uses *Mode) SearchWith(search mode.UsesSearch) { uses.search = search }
 
 // SetUsesNote changes only the note, which changes many times a second, so the uses are not
 // laid out again.
@@ -287,8 +282,8 @@ func (uses *Mode) goToUnseen() {
 
 // searchAgain makes the search again, when the window can.
 func (uses *Mode) searchAgain() {
-	if host, can := uses.window.(Host); can && uses.name != "" {
-		host.SearchUsesAgain()
+	if uses.search != nil && uses.name != "" {
+		uses.search.SearchUsesAgain()
 		return
 	}
 	uses.models.Toast.Say("No search to make again: press ⌥F7 on a name")

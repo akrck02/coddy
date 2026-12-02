@@ -195,8 +195,8 @@ type hover struct {
 
 // hoverAt asks the window about the name under a resting pointer, and tells it when it leaves.
 func (view *Viewer) hoverAt(context *ui.Context, window Window, x, y float32) {
-	navigator, navigates := window.(Navigator)
-	if !navigates {
+	navigator := view.Navigator
+	if navigator == nil {
 		return
 	}
 	place, found := view.placeAt(x, y)

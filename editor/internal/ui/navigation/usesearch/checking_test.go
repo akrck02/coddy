@@ -22,7 +22,10 @@ func (host *shownHost) ShowUses(search *Search, note string, opening bool) {
 	host.shown++
 	host.noted = note
 }
-func (host *shownHost) NoteUses(note string) { host.noted = note }
+func (host *shownHost) NoteUses(note string)                                { host.noted = note }
+func (host *shownHost) Searchable(project int) bool                         { return true }
+func (host *shownHost) LeaveFor(file workspace.FileReference, going func()) { going() }
+func (host *shownHost) OpenFileAt(file workspace.FileReference, line int)   {}
 
 func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 	host := &shownHost{}

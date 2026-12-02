@@ -53,7 +53,7 @@ editor/                        a module of its own: Coddy, built on the sdk
         keymap/                the keys section: every action's keys, the profiles, a key recorded
         plugincards/           the plugins section: a card per plugin, its settings, what it needs, installs
       navigation/              following names: asking a server, declarations, libraries, hovers, words
-        usesearch/             the uses of a name across the projects, each place checked by its server
+        usesearch/             following a name: to its declaration and back, its card, its uses across the projects
         trail/                 the places followed, to go back to and forward again
       mode/                    what a mode is, and what it asks of the window
         files/                 the files mode: read any file

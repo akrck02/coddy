@@ -54,7 +54,7 @@ type Marker interface {
 	PressFileButton(file workspace.FileReference)
 }
 
-// Navigator is a window that knows where names are declared and what they are.
+// Navigator knows where names are declared and what they are.
 type Navigator interface {
 	// GoToDefinition opens where the name at a place of the file open is declared.
 	GoToDefinition(place Place)
@@ -134,8 +134,10 @@ type Viewer struct {
 	HoverPause  time.Duration
 	// Page builds what shows while no file is open, and tells whether it had anything; nil for
 	// nothing, as the window sets it from the mode on
-	Page  func(context *ui.Context) bool
-	hover hover
+	Page func(context *ui.Context) bool
+	// Navigator follows the names of the code clicked or rested on; nil follows none
+	Navigator Navigator
+	hover     hover
 	// clicked is the code clicked last: what ⌘B and ⌥F7 ask about when there is no caret
 	clicked     Place
 	clickedSome bool
@@ -293,8 +295,8 @@ func (view *Viewer) followInput(context *ui.Context, window Window) {
 	}
 	if place, found := view.placeAt(x, y); clicked && found {
 		view.clicked, view.clickedSome = place, true
-		if navigator, navigates := window.(Navigator); navigates && keys.Command() {
-			navigator.GoToDefinition(place)
+		if view.Navigator != nil && keys.Command() {
+			view.Navigator.GoToDefinition(place)
 			return
 		}
 	}

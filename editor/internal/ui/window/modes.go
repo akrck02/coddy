@@ -4,9 +4,12 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/moderail"
 	"strings"
 
+	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -21,6 +24,7 @@ func (application *Window) startModes(modes []mode.Mode, name string) {
 		}
 		if holder, holds := each.(mode.UsesHolder); holds && application.usesMode == nil {
 			application.usesMode = holder
+			holder.SearchWith(application.navigator)
 		}
 	}
 	application.turnOn(chosen)
@@ -102,3 +106,71 @@ func (application *Window) buildModeRail(context *ui.Context) {
 		application.buildFoldButton(context)
 	})
 }
+
+// usesHolder is the mode that shows the uses of a name, when the reader has one; otherwise the
+// finder lists them.
+func (application *Window) usesHolder() (mode.UsesHolder, bool) {
+	return application.usesMode, application.usesMode != nil
+}
+
+// The window is the Host of usesearch: what follows is what only it can do.
+
+// ShowUses shows the uses found so far: in the uses mode, turning it on when the search starts
+// (opening), or in the finder.
+func (application *Window) ShowUses(search *usesearch.Search, note string, opening bool) {
+	holder, held := application.usesHolder()
+	if !held {
+		listed := application.uses.Listed(search)
+		if opening {
+			application.finder.ShowUsesFrom(application, "uses of "+search.Name, search.Home, listed)
+		} else {
+			application.finder.UpdateUses(application, listed)
+		}
+		application.finder.Note = note
+		return
+	}
+	holder.SetUses(search.Name, search.Home, application.uses.ModeUses(search), note)
+	if opening {
+		application.setMode(holder)
+	}
+	application.markUses()
+}
+
+// NoteUses says again how the search of uses goes, its uses unchanged.
+func (application *Window) NoteUses(note string) {
+	if holder, held := application.usesHolder(); held {
+		holder.SetUsesNote(note)
+		return
+	}
+	application.finder.Note = note
+}
+
+// markUses gives the viewer the uses of the file open, when the uses mode is on.
+func (application *Window) markUses() {
+	view := &application.viewer
+	if !view.IsOpen() {
+		return
+	}
+	marked := application.usesOfFile(view.Reference)
+	view.SetUses(marked)
+	if len(marked) > 0 && view.Mode == viewer.FileView && view.Edit == nil {
+		view.SetMode(viewer.UsesView)
+	}
+}
+
+// usesOfFile are the uses to mark in a file: those of the uses mode, while it is on.
+func (application *Window) usesOfFile(file workspace.FileReference) map[int][]diff.Span {
+	if holder := application.powers.uses; holder != nil {
+		return holder.UsesIn(file)
+	}
+	return nil
+}
+
+// RevealLine opens a file at a line, marked, and shows it in the sidebar.
+func (application *Window) RevealLine(file workspace.FileReference, line int) {
+	application.OpenFileAt(file, line)
+	application.sidebar.RevealFile(application, file)
+}
+
+// Relist lists the files again, as what the mode lists changed.
+func (application *Window) Relist() { application.sidebar.Invalidate() }

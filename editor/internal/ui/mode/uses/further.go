@@ -28,8 +28,7 @@ func (uses *Mode) open(file workspace.FileReference) {
 		uses.graphs.name.fitted = false
 		return
 	}
-	host, can := uses.window.(Host)
-	if !can || len(uses.byFile[file]) == 0 {
+	if uses.search == nil || len(uses.byFile[file]) == 0 {
 		return
 	}
 	if uses.graphs.opened == nil {
@@ -37,7 +36,7 @@ func (uses *Mode) open(file workspace.FileReference) {
 	}
 	book := uses.graphs.opened // a new search starts another
 	book[file] = &opened{asking: true}
-	asked := host.UsersOf(uses.askedUse(file), func(declaration string, users []mode.Use) {
+	asked := uses.search.UsersOf(uses.askedUse(file), func(declaration string, users []mode.Use) {
 		uses.forgetNameScene()
 		if declaration == "" {
 			delete(book, file)

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/sdk"
@@ -36,15 +37,27 @@ func (menu *Menu) buildReviewItems(context *ui.Context) {
 	}
 }
 
+// reviewedProject is the project a pull request is chosen for: the one shown, or the first; nil
+// with none open.
+func (menu *Menu) reviewedProject() *project.Project {
+	if shown := menu.window.ShownProject(); shown != nil {
+		return shown
+	}
+	if projects := menu.models.Workspace.Projects; len(projects) > 0 {
+		return projects[0]
+	}
+	return nil
+}
+
 // ListReviews asks a review source for the open pull requests of the project reviewed, off the
 // frame, and lists them to choose one.
 func (menu *Menu) ListReviews(plugin *plugins.Plugin) {
-	project := menu.window.ReviewedProject()
-	if project == nil {
+	reviewed := menu.reviewedProject()
+	if reviewed == nil {
 		menu.models.Toast.Say("Open a project to review its pull requests")
 		return
 	}
-	path := project.Path
+	path := reviewed.Path
 	menu.models.Work.Run(reviewWork, func(stop context.Context) func() {
 		reviews, err := plugins.Ask(stop, plugin, sdk.ReviewListMethod, sdk.FolderParams{Folder: path})
 		return func() { menu.showReviews(plugin, path, reviews, err) }
@@ -115,7 +128,8 @@ func (menu *Menu) ChooseReview(plugin *plugins.Plugin, path string, chosen sdk.R
 			if err != nil {
 				menu.models.Toast.Say(err.Error()) // the changes still show, without their comments
 			}
-			menu.window.Review(path, head, base, commentWords(comments))
+			menu.models.Workspace.SetReview(path, head, base, commentWords(comments))
+			menu.window.ShowReview(path)
 		}
 	})
 }

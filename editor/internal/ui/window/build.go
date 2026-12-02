@@ -38,11 +38,11 @@ func (application *Window) Build(context *ui.Context) {
 
 	application.buildOverlays(context)
 	application.buildNotes(context)
-	application.pointerX, application.pointerY = context.Pointer()
+	application.navigator.PointAt(context.Pointer())
 	if application.toast.Build(context, time.Now()) {
 		return
 	}
-	if waiting := application.waiting; waiting != nil && !waiting.Ready() {
+	if waiting := application.navigator.Waiting(); waiting != nil {
 		context.Toast(servers.WaitingWords(waiting, time.Now()), false)
 	}
 }
@@ -217,7 +217,7 @@ func (application *Window) buildNotes(context *ui.Context) {
 		return
 	}
 	look := application.appearance.Look()
-	notes.BuildHover(context, look, application.hover)
+	notes.BuildHover(context, look, application.navigator.Card())
 	if application.sidebarFolded {
 		return
 	}

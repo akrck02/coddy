@@ -23,7 +23,7 @@ type made struct {
 // buildActionItems are the actions of the plugins ready, for the file open, and the file an action
 // made last, to open.
 func (menu *Menu) buildActionItems(context *ui.Context) {
-	if menu.window.FileOpen() != "" {
+	if menu.fileOpen() != "" {
 		for _, plugin := range menu.installed {
 			if !plugin.Ready() {
 				continue
@@ -44,7 +44,7 @@ func (menu *Menu) buildActionItems(context *ui.Context) {
 
 // RunAction asks a plugin to run an action on the file open, off the frame, and tells its answer.
 func (menu *Menu) RunAction(plugin *plugins.Plugin, action string) {
-	file := menu.window.FileOpen()
+	file := menu.fileOpen()
 	if file == "" {
 		return
 	}

@@ -1,12 +1,13 @@
 package window
 
 import (
-	"github.com/akrck02/go-ui/uitest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/akrck02/go-ui/uitest"
 
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 )
@@ -34,7 +35,7 @@ func TestAServerNotAskedForAWhileRestsAndAQuestionWakesIt(test *testing.T) {
 	if application.servers.Running(key) != nil || serversSay(application) != "fakels Resting" {
 		test.Fatalf("with lamp.go still open, the servers panel says %q", serversSay(application))
 	}
-	application.GoToDefinition(viewer.Place{Line: 2, Column: 5})
+	application.navigator.GoToDefinition(viewer.Place{Line: 2, Column: 5})
 	// it starts once the one resting has ended, as both share the data folder
 	for attempt := 0; attempt < 200 && application.servers.Running(key) == nil; attempt++ {
 		time.Sleep(10 * time.Millisecond)
@@ -84,7 +85,7 @@ func TestAServerWokenWhileTheOneBeforeSavesStartsOnceItHasEnded(test *testing.T)
 	key := "fakels " + application.workspace.Projects[0].Path
 	first := application.servers.Running(key)
 	application.servers.Pause(key, first)
-	application.GoToDefinition(viewer.Place{Line: 2, Column: 5})
+	application.navigator.GoToDefinition(viewer.Place{Line: 2, Column: 5})
 	for attempt := 0; attempt < 300 && application.servers.Running(key) == nil; attempt++ {
 		time.Sleep(10 * time.Millisecond)
 		window.Frames(1)
@@ -130,7 +131,7 @@ func TestAServerWokenInTheSameRootIsToldTheOpenFileAndNoLongerRests(test *testin
 	first := application.servers.Running(key)
 	application.servers.Pause(key, first)
 	<-first.Done()
-	application.GoToDefinition(viewer.Place{Line: 2, Column: 5})
+	application.navigator.GoToDefinition(viewer.Place{Line: 2, Column: 5})
 	woken := framesUntil(window, func() bool {
 		again := application.servers.Running(key)
 		return again != nil && again != first

@@ -118,7 +118,7 @@ func (section *Section) buildRestartBanner(context *ui.Context) {
 		context.Text("Language servers, version controls and modes follow at the next start.", ui.TextStyle{Color: palette.Ink})
 		context.Spacer()
 		if context.PrimaryIconButton("rotate-cw", "Restart") {
-			section.installed.Restart()
+			section.installed.restart()
 		}
 	})
 }

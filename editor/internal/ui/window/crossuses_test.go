@@ -66,7 +66,7 @@ func TestUsesAreFoundInOtherProjectsThroughTheirJars(test *testing.T) {
 	application.viewer.SetMode(viewer.FileView)
 	window.Frames(1)
 	application.viewer.PlaceCaret(viewer.Place{Line: 2, Column: 14}) // on Lamp, where it is declared
-	application.usesAsked()
+	application.navigator.UsesAsked()
 	for frame := 0; frame < 20 && application.uses.Last() != nil && application.finder.Note != ""; frame++ {
 		window.Frames(1)
 	}
@@ -96,7 +96,7 @@ func TestUsesAskedWhileTheServerReadsAreAskedAgainOnceItIsDone(test *testing.T) 
 	for deadline := time.Now().Add(2 * time.Second); client != nil && !client.Busy() && time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
 	}
 	application.viewer.PlaceCaret(viewer.Place{Line: 2, Column: 6}) // on On
-	application.usesAsked()
+	application.navigator.UsesAsked()
 	for frame := 0; frame < 50 && application.uses.Last() != nil && application.uses.Last().Busy(); frame++ {
 		window.Frames(1)
 		time.Sleep(20 * time.Millisecond)

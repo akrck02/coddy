@@ -67,6 +67,6 @@ func TestHoverAfterTabsAndAWideCharacterShowsTheNamesCard(test *testing.T) {
 	window.MoveTo(application.viewer.PointOf(keeper))
 	window.Frames(3)
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "Keeper from the fake server") {
-		test.Errorf("resting on Keeper shows no card of it: %q", application.hover.Text)
+		test.Errorf("resting on Keeper shows no card of it: %q", application.navigator.Card().Text)
 	}
 }

@@ -4,6 +4,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/coddy/sdk"
 )
 
@@ -28,5 +32,25 @@ func TestAPullRequestIsListedByNumberTitleAuthorAndBase(test *testing.T) {
 	labels := reviewLabels([]sdk.Review{{ID: "12", Title: "Brighter lamp", Author: "keeper", BaseRef: "main"}})
 	if !slices.Equal(labels, []string{"#12  Brighter lamp · keeper (main)"}) {
 		test.Errorf("the pull request is listed as %q", labels)
+	}
+}
+
+// nothingShown is a window that shows no project.
+type nothingShown struct{}
+
+func (nothingShown) ShownProject() *project.Project { return nil }
+func (nothingShown) ShowReview(path string)         {}
+
+func TestWithNoProjectShownThePullRequestsAreOfTheFirstProject(test *testing.T) {
+	space := workspace.New("", false)
+	space.Projects = []*project.Project{{Name: "harbour", Path: "/harbour"}, {Name: "quay", Path: "/quay"}}
+	view := viewer.New(pane.Models{Workspace: &space})
+	menu := New(pane.Models{Workspace: &space}, nothingShown{}, &view, nil)
+	if reviewed := menu.reviewedProject(); reviewed == nil || reviewed.Name != "harbour" {
+		test.Errorf("with nothing shown the pull requests are of %+v, want harbour's", reviewed)
+	}
+	space.Projects = nil
+	if reviewed := menu.reviewedProject(); reviewed != nil {
+		test.Errorf("with no project open the pull requests are of %+v, want none", reviewed)
 	}
 }

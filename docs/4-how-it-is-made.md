@@ -27,7 +27,7 @@ bottom up and never meet a name you have not seen yet.
 cmd/coddy                                               the program: flags, preferences, wiring
 ui/mode/files · review · uses · pluginmode              the modes
 ui/window                                               the shell: layout, focus, keys, overlays
-ui/navigation/usesearch                                 the uses of a name, across the projects
+ui/navigation/usesearch                                 following a name: its declaration, its card, its uses across the projects
 ui/navigation                                           following names, across the panes
 ui/navigation/trail                                     the way back, and forward again
 ui/mode                                                 what a mode is, and what it may do

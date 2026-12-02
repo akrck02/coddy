@@ -21,7 +21,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
-	"github.com/akrck02/coddy/editor/internal/ui/navigation/trail"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/pluginmenu"
@@ -192,18 +191,13 @@ type Window struct {
 	models pane.Models
 	// toast is the note at the bottom of the window
 	toast pane.Toast
-	// waiting is the server a question asked waits for, still reading the projects, to say so
-	// until the answer comes
-	waiting *languageserver.Client
-	// uses makes the lists of uses, checked place by place across projects
+	// uses makes the lists of uses, checked place by place across projects, and navigator follows
+	// the names of the file open
 	uses      usesearch.Uses
+	navigator *usesearch.Navigator
 	themeSet  bool
 	questions questions
 	servers   *fleet.Fleet
-	trail     trail.Trail
-	hover     navigation.HoverCard
-	// pointer is where the pointer was in the last frame, for a card shown under it
-	pointerX, pointerY float32
 }
 
 // New makes a reader for these settings, with its modes in the rail's order, then the plugins':
@@ -223,18 +217,20 @@ func New(settings Settings, first mode.Mode, others ...mode.Mode) *Window {
 	application.models = pane.Models{Workspace: &application.workspace, Work: application.work, Appearance: &application.appearance,
 		Keys: &application.keys, Toast: &application.toast}
 	application.finder = finder.New(application.models)
-	application.pluginMenu = pluginmenu.New(application.models, application, settings.Plugins)
+	application.pluginMenu = pluginmenu.New(application.models, application, &application.viewer, settings.Plugins)
 	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},
 		fleet.Models{Workspace: &application.workspace, InSight: func(project *project.Project) bool { return !application.Hidden(project) }, Toast: application.toast.Say}, application.work, wake)
 	application.serversPanel = servers.New(application.models, application.servers)
 	application.overlays = overlaysOf(application)
 	application.uses = usesearch.NewUses(application, application.models, application.servers)
 	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
+	application.navigator = usesearch.NewNavigator(application, application.models, &application.viewer, application.servers, &application.uses)
 	application.sidebar = newSidebar(settings, application.models)
 	application.sidebar.LeftOuter = application.serversPanel
 	application.startThemes(settings)
 	application.plugins = plugincards.NewInstalled(settings.Plugins, settings.PluginsFolder, application.work, application.toast.Say, application.tellProblem)
 	application.viewer = viewer.New(application.models) // before the modes: the one on gives it its page
+	application.viewer.Navigator = application.navigator
 	application.startModes(modes, settings.Mode)
 	application.startSettingsScreen()
 	application.titleBar = titlebar.New(application.models)
@@ -261,8 +257,11 @@ func (application *Window) Driver() uidrive.Driver { return application.tap }
 func (application *Window) Closed() {
 	windowOpen.Store(false)
 	application.servers.Stop()
-	application.stopPlugins()
+	application.plugins.Stop()
 }
+
+// RestartAsked tells whether the window was closed to start again, for the program to do so.
+func (application *Window) RestartAsked() bool { return application.plugins.RestartAsked() }
 
 // windowOpen is set from the window's first frame until it closes: only then can it be woken.
 // Work that ends before the first frame needs no waking, as that frame takes its result.

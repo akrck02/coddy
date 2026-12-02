@@ -69,19 +69,26 @@ func (installed *Installed) Choose(plugin *plugins.Plugin, id string, value any)
 	return err
 }
 
-// Restart closes the window, as closing it would, keeping what it keeps, and asks the program to
+// restart closes the window, as closing it would, keeping what it keeps, and asks the program to
 // start again: plugins turned on or off take part from the start.
-func (installed *Installed) Restart() {
+func (installed *Installed) restart() {
 	installed.restartAsked = true
 	platform.Quit()
+}
+
+// Stop ends every plugin's program, as the window closes.
+func (installed *Installed) Stop() {
+	for _, plugin := range installed.Plugins {
+		plugin.Stop()
+	}
 }
 
 // RestartAsked tells whether the window was closed to start again, for the program to do so.
 func (installed *Installed) RestartAsked() bool { return installed.restartAsked }
 
-// InstallMissing installs, in the background and one after another, the programs a plugin misses
+// installMissing installs, in the background and one after another, the programs a plugin misses
 // that Coddy can install itself, then looks again for what it misses and says how it went.
-func (installed *Installed) InstallMissing(plugin *plugins.Plugin) {
+func (installed *Installed) installMissing(plugin *plugins.Plugin) {
 	if plugin.Installing {
 		return
 	}

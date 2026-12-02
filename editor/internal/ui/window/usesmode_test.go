@@ -21,9 +21,6 @@ import (
 	uitest "github.com/akrck02/go-ui/uitest"
 )
 
-// the window is what the uses mode needs to search again and to open a graph further.
-var _ uses.Host = (*Window)(nil)
-
 // readerOfUses opens two repositories, harbour using lighthouse's Lamp through a jar, with the
 // uses mode, and asks the uses of Lamp where it is declared. Kotlin's server is not installed.
 func readerOfUses(test *testing.T) (*Window, *uitest.Window) {
@@ -125,7 +122,7 @@ func TestTheUsersOfTheDeclarationAUseIsInAreFound(test *testing.T) {
 	}
 	var declaration string
 	var users []mode.Use
-	if !application.UsersOf(use, func(name string, found []mode.Use) { declaration, users = name, found }) {
+	if !application.navigator.UsersOf(use, func(name string, found []mode.Use) { declaration, users = name, found }) {
 		test.Fatalf("it did not ask: %s", application.toast.Text())
 	}
 	for frame := 0; frame < 40 && declaration == ""; frame++ {

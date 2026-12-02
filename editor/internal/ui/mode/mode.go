@@ -73,6 +73,17 @@ type UsesHolder interface {
 	SetUsesNote(note string)
 	// UsesIn are the uses of a file to mark, by line from 1.
 	UsesIn(file workspace.FileReference) map[int][]diff.Span
+	// SearchWith gives the mode what searches the uses again and finds who uses a declaration.
+	SearchWith(search UsesSearch)
+}
+
+// UsesSearch is what a UsesHolder asks of the search of uses beyond the uses it is given.
+type UsesSearch interface {
+	// SearchUsesAgain makes the last search of uses again, from the start.
+	SearchUsesAgain()
+	// UsersOf asks the server of a use's file for the declaration the use is in and who uses it;
+	// done gets them once known. It tells whether it asked.
+	UsersOf(use Use, done func(declaration string, users []Use)) bool
 }
 
 // Cover is a mode that may show something of its own over the viewer, such as a graph;

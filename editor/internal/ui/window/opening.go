@@ -49,8 +49,8 @@ func (application *Window) openFile(reference workspace.FileReference) {
 	})
 }
 
-// openFileAt opens a file and shows one of its lines, marked; 0 shows its top (or first change).
-func (application *Window) openFileAt(reference workspace.FileReference, line int) {
+// OpenFileAt opens a file and shows one of its lines, marked; 0 shows its top (or first change).
+func (application *Window) OpenFileAt(reference workspace.FileReference, line int) {
 	application.viewer.GoTo = line
 	application.openFile(reference)
 	view := &application.viewer

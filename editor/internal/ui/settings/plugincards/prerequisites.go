@@ -167,7 +167,7 @@ func (section *Section) buildPrerequisitesFooter(context *ui.Context, plugin *pl
 			return
 		}
 		if context.PrimaryIconButton("download", "Install") {
-			section.installed.InstallMissing(plugin)
+			section.installed.installMissing(plugin)
 		}
 	})
 }

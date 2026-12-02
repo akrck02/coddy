@@ -3,6 +3,7 @@ package window
 import (
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -12,7 +13,7 @@ import (
 // otherwise leave the power out without a word.
 var (
 	_ viewer.Marker             = (*Window)(nil)
-	_ viewer.Navigator          = (*Window)(nil)
+	_ usesearch.Host            = (*Window)(nil)
 	_ sidebar.DeclarationReader = (*Window)(nil)
 	_ sidebar.ServerFiles       = (*Window)(nil)
 )
@@ -36,7 +37,7 @@ func (application *Window) Searchable(index int) bool {
 
 // OpenAt opens a file at a line, shows it in the sidebar and gives it the keyboard.
 func (application *Window) OpenAt(file workspace.FileReference, line int) {
-	application.openFileAt(file, line)
+	application.OpenFileAt(file, line)
 	application.sidebar.RevealFile(application, file)
 	application.focus = viewerPane
 }
