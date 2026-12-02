@@ -51,3 +51,31 @@ func TestTheWorkWordsAreMadeOnlyWhenWhatTheySayChanges(test *testing.T) {
 		test.Errorf("after a project more the bar says %q", words.status)
 	}
 }
+
+func TestTheRingIsTheMeanOfTheServersThatTellHowFarTheyAre(test *testing.T) {
+	cases := []struct {
+		views    []fleet.View
+		fraction float32
+	}{
+		{[]fleet.View{{State: fleet.Working, Fraction: 0}, {State: fleet.Working, Fraction: 0.5}}, 0.25},
+		{[]fleet.View{{State: fleet.Working, Fraction: -1}, {State: fleet.Starting, Fraction: 0.5}}, 0.5},
+		{[]fleet.View{{State: fleet.Starting, Fraction: -1}}, -1},
+	}
+	for _, each := range cases {
+		if _, fraction, _ := modeOf(each.views); fraction != each.fraction {
+			test.Errorf("%+v rings %v, want %v", each.views, fraction, each.fraction)
+		}
+	}
+}
+
+func TestTheBarSpeaksOfARunningServerAtWorkAloneWithoutACountOfOthers(test *testing.T) {
+	servers := fleet.New(fleet.Settings{Table: []languageserver.Server{{Name: "kotlin-lsp", Languages: []string{"kotlin"}}}}, fleet.Models{}, nil, nil)
+	panel := New(pane.Models{}, servers)
+	started := time.Date(2026, 11, 9, 10, 0, 0, 0, time.UTC)
+	waits := fleet.View{Name: "second", State: fleet.Starting, Headline: "Waits for kotlin-lsp"}
+	working := fleet.View{Name: "kotlin-lsp", Client: &languageserver.Client{}, State: fleet.Working, Headline: "Importing · 9 of 16 projects",
+		Progress: languageserver.Progress{Phase: "importing", Percent: -1, Done: 9, Total: 16, Started: started}}
+	if words := panel.workWordsOf([]fleet.View{waits, working}, started.Add(time.Second)); words.status != "Kotlin · importing 9/16" || words.others != "" {
+		test.Errorf("a server at work beside one only waiting to start says %+v, want kotlin-lsp's words and no +1", words)
+	}
+}

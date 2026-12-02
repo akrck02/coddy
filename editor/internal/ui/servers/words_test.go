@@ -69,3 +69,51 @@ func TestModelWordsNameNoToolWhenTheHelpNamesNone(test *testing.T) {
 		test.Errorf("without a tool the models line says %q, want %q", words, want)
 	}
 }
+
+func TestOnlyAServerAtWorkThatWasTimedSaysHowLongIsLeft(test *testing.T) {
+	now := time.Now()
+	view := fleet.View{Client: &languageserver.Client{}, State: fleet.Working, LastReading: 2 * time.Minute,
+		Progress: languageserver.Progress{Started: now.Add(-30 * time.Second)}}
+	if left := timeLeft(view, now); left != "~2 min" {
+		test.Errorf("a server at work 30 s into 2 min says %q left, want ~2 min", left)
+	}
+	for _, state := range []fleet.State{fleet.Ready, fleet.Broken} {
+		view.State = state
+		if left := timeLeft(view, now); left != "" {
+			test.Errorf("a server in state %v says %q left, want nothing", state, left)
+		}
+	}
+	view.State, view.Client = fleet.Working, nil
+	if left := timeLeft(view, now); left != "" {
+		test.Errorf("a server not running says %q left, want nothing", left)
+	}
+}
+
+func TestAMinuteLeftIsSaidInMinutes(test *testing.T) {
+	if words := leftWords(2*time.Minute, time.Minute); words != "~1 min" {
+		test.Errorf("a minute left says %q, want ~1 min", words)
+	}
+}
+
+func TestTheTimeBeforeIsSaidOnlyOfARunningServerThatWasTimed(test *testing.T) {
+	timed := fleet.View{Client: &languageserver.Client{}, LastReading: 72 * time.Second}
+	if words := lastTime(timed); words != "last time 1:12" {
+		test.Errorf("a server that took 72 s says %q, want last time 1:12", words)
+	}
+	if words := lastTime(fleet.View{Client: &languageserver.Client{}}); words != "" {
+		test.Errorf("a server never timed says %q", words)
+	}
+	if words := lastTime(fleet.View{LastReading: 72 * time.Second}); words != "" {
+		test.Errorf("a server not running says %q", words)
+	}
+}
+
+func TestOneProjectSaysItsPercentageAndNotACountOfOne(test *testing.T) {
+	panel := New(pane.Models{}, fleet.New(fleet.Settings{Table: []languageserver.Server{
+		{Name: "jdtls", Command: "jdtls", Languages: []string{"java"}}}}, fleet.Models{}, nil, nil))
+	alone := fleet.ViewOf(languageserver.Progress{Phase: "importing", Percent: 0, Done: 0, Total: 1})
+	alone.Name = "jdtls"
+	if words := panel.shortStatus(alone); words != "Java · importing 0 %" {
+		test.Errorf("one project just begun says %q, want Java · importing 0 %%", words)
+	}
+}
