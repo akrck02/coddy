@@ -12,7 +12,7 @@ import (
 // The benchmarks of whole frames: what a frame costs, in time and allocations, when nothing
 // happens and while the file scrolls, in each of the reader's own modes. Run them with
 //
-//	go test ./editor/internal/ui/window -run x -bench Frame -benchmem
+//	go test ./editor/internal/ui/window -run '^$' -bench Frame -benchmem
 //
 // A pane's own benchmark can build on benchmarkFrames with the reader it needs.
 

@@ -201,7 +201,7 @@ idle and scrolling, in each of the reader's own modes, and say what one costs in
 allocations. Run them before and after a change that touches the frame:
 
 ```bash
-go test ./editor/internal/ui/window -run x -bench Frame -benchmem
+go test ./editor/internal/ui/window -run '^$' -bench Frame -benchmem
 ```
 
 ## Proposing a change
