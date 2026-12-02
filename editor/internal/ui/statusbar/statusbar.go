@@ -6,6 +6,8 @@ package statusbar
 import (
 	"strconv"
 
+	"github.com/akrck02/coddy/editor/internal/project"
+
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -34,12 +36,34 @@ type Branch struct {
 	Ahead      int
 }
 
+// BranchOf is where a project's branch stands; none for a plain folder, which has no branch.
+func BranchOf(project *project.Project) Branch {
+	if project.Base == "" || project.IsPlainFolder() {
+		return Branch{}
+	}
+	return Branch{Name: project.Branch, Base: project.Base, Ahead: project.Ahead}
+}
+
+// Counted is when a mode's progress was counted: after how many listings, in which mode.
+type Counted struct {
+	Listings int
+	Mode     any
+}
+
+// ProgressOf is a mode's progress, counted again only when it was counted at another time: count
+// is the costly counting.
+func (bar *Bar) ProgressOf(at Counted, count func() Progress) Progress {
+	return bar.counted.Of(at, func(Counted) Progress { return count() })
+}
+
 // Bar is the status bar, with its words kept until what they say changes.
 type Bar struct {
 	loading, files, filesWords kept.Value[int, string]
 	projects, projectsWords    kept.Value[[2]int, string]
 	progress                   kept.Value[[2]int, string]
 	branch, branchWords        kept.Value[Branch, string]
+	// counted is the mode's progress as counted last, as it changes far less often than frames
+	counted kept.Value[Counted, Progress]
 }
 
 // barHeight is the bar's height, in pixels.

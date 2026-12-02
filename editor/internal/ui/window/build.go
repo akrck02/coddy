@@ -7,7 +7,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/viewer/title"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/servers"
 	"github.com/akrck02/coddy/editor/internal/ui/statusbar"
 	ui "github.com/akrck02/go-ui"
@@ -128,54 +127,33 @@ func (application *Window) buildStatusBar(context *ui.Context) {
 	facts := statusbar.Facts{Loading: application.workspace.Reading(), ChangedFiles: len(application.changedOrder),
 		ChangedProjects: application.projectsWithChanges(), Projects: len(application.workspace.Projects),
 		CommitsOnly: !application.workspace.WorkingTree, ReadOnly: application.settings.ReadOnly}
-	facts.Progress.Done, facts.Progress.Total, facts.Progress.Words = application.progress()
+	facts.Progress = application.progress()
 	if application.viewer.IsOpen() {
-		facts.Branch = application.openBranch()
+		project := application.viewer.Project
+		if index := application.workspace.ProjectIndex(project.Path); index >= 0 {
+			project = application.workspace.Projects[index] // as it is now, read again since it opened
+		}
+		facts.Branch = statusbar.BranchOf(project)
 	}
 	application.statusBar.Build(context, application.appearance.Look(), facts, application.serversPanel.BuildButton)
 }
 
-// openBranch is where the open file's branch stands against its base, as the project is now; none
-// for a plain folder.
-func (application *Window) openBranch() statusbar.Branch {
-	project := application.viewer.Project
-	for _, current := range application.workspace.Projects {
-		if current.Path == project.Path {
-			project = current
-		}
+// progress is how far the mode on has gone in its work, counted again only when the sidebar's rows
+// are made again, as only then can it change.
+func (application *Window) progress() statusbar.Progress {
+	return application.statusBar.ProgressOf(statusbar.Counted{Listings: application.sidebar.Rebuilds(), Mode: application.mode}, application.countProgress)
+}
+
+// countProgress is how far the mode on has gone in its work, and its words, for the status bar.
+func (application *Window) countProgress() statusbar.Progress {
+	var counted statusbar.Progress
+	if application.powers.progress != nil {
+		counted.Done, counted.Total = application.powers.progress.Progress()
 	}
-	if project.Base == "" || project.IsPlainFolder() {
-		return statusbar.Branch{} // a plain folder has no branch
+	if header := application.powers.header; header != nil && counted.Total > 0 {
+		counted.Words = header.Header()
 	}
-	return statusbar.Branch{Name: project.Branch, Base: project.Base, Ahead: project.Ahead}
-}
-
-// progress is how far the mode on has gone in its work, for the status bar, and its words. It is
-// counted again only when the sidebar's rows are made again, as only then can it change.
-func (application *Window) progress() (done, total int, words string) {
-	counted := application.counted.Of(progressKey{application.sidebar.Rebuilds(), application.mode}, func(progressKey) progressCount {
-		var counted progressCount
-		if application.powers.progress != nil {
-			counted.done, counted.total = application.powers.progress.Progress()
-		}
-		if header := application.powers.header; header != nil && counted.total > 0 {
-			counted.words = header.Header()
-		}
-		return counted
-	})
-	return counted.done, counted.total, counted.words
-}
-
-// progressKey is when the mode's progress was counted: at which rows, in which mode.
-type progressKey struct {
-	rebuilds int
-	mode     mode.Mode
-}
-
-// progressCount is the mode's progress as it was counted last.
-type progressCount struct {
-	done, total int
-	words       string
+	return counted
 }
 
 // buildTitleBar is the top of the viewer's side, and does what its menu was asked.

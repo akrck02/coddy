@@ -446,7 +446,7 @@ func TestTheFilesModeHasNothingOfTheReview(test *testing.T) {
 	if button, shown := application.FileButton(file); shown {
 		test.Errorf("the files mode shows the review's %q in the bar", button.Tip)
 	}
-	if _, total, _ := application.progress(); total > 0 {
+	if application.progress().Total > 0 {
 		test.Error("the files mode counts the files viewed in the status bar")
 	}
 	var reviewing *review.Mode
@@ -471,8 +471,8 @@ func TestMarkingAFileViewedUpdatesTheCountsAtOnce(test *testing.T) {
 	reviewing := application.mode.(*review.Mode)
 	reviewing.Press(workspace.FileReference{Project: 0, Path: "src/lamp.go"}, false)
 	window.Frames(2)
-	if viewed, total, _ := application.progress(); viewed != 1 || total != 3 {
-		test.Errorf("the status bar counts %d of %d viewed, want 1 of 3", viewed, total)
+	if progress := application.progress(); progress.Done != 1 || progress.Total != 3 {
+		test.Errorf("the status bar counts %d of %d viewed, want 1 of 3", progress.Done, progress.Total)
 	}
 }
 

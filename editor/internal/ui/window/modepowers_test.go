@@ -28,8 +28,8 @@ func TestAPowerAModeLacksIsNotOffered(test *testing.T) {
 		test.Error("a mode with no file button has one in the viewer's header")
 	}
 	application.PressFileButton(file) // nothing to press: it must not stop the reader
-	if _, total, words := application.progress(); total != 0 || words != "" {
-		test.Errorf("a mode with no work to count shows %d in the status bar, %q", total, words)
+	if progress := application.progress(); progress.Total != 0 || progress.Words != "" {
+		test.Errorf("a mode with no work to count shows %d in the status bar, %q", progress.Total, progress.Words)
 	}
 	if application.viewer.Page != nil {
 		test.Error("a mode with no page of its own shows one")
