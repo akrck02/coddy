@@ -66,18 +66,9 @@ type Sidebar struct {
 	Declarations DeclarationReader
 	// LeftOuter marks the projects the servers leave out; nil marks none
 	LeftOuter LeftOuter
-	// Layouts are the project layouts tried in order, such as language/jvm's; none fits means plain.
-	Layouts []tree.Layout
-	// listing is the mode on; SetListing finds its powers once
-	listing Listing
-	powers  listingPowers
-	// expanded keeps what was opened or closed by hand; the rest is open only when changes alone are listed
-	expanded map[expansionKey]bool
-	// trees are the projects' trees, kept until the projects change
-	trees treeCache
-	// nesting are the plain folders whose trees hold the projects found in them
-	nesting map[string]bool
-	Rows    []Row
+	// listed is what is listed, by the listing SetListing sets
+	listed lister
+	Rows   []Row
 	// decorations change only with the rows; decoratedWithoutStatus says git's status was left out
 	decorations            []Decoration
 	decoratedWithoutStatus bool
@@ -85,33 +76,30 @@ type Sidebar struct {
 	anyOpen                bool
 	rebuilds               int
 	header                 string
-	// marks are where each row's marks were painted last, from their left to their right x, so a
-	// click or the pointer finds them
-	marks    map[markPlace][2]float32
-	Stale    bool
-	Selected int
-	list     pane.Scroller
-	Width    float32
+	marks                  rowMarks
+	Stale                  bool
+	Selected               int
+	list                   pane.Scroller
+	Width                  float32
 	// Entered is the path of the project the sidebar is in, listed alone; empty lists every project.
 	Entered string
-	// onlyChanged lists only changed files in a mode that lists every file, and hides projects with none
-	onlyChanged bool
 	// HidesStatus leaves out how files changed in the modes that list every file, so git does not draw the eye
 	HidesStatus bool
-	// Filter lists only paths holding each of its words, any case; FilterAsked focuses its field next frame.
-	Filter      string
+	// FilterAsked focuses the filter's field next frame
 	FilterAsked bool
 }
 
 // New is a sidebar of the models' workspace with nothing listed yet, which lists the projects at
-// its first frame.
-func New(models pane.Models) Sidebar {
-	return Sidebar{models: models, expanded: map[expansionKey]bool{}, trees: newTreeCache(), Stale: true, Width: 380, list: pane.Scroller{RowHeight: RowHeight}}
+// its first frame; layouts are the project layouts tried in order, such as language/jvm's, and
+// none that fits lists a project plainly.
+func New(models pane.Models, layouts []tree.Layout) Sidebar {
+	listed := lister{workspace: models.Workspace, layouts: layouts, expanded: map[expansionKey]bool{}, trees: newTreeCache()}
+	return Sidebar{models: models, listed: listed, Stale: true, Width: 380, list: pane.Scroller{RowHeight: RowHeight}}
 }
 
 // Invalidate forgets the trees, as the projects changed, and lists them again at the next frame.
 func (sidebar *Sidebar) Invalidate() {
-	sidebar.trees.forgetAll()
+	sidebar.listed.trees.forgetAll()
 	sidebar.Stale = true
 }
 
@@ -185,46 +173,28 @@ type Chooser interface {
 	ProjectOrder() []int
 }
 
-// listingPowers are what a listing can do besides listing, nil when it cannot, found once per listing.
-type listingPowers struct {
-	headed  Headed
-	presser Presser
-	hider   DeletedHider
-	chooser Chooser
-}
-
 // SetListing makes a listing the one the sidebar lists by, such as the mode turned on.
 func (sidebar *Sidebar) SetListing(listing Listing) {
-	sidebar.listing = listing
-	sidebar.powers = listingPowers{}
-	sidebar.powers.headed, _ = listing.(Headed)
-	sidebar.powers.presser, _ = listing.(Presser)
-	sidebar.powers.hider, _ = listing.(DeletedHider)
-	sidebar.powers.chooser, _ = listing.(Chooser)
-}
-
-// listsChangesOnly tells whether only changed files are listed: always in a changes mode, else when asked.
-func (sidebar *Sidebar) listsChangesOnly() bool {
-	return sidebar.listing.ChangesOnly() || sidebar.onlyChanged
+	sidebar.listed.set(listing)
 }
 
 // OnlyChanged tells whether only the changed files are listed in a mode that lists every file,
 // and the projects with none hidden, as SetChangedFilter asked.
-func (sidebar *Sidebar) OnlyChanged() bool { return sidebar.onlyChanged }
+func (sidebar *Sidebar) OnlyChanged() bool { return sidebar.listed.onlyChanged }
 
 // SetChangedFilter lists only the changed files, or every file again, in a mode that lists every file.
 func (sidebar *Sidebar) SetChangedFilter(on bool) {
-	if sidebar.onlyChanged == on {
+	if sidebar.listed.onlyChanged == on {
 		return
 	}
-	sidebar.onlyChanged = on
+	sidebar.listed.onlyChanged = on
 	sidebar.Stale = true
 	sidebar.list.Offset = 0
 }
 
-// buildChangedFilter is the button that shows only the projects and files with changes.
-func (sidebar *Sidebar) buildChangedFilter(context *ui.Context, window Window) {
+// buildChangedFilter is the button that shows only the projects and files with changes, on or not.
+func buildChangedFilter(context *ui.Context, window Window, on bool) {
 	only := window.Binding("only-changes")
 	only.Description, only.Icon = "Only the changes: projects and files", "file-diff"
-	controls.ActionButton(context, only, sidebar.onlyChanged)
+	controls.ActionButton(context, only, on)
 }

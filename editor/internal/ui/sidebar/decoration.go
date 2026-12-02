@@ -96,8 +96,8 @@ func (side *rightSide) text(words string, colour draw2d.Color) {
 	side.right -= 8
 }
 
-// paintRight paints a row's right side, right to left, and returns where it ends.
-func (sidebar *Sidebar) paintRight(painter painting, row Row, index int, right, baseline, top float32) float32 {
+// right paints a row's right side, right to left, and returns where it ends.
+func (painter painting) right(row Row, index int, right, baseline, top float32) float32 {
 	palette := painter.context.Theme
 	side := &rightSide{painter: painter, right: right, baseline: baseline}
 	switch row.Kind {
@@ -105,7 +105,7 @@ func (sidebar *Sidebar) paintRight(painter painting, row Row, index int, right, 
 		if painter.window.Unsaved(workspace.FileReference{Project: row.Project, Path: row.Path}) {
 			side.text("●", palette.InkSoft)
 		}
-		if row.Status == versioncontrol.Unchanged || !sidebar.ShowsStatus() {
+		if row.Status == versioncontrol.Unchanged || !painter.showsStatus {
 			return side.right
 		}
 		side.text(row.Status.Letter(), controls.StatusColour(palette, row.Status))
@@ -114,8 +114,8 @@ func (sidebar *Sidebar) paintRight(painter painting, row Row, index int, right, 
 			side.text("…", palette.InkQuiet)
 			return side.right
 		}
-		sidebar.paintServerBadge(side, row, index, top)
-		sidebar.paintLeftOutMark(side, row, index, top)
+		painter.serverBadge(side, index, top)
+		painter.leftOutMark(side, row, index, top)
 		if row.Changed == 0 {
 			return side.right
 		}
@@ -123,22 +123,13 @@ func (sidebar *Sidebar) paintRight(painter painting, row Row, index int, right, 
 	default:
 		return side.right
 	}
-	paintDecoration(side, sidebar.decorations[index], top)
+	paintDecoration(side, painter.decorations[index], top)
 	return side.right
-}
-
-// decorate is what the mode adds to a row, without git's status where it is hidden.
-func (sidebar *Sidebar) decorate(row Row) Decoration {
-	decoration := sidebar.listing.Decorate(row)
-	if sidebar.ShowsStatus() {
-		return decoration
-	}
-	return decoration.withoutStatus()
 }
 
 // ShowsStatus tells whether rows say how files changed: unless hidden, and always when only changes are listed.
 func (sidebar *Sidebar) ShowsStatus() bool {
-	return !sidebar.HidesStatus || sidebar.listing.ChangesOnly()
+	return !sidebar.HidesStatus || sidebar.listed.listing.ChangesOnly()
 }
 
 // paintDecoration paints what the mode adds on a row's right: words, a bar of progress and a dot.
@@ -179,10 +170,10 @@ func serverBadge(project *project.Project) string {
 	return strings.Join(parts, "  ")
 }
 
-// paintServerBadge draws a project's dashed badge of server files, keeps where it is for a click,
+// serverBadge draws a project's dashed badge of server files, keeps where it is for a click,
 // and moves the row's right side left of it.
-func (sidebar *Sidebar) paintServerBadge(side *rightSide, row Row, index int, top float32) {
-	words := sidebar.serverBadges[index]
+func (painter painting) serverBadge(side *rightSide, index int, top float32) {
+	words := painter.badges[index]
 	if words == "" {
 		return
 	}
@@ -192,7 +183,7 @@ func (sidebar *Sidebar) paintServerBadge(side *rightSide, row Row, index int, to
 	box := draw2d.Rectangle{X: side.right - width, Y: top + 4, Width: width, Height: RowHeight - 8}
 	paintDashedBox(side.painter.drawing, box, palette.InkQuiet.WithAlpha(0.7))
 	side.painter.drawing.Text(words, box.X+6, side.baseline, small, draw2d.Mono, palette.InkQuiet)
-	sidebar.marks[markPlace{index, serverBadgeMark}] = [2]float32{box.X, box.Right()}
+	painter.marks[markPlace{index, serverBadgeMark}] = [2]float32{box.X, box.Right()}
 	side.right = box.X - 8
 }
 
@@ -214,13 +205,13 @@ func paintDashedBox(drawing *draw2d.List, box draw2d.Rectangle, colour draw2d.Co
 // leftOutIcon is the size of a left-out project's mark, in pixels.
 const leftOutIcon = 13
 
-// paintLeftOutMark draws the crossed-out bolt of a project the servers leave out, keeping its place.
-func (sidebar *Sidebar) paintLeftOutMark(side *rightSide, row Row, index int, top float32) {
-	if sidebar.LeftOuter == nil || sidebar.LeftOuter.LeftOut(row.Project) == "" {
+// leftOutMark draws the crossed-out bolt of a project the servers leave out, keeping its place.
+func (painter painting) leftOutMark(side *rightSide, row Row, index int, top float32) {
+	if painter.leftOuter == nil || painter.leftOuter.LeftOut(row.Project) == "" {
 		return
 	}
 	x := side.right - leftOutIcon
 	side.painter.drawing.Icon("zap-off", x, top+(RowHeight-leftOutIcon)/2, leftOutIcon, side.painter.context.Theme.Warning)
-	sidebar.marks[markPlace{index, leftOutMark}] = [2]float32{x - 3, x + leftOutIcon + 3}
+	painter.marks[markPlace{index, leftOutMark}] = [2]float32{x - 3, x + leftOutIcon + 3}
 	side.right = x - 8
 }

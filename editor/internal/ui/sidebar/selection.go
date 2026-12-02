@@ -11,13 +11,13 @@ func (sidebar *Sidebar) RevealFile(window Window, reference workspace.FileRefere
 		sidebar.Entered = "" // a file of another project: back to every project to show it
 	}
 	_, changed := project.ChangeOf(reference.Path)
-	if !changed && sidebar.onlyChanged {
+	if !changed && sidebar.listed.onlyChanged {
 		window.ShowEveryProject()
 	}
-	if sidebar.listing.ChangesOnly() && !changed {
+	if sidebar.listed.listing.ChangesOnly() && !changed {
 		window.ListEveryFile()
 	}
-	sidebar.expandTo(window, reference.Project, reference.Path)
+	sidebar.listed.expandTo(window, reference.Project, reference.Path)
 	sidebar.Rebuild(window)
 	sidebar.selectRow(FileRow, reference.Project, reference.Path)
 }
@@ -31,7 +31,7 @@ func (sidebar *Sidebar) RevealFolder(window Window, project int, folder string) 
 	if sidebar.Entered != "" && sidebar.Entered != sidebar.models.Workspace.Projects[project].Path {
 		sidebar.Entered = ""
 	}
-	row := sidebar.expandTo(window, project, folder)
+	row := sidebar.listed.expandTo(window, project, folder)
 	kind := FolderRow
 	if row == "" {
 		kind = ProjectRow
@@ -40,10 +40,10 @@ func (sidebar *Sidebar) RevealFolder(window Window, project int, folder string) 
 	if sidebar.selectRow(kind, project, row) {
 		return
 	}
-	if sidebar.onlyChanged { // a folder with no change, hidden by the filters
+	if sidebar.listed.onlyChanged { // a folder with no change, hidden by the filters
 		window.ShowEveryProject()
 	}
-	if sidebar.listing.ChangesOnly() {
+	if sidebar.listed.listing.ChangesOnly() {
 		window.ListEveryFile()
 	}
 	sidebar.Rebuild(window)
@@ -125,14 +125,10 @@ func (sidebar *Sidebar) OpenSelected(window Window, moveToFile bool) {
 func (sidebar *Sidebar) selectionMoved(window Window) {
 	sidebar.Selected = min(max(sidebar.Selected, 0), len(sidebar.Rows)-1)
 	sidebar.list.Reveal(sidebar.Selected)
-	if !sidebar.Stale {
-		sidebar.previewSelected(window)
+	if sidebar.Stale {
+		return
 	}
-}
-
-// previewSelected shows the selected file or folder as the selection moves, as a preview.
-func (sidebar *Sidebar) previewSelected(window Window) {
-	row := sidebar.Rows[sidebar.Selected]
+	row := sidebar.Rows[sidebar.Selected] // shown as the selection moves, as a preview
 	switch row.Kind {
 	case FileRow:
 		window.OpenFile(workspace.FileReference{Project: row.Project, Path: row.Path})

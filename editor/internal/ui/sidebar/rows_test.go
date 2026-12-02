@@ -68,7 +68,7 @@ func testModels(projects []*project.Project) pane.Models {
 
 // newTestSidebar is a sidebar listing every file of made-up projects, read and without changes.
 func newTestSidebar(projects ...*project.Project) (*Sidebar, *testWindow) {
-	sidebar := New(testModels(projects))
+	sidebar := New(testModels(projects), nil)
 	sidebar.SetListing(everyFile{})
 	window := &testWindow{projects: projects}
 	sidebar.Rebuild(window)
@@ -207,7 +207,7 @@ func TestTheTreesKeptPerFilterStayWithinTheirBound(test *testing.T) {
 		sidebar.Rebuild(window)
 	}
 	filtered := 0
-	for key := range sidebar.trees.folders {
+	for key := range sidebar.listed.trees.folders {
 		if key.filter != "" {
 			filtered++
 		}

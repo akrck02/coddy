@@ -19,19 +19,19 @@ func TestTheBadgeCountsTheFilesOfEachServer(test *testing.T) {
 }
 
 func TestAClickOnTheBadgeIsOnlyOnIt(test *testing.T) {
-	sidebar := New(testModels(nil))
+	sidebar := New(testModels(nil), nil)
 	sidebar.Rows = []Row{{Kind: ProjectRow}, {Kind: FileRow}}
-	sidebar.marks = map[markPlace][2]float32{{0, serverBadgeMark}: {200, 260}}
-	if !sidebar.onMark(0, serverBadgeMark, 230) || sidebar.onMark(0, serverBadgeMark, 190) || sidebar.onMark(1, serverBadgeMark, 230) {
+	sidebar.marks = rowMarks{{0, serverBadgeMark}: {200, 260}}
+	if !sidebar.marks.on(sidebar.Rows, 0, serverBadgeMark, 230) || sidebar.marks.on(sidebar.Rows, 0, serverBadgeMark, 190) || sidebar.marks.on(sidebar.Rows, 1, serverBadgeMark, 230) {
 		test.Error("a click lands on the badge outside it, or misses it inside it")
 	}
 }
 
 func TestThePointerOnTheMarkOfAProjectLeftOutFindsIt(test *testing.T) {
-	sidebar := New(testModels(nil))
+	sidebar := New(testModels(nil), nil)
 	sidebar.Rows = []Row{{Kind: ProjectRow, Project: 3}, {Kind: FileRow}}
-	sidebar.marks = map[markPlace][2]float32{{0, leftOutMark}: {200, 219}}
-	if !sidebar.onMark(0, leftOutMark, 210) || sidebar.onMark(0, leftOutMark, 230) || sidebar.onMark(1, leftOutMark, 210) {
+	sidebar.marks = rowMarks{{0, leftOutMark}: {200, 219}}
+	if !sidebar.marks.on(sidebar.Rows, 0, leftOutMark, 210) || sidebar.marks.on(sidebar.Rows, 0, leftOutMark, 230) || sidebar.marks.on(sidebar.Rows, 1, leftOutMark, 210) {
 		test.Error("the pointer lands on the mark outside it, or misses it inside it")
 	}
 }

@@ -1,9 +1,7 @@
 package sidebar
 
 import (
-	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
-	"github.com/akrck02/coddy/editor/internal/ui/sidebar/wordfilter"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -11,10 +9,10 @@ import (
 // buildHeader names the mode, says how far it has gone if it can, and offers its buttons.
 func (sidebar *Sidebar) buildHeader(context *ui.Context, window Window) {
 	palette := context.Theme
-	title := sidebar.listing.Name()
+	title := sidebar.listed.listing.Name()
 	titleStyle := ui.TextStyle{Weight: draw2d.Medium, Color: palette.InkSoft}
 	context.Text(title, titleStyle)
-	room := sidebar.headerRoom() - context.TextWidth(title, titleStyle) - toolButtonWidth*2 - headerGap*3
+	room := headerRoom(sidebar.Width) - context.TextWidth(title, titleStyle) - toolButtonWidth*2 - headerGap*3
 	if header := sidebar.header; header != "" {
 		progressStyle := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet}
 		if progress := context.Elide(header, progressStyle, room); progress != "" {
@@ -22,7 +20,7 @@ func (sidebar *Sidebar) buildHeader(context *ui.Context, window Window) {
 		}
 	}
 	context.Spacer()
-	sidebar.buildChangedFilter(context, window)
+	buildChangedFilter(context, window, sidebar.listed.onlyChanged)
 	sidebar.buildFoldButton(context, window)
 }
 
@@ -30,12 +28,14 @@ func (sidebar *Sidebar) buildHeader(context *ui.Context, window Window) {
 func (sidebar *Sidebar) buildFoldButton(context *ui.Context, window Window) {
 	if sidebar.anyOpen {
 		if context.ToolButton("chevrons-down-up", "", "Collapse all", false) {
-			sidebar.setAllOpen(window, false)
+			sidebar.listed.setAllOpen(sidebar.Entered, false)
+			sidebar.Stale = true
 		}
 		return
 	}
 	if context.ToolButton("chevrons-up-down", "", "Expand all", false) {
-		sidebar.setAllOpen(window, true)
+		sidebar.listed.setAllOpen(sidebar.Entered, true)
+		sidebar.Stale = true
 	}
 }
 
@@ -52,13 +52,17 @@ func (sidebar *Sidebar) buildEnteredHeader(context *ui.Context, window Window) {
 	if controls.ActionButton(context, back, false) {
 		return
 	}
-	count, countStyle := sidebar.enteredCount(context, index, project)
+	var decoration Decoration // a project without changes counts none
+	if len(project.Changes) > 0 {
+		decoration = sidebar.listed.decorate(Row{Kind: ProjectRow, Project: index, Changed: len(project.Changes)}, sidebar.ShowsStatus())
+	}
+	count, countStyle := enteredCount(context, decoration)
 	// room for the name and branch once the buttons and the count have theirs
-	room := sidebar.headerRoom() - 2*(toolButtonWidth+headerGap) // going back, and folding
+	room := headerRoom(sidebar.Width) - 2*(toolButtonWidth+headerGap) // going back, and folding
 	if count != "" {
 		room -= context.TextWidth(count, countStyle) + headerGap
 	}
-	if !sidebar.listing.ChangesOnly() {
+	if !sidebar.listed.listing.ChangesOnly() {
 		room -= toolButtonWidth + headerGap
 	}
 	nameStyle := ui.TextStyle{Weight: draw2d.Medium}
@@ -73,18 +77,14 @@ func (sidebar *Sidebar) buildEnteredHeader(context *ui.Context, window Window) {
 	if count != "" {
 		context.Text(count, countStyle)
 	}
-	sidebar.buildChangedFilter(context, window)
+	buildChangedFilter(context, window, sidebar.listed.onlyChanged)
 	sidebar.buildFoldButton(context, window)
 }
 
-// enteredCount is what the mode counts in the project entered, and its style.
-func (sidebar *Sidebar) enteredCount(context *ui.Context, index int, project *project.Project) (string, ui.TextStyle) {
+// enteredCount is what the mode counts in the project entered, from its row's decoration, and its style.
+func enteredCount(context *ui.Context, decoration Decoration) (string, ui.TextStyle) {
 	palette := context.Theme
 	count, countStyle := "", ui.TextStyle{Size: palette.SmallTextSize, Weight: draw2d.Mono, Color: palette.Warning}
-	if len(project.Changes) == 0 {
-		return count, countStyle
-	}
-	decoration := sidebar.decorate(Row{Kind: ProjectRow, Project: index, Changed: len(project.Changes)})
 	if len(decoration.Words) > 0 {
 		count, countStyle.Color = decoration.Words[0].Text, decoration.Words[0].Ink.colour(palette)
 	}
@@ -101,27 +101,14 @@ const (
 	toolButtonWidth float32 = 28 // Go UI's ToolButton: square, as tall as a control
 )
 
-// headerRoom is the width inside the sidebar's header, less a little for the pane's resize edge.
-func (sidebar *Sidebar) headerRoom() float32 {
-	return sidebar.Width - 2*headerPadding - 4
-}
-
-// filtersFiles tells whether the filter picks a project's files: not when empty or naming the project.
-func (sidebar *Sidebar) filtersFiles(window Window, project int) bool {
-	return sidebar.Filter != "" && !wordfilter.Matches(sidebar.Filter, sidebar.models.Workspace.Projects[project].Name)
-}
-
-// listedByFilter tells whether the filter lets a project be listed: by its name, or by a file of it.
-func (sidebar *Sidebar) listedByFilter(window Window, project int) bool {
-	if !sidebar.filtersFiles(window, project) {
-		return true
-	}
-	return len(sidebar.tree(window, project).Folders)+len(sidebar.tree(window, project).Files) > 0
+// headerRoom is the width inside the header of a sidebar width wide, less a little for the pane's resize edge.
+func headerRoom(width float32) float32 {
+	return width - 2*headerPadding - 4
 }
 
 // SetFilter lists only what a filter finds, or everything again for an empty one.
 func (sidebar *Sidebar) SetFilter(filter string) {
-	sidebar.Filter = filter
+	sidebar.listed.filter = filter
 	sidebar.Selected = 0
 	sidebar.list.Offset = 0
 	sidebar.Stale = true
@@ -138,13 +125,13 @@ func (sidebar *Sidebar) buildFilter(context *ui.Context, window Window) {
 				context.FocusField("filter")
 				sidebar.FilterAsked = false
 			}
-			filter := sidebar.Filter
+			filter := sidebar.listed.filter
 			submitted := context.EntryField("filter", &filter, ui.TextFieldOptions{Placeholder: "Filter projects and files (⌥F)", Plain: true,
 				Width: ui.Grow(), Size: palette.SmallTextSize})
-			if filter != sidebar.Filter {
+			if filter != sidebar.listed.filter {
 				sidebar.SetFilter(filter)
 			}
-			if sidebar.Filter != "" && context.ToolButton("x", "", "Clear the filter", false) {
+			if sidebar.listed.filter != "" && context.ToolButton("x", "", "Clear the filter", false) {
 				sidebar.SetFilter("")
 			}
 			if submitted {

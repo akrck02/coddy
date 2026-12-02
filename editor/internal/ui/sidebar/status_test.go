@@ -14,12 +14,12 @@ func (statusListing) Decorate(row Row) Decoration {
 func TestHidingTheStatusLeavesOutHowFilesChangedOutsideTheReview(test *testing.T) {
 	sidebar := &Sidebar{HidesStatus: true}
 	sidebar.SetListing(statusListing{})
-	decoration := sidebar.decorate(Row{Kind: FileRow})
+	decoration := sidebar.listed.decorate(Row{Kind: FileRow}, sidebar.ShowsStatus())
 	if decoration.Tinted || decoration.Dot || len(decoration.Words) != 1 || decoration.Words[0].Text != "bin" {
 		test.Errorf("with the status hidden, a row is decorated %+v", decoration)
 	}
 	sidebar.HidesStatus = false
-	if decoration := sidebar.decorate(Row{Kind: FileRow}); !decoration.Tinted || !decoration.Dot || len(decoration.Words) != 2 {
+	if decoration := sidebar.listed.decorate(Row{Kind: FileRow}, sidebar.ShowsStatus()); !decoration.Tinted || !decoration.Dot || len(decoration.Words) != 2 {
 		test.Errorf("with the status shown, a row is decorated %+v", decoration)
 	}
 }
@@ -27,7 +27,7 @@ func TestHidingTheStatusLeavesOutHowFilesChangedOutsideTheReview(test *testing.T
 func TestTheReviewShowsTheStatusEvenWhenItIsHidden(test *testing.T) {
 	sidebar := &Sidebar{HidesStatus: true}
 	sidebar.SetListing(statusListing{changesOnly: true})
-	if decoration := sidebar.decorate(Row{Kind: FileRow}); !decoration.Tinted || len(decoration.Words) != 2 {
+	if decoration := sidebar.listed.decorate(Row{Kind: FileRow}, sidebar.ShowsStatus()); !decoration.Tinted || len(decoration.Words) != 2 {
 		test.Errorf("in a mode of only the changes, the status is hidden: %+v", decoration)
 	}
 }

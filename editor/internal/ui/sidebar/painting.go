@@ -22,6 +22,15 @@ type painting struct {
 	hovered  int
 	// declarations is nil when the window reads no declarations
 	declarations DeclarationReader
+	// the rows, what is worked out from them, and where their marks are painted
+	rows        []Row
+	decorations []Decoration
+	badges      []string
+	marks       rowMarks
+	list        *pane.Scroller
+	selected    int
+	leftOuter   LeftOuter
+	showsStatus bool
 }
 
 // rowText is what a row's name is drawn with: where it starts, its words, its weight and its ink.
@@ -39,7 +48,7 @@ func (sidebar *Sidebar) paint(context *ui.Context, window Window, drawing *draw2
 	drawing.PushClip(area)
 	first, last := sidebar.list.Visible()
 	for index := first; index < last; index++ {
-		sidebar.paintRow(painter, index)
+		painter.row(index)
 	}
 	if len(sidebar.Rows) == 0 {
 		message := "No projects open: press o to open a folder"
@@ -59,11 +68,13 @@ func (sidebar *Sidebar) paint(context *ui.Context, window Window, drawing *draw2
 func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawing *draw2d.List) painting {
 	pointerX, pointerY := context.Pointer()
 	if sidebar.marks == nil {
-		sidebar.marks = map[markPlace][2]float32{}
+		sidebar.marks = rowMarks{}
 	}
 	clear(sidebar.marks)
 	if sidebar.decoratedWithoutStatus == sidebar.ShowsStatus() {
-		sidebar.decorateRows() // git's status was hidden or shown since the rows were made
+		// git's status was hidden or shown since the rows were made
+		sidebar.decorations = sidebar.listed.decorations(sidebar.Rows, sidebar.ShowsStatus(), sidebar.decorations)
+		sidebar.decoratedWithoutStatus = !sidebar.ShowsStatus()
 	}
 	hovered := -1
 	if !window.ModalOpen() {
@@ -73,6 +84,8 @@ func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawin
 		context: context, window: window, projects: sidebar.models.Workspace.Projects, drawing: drawing, look: sidebar.models.Appearance.Look(),
 		metrics:  context.Measurer().MeasureText("Ag", context.Theme.TextSize, draw2d.Regular, 1),
 		pointerX: pointerX, hovered: hovered, declarations: sidebar.Declarations,
+		rows: sidebar.Rows, decorations: sidebar.decorations, badges: sidebar.serverBadges, marks: sidebar.marks,
+		list: &sidebar.list, selected: sidebar.Selected, leftOuter: sidebar.LeftOuter, showsStatus: sidebar.ShowsStatus(),
 	}
 }
 
@@ -82,16 +95,16 @@ func (sidebar *Sidebar) RowArea(index int) draw2d.Rectangle {
 	return draw2d.Rectangle{X: area.X, Y: sidebar.list.RowTop(index), Width: area.Width - pane.ScrollBarWidth, Height: RowHeight}
 }
 
-// paintRow draws one row: its background, its icons, what it shows on the right and its name.
-func (sidebar *Sidebar) paintRow(painter painting, index int) {
+// row draws one row: its background, its icons, what it shows on the right and its name.
+func (painter painting) row(index int) {
 	palette := painter.context.Theme
-	area := sidebar.list.Area
-	row := sidebar.Rows[index]
-	top := sidebar.list.RowTop(index)
+	area := painter.list.Area
+	row := painter.rows[index]
+	top := painter.list.RowTop(index)
 	rowArea := draw2d.Rectangle{X: area.X + 4, Y: top + 1, Width: area.Width - 8 - pane.ScrollBarWidth/2, Height: RowHeight - 2}
-	sidebar.paintRowBackground(painter, index, rowArea)
+	painter.background(index, rowArea)
 	baseline := top + (RowHeight+painter.metrics.Ascent-painter.metrics.Descent)/2
-	text := rowText{x: sidebar.rowLeft(row), label: row.Label, weight: draw2d.Regular, ink: palette.Ink}
+	text := rowText{x: rowLeft(area, row), label: row.Label, weight: draw2d.Regular, ink: palette.Ink}
 	if row.Quiet {
 		text.ink = palette.InkQuiet
 	}
@@ -100,31 +113,31 @@ func (sidebar *Sidebar) paintRow(painter painting, index int) {
 	case ProjectRow, FolderRow:
 		text = paintFolderIcons(painter, row, text, iconTop)
 	case FileRow:
-		text = paintFileIcons(painter, row, sidebar.decorations[index], text, iconTop)
+		text = paintFileIcons(painter, row, painter.decorations[index], text, iconTop)
 	case NoteRow:
 		text.ink = palette.InkQuiet
 	}
 	right := rowArea.Right() - 8
 	if row.Kind == ProjectRow && index == painter.hovered {
-		right = sidebar.paintEnterButton(painter, index, rowArea, top)
+		right = painter.enterButton(rowArea, top)
 	}
-	right = sidebar.paintRight(painter, row, index, right, baseline, top)
+	right = painter.right(row, index, right, baseline, top)
 	painter.drawing.PushClip(draw2d.Rectangle{X: area.X, Y: top, Width: max(right-area.X-8, 0), Height: RowHeight})
 	paintRowName(painter, row, text, baseline)
 	painter.drawing.PopClip()
 }
 
-// paintRowBackground marks the row selected, a file open, or the row under the pointer.
-func (sidebar *Sidebar) paintRowBackground(painter painting, index int, rowArea draw2d.Rectangle) {
-	row := sidebar.Rows[index]
+// background marks the row selected, a file open, or the row under the pointer.
+func (painter painting) background(index int, rowArea draw2d.Rectangle) {
+	row := painter.rows[index]
 	look := painter.look
 	reference := workspace.FileReference{Project: row.Project, Path: row.Path}
 	isOpen := row.Kind == FileRow && painter.window.IsOpened(reference)
 	state := controls.RowPlain
 	switch {
-	case index == sidebar.Selected && painter.window.SidebarFocused():
+	case index == painter.selected && painter.window.SidebarFocused():
 		state = controls.RowChosen
-	case index == sidebar.Selected, isOpen:
+	case index == painter.selected, isOpen:
 		state = controls.RowChosenQuietly // the selection of a pane without the keyboard
 	case index == painter.hovered:
 		state = controls.RowHovered
@@ -135,10 +148,10 @@ func (sidebar *Sidebar) paintRowBackground(painter painting, index int, rowArea 
 // sidebarRowRadius is how round a row's background is, in pixels.
 const sidebarRowRadius = 5
 
-// paintEnterButton draws the hovered project's enter button, and returns where the row's right ends.
-func (sidebar *Sidebar) paintEnterButton(painter painting, index int, rowArea draw2d.Rectangle, top float32) float32 {
+// enterButton draws the hovered project's enter button, and returns where the row's right ends.
+func (painter painting) enterButton(rowArea draw2d.Rectangle, top float32) float32 {
 	button := draw2d.Rectangle{X: rowArea.Right() - 4 - enterButtonWidth, Y: top + 3, Width: enterButtonWidth, Height: RowHeight - 6}
-	if sidebar.onEnter(index, painter.pointerX) {
+	if onEnter(painter.list.Area, painter.pointerX) {
 		painter.drawing.Rectangle(button, 4, painter.look.Chosen, draw2d.Color{}, 0)
 	}
 	painter.drawing.Icon("arrow-right-to-line", button.X+(enterButtonWidth-14)/2, top+(RowHeight-14)/2, 14, painter.context.Theme.InkSoft)

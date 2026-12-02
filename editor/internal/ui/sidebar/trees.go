@@ -23,42 +23,42 @@ type treeKey struct {
 }
 
 // tree is a project's listed tree, kept until Invalidate or until its filter is among the oldest.
-func (sidebar *Sidebar) tree(window Window, project int) *tree.Folder {
-	model := sidebar.models.Workspace.Projects[project]
-	key := treeKey{project, sidebar.listing.Name(), sidebar.listsChangesOnly(), "", sidebar.nesting[model.Path]}
-	if sidebar.filtersFiles(window, project) {
-		key.filter = sidebar.Filter
+func (listed *lister) tree(project int) *tree.Folder {
+	model := listed.workspace.Projects[project]
+	key := treeKey{project, listed.listing.Name(), listed.changesOnly(), "", listed.nesting[model.Path]}
+	if listed.filtersFiles(project) {
+		key.filter = listed.filter
 	}
-	if folder, built := sidebar.trees.folders[key]; built {
+	if folder, built := listed.trees.folders[key]; built {
 		return folder
 	}
 	isChanged := func(path string) bool { _, changed := model.ChangeOf(path); return changed }
-	paths := sidebar.listedPaths(model, project)
+	paths := listed.listedPaths(model, project)
 	if key.filter != "" {
-		paths = wordfilter.Found(sidebar.Filter, paths)
+		paths = wordfilter.Found(listed.filter, paths)
 	}
 	var folder *tree.Folder
 	if key.nested {
-		folder = tree.BuildAround(paths, sidebar.placesIn(window, model), isChanged)
+		folder = tree.BuildAround(paths, listed.placesIn(model), isChanged)
 	} else {
-		folder = tree.LayoutOf(sidebar.Layouts, model.Files).Tree(paths, isChanged)
+		folder = tree.LayoutOf(listed.layouts, model.Files).Tree(paths, isChanged)
 	}
-	sidebar.trees.keep(key, folder)
+	listed.trees.keep(key, folder)
 	return folder
 }
 
 // listedPaths are a project's paths the listing shows before any filter, less deleted ones if hidden.
-func (sidebar *Sidebar) listedPaths(model *project.Project, project int) []string {
+func (listed *lister) listedPaths(model *project.Project, project int) []string {
 	paths := model.Files
-	if sidebar.listsChangesOnly() {
+	if listed.changesOnly() {
 		paths = model.ChangedPaths()
 	}
-	if chooser := sidebar.powers.chooser; chooser != nil {
+	if chooser := listed.powers.chooser; chooser != nil {
 		if chosen, own := chooser.ListedFiles(project); own {
 			paths = chosen
 		}
 	}
-	if sidebar.hidesDeleted() {
+	if listed.hidesDeleted() {
 		paths = withoutDeleted(model, paths)
 	}
 	return paths
@@ -100,25 +100,25 @@ func (cache *treeCache) forgetAll() {
 
 // findNesting finds the plain folders whose trees hold projects found in them; a list of changes,
 // chosen files or a filter lists those projects at the top instead, as it is not about places.
-func (sidebar *Sidebar) findNesting(window Window) {
-	clear(sidebar.nesting)
-	if sidebar.powers.chooser != nil || sidebar.listsChangesOnly() || sidebar.Filter != "" {
+func (listed *lister) findNesting(window Window) {
+	clear(listed.nesting)
+	if listed.powers.chooser != nil || listed.changesOnly() || listed.filter != "" {
 		return
 	}
-	for _, project := range sidebar.models.Workspace.Projects {
+	for _, project := range listed.workspace.Projects {
 		if project.IsPlainFolder() && !window.Hidden(project) {
-			if sidebar.nesting == nil {
-				sidebar.nesting = map[string]bool{}
+			if listed.nesting == nil {
+				listed.nesting = map[string]bool{}
 			}
-			sidebar.nesting[project.Path] = true
+			listed.nesting[project.Path] = true
 		}
 	}
 }
 
 // nestedAt is the window's index of the project nested at a place in a plain folder, or -1.
-func (sidebar *Sidebar) nestedAt(window Window, root *project.Project, place string) int {
+func (listed *lister) nestedAt(root *project.Project, place string) int {
 	path := filepath.Join(root.Path, filepath.FromSlash(place))
-	for index, project := range sidebar.models.Workspace.Projects {
+	for index, project := range listed.workspace.Projects {
 		if project.Root == root.Path && project.Path == path {
 			return index
 		}
@@ -127,12 +127,12 @@ func (sidebar *Sidebar) nestedAt(window Window, root *project.Project, place str
 }
 
 // placesIn are the paths, inside a plain folder that nests them, of the projects found in it.
-func (sidebar *Sidebar) placesIn(window Window, root *project.Project) []string {
-	if !sidebar.nesting[root.Path] {
+func (listed *lister) placesIn(root *project.Project) []string {
+	if !listed.nesting[root.Path] {
 		return nil
 	}
 	var places []string
-	for _, project := range sidebar.models.Workspace.Projects {
+	for _, project := range listed.workspace.Projects {
 		if project.Root != root.Path {
 			continue
 		}
