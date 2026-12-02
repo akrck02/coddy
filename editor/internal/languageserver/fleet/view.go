@@ -145,7 +145,7 @@ func (fleet *Fleet) makeViews() []View {
 // how it read their models, what it takes and the daemons stopped after its imports.
 func (fleet *Fleet) runningView(key string, each *place) View {
 	client := each.client
-	view := RunningView(client)
+	view := runningViewOf(client)
 	view.Key, view.LeftOut, view.LastReading = key, fleet.Imports.leftOut(client.Server, fleet.models.Workspace.Projects), each.lastReading
 	if imports := client.Server.Import; imports.OwnHome || imports.Models != nil {
 		view.BuildTool = fleet.help.Tool
@@ -196,8 +196,23 @@ func (missing *standing) view(name, install string) View {
 	return view
 }
 
-// RunningView is a running server: ready, or what it works on and how far it is. Its key is "".
-func RunningView(client *languageserver.Client) View {
+// ViewOfClient is the view of a server the fleet runs, with what the fleet knows of it, such as how
+// long it read the projects the time before; false for nil or a client it does not run.
+func (fleet *Fleet) ViewOfClient(client *languageserver.Client) (View, bool) {
+	if client == nil {
+		return View{}, false
+	}
+	for _, view := range fleet.Views() {
+		if view.Client == client {
+			return view, true
+		}
+	}
+	return View{}, false
+}
+
+// runningViewOf is a running server by what it says of itself: ready, or what it works on and how
+// far it is.
+func runningViewOf(client *languageserver.Client) View {
 	view := ViewOf(client.Progress())
 	view.Name, view.Client = client.Server.Name, client
 	return view

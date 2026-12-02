@@ -1,6 +1,7 @@
 package window
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -110,5 +111,30 @@ func TestTheNoteOfAQuestionWaitingGoesOnceItsServerHasReadTheProjects(test *test
 	}
 	if !framesUntil(window, func() bool { return !waits() }) {
 		test.Errorf("the server has read the projects and the window still shows %q", window.Texts())
+	}
+}
+
+// A question waiting for a server that took two minutes the time before says about how long is left.
+func TestAQuestionWaitingSaysHowLongIsLeftByTheTimeBefore(test *testing.T) {
+	log, data := filepath.Join(test.TempDir(), "log"), test.TempDir()
+	servers := fakeGo(test, log, "FAKE_LSP_BUSY=3000")
+	servers[0].DataFlag = "--data"
+	if err := os.MkdirAll(filepath.Join(data, "fakels"), 0o755); err != nil {
+		test.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(data, "fakels", "reading-took"), []byte("120"), 0o644); err != nil {
+		test.Fatal(err)
+	}
+	application := newReader(Settings{Folders: []string{makeRepository(test)}, WorkingTree: true, Synchronous: true,
+		Open: "lighthouse/src/lamp.go", Servers: servers, ServerData: data})
+	test.Cleanup(application.servers.Stop)
+	window := newWindow(test, application)
+	application.waiting.For(busyServer(test, application))
+	window.Frames(1)
+	if took := serverView(application, "fakels").LastReading; took != 2*time.Minute {
+		test.Fatalf("the servers panel knows the server took %v last time, want 2m0s", took)
+	}
+	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "Waiting for fakels") || !strings.Contains(shown, "min left") {
+		test.Errorf("a server that took 2 minutes last time is waited for with %q, want about 2 min left", shown)
 	}
 }

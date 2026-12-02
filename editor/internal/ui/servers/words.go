@@ -5,7 +5,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 )
 
@@ -53,9 +52,9 @@ func (panel *Panel) shortStatus(view fleet.View) string {
 
 // WaitingWords say what a question waits for, and about how long is left: "Waiting for kotlin-lsp
 // · importing (9 of 16) · 0:48 · ~40 s left".
-func WaitingWords(client *languageserver.Client, now time.Time) string {
-	words := "Waiting for " + fleet.StatusOf(client.Server.Name, client.Progress(), now)
-	if left := timeLeft(fleet.RunningView(client), now); left != "" {
+func WaitingWords(view fleet.View, now time.Time) string {
+	words := "Waiting for " + fleet.StatusOf(view.Name, view.Progress, now)
+	if left := timeLeft(view, now); left != "" {
 		words += " · " + left + " left"
 	}
 	return words

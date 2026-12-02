@@ -48,8 +48,8 @@ func (application *Window) Build(context *ui.Context) {
 	if application.toast.Build(context, time.Now()) {
 		return
 	}
-	if waiting := application.waiting.Server(); waiting != nil {
-		context.Toast(servers.WaitingWords(waiting, time.Now()), false)
+	if view, found := application.servers.ViewOfClient(application.waiting.Server()); found {
+		context.Toast(servers.WaitingWords(view, time.Now()), false)
 	}
 }
 
