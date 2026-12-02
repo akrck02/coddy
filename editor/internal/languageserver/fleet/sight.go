@@ -77,7 +77,7 @@ func (fleet *Fleet) tellSight(client *languageserver.Client, server languageserv
 // addFolder tells a server of one more project, once it is snapshotted.
 func (fleet *Fleet) addFolder(client *languageserver.Client, server, project string) {
 	fleet.sight.adding[project] = true
-	options := fleet.optionsOf([]string{project})
+	options := loadOptionsOf(fleet.models.Workspace, []string{project})
 	fleet.work.Run("add "+project, func(context.Context) func() {
 		snapshots := serverfiles.TakeEach(server, options)
 		_ = client.AddFolder(project) // a server that stopped meanwhile is told again as it starts
@@ -109,17 +109,24 @@ func (fleet *Fleet) foldersFor(server languageserver.Server) []string {
 	if !server.OnePerWindow {
 		return nil
 	}
+	importable := func(project string) bool {
+		can, asked := fleet.Imports.importable(server, project)
+		if asked {
+			fleet.touched() // the views list the projects left out
+		}
+		return can
+	}
 	folders, worked := fleet.sight.projects[server.Name]
 	if !worked {
 		for _, project := range fleet.models.Workspace.Projects {
-			if (server.ReadsAll || fleet.models.InSight(project)) && hasFileOf(project, server) && fleet.importable(server, project.Path) {
+			if (server.ReadsAll || fleet.models.InSight(project)) && hasFileOf(project, server) && importable(project.Path) {
 				folders = append(folders, project.Path)
 			}
 		}
 		fleet.sight.projects[server.Name] = folders
 	}
 	open := fleet.sight.open
-	if open != "" && !slices.Contains(folders, open) && fleet.importable(server, open) {
+	if open != "" && !slices.Contains(folders, open) && importable(open) {
 		folders = append(slices.Clip(folders), open)
 	}
 	return folders
@@ -133,18 +140,4 @@ func hasFileOf(project *project.Project, server languageserver.Server) bool {
 		}
 	}
 	return false
-}
-
-// importable tells whether a server can read a project, leaving out builds it would fail to import.
-func (fleet *Fleet) importable(server languageserver.Server, project string) bool {
-	if !server.Import.OwnHome || fleet.help.Builds == nil {
-		return true
-	}
-	why, known := fleet.cannotImport[project]
-	if !known {
-		why = fleet.help.Builds.CannotImport(project)
-		fleet.cannotImport[project] = why
-		fleet.touched()
-	}
-	return why == ""
 }

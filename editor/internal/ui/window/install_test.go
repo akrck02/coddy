@@ -34,7 +34,7 @@ func TestAMissingServerIsInstalledFromThePanelAndStarts(test *testing.T) {
 	application := readerWithServers(test, "lighthouse/src/lamp.go", []languageserver.Server{server})
 	window := newWindow(test, application)
 	window.Frames(2)
-	if !application.servers.Missing("fakels") {
+	if serverView(application, "fakels").Headline != "Not installed" {
 		test.Fatal("a server that is not on the computer is not missing")
 	}
 	application.serversPanel.Open()
@@ -43,8 +43,8 @@ func TestAMissingServerIsInstalledFromThePanelAndStarts(test *testing.T) {
 		test.Fatal(err)
 	}
 	window.Frames(3)
-	if application.servers.Missing("fakels") || application.servers.RunningCount() != 1 {
-		test.Errorf("after installing it, the server is missing (%v) or runs %d times", application.servers.Missing("fakels"), application.servers.RunningCount())
+	if runningCount(application) != 1 {
+		test.Errorf("after installing it, the server runs %d times; the panel says %q", runningCount(application), serversSay(application))
 	}
 }
 

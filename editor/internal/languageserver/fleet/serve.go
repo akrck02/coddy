@@ -48,14 +48,14 @@ func (fleet *Fleet) serverFor(project, path string) (server languageserver.Serve
 		root := server.RootOf(project, path)
 		key = Key(server, root)
 		fleet.keys[path] = key
-		fleet.placeOf(server, root)
+		running := fleet.at(key) // named here: a key is never split back, as a name and a root may hold spaces
+		running.name, running.root = server.Name, root
 	}
 	return server, key, true
 }
 
 // usable tells whether a server can run: it is installed and did not fail.
-func (fleet *Fleet) usable(server languageserver.Server) bool {
-	standing := fleet.standingOf(server.Name)
+func (standing *standing) usable() bool {
 	return !standing.missing && standing.failed == ""
 }
 
@@ -67,7 +67,7 @@ func (fleet *Fleet) Serve(open OpenFile) (*languageserver.Client, int) {
 		return nil, 0
 	}
 	server, key, found := fleet.serverFor(open.Project, open.Path)
-	if !found || !fleet.usable(server) {
+	if !found || !fleet.standingOf(server.Name).usable() {
 		return nil, 0
 	}
 	running := fleet.at(key)
@@ -118,10 +118,10 @@ func (fleet *Fleet) Asked(open OpenFile, waking bool) (*languageserver.Client, i
 	switch {
 	case !found:
 		return nil, 0, "No language server reads this file"
-	case fleet.Missing(server.Name):
+	case fleet.standingOf(server.Name).missing:
 		return nil, 0, server.Name + " is not installed: " + server.Install
-	case fleet.Failed(server.Name) != "":
-		return nil, 0, server.Name + " did not start: " + fleet.Failed(server.Name)
+	case fleet.standingOf(server.Name).failed != "":
+		return nil, 0, server.Name + " did not start: " + fleet.standingOf(server.Name).failed
 	}
 	client, version := fleet.Serve(open)
 	switch {
@@ -139,7 +139,7 @@ func (fleet *Fleet) Asked(open OpenFile, waking bool) (*languageserver.Client, i
 // false when no usable server reads the file.
 func (fleet *Fleet) ClientFor(project, path string) (client *languageserver.Client, key string, reads bool) {
 	server, found := languageserver.ServerFor(fleet.table, language.ServerLanguageOf(path))
-	if !found || !fleet.usable(server) {
+	if !found || !fleet.standingOf(server.Name).usable() {
 		return nil, "", false
 	}
 	server, key, _ = fleet.serverFor(project, path)

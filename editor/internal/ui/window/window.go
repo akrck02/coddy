@@ -18,6 +18,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
+	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
@@ -200,6 +201,8 @@ type Window struct {
 	themeSet  bool
 	questions questions
 	servers   *fleet.Fleet
+	// serversWrote is what servers wrote in the repositories, kept across starts of the reader
+	serversWrote *serverfiles.Record
 }
 
 // New makes a reader for these settings, with its modes in the rail's order, then the plugins':
@@ -220,7 +223,8 @@ func New(settings Settings, first mode.Mode, others ...mode.Mode) *Window {
 		Keys: &application.keys, Toast: &application.toast}
 	application.finder = finder.New(application.models)
 	application.pluginMenu = pluginmenu.New(application.models, application, &application.viewer, settings.Plugins)
-	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Wrote: settings.ServersWrote, Data: settings.ServerData, Import: settings.Import},
+	application.serversWrote = serverfiles.Open(settings.ServersWrote)
+	application.servers = fleet.New(fleet.Settings{Table: settings.Servers, Written: application.serversWrote, Data: settings.ServerData, Import: settings.Import},
 		fleet.Models{Workspace: &application.workspace, InSight: func(project *project.Project) bool { return !application.Hidden(project) }, Toast: application.toast.Say}, application.work, wake)
 	application.serversPanel = servers.New(application.models, application.servers)
 	application.overlays = overlaysOf(application)

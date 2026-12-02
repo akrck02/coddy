@@ -120,7 +120,7 @@ func TestAServerThatImportsBuildsLeavesOutABuildItCannotImport(test *testing.T) 
 	if client == nil || slices.Contains(client.Folders(), harbour) || !slices.Contains(client.Folders(), filepath.Join(folder, "lighthouse")) {
 		test.Fatalf("the server reads %v: want lighthouse, without harbour's Gradle 4 build", folderList(client))
 	}
-	if why := application.servers.CannotImport(harbour); !strings.Contains(why, "Gradle 4.10.3") {
+	if why := application.servers.Imports.CannotImport(harbour); !strings.Contains(why, "Gradle 4.10.3") {
 		test.Errorf("the reader notes harbour is left out for %q", why)
 	}
 }

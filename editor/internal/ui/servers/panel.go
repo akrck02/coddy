@@ -130,8 +130,8 @@ func (panel *Panel) buildCardHead(context *ui.Context, view fleet.View) {
 // cardFacts are a running server's facts in a line: its projects, what it takes, when it started.
 func (panel *Panel) cardFacts(view fleet.View) string {
 	facts := english.Count(len(view.Progress.Projects), "project")
-	if usage := panel.fleet.Usage(view.Key); usage != "" {
-		facts += " · " + usage
+	if view.Usage != "" {
+		facts += " · " + view.Usage
 	}
 	return facts + " · since " + view.Progress.Started.Format("15:04")
 }
@@ -210,8 +210,7 @@ func (panel *Panel) buildDaemonsLine(context *ui.Context, view fleet.View) {
 	}
 	palette := context.Theme
 	quiet := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft}
-	running := panel.fleet.Daemons(view.Key)
-	released, at := panel.fleet.Released(view.Key)
+	running, released, at := view.Daemons, view.Released, view.ReleasedAt
 	switch {
 	case running > 0:
 		context.Box(ui.Layout{Gap: 6, AlignY: ui.Center}, func() {

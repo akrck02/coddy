@@ -3,7 +3,6 @@ package fleet
 import (
 	"fmt"
 	"maps"
-	"path/filepath"
 	"slices"
 	"sort"
 	"strconv"
@@ -47,6 +46,13 @@ type View struct {
 	Models      ModelsRead
 	// BuildTool names, for a server that imports builds, the tool it imports with ("Gradle")
 	BuildTool string
+	// Usage is what it takes, "memory 1.2 GB · index 4.1 GB", while the panel measures it; "" until then
+	Usage string
+	// Daemons are how many daemons of its build tool's own home ran when last measured
+	Daemons int
+	// Released are how many daemons the reader stopped after its last import, at ReleasedAt
+	Released   int
+	ReleasedAt time.Time
 }
 
 // ModelsRead are how a server given its projects' models read them: how many from their kept
@@ -73,7 +79,13 @@ type shownViews struct {
 // The slice is kept, so callers must not change it.
 func (fleet *Fleet) Views() []View {
 	shown := &fleet.shown
-	versions, second, projects := fleet.runningVersions(), shown.workingSecond(), fleet.models.Workspace.Projects
+	var versions uint64 // the running servers' versions added up: as each only grows, the sum changes with any
+	for _, each := range fleet.places {
+		if each.client != nil {
+			versions += each.client.Version()
+		}
+	}
+	second, projects := shown.workingSecond(), fleet.models.Workspace.Projects
 	if shown.made && shown.versions == versions && shown.second == second &&
 		slices.Equal(shown.projects, projects) {
 		return shown.views
@@ -83,30 +95,19 @@ func (fleet *Fleet) Views() []View {
 	shown.made, shown.versions, shown.second = true, versions, shown.workingSecond()
 	shown.projects = append(shown.projects[:0], projects...)
 	if shown.second != 0 && shown.second != before {
-		fleet.wakeNextSecond() // once a second: a remake within it has a frame coming already
+		wakeAtNextSecond(fleet.wake) // once a second: a remake within it has a frame coming already
 	}
 	return shown.views
 }
 
-// wakeNextSecond asks for a frame as the next second starts, so the clock of a server at work moves.
-func (fleet *Fleet) wakeNextSecond() {
+// wakeAtNextSecond calls wake as the next second starts, so the clock of a server at work moves.
+func wakeAtNextSecond(wake func()) {
 	now := time.Now()
-	time.AfterFunc(now.Truncate(time.Second).Add(time.Second).Sub(now), fleet.wake)
+	time.AfterFunc(now.Truncate(time.Second).Add(time.Second).Sub(now), wake)
 }
 
 // touched tells the views that what they are made from changed, so the next frame makes them again.
 func (fleet *Fleet) touched() { fleet.shown.made = false }
-
-// runningVersions are the running servers' versions added up: as each only grows, the sum changes with any.
-func (fleet *Fleet) runningVersions() uint64 {
-	var sum uint64
-	for _, each := range fleet.places {
-		if each.client != nil {
-			sum += each.client.Version()
-		}
-	}
-	return sum
-}
 
 // workingSecond is the current second while a shown server is at work, as its clock moves; else 0.
 func (shown *shownViews) workingSecond() int64 {
@@ -133,12 +134,16 @@ func (fleet *Fleet) makeViews() []View {
 		if client := fleet.places[key].client; client != nil {
 			view := RunningView(client)
 			each := fleet.places[key]
-			view.Key, view.LeftOut, view.LastReading = key, fleet.leftOutOf(client.Server), each.lastReading
+			view.Key, view.LeftOut, view.LastReading = key, fleet.Imports.leftOut(client.Server, fleet.models.Workspace.Projects), each.lastReading
 			if imports := client.Server.Import; imports.OwnHome || imports.Models != nil {
 				view.BuildTool = fleet.help.Tool
 			}
 			view.Models = ModelsRead{FromModel: len(each.models.StandIns), Imported: len(each.models.ToImport),
 				KeptAt: each.modelsAt, Why: each.modelsErr}
+			view.Daemons, view.Released, view.ReleasedAt = each.usage.daemons, each.released, each.releasedAt
+			if each.measured {
+				view.Usage = each.usage.text()
+			}
 			add(view)
 		}
 	}
@@ -168,7 +173,8 @@ func (fleet *Fleet) addStoppedViews(add func(View)) {
 	}
 	for name, server := range fleet.servers {
 		if server.missing {
-			add(fleet.missingView(name, server))
+			declared, _ := fleet.Named(name)
+			add(server.view(name, declared.Install))
 		}
 	}
 	for name, server := range fleet.servers {
@@ -178,33 +184,18 @@ func (fleet *Fleet) addStoppedViews(add func(View)) {
 	}
 }
 
-// missingView is a server not installed: being installed, or how to install it.
-func (fleet *Fleet) missingView(name string, missing *standing) View {
+// view is a server not installed: being installed, or how to install it with its command.
+func (missing *standing) view(name, install string) View {
 	if missing.installing {
 		return View{Name: name, State: Starting, Headline: "Installing", Fraction: -1,
-			Why: "Running " + fleet.InstallCommand(name) + "…"}
+			Why: "Running " + install + "…"}
 	}
 	view := View{Name: name, State: Broken, Headline: "Not installed", Fraction: -1,
-		Why: "Install it with: " + fleet.InstallCommand(name), Installable: missing.installable}
+		Why: "Install it with: " + install, Installable: missing.installable}
 	if why := missing.installFailed; why != "" {
 		view.Headline, view.Why = "Install failed", why
 	}
 	return view
-}
-
-// leftOutOf are the projects of a server's languages whose build it cannot import.
-func (fleet *Fleet) leftOutOf(server languageserver.Server) []LeftOutProject {
-	if !server.Import.OwnHome {
-		return nil
-	}
-	var left []LeftOutProject
-	for _, project := range fleet.models.Workspace.Projects {
-		if why := fleet.cannotImport[project.Path]; why != "" && hasFileOf(project, server) {
-			left = append(left, LeftOutProject{Name: filepath.Base(project.Path), Why: why})
-		}
-	}
-	sort.Slice(left, func(first, second int) bool { return left[first].Name < left[second].Name })
-	return left
 }
 
 // RunningView is a running server: ready, or what it works on and how far it is. Its key is "".

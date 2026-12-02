@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
+	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -55,6 +56,27 @@ func serversSay(application *Window) string {
 	return strings.Join(said, ", ")
 }
 
+// serverView is how the panel shows a server, by name; a zero View when it shows none.
+func serverView(application *Window, name string) fleet.View {
+	for _, view := range application.servers.Views() {
+		if view.Name == name {
+			return view
+		}
+	}
+	return fleet.View{}
+}
+
+// runningCount is how many servers the panel shows running.
+func runningCount(application *Window) int {
+	count := 0
+	for _, view := range application.servers.Views() {
+		if view.Client != nil {
+			count++
+		}
+	}
+	return count
+}
+
 // fakeGo is a table with the fake server reading Go, logging what it receives to the file given.
 func fakeGo(test *testing.T, log string, environment ...string) []languageserver.Server {
 	return []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"},
@@ -87,13 +109,13 @@ func TestAServerStartsOnFirstUse(test *testing.T) {
 	log := filepath.Join(test.TempDir(), "log")
 	application := readerWithServers(test, "lighthouse/notes.txt", fakeGo(test, log))
 	window := newWindow(test, application)
-	if application.servers.RunningCount() != 0 {
+	if runningCount(application) != 0 {
 		test.Fatal("a server started before a file of its language was opened")
 	}
 	application.openFile(workspace.FileReference{Project: 0, Path: "src/lamp.go"})
 	window.Frames(2)
-	if application.servers.RunningCount() != 1 || !logSays(test, log, "opened lamp.go package lamp") {
-		test.Fatalf("opening lamp.go ran %d servers", application.servers.RunningCount())
+	if runningCount(application) != 1 || !logSays(test, log, "opened lamp.go package lamp") {
+		test.Fatalf("opening lamp.go ran %d servers", runningCount(application))
 	}
 	if !strings.Contains(serversSay(application), "fakels") {
 		test.Errorf("the servers panel says %q of the servers", serversSay(application))
@@ -137,7 +159,7 @@ func TestAMissingServerIsNamed(test *testing.T) {
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "nols is not installed: brew install nols") {
 		test.Errorf("the window shows %q", shown)
 	}
-	if application.servers.Written().Snapshot(application.workspace.Projects[0].Path) != nil {
+	if application.serversWrote.Snapshot(application.workspace.Projects[0].Path) != nil {
 		test.Error("a server that never ran left a snapshot, which would take later changes for its own")
 	}
 	if serversSay(application) != "nols Not installed" {
@@ -259,10 +281,10 @@ func TestAServerThatNeedsMoreFreeSpaceThanTheDiskHasDoesNotStart(test *testing.T
 	application.servers.FreeSpace = func(string) (uint64, error) { return 3 << 30, nil }
 	window := newWindow(test, application)
 	window.Frames(1)
-	if application.servers.RunningCount() != 0 {
+	if runningCount(application) != 0 {
 		test.Fatal("the server started on a disk too full for it")
 	}
-	why := application.servers.Failed("fakels")
+	why := serverView(application, "fakels").Why
 	if !strings.Contains(why, "it needs 10.0 GB free") || !strings.Contains(why, "which has 3.0 GB") || !strings.Contains(why, "-server-data") {
 		test.Errorf("the reader says %q", why)
 	}

@@ -27,12 +27,6 @@ func (fleet *Fleet) Install(name string) {
 	})
 }
 
-// InstallCommand is the command that installs a server of the table, "" for one it does not know.
-func (fleet *Fleet) InstallCommand(name string) string {
-	server, _ := fleet.Named(name)
-	return server.Install
-}
-
 // installed keeps how a server's install ended: missing no more, or why it did not work.
 func (fleet *Fleet) installed(name string, err error) {
 	fleet.touched()

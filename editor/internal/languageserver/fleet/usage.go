@@ -42,6 +42,7 @@ func (fleet *Fleet) Measure(now time.Time) {
 				each.usage, each.measured = measured[key]
 			}
 			fleet.measuring, fleet.measuredAt = false, time.Now()
+			fleet.touched()
 			time.AfterFunc(measureEvery, fleet.wake) // a frame that no longer shows it asks nothing
 		}
 	})
@@ -58,21 +59,14 @@ func measure(client *languageserver.Client, before usage) usage {
 	return taken
 }
 
-// Usage writes what a server takes, by key: "memory 1.2 GB · index 4.1 GB"; "" until it is measured.
-func (fleet *Fleet) Usage(key string) string {
-	taken := fleet.at(key).usage
-	if !fleet.at(key).measured {
-		return ""
-	}
+// text writes what a server takes: "memory 1.2 GB · index 4.1 GB".
+func (taken usage) text() string {
 	text := "memory " + bytesOf(taken.memory)
 	if taken.index > 0 {
 		text += " · index " + bytesOf(taken.index)
 	}
 	return text
 }
-
-// Daemons is how many daemons of a server's own build tool home run, by key, as last measured.
-func (fleet *Fleet) Daemons(key string) int { return fleet.at(key).usage.daemons }
 
 // bytesOf writes a size as a person reads it: "4.1 GB", "300 MB".
 func bytesOf(size int64) string {

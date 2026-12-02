@@ -49,7 +49,7 @@ func (application *Window) reload(index int) {
 	options := application.workspace.LoadOptions(path)
 	application.workspace.StartReading()
 	settle := application.workspace.DoneReading // also when a newer reading replaced this one
-	written := application.servers.Written()
+	written := application.serversWrote
 	application.work.RunSettling("project "+path, func(stop context.Context) func() {
 		var loaded *project.Project
 		var sorting error

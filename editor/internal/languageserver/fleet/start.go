@@ -16,6 +16,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver/datafolder"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
+	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
 // startWait is how long a server gets to start and answer initialize.
@@ -41,12 +42,12 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 	if !server.OnePerWindow {
 		projects = []string{project}
 	}
-	data := fleet.dataFolder(server)
-	options := fleet.optionsOf(projects)
+	data := dataFolderOf(fleet.data, server)
+	options := loadOptionsOf(fleet.models.Workspace, projects)
 	launch := languageserver.Launch{Root: root, Folders: folders, DataFolder: data, OnChange: fleet.wake}
 	fleet.work.Run("start "+key, func(context.Context) func() {
 		removed, _ := datafolder.PruneIndexes(data, server, time.Now()) // an index it cannot remove stays
-		if why := fleet.roomFor(server, data); why != "" {
+		if why := roomFor(fleet.FreeSpace, server, data); why != "" {
 			return func() {
 				running.starting = false
 				standing.failed = why
@@ -55,7 +56,7 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 			}
 		}
 		snapshots := serverfiles.TakeEach(server.Name, options)
-		models, lastReading := fleet.fromDataFolder(server, &launch)
+		models, lastReading := fromDataFolder(fleet.help, server, &launch)
 		requestContext, cancel := context.WithTimeout(context.Background(), startWait)
 		defer cancel()
 		client, err := languageserver.Start(requestContext, server, launch)
@@ -88,7 +89,7 @@ func (fleet *Fleet) started(server languageserver.Server, key string, client *la
 	default:
 		running.client, running.released, running.releasedAt = client, 0, time.Time{}
 		fleet.afterImports(key, client, true)
-		fleet.rememberReading(client)
+		rememberReading(fleet.work, client)
 		fleet.work.WhenDone(client.Done(), func() { fleet.ended(server.Name, key, client) })
 		fleet.watchRest()
 		return true
@@ -116,10 +117,10 @@ func (fleet *Fleet) ended(name, key string, client *languageserver.Client) {
 // fromDataFolder reads, from a server's data folder, what its launch is given: where its index is,
 // and the projects read from their kept model in place of an import. It gives how the projects'
 // models were chosen, and how long it took to read them last time.
-func (fleet *Fleet) fromDataFolder(server languageserver.Server, launch *languageserver.Launch) (datafolder.Models, time.Duration) {
+func fromDataFolder(help ImportHelp, server languageserver.Server, launch *languageserver.Launch) (datafolder.Models, time.Duration) {
 	data := launch.DataFolder
 	if server.Import.OwnHome {
-		launch.Home = fleet.help.Home
+		launch.Home = help.Home
 	}
 	if data == "" {
 		return datafolder.Models{}, 0
@@ -132,25 +133,19 @@ func (fleet *Fleet) fromDataFolder(server languageserver.Server, launch *languag
 		launch.IndexFolder = datafolder.IndexFolder(data, server, indexed)
 	}
 	var models datafolder.Models
-	if fleet.keepsModels(server) && launch.Root == "" {
-		models = datafolder.ChooseModels(data, server, fleet.help.Builds, launch.Folders)
+	if help.keepsModels(server) && launch.Root == "" {
+		models = datafolder.ChooseModels(data, server, help.Builds, launch.Folders)
 		launch.StandIns = models.StandIns
 	}
 	return models, datafolder.LastReading(data)
 }
 
-// keepsModels tells whether a server's imported models are kept: it says how to export them, and
-// its build tool and model are known.
-func (fleet *Fleet) keepsModels(server languageserver.Server) bool {
-	return server.Import.Models != nil && fleet.help.Builds != nil && fleet.help.Parts != nil
-}
-
-// dataFolder is where a server keeps its index: the settings' folder, or the reader's own.
-func (fleet *Fleet) dataFolder(server languageserver.Server) string {
+// dataFolderOf is where a server keeps its index: in the folder the settings name, or the reader's own.
+func dataFolderOf(data string, server languageserver.Server) string {
 	if server.DataFlag == "" {
 		return ""
 	}
-	folder := fleet.data
+	folder := data
 	if folder == "" {
 		folder = configuration.Path("servers")
 	}
@@ -186,13 +181,13 @@ func (fleet *Fleet) importingBefore(server languageserver.Server) string {
 // bytesPerGigabyte turns the gigabytes a server's index needs free into bytes.
 const bytesPerGigabyte = 1 << 30
 
-// roomFor says why a server lacks the free disk space it asks for; "" when it has it.
-func (fleet *Fleet) roomFor(server languageserver.Server, data string) string {
+// roomFor says why a server lacks the free disk space it asks for, as freeSpace measures it; "" when it has it.
+func roomFor(freeSpace func(folder string) (uint64, error), server languageserver.Server, data string) string {
 	needs := server.Index.NeedsFreeGigabytes * bytesPerGigabyte
 	if needs == 0 || data == "" {
 		return ""
 	}
-	free, err := fleet.FreeSpace(data)
+	free, err := freeSpace(data)
 	if err != nil || free >= needs {
 		return "" // a disk it cannot measure is not kept from it
 	}
@@ -201,11 +196,11 @@ func (fleet *Fleet) roomFor(server languageserver.Server, data string) string {
 		bytesOf(int64(free)), bytesOf(datafolder.IndexesSize(data, server)))
 }
 
-// optionsOf are how each project is read, worked out on the interface's goroutine for a job.
-func (fleet *Fleet) optionsOf(projects []string) map[string]project.LoadOptions {
+// loadOptionsOf are how the workspace reads each project, worked out on the interface's goroutine for a job.
+func loadOptionsOf(workspace *workspace.Workspace, projects []string) map[string]project.LoadOptions {
 	options := map[string]project.LoadOptions{}
 	for _, path := range projects {
-		options[path] = fleet.models.Workspace.LoadOptions(path)
+		options[path] = workspace.LoadOptions(path)
 	}
 	return options
 }

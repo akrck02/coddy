@@ -6,6 +6,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/datafolder"
+	"github.com/akrck02/coddy/editor/internal/work"
 )
 
 // A server unasked for a while rests: it is stopped to give back its memory, and the next question
@@ -19,7 +20,7 @@ const shortestRestCheck = 10 * time.Millisecond
 
 // watchRest checks, now and then while servers run, for those that may rest.
 func (fleet *Fleet) watchRest() {
-	if fleet.watchingRest || fleet.RunningCount() == 0 {
+	if fleet.watchingRest || len(fleet.runningPlaces()) == 0 {
 		return
 	}
 	fleet.watchingRest = true
@@ -101,11 +102,11 @@ const readingCheck = 2 * time.Second
 
 // rememberReading keeps in a server's data folder how long it takes to read the projects, once it
 // has, so the next start can say how long is left.
-func (fleet *Fleet) rememberReading(client *languageserver.Client) {
-	if client.DataFolder() == "" || fleet.work.Synchronous() {
+func rememberReading(queue *work.Queue, client *languageserver.Client) {
+	if client.DataFolder() == "" || queue.Synchronous() {
 		return // a queue that runs each job at once would wait here until the server is ready
 	}
-	fleet.work.Run("", func(stop context.Context) func() {
+	queue.Run("", func(stop context.Context) func() {
 		ticker := time.NewTicker(readingCheck)
 		defer ticker.Stop()
 		var readyAt time.Time
@@ -160,10 +161,4 @@ func settled(stop context.Context, server settling, importing bool, every time.D
 			return true
 		}
 	}
-}
-
-// Released are how many daemons the reader stopped after a server's last import, by key, and when.
-func (fleet *Fleet) Released(key string) (int, time.Time) {
-	running := fleet.at(key)
-	return running.released, running.releasedAt
 }

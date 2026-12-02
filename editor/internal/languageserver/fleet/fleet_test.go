@@ -45,8 +45,8 @@ func TestAMissingServerIsToldOnceAndNotTriedAgain(test *testing.T) {
 		fleet.Serve(open)
 		fleet.work.Take()
 	}
-	if !fleet.Missing("lampls") || len(*toasts) != 1 {
-		test.Fatalf("missing %v, told %q", fleet.Missing("lampls"), *toasts)
+	if views := fleet.Views(); len(views) != 1 || views[0].Headline != "Not installed" || len(*toasts) != 1 {
+		test.Fatalf("the views are %+v, told %q", views, *toasts)
 	}
 	if _, _, why := fleet.Asked(open, true); why != "lampls is not installed: brew install lampls" {
 		test.Errorf("asking says %q", why)

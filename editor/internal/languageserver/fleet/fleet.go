@@ -32,23 +32,13 @@ type Models struct {
 type Settings struct {
 	// Table is the servers of the plugins on.
 	Table []languageserver.Server
-	// Wrote is the file that keeps what servers wrote in the repositories.
-	Wrote string
+	// Written is what servers wrote in the repositories, kept across starts of the reader; the
+	// fleet notes in it what each project held before a server started there. nil keeps nothing.
+	Written *serverfiles.Record
 	// Data is the folder the servers keep their indexes in, one folder each; "" is the reader's own.
 	Data string
 	// Import helps the servers that import their projects' builds; left empty, it gives none.
 	Import ImportHelp
-}
-
-// ImportHelp is the help the servers that import builds get from what knows their build tool and
-// model; a part left nil gives none of its help.
-type ImportHelp struct {
-	// Tool is the build tool's name as people know it ("Gradle"), for the reader to say what it does.
-	Tool string
-	// Home is a home of its own for the build tool of a server with Import.OwnHome.
-	Home   languageserver.Home
-	Builds datafolder.Builds
-	Parts  datafolder.ModelParts
 }
 
 // Fleet is the language servers a window runs, by Key. Its methods run on the interface's
@@ -57,6 +47,8 @@ type Fleet struct {
 	// Rest is how long a server may go unasked before it rests.
 	Rest      time.Duration
 	FreeSpace func(folder string) (uint64, error)
+	// Imports tell which projects the servers that import builds leave out, and why
+	Imports *ImportChecks
 
 	models Models
 	work   *work.Queue
@@ -76,8 +68,6 @@ type Fleet struct {
 	watchingRest bool
 	measuring    bool
 	measuredAt   time.Time
-	// cannotImport says, by project folder, why an importing server leaves it out; cached
-	cannotImport map[string]string
 	shown        shownViews
 }
 
@@ -127,28 +117,24 @@ type standing struct {
 
 // New is a fleet with no server running yet; wake redraws the window when a server's progress changes.
 func New(settings Settings, models Models, queue *work.Queue, wake func()) *Fleet {
+	written := settings.Written
+	if written == nil {
+		written = serverfiles.Open("")
+	}
 	return &Fleet{Rest: DefaultRest, FreeSpace: machine.FreeSpace, models: models, work: queue, wake: wake, table: settings.Table, help: settings.Import,
 		data: settings.Data, places: map[string]*place{}, servers: map[string]*standing{},
-		written: serverfiles.Open(settings.Wrote),
+		written: written,
 		keys:    map[string]string{}, sight: sight{adding: map[string]bool{}, projects: map[string][]string{}},
-		cannotImport: map[string]string{}}
+		Imports: &ImportChecks{builds: settings.Import.Builds, reasons: map[string]string{}}}
 }
 
-// at is the place of a key, made the first time it is asked for; placeOf names it.
+// at is the place of a key, made the first time it is asked for; serverFor and Start name it.
 func (fleet *Fleet) at(key string) *place {
 	found := fleet.places[key]
 	if found == nil {
 		found = &place{}
 		fleet.places[key] = found
 	}
-	return found
-}
-
-// placeOf is the place of a server in a root, given their names. A key is never split back into
-// them, as a server's name and a root may both hold spaces.
-func (fleet *Fleet) placeOf(server languageserver.Server, root string) *place {
-	found := fleet.at(Key(server, root))
-	found.name, found.root = server.Name, root
 	return found
 }
 
@@ -201,34 +187,11 @@ func (fleet *Fleet) Reads(language string) bool {
 // Running is the server running for a key, nil for none.
 func (fleet *Fleet) Running(key string) *languageserver.Client { return fleet.at(key).client }
 
-// RunningCount is how many servers run.
-func (fleet *Fleet) RunningCount() int {
-	count := 0
-	for _, each := range fleet.places {
-		if each.client != nil {
-			count++
-		}
-	}
-	return count
-}
-
 // Starting tells whether the server of a key is starting.
 func (fleet *Fleet) Starting(key string) bool { return fleet.at(key).starting }
 
-// Missing tells whether a server, by name, is not installed.
-func (fleet *Fleet) Missing(name string) bool { return fleet.standingOf(name).missing }
-
-// Failed says why a server, by name, did not start or was left stopped; "" when it was not.
-func (fleet *Fleet) Failed(name string) string { return fleet.standingOf(name).failed }
-
 // Crashes is how many times a server, by name, stopped on its own.
 func (fleet *Fleet) Crashes(name string) int { return fleet.standingOf(name).crashes }
-
-// Written is what servers wrote in the repositories, kept across starts of the reader.
-func (fleet *Fleet) Written() *serverfiles.Record { return fleet.written }
-
-// CannotImport says why the servers that import builds leave a project out; "" when they do not.
-func (fleet *Fleet) CannotImport(project string) string { return fleet.cannotImport[project] }
 
 // ProjectsChanged forgets what is worked out from the projects, as a go.mod may have come or gone.
 func (fleet *Fleet) ProjectsChanged() {

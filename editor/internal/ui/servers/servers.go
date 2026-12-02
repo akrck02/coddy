@@ -34,7 +34,7 @@ func (panel *Panel) LeftOut(project int) string {
 	if project < 0 || project >= len(projects) {
 		return ""
 	}
-	why := panel.fleet.CannotImport(projects[project].Path)
+	why := panel.fleet.Imports.CannotImport(projects[project].Path)
 	if why == "" {
 		return ""
 	}
@@ -45,7 +45,7 @@ func (panel *Panel) LeftOut(project int) string {
 func (panel *Panel) LeftOutCount() int {
 	count := 0
 	for _, project := range panel.models.Workspace.Projects {
-		if panel.fleet.CannotImport(project.Path) != "" {
+		if panel.fleet.Imports.CannotImport(project.Path) != "" {
 			count++
 		}
 	}
