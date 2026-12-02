@@ -225,7 +225,7 @@ func (review *Mode) buildOverview(context *ui.Context) {
 				}
 				review.buildOverviewRow(context, index, project)
 			}
-			if total == 0 && !review.window.Loading() {
+			if total == 0 && review.models.Workspace.Reading() == 0 {
 				context.Caption("Nothing changed against the base in the projects open.")
 			}
 		})

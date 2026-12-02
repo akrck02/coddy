@@ -34,8 +34,7 @@ func (fake *window) FocusViewer()                            {}
 func (fake *window) Target() (workspace.FileReference, bool, bool) {
 	return workspace.FileReference{}, false, false
 }
-func (fake *window) Loading() bool { return false }
-func (fake *window) Relist()       {}
+func (fake *window) Relist() {}
 func (fake *window) OwnBinding(id string) shortcut.Binding {
 	return shortcut.Binding{Action: action.Action{ID: id, Description: id}}
 }

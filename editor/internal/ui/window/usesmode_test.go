@@ -152,7 +152,7 @@ func lastUseIn(application *Window, base string) (mode.Use, bool) {
 
 func TestANoteStaysWhenTheMouseMoves(test *testing.T) {
 	application, window := readerOfUses(test)
-	application.Toast("No one else uses Quay")
+	application.toast.Say("No one else uses Quay")
 	window.Frames(1)
 	window.MoveTo(40, 40)
 	window.Frames(2)

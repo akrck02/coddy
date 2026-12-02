@@ -1,7 +1,6 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
@@ -23,9 +22,6 @@ var (
 
 // FocusViewer gives the keyboard to the file's view.
 func (application *Window) FocusViewer() { application.focus = viewerPane }
-
-// Projects are the repositories open, in the order the sidebar lists them.
-func (application *Window) Projects() []*project.Project { return application.workspace.Projects }
 
 // Candidates are every file the finder can find by name.
 func (application *Window) Candidates() []finder.Candidate { return application.candidates }
@@ -55,9 +51,6 @@ func (application *Window) OpenedFile() (workspace.FileReference, bool) {
 func (application *Window) IsOpened(file workspace.FileReference) bool {
 	return application.viewer.IsOpen() && application.viewer.Reference == file
 }
-
-// Loading tells whether projects are being read.
-func (application *Window) Loading() bool { return application.workspace.Reading() > 0 }
 
 // FileButton is the viewer header's button for a file, from the mode on; none when it has none.
 func (application *Window) FileButton(file workspace.FileReference) (viewer.Button, bool) {
@@ -132,9 +125,6 @@ func (application *Window) Target() (file workspace.FileReference, inViewer bool
 	opened := application.viewer.IsOpen() && application.viewer.Reference == file
 	return file, found && (application.focus == viewerPane || opened), found
 }
-
-// Toast shows a short note at the bottom of the window.
-func (application *Window) Toast(words string) { application.toast.Say(words) }
 
 func (application *Window) toggleFocus() {
 	if application.focus == sidebarPane && application.viewer.IsOpen() {

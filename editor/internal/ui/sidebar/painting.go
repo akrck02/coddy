@@ -43,7 +43,7 @@ func (sidebar *Sidebar) paint(context *ui.Context, window Window, drawing *draw2
 	}
 	if len(sidebar.Rows) == 0 {
 		message := "No projects open: press o to open a folder"
-		if window.Loading() {
+		if sidebar.models.Workspace.Reading() > 0 {
 			message = "Reading the projects…"
 		}
 		drawing.Text(message, area.X+16, area.Y+24, context.Theme.TextSize, draw2d.Regular, context.Theme.InkQuiet)

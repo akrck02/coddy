@@ -109,7 +109,6 @@ type Window interface {
 	// Target is the file a key acts on: the one selected in the sidebar while it has the
 	// keyboard, else the one open; inViewer tells whether it is the one open.
 	Target() (file workspace.FileReference, inViewer bool, found bool)
-	Loading() bool
 	// RevealLine opens a file at a line, from 1, marked, and shows it in the sidebar.
 	RevealLine(file workspace.FileReference, line int)
 	// Relist lists the files again, as what the mode lists changed.

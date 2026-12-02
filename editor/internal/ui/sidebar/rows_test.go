@@ -34,7 +34,6 @@ func (window *testWindow) FocusViewer()                          {}
 func (window *testWindow) FocusSidebar()                         {}
 func (window *testWindow) SidebarFocused() bool                  { return true }
 func (window *testWindow) ListEveryFile()                        {}
-func (window *testWindow) Loading() bool                         { return false }
 
 func (window *testWindow) OpenFile(file workspace.FileReference) {
 	window.opened = append(window.opened, file)

@@ -35,8 +35,6 @@ type Window interface {
 	SidebarFocused() bool
 	// ListEveryFile turns to a mode that lists every file, to show one that did not change.
 	ListEveryFile()
-	// Loading tells whether projects are being read.
-	Loading() bool
 }
 
 // DeclarationReader is what reads what files declare under their own names, to show them by it.
