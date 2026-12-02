@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/go-ui/uitest"
 )
 
@@ -83,4 +84,31 @@ func clickText(test *testing.T, window *uitest.Window, start string) {
 		return
 	}
 	test.Fatalf("no text starts with %q: %q", start, window.Texts())
+}
+
+// busyServer is the fake server of lighthouse once it reports the work it was given.
+func busyServer(test *testing.T, application *Window) *languageserver.Client {
+	test.Helper()
+	client := application.servers.Running("fakels " + application.workspace.Projects[0].Path)
+	for deadline := time.Now().Add(2 * time.Second); client != nil && !client.Busy() && time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+	}
+	if client == nil || client.Ready() {
+		test.Fatalf("the fake server runs as %v, and should be busy", client)
+	}
+	return client
+}
+
+func TestTheNoteOfAQuestionWaitingGoesOnceItsServerHasReadTheProjects(test *testing.T) {
+	log := filepath.Join(test.TempDir(), "log")
+	application := readerWithServers(test, "lighthouse/src/lamp.go", fakeGo(test, log, "FAKE_LSP_BUSY=1000"))
+	window := newWindow(test, application)
+	application.waiting.For(busyServer(test, application))
+	waits := func() bool { return strings.Contains(strings.Join(window.Texts(), " "), "Waiting for fakels") }
+	window.Frames(1)
+	if !waits() {
+		test.Fatalf("while the server works the window shows %q", window.Texts())
+	}
+	if !framesUntil(window, func() bool { return !waits() }) {
+		test.Errorf("the server has read the projects and the window still shows %q", window.Texts())
+	}
 }

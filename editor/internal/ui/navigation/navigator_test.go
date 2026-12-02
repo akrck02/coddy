@@ -74,3 +74,16 @@ func TestALineOfAFileNotOpenIsReadFromDisk(test *testing.T) {
 		test.Errorf("a line past the end is %q, want none", line)
 	}
 }
+
+func TestAQuestionAnsweredNoLongerWaitsForItsServerStillReading(test *testing.T) {
+	var waiting Waiting
+	reading := &languageserver.Client{} // never ready: it has not started
+	waiting.For(reading)
+	if waiting.Server() != reading {
+		test.Fatalf("a question asked of a server still reading waits for %v", waiting.Server())
+	}
+	waiting.Done()
+	if waiting.Server() != nil {
+		test.Errorf("the answer came and the question still waits for %v", waiting.Server())
+	}
+}
