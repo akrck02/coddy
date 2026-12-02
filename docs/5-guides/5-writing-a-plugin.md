@@ -147,7 +147,7 @@ an SVG or PNG file of the plugin's folder (`"icon.svg"`), drawn as it is in a 40
 with rounded corners. The file must stay inside the folder: a path that climbs out with `..`, or
 an absolute one, makes the manifest fail with `plugins.bad-manifest`. Without an icon, Coddy
 draws the plugin's initial on a colour picked from its name, so a plugin keeps the same colour on
-every computer. `plugins/go` has none, so it shows a G.
+every computer: a plugin named `lighthouse` with no icon shows an L.
 
 ## A plugin that speaks coddy
 
@@ -329,17 +329,39 @@ A plugin in Go imports Coddy's sdk, `github.com/akrck02/coddy/sdk`, and gives `S
 answers: what its actions do, its version control, its review source, or several.
 
 ```go
+// The export-pdf plugin makes a PDF of the file open, with pandoc.
+package main
+
+import (
+	"errors"
+	"log"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/akrck02/coddy/sdk"
+)
+
 func main() {
 	if err := sdk.Serve(sdk.Handlers{RunAction: export}); err != nil {
 		log.Fatal(err)
 	}
 }
 
+// export answers the action "export": a PDF beside the file, which Coddy then offers to open.
 func export(params sdk.ActionParams) (sdk.ActionResult, error) {
-	// make the PDF of params.File …
+	pdf := strings.TrimSuffix(params.File, filepath.Ext(params.File)) + ".pdf"
+	if output, err := exec.Command("pandoc", params.File, "-o", pdf).CombinedOutput(); err != nil {
+		return sdk.ActionResult{}, errors.New("pandoc could not make the PDF: " + string(output))
+	}
 	return sdk.ActionResult{Created: pdf}, nil
 }
 ```
+
+Built beside the `plugin.json` of `export-pdf` above, in a Go module that requires the sdk
+(`go build -o export-pdf`), it answers the menu's *Export to PDF*: the PDF appears beside the
+file, and the menu offers to open it. With one action there is no need to look at
+`params.Action`; a plugin with several switches on it.
 
 The program must write nothing else on its standard output, which is the protocol's: logs go to
 standard error, where Coddy's own go. A plugin with settings gives `Handlers.Initialize` a function, which

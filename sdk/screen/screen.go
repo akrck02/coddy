@@ -20,7 +20,8 @@ type Params struct {
 	Width  float32  `json:"width"`
 	Height float32  `json:"height"`
 	Theme  ui.Theme `json:"theme"`
-	// Input is the pointer and the keys over the screen, from its top left corner.
+	// Input is what the pointer did over the screen, from its top left corner. Coddy sends no keys
+	// nor typed text yet, so Pressed and Text are always empty.
 	Input   remote.Input `json:"input"`
 	Folders []string     `json:"folders"`
 }
@@ -37,6 +38,8 @@ type Place struct {
 	Line int    `json:"line"`
 }
 
+// Screen is a plugin's mode drawn with go-ui: Coddy asks it for frames with mode/frame, and it
+// answers with what its build function drew. It is made with New.
 type Screen struct {
 	surface *remote.Surface
 	// answer decodes mode/frame's params for Frame, made once so a frame makes no closure
@@ -68,6 +71,8 @@ func (screen *Screen) Folders() []string { return screen.asked.Folders }
 // Open asks Coddy to open a line of a file, from 1, once this frame is drawn.
 func (screen *Screen) Open(path string, line int) { screen.open = &Place{Path: path, Line: line} }
 
+// Frame draws the screen at the size, theme and input Coddy gave, with the place to open the
+// build function chose, if any.
 func (screen *Screen) Frame(params Params) Result {
 	screen.asked, screen.open = params, nil
 	frame := screen.surface.Draw(params.Width, params.Height, params.Theme, params.Input)

@@ -132,6 +132,7 @@ func (plugin *Plugin) start() (*jsonrpc.Conn, error) {
 	return conn, nil
 }
 
+// Stop ends the plugin's program, if it runs; its next use starts it again.
 func (plugin *Plugin) Stop() {
 	plugin.lock.Lock()
 	defer plugin.lock.Unlock()

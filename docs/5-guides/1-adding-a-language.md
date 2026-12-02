@@ -44,7 +44,7 @@ Some languages need code, not only a line: how an IDE lays their projects out, w
 declare, how their builds are read. Java and Kotlin's is `editor/internal/language/jvm`, with their build tools in `jvm/gradle` and `jvm/maven`. Each part
 of Coddy declares what it needs (`tree.Layout` for the tree, `builds.Reader` for builds, `tree.Declarations` for a file
 listed by what it declares under its name, `navigation.Libraries` for declarations in
-a jar, `navigation.Mentions` for the uses its imports make probable), and `cmd/coddy/main.go` gives it `jvm`'s.
+a jar, `usesearch.Mentions` for the uses its imports make probable), and `cmd/coddy/main.go` gives it `jvm`'s.
 A new language does the same: a package beside `jvm`, implementing what it needs, and its lines
 in `main`. A `builds.Reader`, for instance, says three things: the names of its build files
 (`pom.xml`), the folders its tool writes and that are never read (`target`), and what its files
