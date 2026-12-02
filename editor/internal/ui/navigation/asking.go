@@ -1,7 +1,7 @@
-// Package navigation follows names through the code: asking a server about the file open, the
-// declarations it gives and the libraries they lie in, hovers and the words under the caret. The
-// uses of a name across projects are its part usesearch, and the way back its part trail. It
-// imports no pane.
+// Package navigation goes to a name of the file open: its Navigator asks the file's server where it
+// is declared and goes there, back and forth on the trail (its part trail), shows the server's card
+// of it, and hands a search of its uses to usesearch. It reads the viewer and the fleet it is
+// given, and asks the window through its Host only what the window alone does.
 package navigation
 
 import (
@@ -39,4 +39,38 @@ func OpenFor(client *languageserver.Client, path string) func() {
 	}
 	_ = client.Tell(path, string(text), 1)   // as above, the question tells whether it worked
 	return func() { _ = client.Close(path) } // closing a file of a server that stopped changes nothing
+}
+
+// Question is a name asked about: the name, the place asked at, its file's server, and the
+// project the name was asked in.
+type Question struct {
+	Name  string
+	Home  int
+	Asked Asking
+	At    languageserver.Position
+}
+
+// Waiting is the server a question waits for while it still reads the projects, to say so until
+// the answer comes.
+type Waiting struct {
+	client *languageserver.Client
+}
+
+// For waits for a server's answer, when it still reads the projects.
+func (waiting *Waiting) For(client *languageserver.Client) {
+	waiting.client = nil
+	if !client.Ready() {
+		waiting.client = client
+	}
+}
+
+// Done says the answer came.
+func (waiting *Waiting) Done() { waiting.client = nil }
+
+// Server is the server waited for, nil when none is or it has read the projects.
+func (waiting *Waiting) Server() *languageserver.Client {
+	if waiting.client == nil || waiting.client.Ready() {
+		return nil
+	}
+	return waiting.client
 }

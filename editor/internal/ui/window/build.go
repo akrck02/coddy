@@ -42,7 +42,7 @@ func (application *Window) Build(context *ui.Context) {
 	if application.toast.Build(context, time.Now()) {
 		return
 	}
-	if waiting := application.navigator.Waiting(); waiting != nil {
+	if waiting := application.waiting.Server(); waiting != nil {
 		context.Toast(servers.WaitingWords(waiting, time.Now()), false)
 	}
 }

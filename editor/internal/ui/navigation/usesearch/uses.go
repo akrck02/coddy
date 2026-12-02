@@ -7,6 +7,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
@@ -29,6 +30,11 @@ type Uses struct {
 	host     Host
 	// servers are the language servers each place is checked with
 	servers *fleet.Fleet
+	// viewer has the file open, whose unsaved lines are read as they are
+	viewer *viewer.Viewer
+	toast  *pane.Toast
+	// waiting says which server a search waits for while it reads the projects
+	waiting *navigation.Waiting
 	// workspace holds the projects open, and work is the queue the checks run on
 	workspace *workspace.Workspace
 	work      *work.Queue
@@ -37,15 +43,18 @@ type Uses struct {
 
 // NewUses is a searcher of uses that shows them in a window, across the projects of its models'
 // workspace, checking each place with the servers given and running its jobs on the models' queue.
-func NewUses(host Host, models pane.Models, servers *fleet.Fleet) Uses {
-	return Uses{host: host, servers: servers, workspace: models.Workspace, work: models.Work}
+// It reads the lines of the file the viewer has open as they are, and says in waiting which server
+// a search waits for.
+func NewUses(host Host, models pane.Models, servers *fleet.Fleet, view *viewer.Viewer, waiting *navigation.Waiting) Uses {
+	return Uses{host: host, servers: servers, viewer: view, toast: models.Toast, waiting: waiting,
+		workspace: models.Workspace, work: models.Work}
 }
 
 // Last is the last search made, nil before the first.
 func (uses *Uses) Last() *Search { return uses.search }
 
 // Begin lists the uses the file's server gave, and checks the other places once the declaration is known.
-func (uses *Uses) Begin(question Question, answer Answer) {
+func (uses *Uses) Begin(question navigation.Question, answer Answer) {
 	search := &Search{Question: question, busy: answer.Busy}
 	search.found, search.checking = map[string]languageserver.Location{}, map[string]bool{}
 	for _, location := range answer.Locations {

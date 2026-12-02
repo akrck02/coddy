@@ -6,6 +6,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/coddy/sdk/jsonrpc"
@@ -17,20 +18,17 @@ type shownHost struct {
 	noted string
 }
 
-func (host *shownHost) LineOf(path string, line int) string { return "" }
 func (host *shownHost) ShowUses(search *Search, note string, opening bool) {
 	host.shown++
 	host.noted = note
 }
-func (host *shownHost) NoteUses(note string)                                { host.noted = note }
-func (host *shownHost) Searchable(project int) bool                         { return true }
-func (host *shownHost) LeaveFor(file workspace.FileReference, going func()) { going() }
-func (host *shownHost) OpenFileAt(file workspace.FileReference, line int)   {}
+func (host *shownHost) NoteUses(note string)        { host.noted = note }
+func (host *shownHost) Searchable(project int) bool { return true }
 
 func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 	host := &shownHost{}
 	space := workspace.New("", false)
-	uses := NewUses(host, pane.Models{Workspace: &space}, fleet.New(fleet.Settings{}, fleet.Models{Workspace: &space}, nil, nil))
+	uses := NewUses(host, pane.Models{Workspace: &space}, fleet.New(fleet.Settings{}, fleet.Models{Workspace: &space}, nil, nil), nil, &navigation.Waiting{})
 	search := &Search{declaration: languageserver.Location{URI: "file:///lighthouse/lamp.go"}, found: map[string]languageserver.Location{}}
 	uses.search = search
 	uses.show(search, true)
@@ -47,7 +45,7 @@ func TestANewNoteAloneDoesNotLayTheUsesOutAgain(test *testing.T) {
 func TestAServerThatFailsWhenAskedAgainIsToldInTheNote(test *testing.T) {
 	host := &shownHost{}
 	space := workspace.New("", false)
-	uses := NewUses(host, pane.Models{Workspace: &space}, fleet.New(fleet.Settings{}, fleet.Models{Workspace: &space}, nil, nil))
+	uses := NewUses(host, pane.Models{Workspace: &space}, fleet.New(fleet.Settings{}, fleet.Models{Workspace: &space}, nil, nil), nil, &navigation.Waiting{})
 	search := &Search{declaration: languageserver.Location{URI: "file:///lighthouse/lamp.go"}, found: map[string]languageserver.Location{"somewhere:9": {}}}
 	search.Asked.Client = &languageserver.Client{Server: languageserver.Server{Name: "gopls"}}
 	uses.search = search
@@ -64,9 +62,9 @@ func TestAServerThatFailsWhenAskedAgainIsToldInTheNote(test *testing.T) {
 func TestAUseConfirmedIsLaidOutAtOnce(test *testing.T) {
 	host := &shownHost{}
 	space := workspace.New("", false)
-	uses := NewUses(host, pane.Models{Workspace: &space}, fleet.New(fleet.Settings{}, fleet.Models{Workspace: &space}, nil, nil))
+	uses := NewUses(host, pane.Models{Workspace: &space}, fleet.New(fleet.Settings{}, fleet.Models{Workspace: &space}, nil, nil), nil, &navigation.Waiting{})
 	declared := languageserver.Location{URI: "file:///lighthouse/lamp.go"}
-	search := &Search{Question: Question{Name: "Lamp"}, declaration: declared, found: map[string]languageserver.Location{}}
+	search := &Search{Question: navigation.Question{Name: "Lamp"}, declaration: declared, found: map[string]languageserver.Location{}}
 	uses.search = search
 	place := candidate{path: "/harbour/quay.go", project: "/harbour", at: languageserver.Position{Line: 3, Character: 8}}
 	uses.keepChecked(search, []candidate{place}, [][]languageserver.Location{{declared}})

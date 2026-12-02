@@ -122,7 +122,7 @@ func TestTheUsersOfTheDeclarationAUseIsInAreFound(test *testing.T) {
 	}
 	var declaration string
 	var users []mode.Use
-	if !application.navigator.UsersOf(use, func(name string, found []mode.Use) { declaration, users = name, found }) {
+	if !application.uses.UsersOf(use, func(name string, found []mode.Use) { declaration, users = name, found }) {
 		test.Fatalf("it did not ask: %s", application.toast.Text())
 	}
 	for frame := 0; frame < 40 && declaration == ""; frame++ {

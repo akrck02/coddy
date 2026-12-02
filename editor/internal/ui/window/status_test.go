@@ -19,7 +19,7 @@ func TestAQuestionSaysWhatItWaitsFor(test *testing.T) {
 	if client == nil || client.Ready() {
 		test.Fatalf("the fake server runs as %v, and should be busy", client)
 	}
-	application.navigator.WaitFor(client)
+	application.waiting.For(client)
 	window.Frames(1)
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "Waiting for fakels · importing") {
 		test.Errorf("while the server works the window shows %q", shown)

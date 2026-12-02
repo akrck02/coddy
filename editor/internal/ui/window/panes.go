@@ -3,6 +3,7 @@ package window
 import (
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
@@ -14,6 +15,7 @@ import (
 var (
 	_ viewer.Marker             = (*Window)(nil)
 	_ usesearch.Host            = (*Window)(nil)
+	_ navigation.Host           = (*Window)(nil)
 	_ sidebar.DeclarationReader = (*Window)(nil)
 	_ sidebar.ServerFiles       = (*Window)(nil)
 )

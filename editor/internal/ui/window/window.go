@@ -194,7 +194,9 @@ type Window struct {
 	// uses makes the lists of uses, checked place by place across projects, and navigator follows
 	// the names of the file open
 	uses      usesearch.Uses
-	navigator *usesearch.Navigator
+	navigator *navigation.Navigator
+	// waiting is the server a question waits for while it reads the projects, to say so
+	waiting   navigation.Waiting
 	themeSet  bool
 	questions questions
 	servers   *fleet.Fleet
@@ -222,9 +224,10 @@ func New(settings Settings, first mode.Mode, others ...mode.Mode) *Window {
 		fleet.Models{Workspace: &application.workspace, InSight: func(project *project.Project) bool { return !application.Hidden(project) }, Toast: application.toast.Say}, application.work, wake)
 	application.serversPanel = servers.New(application.models, application.servers)
 	application.overlays = overlaysOf(application)
-	application.uses = usesearch.NewUses(application, application.models, application.servers)
+	application.uses = usesearch.NewUses(application, application.models, application.servers, &application.viewer, &application.waiting)
 	application.uses.Libraries, application.uses.Mentions = settings.Libraries, settings.Mentions
-	application.navigator = usesearch.NewNavigator(application, application.models, &application.viewer, application.servers, &application.uses)
+	application.navigator = navigation.NewNavigator(application, application.models, &application.viewer, application.servers, settings.Libraries,
+		&application.uses, &application.waiting)
 	application.sidebar = newSidebar(settings, application.models)
 	application.sidebar.LeftOuter = application.serversPanel
 	application.startThemes(settings)

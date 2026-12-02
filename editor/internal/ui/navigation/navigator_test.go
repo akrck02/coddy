@@ -1,6 +1,8 @@
-package usesearch
+package navigation
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver"
@@ -13,7 +15,6 @@ import (
 
 // leavingHost is a window that keeps or cancels leaving the file open, and keeps the file opened.
 type leavingHost struct {
-	shownHost
 	leaves bool
 	opened workspace.FileReference
 	line   int
@@ -34,7 +35,7 @@ func harbourNavigator(leaves bool) (*Navigator, *leavingHost) {
 	space := workspace.New("", false)
 	space.Projects = []*project.Project{{Name: "harbour", Path: "/harbour"}}
 	view := viewer.New(pane.Models{Workspace: &space})
-	return NewNavigator(host, pane.Models{Workspace: &space, Toast: &pane.Toast{}}, &view, nil, &Uses{}), host
+	return NewNavigator(host, pane.Models{Workspace: &space, Toast: &pane.Toast{}}, &view, nil, nil, nil, &Waiting{}), host
 }
 
 // keeper is the declaration of Keeper, at line 3 of harbour's keeper.go.
@@ -56,5 +57,20 @@ func TestAJumpCancelledOverUnsavedEditsLeavesNoTrail(test *testing.T) {
 	navigator.goToLocation(trail.Spot{Path: "/harbour/quay.go", Line: 7}, keeper)
 	if _, found := navigator.trail.Next(-1); found || host.line != 0 {
 		test.Errorf("a cancelled jump left a place to go back to (%t) or opened line %d", found, host.line)
+	}
+}
+
+func TestALineOfAFileNotOpenIsReadFromDisk(test *testing.T) {
+	path := filepath.Join(test.TempDir(), "lamp.go")
+	if err := os.WriteFile(path, []byte("package lamp\n\nvar beam = 2\n"), 0o644); err != nil {
+		test.Fatal(err)
+	}
+	space := workspace.New("", false)
+	view := viewer.New(pane.Models{Workspace: &space})
+	if line := LineOf(&view, path, 2); line != "var beam = 2" {
+		test.Errorf("line 2 of lamp.go is %q, want var beam = 2", line)
+	}
+	if line := LineOf(&view, path, 9); line != "" {
+		test.Errorf("a line past the end is %q, want none", line)
 	}
 }

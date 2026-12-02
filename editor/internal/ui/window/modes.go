@@ -24,7 +24,7 @@ func (application *Window) startModes(modes []mode.Mode, name string) {
 		}
 		if holder, holds := each.(mode.UsesHolder); holds && application.usesMode == nil {
 			application.usesMode = holder
-			holder.SearchWith(application.navigator)
+			holder.SearchWith(&application.uses)
 		}
 	}
 	application.turnOn(chosen)

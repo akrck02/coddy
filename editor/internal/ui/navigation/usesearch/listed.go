@@ -4,6 +4,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
@@ -64,7 +65,7 @@ func (uses *Uses) placeOf(location languageserver.Location) (use mode.Use, text 
 		return mode.Use{}, "", false
 	}
 	start, end := location.Range.Start, location.Range.End
-	text = uses.host.LineOf(path, start.Line)
+	text = navigation.LineOf(uses.viewer, path, start.Line)
 	column := languageserver.CharacterColumn(text, start.Character)
 	last := column
 	if end.Line == start.Line {

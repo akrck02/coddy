@@ -3,7 +3,6 @@ package window
 import (
 	"context"
 
-	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
@@ -98,17 +97,4 @@ func (application *Window) openByLabel(label string) {
 		}
 	}
 	application.toast.Say("No file " + label + " in the projects open")
-}
-
-// LineOf is a line of a file, from 0, as the reader has it: edits included when it is the file open.
-func (application *Window) LineOf(path string, line int) string {
-	view := &application.viewer
-	if view.IsOpen() && view.Project != nil && view.Path() == path {
-		return view.LineText(line)
-	}
-	lines := document.Lines(path)
-	if line < 0 || line >= len(lines) {
-		return ""
-	}
-	return lines[line]
 }

@@ -13,14 +13,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// Question is a search of uses as asked: the name, the place asked at, its file's server, and the name's project.
-type Question struct {
-	Name  string
-	Home  int
-	Asked navigation.Asking
-	At    languageserver.Position
-}
-
 // Answer is what the file's server and git gave a question: the server's uses, the declaration,
 // and each project's places holding the name, by folder.
 type Answer struct {
@@ -33,7 +25,7 @@ type Answer struct {
 // Search is a list of uses being made: the file's server's, then places in other projects holding
 // the name, each checked with its own server.
 type Search struct {
-	Question
+	navigation.Question
 	busy bool
 	// askedAgain is why the server, asked again once it had read the projects, did not answer
 	askedAgain error
