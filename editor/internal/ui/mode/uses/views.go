@@ -97,16 +97,21 @@ func (uses *Mode) buildNote(context *ui.Context) {
 		return
 	}
 	palette := context.Theme
-	style := ui.TextStyle{Size: palette.SmallTextSize, Color: palette.Primary}
-	height := palette.SmallTextSize * 1.6
-	context.Clickable("uses note", ui.Layout{Width: ui.Grow(), Height: ui.Fixed(height)}, ui.Looks{}, func() {
-		context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Fixed(height)}, func(area draw2d.Rectangle, drawing *draw2d.List) {
-			if fitted := context.Elide(uses.note, style, area.Width); fitted != "" {
-				drawing.Text(fitted, area.X, area.Y+(area.Height+style.Size*0.7)/2, style.Size, draw2d.Regular, style.Color)
-			}
-		})
-	})
+	uses.noteContext, uses.noteStyle = context, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.Primary}
+	if uses.notePainter == nil {
+		uses.notePainter = uses.paintNote
+	}
+	layout := ui.Layout{Width: ui.Grow(), Height: ui.Fixed(palette.SmallTextSize * 1.6)}
+	context.Clickable("uses note", layout, ui.Looks{}, func() { context.Paint(layout, uses.notePainter) })
 	context.Tooltip(uses.note)
+}
+
+// paintNote paints the note in the area it was laid out in, cut to its width.
+func (uses *Mode) paintNote(area draw2d.Rectangle, drawing *draw2d.List) {
+	style := uses.noteStyle
+	if fitted := uses.noteContext.Elide(uses.note, style, area.Width); fitted != "" {
+		drawing.Text(fitted, area.X, area.Y+(area.Height+style.Size*0.7)/2, style.Size, draw2d.Regular, style.Color)
+	}
 }
 
 // usesTally is what the titles of the uses count, so they are written again only when it changes.

@@ -18,6 +18,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/go-renderer/draw2d"
+	ui "github.com/akrck02/go-ui"
 )
 
 // Mode is the uses mode.
@@ -28,6 +30,11 @@ type Mode struct {
 	search mode.UsesSearch
 	found  found
 	note   string
+	// notePainter paints the note, made once: a closure made each frame would cost an allocation.
+	// noteContext and noteStyle are what the frame painting it gave
+	notePainter func(area draw2d.Rectangle, drawing *draw2d.List)
+	noteContext *ui.Context
+	noteStyle   ui.TextStyle
 	// tabWords and pageWords are the titles' counts, written when what they count changes
 	tabWords, pageWords kept.Value[usesTally, string]
 	// current is the use n went to last, as an index in found.uses; -1 before the first
