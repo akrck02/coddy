@@ -99,7 +99,7 @@ type overlays []overlay
 func overlaysOf(application *Window) overlays {
 	return overlays{
 		{func() bool { return application.finder.Open }, func(context *ui.Context) { application.finder.Build(context, application) }},
-		{func() bool { return application.base.Open }, application.buildBaseDialog},
+		{application.base.isOpen, application.base.build},
 		{application.pluginMenu.DialogOpen, application.pluginMenu.BuildDialog},
 		{application.serversPanel.IsOpen, application.serversPanel.BuildPanel},
 		{application.edits.asking, application.edits.build},

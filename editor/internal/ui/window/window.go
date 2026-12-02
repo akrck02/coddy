@@ -14,7 +14,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
 	"github.com/akrck02/coddy/editor/internal/ui/declarations"
-	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/frame"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
@@ -139,7 +138,8 @@ type Window struct {
 	viewer   viewer.Viewer
 	titleBar titlebar.Bar
 	finder   finder.Finder
-	base     dialogs.Base
+	// base chooses what the projects are compared against
+	base baseChoice
 	// keyboard is where the keyboard goes, which every pane reads and moves
 	keyboard pane.Keyboard
 	// sidebarFold is whether the sidebar is folded away, following the keyboard
@@ -220,6 +220,7 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 	application.servers = fleet.New(fleet.Settings{Table: chosen.Servers, Written: application.serversWrote, Data: chosen.ServerData, Import: chosen.Import},
 		fleet.Models{Workspace: &application.workspace, InSight: func(project *project.Project) bool { return !application.Hidden(project) }, Toast: application.toast.Say}, application.work, wake)
 	application.serversPanel = servers.New(application.models, application.servers)
+	application.base = baseChoice{workspace: &application.workspace, reload: application.reload, reloadAll: application.reloadAll, relist: application.projectsChanged}
 	application.overlays = overlaysOf(application)
 	application.uses = usesearch.NewUses(application, application.models, application.servers, &application.viewer, &application.waiting)
 	application.uses.Libraries, application.uses.Mentions = chosen.Libraries, chosen.Mentions

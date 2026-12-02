@@ -207,7 +207,7 @@ func projectCommands(application *Window) []shortcut.Command {
 func changeCommands(application *Window) []shortcut.Command {
 	return []shortcut.Command{
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "choose-base", Icon: "git-branch", Description: "Compare against another branch, tag or commit",
-			Do: application.openBaseDialog}, Keys: keys("Command+Shift+B")}},
+			Do: func() { application.base.open(application.ShownProject()) }}, Keys: keys("Command+Shift+B")}},
 		// with Shift: macOS's window menu takes ⌘M to minimize
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "next-changed-file", Icon: "file-diff", Description: "Next changed file, across every project",
 			Do: func() { application.stepChangedFile(1) }}, Keys: keys("Command+Shift+N")}},
