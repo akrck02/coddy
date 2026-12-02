@@ -40,11 +40,8 @@ func readerOfUses(test *testing.T) (*Window, *uitest.Window) {
 	})
 	servers := []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"java"}, Environment: []string{"FAKE_LSP_JARS=1"}},
 		{Name: "kotlinls", Command: "kotlinls-not-installed", Languages: []string{"kotlin"}}}
-	application, err := New(withJava(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true,
+	application := New(withJava(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true,
 		Open: "lighthouse/src/main/java/org/lighthouse/Lamp.java", Servers: servers}), files.New(), review.New(""), uses.New([]builds.Reader{gradle.Builds, maven.Builds}))
-	if err != nil {
-		test.Fatal(err)
-	}
 	test.Cleanup(application.servers.Stop)
 	window := newWindow(test, application)
 	application.focus = viewerPane

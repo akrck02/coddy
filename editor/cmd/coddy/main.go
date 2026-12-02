@@ -67,12 +67,8 @@ func main() {
 	flag.Parse()
 	options.Fonts = systemFonts(*asked.codeFont)
 	settings := settingsOf(asked, options)
-	modes := []mode.Mode{files.New(), review.New(review.DefaultReviewedPath()), uses.New(jvmBuilds)}
-	reader, err := window.New(settings, append(modes, pluginmode.Modes(settings.Plugins)...)...)
-	if err != nil {
-		log.Fatal(err)
-	}
-	run(options, reader)
+	others := append([]mode.Mode{review.New(review.DefaultReviewedPath()), uses.New(jvmBuilds)}, pluginmode.Modes(settings.Plugins)...)
+	run(options, window.New(settings, files.New(), others...))
 }
 
 type commandLine struct {

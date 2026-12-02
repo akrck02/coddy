@@ -21,10 +21,7 @@ func (bareMode) Start(mode.Window, pane.Models)          {}
 func (bareMode) ShowsChanges() bool                      { return false }
 
 func TestAPowerAModeLacksIsNotOffered(test *testing.T) {
-	application, err := New(Settings{Folders: []string{makeRepository(test)}, WorkingTree: true, Synchronous: true}, bareMode{})
-	if err != nil {
-		test.Fatal(err)
-	}
+	application := New(Settings{Folders: []string{makeRepository(test)}, WorkingTree: true, Synchronous: true}, bareMode{})
 	window := newWindow(test, application)
 	file := workspace.FileReference{Project: 0, Path: "src/lamp.go"}
 	if _, shown := application.FileButton(file); shown {

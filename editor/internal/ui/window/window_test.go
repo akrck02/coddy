@@ -407,12 +407,7 @@ func TestTheFinderFindsATextAndOpensItsLine(test *testing.T) {
 // newReader makes a reader with the program's two modes and those of its plugins, keeping the viewed marks only in memory,
 // and no language server unless a test gives one.
 func newReader(settings Settings) *Window {
-	modes := append([]mode.Mode{files.New(), review.New("")}, pluginmode.Modes(settings.Plugins)...)
-	reader, err := New(withJava(settings), modes...)
-	if err != nil {
-		panic(err) // the two modes are given: this cannot happen
-	}
-	return reader
+	return New(withJava(settings), files.New(), append([]mode.Mode{review.New("")}, pluginmode.Modes(settings.Plugins)...)...)
 }
 
 // withJava gives settings what main gives them of Java and Kotlin, unless a test gave its own.

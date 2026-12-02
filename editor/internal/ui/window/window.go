@@ -37,7 +37,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
-	"github.com/akrck02/go-renderer/failure"
 	"github.com/akrck02/go-ui/uidrive"
 	platform "github.com/akrck02/go-ui/window"
 )
@@ -211,12 +210,11 @@ type Window struct {
 	pointerX, pointerY float32
 }
 
-// New makes a reader for these settings, with its modes in the rail's order, then the plugins'.
-// It needs one mode at least (NoMode); Driver must be given to the window it runs in.
-func New(settings Settings, modes ...mode.Mode) (*Window, error) {
-	if len(modes) == 0 {
-		return nil, failure.Wrap(NoMode, "main registers the modes", nil)
-	}
+// New makes a reader for these settings, with its modes in the rail's order, then the plugins':
+// the first, on at the start unless the settings name another, and the others. Driver must be
+// given to the window it runs in.
+func New(settings Settings, first mode.Mode, others ...mode.Mode) *Window {
+	modes := append([]mode.Mode{first}, others...)
 	application := &Window{
 		settings:      settings,
 		workspace:     workspace.New(settings.Base, settings.WorkingTree),
@@ -256,7 +254,7 @@ func New(settings Settings, modes ...mode.Mode) (*Window, error) {
 		application.finder.Show(finder.ContentScope)
 		application.finder.Query = settings.Find
 	}
-	return application, nil
+	return application
 }
 
 // Driver is what lets the reader see the keys: give it to window.Options.Driver.
