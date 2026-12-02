@@ -323,3 +323,25 @@ func TestAFolderCountsOnlyTheUsesInsideItAndTheTicksOfThem(test *testing.T) {
 		test.Errorf("after its file is pressed the folder shows %+v, the header %q", words, uses.Header())
 	}
 }
+
+// Two names spelt alike in two projects are two names: the uses ticked of one are not the other's.
+func TestTheSameNameAskedInAnotherProjectStartsWithNothingSeen(test *testing.T) {
+	uses, _ := lamps()
+	keeper := workspace.FileReference{Project: 2, Path: "Keeper.java"}
+	uses.Press(keeper, false)
+	uses.SetUses("Lamp", 2, []mode.Use{{File: keeper, Line: 9, Start: 2, End: 6}}, "")
+	if uses.Header() != "0 of 1 seen" {
+		test.Errorf("Lamp asked in harbour after Lamp of lighthouse says %q, want 0 of 1 seen", uses.Header())
+	}
+}
+
+func TestTheViewerIsGivenTheUsesOfTheFileItShowsByLine(test *testing.T) {
+	uses, _ := lamps()
+	marked := uses.UsesIn(workspace.FileReference{Project: 2, Path: "Keeper.java"})
+	if len(marked) != 2 || len(marked[2]) != 1 || marked[2][0].Start != 7 || len(marked[9]) != 1 {
+		test.Errorf("Keeper.java's uses are marked %v, want one on line 2 from character 7 and one on line 9", marked)
+	}
+	if marked := uses.UsesIn(workspace.FileReference{Project: 0, Path: "Beacon.java"}); marked != nil {
+		test.Errorf("a file with no use has %v marked", marked)
+	}
+}
