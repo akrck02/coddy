@@ -45,8 +45,10 @@ func (fleet *Fleet) serverFor(project, path string) (server languageserver.Serve
 	}
 	key, known := fleet.keys[path]
 	if !known {
-		key = Key(server, server.RootOf(project, path))
+		root := server.RootOf(project, path)
+		key = Key(server, root)
 		fleet.keys[path] = key
+		fleet.placeOf(server, root)
 	}
 	return server, key, true
 }

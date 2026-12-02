@@ -3,6 +3,7 @@ package window
 import (
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 )
@@ -17,7 +18,11 @@ func TestAServerWhoseNameHoldsASpaceRunsInItsProjectsRoot(test *testing.T) {
 	window := newWindow(test, application)
 	root := application.workspace.Projects[0].Path
 	key := fleet.Key(servers[0], root)
-	framesUntil(window, func() bool { return application.servers.Running(key) != nil })
+	// framesUntil, on newer bases
+	for attempt := 0; attempt < 500 && application.servers.Running(key) == nil; attempt++ {
+		time.Sleep(10 * time.Millisecond)
+		window.Frames(1)
+	}
 	running := application.servers.Running(key)
 	if running == nil {
 		test.Fatalf("no server runs under %q: the panel says %q", key, serversSay(application))

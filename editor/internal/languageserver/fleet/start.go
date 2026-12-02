@@ -27,6 +27,7 @@ const crashLimit = 3
 // Start starts a server in the background for a project; one that waits for another is queued.
 func (fleet *Fleet) Start(server languageserver.Server, root, key, project string) {
 	standing, running := fleet.standingOf(server.Name), fleet.at(key)
+	running.name, running.root = server.Name, root
 	if other := fleet.importingBefore(server); running.stopping || other != "" {
 		standing.waitsOn = other // "" while the one before ends: the views show no wait
 		fleet.touched()

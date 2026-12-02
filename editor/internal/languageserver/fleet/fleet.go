@@ -5,7 +5,6 @@ package fleet
 import (
 	"maps"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -135,14 +134,21 @@ func New(settings Settings, models Models, queue *work.Queue, wake func()) *Flee
 		cannotImport: map[string]string{}}
 }
 
-// at is the place of a key, made the first time it is asked for.
+// at is the place of a key, made the first time it is asked for; placeOf names it.
 func (fleet *Fleet) at(key string) *place {
 	found := fleet.places[key]
 	if found == nil {
-		name, root, _ := strings.Cut(key, " ")
-		found = &place{name: name, root: root}
+		found = &place{}
 		fleet.places[key] = found
 	}
+	return found
+}
+
+// placeOf is the place of a server in a root, given their names. A key is never split back into
+// them, as a server's name and a root may both hold spaces.
+func (fleet *Fleet) placeOf(server languageserver.Server, root string) *place {
+	found := fleet.at(Key(server, root))
+	found.name, found.root = server.Name, root
 	return found
 }
 
@@ -168,7 +174,7 @@ func (fleet *Fleet) runningPlaces() []*place {
 	return running
 }
 
-// Key names a server running in a root ("" for one per window); at splits it back into the two.
+// Key names a server running in a root ("" for one per window).
 func Key(server languageserver.Server, root string) string {
 	if root == "" {
 		return server.Name
