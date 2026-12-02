@@ -4,17 +4,26 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project"
 )
 
-// ReviewedProject is the project a pull request is chosen for: the one of the file open, or of the
-// row selected, or the first; nil with none open.
-func (application *Window) ReviewedProject() *project.Project {
+// shownProject is the project shown: the one of the file open, or of the row selected; nil for none.
+func (application *Window) shownProject() *project.Project {
 	projects := application.workspace.Projects
-	switch row, selected := application.sidebar.SelectedRow(); {
-	case application.viewer.IsOpen() && application.viewer.Project != nil:
+	if application.viewer.IsOpen() && application.viewer.Project != nil {
 		return application.viewer.Project
-	case selected && row.Project >= 0 && row.Project < len(projects):
+	}
+	if row, selected := application.sidebar.SelectedRow(); selected && row.Project >= 0 && row.Project < len(projects) {
 		return projects[row.Project]
-	case len(projects) > 0:
-		return projects[0]
+	}
+	return nil
+}
+
+// ReviewedProject is the project a pull request is chosen for: the one shown, or the first; nil
+// with none open.
+func (application *Window) ReviewedProject() *project.Project {
+	if shown := application.shownProject(); shown != nil {
+		return shown
+	}
+	if len(application.workspace.Projects) > 0 {
+		return application.workspace.Projects[0]
 	}
 	return nil
 }

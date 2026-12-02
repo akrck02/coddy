@@ -214,10 +214,8 @@ func (application *Window) openChosenFolder(folder string) {
 // selected, or for every project.
 func (application *Window) openBaseDialog() {
 	project := ""
-	if application.viewer.IsOpen() {
-		project = application.viewer.Project.Path
-	} else if row, ok := application.sidebar.SelectedRow(); ok && row.Project >= 0 {
-		project = application.workspace.Projects[row.Project].Path
+	if shown := application.shownProject(); shown != nil {
+		project = shown.Path
 	}
 	ref := application.workspace.Base
 	if base, chosen := application.workspace.BaseOf(project); project != "" && chosen {
