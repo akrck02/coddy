@@ -50,7 +50,7 @@ func (sidebar *Sidebar) paint(context *ui.Context, window Window, drawing *draw2
 	}
 	sidebar.list.PaintBar(drawing, painter.look.ScrollThumb)
 	drawing.PopClip()
-	if declarations, reads := window.(DeclarationReader); reads && declarations.ReadingDeclarations() {
+	if sidebar.Declarations != nil && sidebar.Declarations.ReadingDeclarations() {
 		context.RequestFrame(0) // the next frame starts reading the files that came into sight
 	}
 }
@@ -69,11 +69,10 @@ func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawin
 	if !window.ModalOpen() {
 		hovered = sidebar.list.RowAt(pointerX, pointerY)
 	}
-	declarations, _ := window.(DeclarationReader)
 	return painting{
 		context: context, window: window, projects: sidebar.models.Workspace.Projects, drawing: drawing, look: sidebar.models.Appearance.Look(),
 		metrics:  context.Measurer().MeasureText("Ag", context.Theme.TextSize, draw2d.Regular, 1),
-		pointerX: pointerX, hovered: hovered, declarations: declarations,
+		pointerX: pointerX, hovered: hovered, declarations: sidebar.Declarations,
 	}
 }
 

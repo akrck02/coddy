@@ -13,11 +13,10 @@ import (
 // The window has every power the panes may look for: a name changed on either side would
 // otherwise leave the power out without a word.
 var (
-	_ viewer.Marker             = (*Window)(nil)
-	_ usesearch.Host            = (*Window)(nil)
-	_ navigation.Host           = (*Window)(nil)
-	_ sidebar.DeclarationReader = (*Window)(nil)
-	_ sidebar.ServerFiles       = (*Window)(nil)
+	_ viewer.Marker       = (*Window)(nil)
+	_ usesearch.Host      = (*Window)(nil)
+	_ navigation.Host     = (*Window)(nil)
+	_ sidebar.ServerFiles = (*Window)(nil)
 )
 
 // What the panes ask of the window: each pane declares the little it needs as an interface.
@@ -59,9 +58,6 @@ func (application *Window) IsOpened(file workspace.FileReference) bool {
 
 // Loading tells whether projects are being read.
 func (application *Window) Loading() bool { return application.workspace.Reading() > 0 }
-
-// ReadingDeclarations tells whether what files declare is being read.
-func (application *Window) ReadingDeclarations() bool { return len(application.declarationsWanted) > 0 }
 
 // FileButton is the viewer header's button for a file, from the mode on; none when it has none.
 func (application *Window) FileButton(file workspace.FileReference) (viewer.Button, bool) {

@@ -39,7 +39,7 @@ type Window interface {
 	Loading() bool
 }
 
-// DeclarationReader is a window that reads what files declare under their own names, to show them by it.
+// DeclarationReader is what reads what files declare under their own names, to show them by it.
 type DeclarationReader interface {
 	// Declaration is what a file declares, read in the background the first time it is asked for;
 	// false until it is read, or when it declares nothing under its name.
@@ -64,6 +64,8 @@ type LeftOuter interface {
 // Sidebar is the tree pane: the rows listed, the one selected, and what was opened by hand.
 type Sidebar struct {
 	models pane.Models
+	// Declarations names files by what they declare; nil names them by their file names
+	Declarations DeclarationReader
 	// LeftOuter marks the projects the servers leave out; nil marks none
 	LeftOuter LeftOuter
 	// Layouts are the project layouts tried in order, such as language/jvm's; none fits means plain.

@@ -4,6 +4,7 @@ package window
 
 import (
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/ui/declarations"
 	"sync/atomic"
 
 	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
@@ -181,11 +182,10 @@ type Window struct {
 	// mode that shows the uses of a name, if any, found once when the modes start
 	powers   modePowers
 	usesMode mode.UsesHolder
-	// declarationsWanted are the files whose declaration was asked for since the last frame; what
-	// they declare is the workspace's
-	declarationsWanted []workspace.FileReference
-	tap                *frame.Tap
-	keys               frame.Keys
+	// declarations reads what files declare for the sidebar; nil when no language says how
+	declarations *declarations.Reader
+	tap          *frame.Tap
+	keys         frame.Keys
 	// models are the workspace, the work, the appearance, the keys and the toast, as each pane is
 	// given them when it is made
 	models pane.Models
@@ -230,6 +230,10 @@ func New(settings Settings, first mode.Mode, others ...mode.Mode) *Window {
 		&application.uses, &application.waiting)
 	application.sidebar = newSidebar(settings, application.models)
 	application.sidebar.LeftOuter = application.serversPanel
+	if settings.Declarations != nil {
+		application.declarations = declarations.New(settings.Declarations, &application.workspace, application.work)
+		application.sidebar.Declarations = application.declarations
+	}
 	application.startThemes(settings)
 	application.plugins = plugincards.NewInstalled(settings.Plugins, settings.PluginsFolder, application.work, application.toast.Say, application.tellProblem)
 	application.viewer = viewer.New(application.models) // before the modes: the one on gives it its page

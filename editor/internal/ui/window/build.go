@@ -22,7 +22,9 @@ func (application *Window) Build(context *ui.Context) {
 	application.frame = context
 	windowOpen.Store(true)
 	application.work.Take()
-	application.readDeclarations()
+	if application.declarations != nil {
+		application.declarations.ReadWanted()
+	}
 	application.typeInTheFile(context, application.handleKeys(context))
 	application.unfoldForTheKeyboard()
 	application.servers.Serve(application.viewer.ServedFile())

@@ -73,6 +73,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       titlebar/                the bar over the file: what is in front, the search, the mode's settings, the menu
       notes/                   the cards where the pointer rests: a hover, why a project is left out
       moderail/                the strip on the far left that chooses the mode
+      declarations/            what files declare under their own names, read once in the background
       theme/                   colour themes in Zed's format, the look, Lucide's icons and the pictures drawn
         icontheme/             Zed's icon themes: which picture each file and folder is drawn with
     action/                    what Coddy can do, by name: an action, when it can, what it does; the catalog
