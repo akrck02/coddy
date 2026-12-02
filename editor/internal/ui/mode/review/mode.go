@@ -94,7 +94,7 @@ func (review *Mode) Decorate(row sidebar.Row) sidebar.Decoration {
 		}
 		return sidebar.Decoration{
 			Words:    []sidebar.Word{{Text: fmt.Sprintf("%d/%d", viewed, total), Ink: ink}},
-			Progress: &sidebar.Progress{Done: viewed, Total: total, Ink: ink},
+			Progress: &sidebar.Progress{Done: viewed, Total: total},
 		}
 	}
 	return sidebar.Decoration{}

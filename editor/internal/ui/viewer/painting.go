@@ -72,8 +72,7 @@ type painting struct {
 func (view *Viewer) startPainting(context *ui.Context, window Window, drawing *draw2d.List) painting {
 	document := view.Document
 	area := view.List.Area
-	numberColumns := len(strconv.Itoa(max(len(document.NewLines), len(document.OldLines), 1)))
-	numberWidth := float32(numberColumns)*view.font.charWidth + 16
+	numberWidth := float32(digits(max(len(document.NewLines), len(document.OldLines), 1)))*view.font.charWidth + 16
 	gutter := view.layout.shown.gutterWidth(view, numberWidth)
 	codeLeft := area.X + gutter + 10
 	view.code.left, view.code.width, view.code.charWidth = codeLeft, max(area.Right()-codeLeft-pane.ScrollBarWidth, 0), view.font.charWidth
@@ -82,6 +81,16 @@ func (view *Viewer) startPainting(context *ui.Context, window Window, drawing *d
 		codeArea:    draw2d.Rectangle{X: codeLeft, Y: area.Y, Width: max(area.Right()-codeLeft-pane.ScrollBarWidth, 0), Height: area.Height},
 		numberWidth: numberWidth, gutter: gutter, font: view.font, list: &view.List, labels: &view.labels,
 	}
+}
+
+// digits is how many digits a number of 1 or more is written with, counted without writing it, as
+// painting runs every frame.
+func digits(number int) int {
+	count := 1
+	for ; number >= 10; number /= 10 {
+		count++
+	}
+	return count
 }
 
 // rowArea is the whole width of the row painted at top.

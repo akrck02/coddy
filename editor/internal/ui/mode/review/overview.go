@@ -4,7 +4,9 @@ import (
 	"fmt"
 
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -20,9 +22,9 @@ type overviewRow struct {
 	// where is the branch and its base; files, added and removed its changes, "" for none
 	where, files, added, removed string
 	viewed, total                int
-	// progress is viewed of total as words, and paint the bar of it, made once per row
+	// progress is viewed of total as words, and bar the bar of it, kept with the row
 	progress string
-	paint    func(area draw2d.Rectangle, drawing *draw2d.List)
+	bar      controls.ProgressBar
 }
 
 // rowKey is what a project's row is made from: a project read again is a new one, and marks
@@ -99,7 +101,6 @@ func (review *Mode) rowOf(project *project.Project) *overviewRow {
 	if !found {
 		review.forgetRowsOfProjectsGone()
 		row = &overviewRow{}
-		row.paint = func(area draw2d.Rectangle, drawing *draw2d.List) { review.paintProgress(row, area, drawing) }
 		review.rows[project] = row
 	}
 	row.fill(key, review.reviewed)
@@ -160,7 +161,7 @@ func (review *Mode) buildOverviewRow(context *ui.Context, index int, project *pr
 			context.Text(row.where, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkQuiet})
 		})
 		buildCounts(context, row)
-		buildProjectProgress(context, row)
+		buildProjectProgress(context, look, row)
 	}) {
 		review.openFirstUnviewedOf(index)
 	}
@@ -179,36 +180,14 @@ func buildCounts(context *ui.Context, row *overviewRow) {
 }
 
 // buildProjectProgress is a bar of the files viewed in a project, green once all are, and their count.
-func buildProjectProgress(context *ui.Context, row *overviewRow) {
+func buildProjectProgress(context *ui.Context, look theme.Look, row *overviewRow) {
 	palette := context.Theme
-	context.Paint(ui.Layout{Width: ui.Fixed(progressWidth), Height: ui.Fixed(progressHeight)}, row.paint)
-	context.Text(row.progress, ui.TextStyle{Size: palette.SmallTextSize, Weight: draw2d.Mono, Color: progressColour(palette, row)})
+	row.bar.Build(context, look, progressWidth, row.viewed, row.total)
+	context.Text(row.progress, ui.TextStyle{Size: palette.SmallTextSize, Weight: draw2d.Mono, Color: controls.ProgressInk(palette, row.viewed, row.total)})
 }
 
-const (
-	// progressWidth and progressHeight are the size of a project's bar of progress, in pixels
-	progressWidth  = 64
-	progressHeight = 4
-)
-
-// paintProgress paints a row's bar: the track, then the part viewed.
-func (review *Mode) paintProgress(row *overviewRow, area draw2d.Rectangle, drawing *draw2d.List) {
-	look := review.models.Appearance.Look()
-	drawing.Rectangle(area, progressHeight/2, look.Hover.Mix(look.Theme.Ink, 0.12), draw2d.Color{}, 0)
-	if row.viewed > 0 {
-		done := area
-		done.Width = area.Width * float32(row.viewed) / float32(max(row.total, 1))
-		drawing.Rectangle(done, progressHeight/2, progressColour(look.Theme, row), draw2d.Color{}, 0)
-	}
-}
-
-// progressColour is quiet while files are left to view, and positive once all are.
-func progressColour(palette ui.Theme, row *overviewRow) draw2d.Color {
-	if row.viewed == row.total {
-		return palette.Positive
-	}
-	return palette.InkQuiet
-}
+// progressWidth is the width of a project's bar of progress, in pixels.
+const progressWidth = 64
 
 // openFirstUnviewedOf opens a project's first changed file not viewed yet, or its first one.
 func (review *Mode) openFirstUnviewedOf(project int) {

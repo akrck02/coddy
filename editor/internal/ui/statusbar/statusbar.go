@@ -8,9 +8,9 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/project"
 
+	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
-	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
 
@@ -64,7 +64,7 @@ type Bar struct {
 	branch, branchWords        kept.Value[Branch, string]
 	// counted is the mode's progress as counted last, as it changes far less often than frames
 	counted     kept.Value[Counted, Progress]
-	progressBar progressBar
+	progressBar controls.ProgressBar
 }
 
 // barHeight is the bar's height, in pixels.
@@ -112,43 +112,13 @@ func (bar *Bar) buildCounts(context *ui.Context, look theme.Look, small ui.TextS
 	counted("folder-git-2", bar.projects.Of(projects, fraction), bar.projectsWords.Of(projects, projectsWords), nil)
 	if progress := facts.Progress; progress.Total > 0 {
 		counted("eye", bar.progress.Of([2]int{progress.Done, progress.Total}, fraction), progress.Words, func() {
-			bar.progressBar.build(context, look, progress.Done, progress.Total)
+			bar.progressBar.Build(context, look, statusProgressWidth, progress.Done, progress.Total)
 		})
 	}
 }
 
-// progressBar is a small bar of how far the mode's work has gone, green once it is done. It keeps
-// what it shows this frame for its painting, which is made once: a frame that shows the bar
-// allocates nothing for it.
-type progressBar struct {
-	viewed, total int
-	colour, track draw2d.Color
-	painting      func(area draw2d.Rectangle, drawing *draw2d.List)
-}
-
-// build lays out the bar showing viewed of total.
-func (shown *progressBar) build(context *ui.Context, look theme.Look, viewed, total int) {
-	palette := context.Theme
-	shown.viewed, shown.total = viewed, total
-	shown.colour, shown.track = palette.InkQuiet, look.Hover.Mix(palette.Ink, 0.12)
-	if viewed == total {
-		shown.colour = palette.Positive
-	}
-	if shown.painting == nil {
-		shown.painting = shown.paint
-	}
-	context.Paint(ui.Layout{Width: ui.Fixed(56), Height: ui.Fixed(4)}, shown.painting)
-}
-
-// paint draws the bar in its area, as build left it.
-func (shown *progressBar) paint(area draw2d.Rectangle, drawing *draw2d.List) {
-	drawing.Rectangle(area, 2, shown.track, draw2d.Color{}, 0)
-	if shown.viewed > 0 {
-		done := area
-		done.Width = area.Width * float32(shown.viewed) / float32(shown.total)
-		drawing.Rectangle(done, 2, shown.colour, draw2d.Color{}, 0)
-	}
-}
+// statusProgressWidth is the width of the bar of how far the mode's work has gone, in pixels.
+const statusProgressWidth = 56
 
 // buildBranch says where the open file's branch stands against its base.
 func (bar *Bar) buildBranch(context *ui.Context, small ui.TextStyle, branch Branch) {

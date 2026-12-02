@@ -52,10 +52,9 @@ type Word struct {
 	Status bool
 }
 
-// Progress is a small bar of how much of a project is done.
+// Progress is a small bar of how much of a project is done, green once all is.
 type Progress struct {
 	Done, Total int
-	Ink         Ink
 }
 
 // Decoration is what a row shows besides its name.
@@ -141,12 +140,8 @@ func paintDecoration(side *rightSide, decoration Decoration, top float32) {
 	}
 	if progress := decoration.Progress; progress != nil {
 		bar := draw2d.Rectangle{X: side.right - 28, Y: top + RowHeight/2 - 1.5, Width: 28, Height: 3}
-		drawing.Rectangle(bar, 1.5, side.painter.look.Hover.Mix(palette.Ink, 0.12), draw2d.Color{}, 0)
-		if progress.Total > 0 && progress.Done > 0 {
-			done := bar
-			done.Width = bar.Width * float32(progress.Done) / float32(progress.Total)
-			drawing.Rectangle(done, 1.5, progress.Ink.colour(palette), draw2d.Color{}, 0)
-		}
+		controls.PaintProgress(drawing, bar, progress.Done, progress.Total,
+			controls.ProgressInk(palette, progress.Done, progress.Total), controls.ProgressTrack(side.painter.look, palette))
 		side.right -= 36
 	}
 	if decoration.Dot {
