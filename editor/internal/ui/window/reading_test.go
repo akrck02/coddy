@@ -24,7 +24,7 @@ func TestTheStatusBarCountsTheProjectsBeingRead(test *testing.T) {
 	if slices.Contains(window.Texts(), "reading 1…") {
 		test.Errorf("once read, the status bar still says it reads: %v", window.Texts())
 	}
-	application.reload(0)
+	application.projects.reload(0)
 	window.Frames(1)
 	if (application.workspace.Reading() > 0) && !slices.Contains(window.Texts(), "reading 1…") {
 		test.Errorf("while the repository is read again, the status bar does not say so: %v", window.Texts())

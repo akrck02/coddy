@@ -32,12 +32,12 @@ func TestAServerReadsOnlyTheProjectsInSight(test *testing.T) {
 	if !logSays(test, log, "reads lighthouse") || logSays(test, log, "reads harbour") {
 		test.Fatal("the server does not read lighthouse alone")
 	}
-	application.setOnlyChanged(false)
+	application.projects.setOnlyChanged(false)
 	window.Frames(2)
 	if !logSays(test, log, "reads harbour") {
 		test.Error("harbour came into sight and the server was not told")
 	}
-	application.setOnlyChanged(true)
+	application.projects.setOnlyChanged(true)
 	window.Frames(2)
 	if !logSays(test, log, "removed harbour") {
 		test.Error("harbour left sight and the server was not told")
@@ -50,7 +50,7 @@ func TestAServerThatDoesNotFollowFoldersStartsAgainForThem(test *testing.T) {
 	if first == nil || first.FollowsFolders() {
 		test.Fatalf("the server runs as %v", first)
 	}
-	application.setOnlyChanged(false)
+	application.projects.setOnlyChanged(false)
 	// the first is forgotten as it is stopped, and the next starts only once it has ended, which
 	// the slow exit makes take a while: wait for the next, not for the first to go
 	running := func() bool {
@@ -92,7 +92,7 @@ func TestAServerWithAnIndexPerSetReadsEveryProjectWhateverIsInSight(test *testin
 	if first == nil || !slices.Contains(first.Folders(), filepath.Join(folder, "harbour")) {
 		test.Fatalf("the server reads %v, not harbour out of sight", folderList(first))
 	}
-	application.setOnlyChanged(false)
+	application.projects.setOnlyChanged(false)
 	window.Frames(2)
 	time.Sleep(50 * time.Millisecond)
 	window.Frames(2)

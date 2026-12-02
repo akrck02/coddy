@@ -51,9 +51,9 @@ func (application *Window) OpenFileAt(reference workspace.FileReference, line in
 // stepChangedFile opens the next (or previous) changed file of the whole development.
 func (application *Window) stepChangedFile(step int) {
 	kept := func(reference workspace.FileReference) bool {
-		return application.Shows(reference) && !application.sidebar.LeavesOut(application.workspace.Projects[reference.Project], reference.Path)
+		return application.projects.Shows(reference) && !application.sidebar.LeavesOut(application.workspace.Projects[reference.Project], reference.Path)
 	}
-	next, found := application.files.nextChanged(application.viewer.Reference, application.viewer.IsOpen(), step, kept)
+	next, found := application.projects.files.nextChanged(application.viewer.Reference, application.viewer.IsOpen(), step, kept)
 	if !found {
 		return
 	}
@@ -63,7 +63,7 @@ func (application *Window) stepChangedFile(step int) {
 
 // openByLabel opens a file named as "project/path/in/it", once the projects have been read.
 func (application *Window) openByLabel(label string) {
-	reference, found := application.files.byLabel(label)
+	reference, found := application.projects.files.byLabel(label)
 	if !found {
 		application.toast.Say("No file " + label + " in the projects open")
 		return

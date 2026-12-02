@@ -135,7 +135,7 @@ func TestTheTitleOfAChangedFileTellsItsPlaceAndHowItChanged(test *testing.T) {
 			test.Errorf("the title does not say %q: %v", word, window.Texts())
 		}
 	}
-	application.reloadAll()
+	application.projects.reloadAll()
 	window.Frames(3)
 	for _, word := range want {
 		if !slices.Contains(window.Texts(), word) {

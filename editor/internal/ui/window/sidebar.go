@@ -38,9 +38,6 @@ func (sidebarFold *fold) buildButton(context *ui.Context, fold shortcut.Binding)
 	controls.ActionButton(context, fold, false)
 }
 
-// ShowEveryProject shows the projects with no changes again.
-func (application *Window) ShowEveryProject() { application.setOnlyChanged(false) }
-
 // fold is whether the sidebar is folded away, and where the keyboard was in the last frame, to
 // bring the sidebar back when the keyboard goes to it.
 type fold struct {

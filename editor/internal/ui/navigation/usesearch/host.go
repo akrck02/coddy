@@ -10,6 +10,4 @@ type Host interface {
 	ShowUses(search *Search, note string, opening bool)
 	// NoteUses says again how a search goes, its uses unchanged.
 	NoteUses(note string)
-	// Searchable tells whether a project is searched: read, shown and in scope.
-	Searchable(project int) bool
 }

@@ -168,6 +168,3 @@ func (application *Window) RevealLine(file workspace.FileReference, line int) {
 	application.OpenFileAt(file, line)
 	application.sidebar.RevealFile(application, file)
 }
-
-// Relist lists the files again, as what the mode lists changed.
-func (application *Window) Relist() { application.sidebar.Invalidate() }

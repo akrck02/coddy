@@ -106,7 +106,7 @@ func (listed *lister) findNesting(window Window) {
 		return
 	}
 	for _, project := range listed.workspace.Projects {
-		if project.IsPlainFolder() && !window.Hidden(project) {
+		if project.IsPlainFolder() && !listed.projects.Hidden(project) {
 			if listed.nesting == nil {
 				listed.nesting = map[string]bool{}
 			}

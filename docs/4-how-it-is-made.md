@@ -101,11 +101,11 @@ The window holds the panes and answers what they ask, and little else. A job who
 nothing else reads is a small type of its own beside it: `edits` (`window/edits.go`) keeps the
 file's edits safe, saving them, asking before they are lost and asking when the file changed on
 disk; `fold` remembers whether the sidebar is folded away and brings it back when the keyboard
-goes to it; `listing` keeps the files the finder can open and the changed files in the
-sidebar's order, listed again only when the projects change; `baseChoice` asks what to compare
-against and compares the projects again. The table of commands is built once, by functions that take the window the commands
-act on (`editingCommands`, `viewCommands`…), because a table is data, not something the window
-does.
+goes to it; `projects` opens, reads and closes the projects and keeps what is in sight of
+them, with `listing`, the files the finder can open and the changed files in the sidebar's
+order; `baseChoice` asks what to compare against and compares the projects again. The table of
+commands is built once, by functions that take the window the commands act on
+(`editingCommands`, `viewCommands`…), because a table is data, not something the window does.
 
 The sidebar, the code and the finder's results are not boxes of Go UI but lists the program
 paints itself (`Context.Paint`), drawing only the rows in sight. That is how a long file scrolls as

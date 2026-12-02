@@ -91,7 +91,7 @@ func (uses *Mode) SetUses(name string, home int, found []mode.Use, note string) 
 	uses.note = note
 	uses.nameGraph.forget()
 	uses.projectsGraph.forget() // it lights the projects with uses
-	uses.window.Relist()
+	uses.models.Projects.Relist()
 }
 
 // SearchWith gives the mode what searches the uses again and finds who uses a declaration.
@@ -153,7 +153,7 @@ func (uses *Mode) Press(file workspace.FileReference, moveOn bool) {
 	for _, index := range uses.found.byFile[file] {
 		uses.found.markSeen(uses.found.uses[index], seen)
 	}
-	uses.window.Relist() // the rows' ticks and the counts are made with the rows
+	uses.models.Projects.Relist() // the rows' ticks and the counts are made with the rows
 	if seen && moveOn {
 		uses.goToUnseen()
 	}

@@ -22,12 +22,6 @@ var (
 
 // What the panes ask of the window: each pane declares the little it needs as an interface.
 
-// Searchable tells whether the finder's content search looks in a project.
-func (application *Window) Searchable(index int) bool {
-	project := application.workspace.Projects[index]
-	return project.Loaded && !application.Hidden(project) && application.Shows(workspace.FileReference{Project: index})
-}
-
 // OpenAt opens a file at a line, shows it in the sidebar and gives it the keyboard.
 func (application *Window) OpenAt(file workspace.FileReference, line int) {
 	application.OpenFileAt(file, line)
@@ -46,9 +40,6 @@ func (application *Window) ListEveryFile() {
 		}
 	}
 }
-
-// ChangedFiles are the files the development changed, in the order n goes through them.
-func (application *Window) ChangedFiles() []workspace.FileReference { return application.files.changed }
 
 // Reveal opens a file and shows it in the sidebar.
 func (application *Window) Reveal(file workspace.FileReference) {

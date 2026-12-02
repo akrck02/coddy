@@ -109,10 +109,10 @@ func (graph *projectsGraph) layers(inSight []int) [][]int {
 }
 
 // keptScene is the graph, laid out again only when the builds, the uses or the projects shown change.
-func (graph *projectsGraph) keptScene(window mode.Window, projects []*project.Project, found *found) scene {
+func (graph *projectsGraph) keptScene(inSight pane.Projects, projects []*project.Project, found *found) scene {
 	shown := graph.shown[:0]
 	for _, project := range projects {
-		shown = append(shown, !window.Hidden(project))
+		shown = append(shown, !inSight.Hidden(project))
 	}
 	graph.shown = shown
 	if graph.kept == nil || !slices.Equal(shown, graph.keptShown) {
@@ -194,7 +194,7 @@ func (graph *projectsGraph) build(context *ui.Context, window mode.Window, model
 		return
 	}
 	projects := models.Workspace.Projects
-	laid := graph.keptScene(window, projects, found)
+	laid := graph.keptScene(models.Projects, projects, found)
 	if clicked := graph.canvas.build(context, *models.Keys, models.Appearance.Look(), laid); clicked >= 0 {
 		chosen := laid.boxes[clicked].target
 		models.Toast.Say(projects[chosen].Name + " publishes " + strings.Join(graph.builds[chosen].Publishes, ", "))

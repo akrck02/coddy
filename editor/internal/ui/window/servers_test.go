@@ -160,7 +160,7 @@ func TestAMissingServerIsNamed(test *testing.T) {
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "nols is not installed: brew install nols") {
 		test.Errorf("the window shows %q", shown)
 	}
-	if application.serversWrote.Snapshot(application.workspace.Projects[0].Path) != nil {
+	if application.projects.serversWrote.Snapshot(application.workspace.Projects[0].Path) != nil {
 		test.Error("a server that never ran left a snapshot, which would take later changes for its own")
 	}
 	if serversSay(application) != "nols Not installed" {
@@ -187,7 +187,7 @@ func TestFilesWrittenByAServerAreNotChanges(test *testing.T) {
 	if saved, _ := os.ReadFile(filepath.Join(folder, "lighthouse", "src", "lamp.go")); !strings.HasPrefix(string(saved), "// lit") {
 		test.Fatalf("lamp.go was not saved: %q", saved)
 	}
-	application.reloadAll()
+	application.projects.reloadAll()
 	window.Frames(2)
 	project := application.workspace.Projects[0]
 	if _, changed := project.ChangeOf(".classpath"); changed || len(project.ServerFiles) != 1 || project.ServerFiles[0].Server != "fakels" {
@@ -208,7 +208,7 @@ func TestFilesWrittenByAServerAreListed(test *testing.T) {
 		Open: "lighthouse/src/lamp.go", Servers: writingServer(test)})
 	test.Cleanup(application.servers.Stop)
 	window := newWindow(test, application)
-	application.reloadAll()
+	application.projects.reloadAll()
 	window.Frames(2)
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "fakels · 1") {
 		test.Fatalf("the project shows no badge of the server's files: %q", shown)
@@ -239,7 +239,7 @@ func TestACommitWhileAServerRunsStaysAChange(test *testing.T) {
 			test.Fatalf("git %v: %v\n%s", arguments, err, output)
 		}
 	}
-	application.reloadAll()
+	application.projects.reloadAll()
 	window.Frames(2)
 	if _, changed := application.workspace.Projects[0].ChangeOf("src/keeper.go"); !changed {
 		test.Errorf("a commit made while the server ran left the review; the server's files are %+v", application.workspace.Projects[0].ServerFiles)
@@ -267,7 +267,7 @@ func TestAProjectWhereOnlyAServerWroteStaysListed(test *testing.T) {
 	application := newReader(Settings{Synchronous: true})
 	application.sidebar.SetChangedFilter(true)
 	project := &project.Project{Loaded: true, ServerFiles: []project.ServerFile{{Path: ".classpath", Server: "jdtls"}}}
-	if application.Hidden(project) {
+	if application.projects.Hidden(project) {
 		test.Error("a project with only a server's files is hidden, and its badge with it")
 	}
 }

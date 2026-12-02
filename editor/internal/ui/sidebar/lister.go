@@ -7,6 +7,7 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar/wordfilter"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -17,8 +18,10 @@ import (
 // rows are painted or chosen.
 type lister struct {
 	workspace *workspace.Workspace
-	listing   Listing
-	powers    listingPowers
+	// projects tells which projects are in sight
+	projects pane.Projects
+	listing  Listing
+	powers   listingPowers
 	// layouts are the project layouts tried in order, such as language/jvm's; none fits means plain
 	layouts []tree.Layout
 	// filter lists only paths holding each of its words, any case
@@ -104,7 +107,7 @@ func (listed *lister) addEveryProject(window Window, rows []Row) []Row {
 			if count == 0 {
 				continue // the listing chooses no file of it: not hidden, only not part of it
 			}
-		} else if window.Hidden(project) {
+		} else if listed.projects.Hidden(project) {
 			hidden++
 			continue
 		}

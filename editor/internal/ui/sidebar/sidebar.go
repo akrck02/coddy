@@ -3,7 +3,6 @@
 package sidebar
 
 import (
-	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
@@ -15,9 +14,6 @@ import (
 
 // Window is what the sidebar needs from the window it sits in.
 type Window interface {
-	// Hidden tells whether a project is left out: one with no changes, while only those are shown.
-	Hidden(project *project.Project) bool
-	ShowEveryProject()
 	OpenFile(file workspace.FileReference)
 	// ExploreFolder shows a folder chosen in the sidebar in the file's place, "" a project's top.
 	ExploreFolder(project int, folder string)
@@ -81,7 +77,7 @@ type Sidebar struct {
 // its first frame; layouts are the project layouts tried in order, such as language/jvm's, and
 // none that fits lists a project plainly.
 func New(models pane.Models, layouts []tree.Layout) Sidebar {
-	listed := lister{workspace: models.Workspace, layouts: layouts, expanded: map[expansionKey]bool{}, trees: newTreeCache()}
+	listed := lister{workspace: models.Workspace, projects: models.Projects, layouts: layouts, expanded: map[expansionKey]bool{}, trees: newTreeCache()}
 	return Sidebar{models: models, listed: listed, Stale: true, Width: 380, list: pane.Scroller{RowHeight: RowHeight}}
 }
 

@@ -13,7 +13,7 @@ func (sidebar *Sidebar) RevealFile(window Window, reference workspace.FileRefere
 	}
 	_, changed := project.ChangeOf(reference.Path)
 	if !changed && sidebar.listed.onlyChanged {
-		window.ShowEveryProject()
+		sidebar.models.Projects.ShowEveryProject()
 	}
 	if sidebar.listed.listing.ChangesOnly() && !changed {
 		window.ListEveryFile()
@@ -42,7 +42,7 @@ func (sidebar *Sidebar) RevealFolder(window Window, project int, folder string) 
 		return
 	}
 	if sidebar.listed.onlyChanged { // a folder with no change, hidden by the filters
-		window.ShowEveryProject()
+		sidebar.models.Projects.ShowEveryProject()
 	}
 	if sidebar.listed.listing.ChangesOnly() {
 		window.ListEveryFile()
@@ -77,7 +77,7 @@ func (sidebar *Sidebar) activate(window Window, index int) {
 		window.ExploreFolder(row.Project, folderPath(row))
 	case NoteRow:
 		if row.Project < 0 {
-			window.ShowEveryProject()
+			sidebar.models.Projects.ShowEveryProject()
 		}
 	}
 }

@@ -3,7 +3,6 @@
 package mode
 
 import (
-	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
@@ -95,12 +94,6 @@ type Cover interface {
 // Window is what a mode needs from the window it works in, besides the pane.Models it is given:
 // the workspace, the work, the look, the keys and the toast.
 type Window interface {
-	// Hidden tells whether a project is left out of the lists.
-	Hidden(project *project.Project) bool
-	// ChangedFiles are the files the development changed, in the order n goes through them;
-	// Shows tells whether one is in the project entered, if any.
-	ChangedFiles() []workspace.FileReference
-	Shows(file workspace.FileReference) bool
 	// Reveal opens a file and shows it in the sidebar.
 	Reveal(file workspace.FileReference)
 	// Target is the file a key acts on: the one selected in the sidebar while it has the
@@ -108,8 +101,6 @@ type Window interface {
 	Target() (file workspace.FileReference, inViewer bool, found bool)
 	// RevealLine opens a file at a line, from 1, marked, and shows it in the sidebar.
 	RevealLine(file workspace.FileReference, line int)
-	// Relist lists the files again, as what the mode lists changed.
-	Relist()
 	// OwnBinding is one of the mode's declared actions, by its ID, with the chosen profile's keys.
 	OwnBinding(id string) shortcut.Binding
 }

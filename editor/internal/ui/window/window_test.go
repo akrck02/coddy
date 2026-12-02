@@ -212,7 +212,7 @@ func sidebarShows(application *Window, label string) bool {
 }
 
 func finderFinds(application *Window, label string) bool {
-	for _, candidate := range application.files.candidates {
+	for _, candidate := range application.projects.files.candidates {
 		if strings.HasPrefix(candidate.Label, label+"/") {
 			return true
 		}

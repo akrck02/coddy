@@ -59,7 +59,7 @@ func (review *Mode) Header() string {
 // Progress counts the changed files viewed, and all of them, in the projects shown.
 func (review *Mode) Progress() (viewed, total int) {
 	for _, project := range review.models.Workspace.Projects {
-		if review.window.Hidden(project) {
+		if review.models.Projects.Hidden(project) {
 			continue
 		}
 		projectViewed, projectTotal := review.reviewed.Progress(project)
@@ -151,7 +151,7 @@ func (review *Mode) Press(file workspace.FileReference, moveOn bool) {
 	if err := review.reviewed.SetViewed(project, file.Path, viewed); err != nil {
 		review.models.Toast.Say("Could not keep the mark: " + err.Error())
 	}
-	review.window.Relist() // the rows' ticks and the counts are made with the rows
+	review.models.Projects.Relist() // the rows' ticks and the counts are made with the rows
 	if viewed && moveOn && !review.openNextUnviewed(file) {
 		review.models.Toast.Say("Every changed file has been viewed")
 	}
@@ -159,7 +159,7 @@ func (review *Mode) Press(file workspace.FileReference, moveOn bool) {
 
 // openNextUnviewed opens the next changed file not viewed yet, wrapping round; false if none.
 func (review *Mode) openNextUnviewed(after workspace.FileReference) bool {
-	order := review.window.ChangedFiles()
+	order := review.models.Projects.ChangedFiles()
 	start := 0
 	for index, file := range order {
 		if file == after {
@@ -169,7 +169,7 @@ func (review *Mode) openNextUnviewed(after workspace.FileReference) bool {
 	}
 	for step := range order {
 		file := order[(start+step)%len(order)]
-		if review.window.Shows(file) && !review.IsViewed(file) {
+		if review.models.Projects.Shows(file) && !review.IsViewed(file) {
 			review.window.Reveal(file)
 			return true
 		}
@@ -189,7 +189,7 @@ func (review *Mode) Bindings() []shortcut.Binding {
 
 // BuildInsteadOfAFile shows the overview while no file is open, when anything changed.
 func (review *Mode) BuildInsteadOfAFile(context *ui.Context) bool {
-	if len(review.window.ChangedFiles()) == 0 {
+	if len(review.models.Projects.ChangedFiles()) == 0 {
 		return false
 	}
 	review.buildOverview(context)
@@ -291,7 +291,7 @@ func (review *Mode) buildProjectProgress(context *ui.Context, viewed, total int)
 // openFirstUnviewedOf opens a project's first changed file not viewed yet, or its first one.
 func (review *Mode) openFirstUnviewedOf(project int) {
 	var first *workspace.FileReference
-	for _, file := range review.window.ChangedFiles() {
+	for _, file := range review.models.Projects.ChangedFiles() {
 		if file.Project != project {
 			continue
 		}

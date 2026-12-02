@@ -168,7 +168,7 @@ func generalCommands(application *Window) []shortcut.Command {
 func findingCommands(application *Window) []shortcut.Command {
 	return []shortcut.Command{
 		{Topic: topicFinding, Binding: shortcut.Binding{Action: action.Action{ID: "find-text-in-project", Icon: "file-text", Description: "Find a text in the files of the project you are in",
-			Do: application.findInProject}, Keys: keys("Command+F")}},
+			Do: application.projects.findIn}, Keys: keys("Command+F")}},
 		{Topic: topicFinding, Binding: shortcut.Binding{Action: action.Action{ID: "find-text", Icon: "text-search", Description: "Find a text in the files of every project",
 			Do: func() { application.finder.Show(finder.ContentScope) }}, Keys: keys("Command+Shift+F")}},
 		{Topic: topicFinding, Binding: shortcut.Binding{Action: action.Action{ID: "filter-sidebar", Icon: "list-filter", Description: "Filter the projects and files the sidebar lists (Enter goes to them)",
@@ -185,10 +185,10 @@ func findingCommands(application *Window) []shortcut.Command {
 func projectCommands(application *Window) []shortcut.Command {
 	return []shortcut.Command{
 		{Topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "open-folder", Icon: "folder-open", Description: "Open a repository or a folder of repositories",
-			Do: application.OpenFolder}, Keys: keys("Command+O")}},
+			Do: application.projects.OpenFolder}, Keys: keys("Command+O")}},
 		{Topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "reload", Icon: "refresh-cw", Description: "Read every project again",
 			Do: func() {
-				application.reloadAll()
+				application.projects.reloadAll()
 				application.toast.Say("Reading the projects again")
 			}}, Keys: keys("Command+R")}},
 		{Topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "leave-project", Icon: "arrow-left", Description: "Back to every project",
@@ -220,9 +220,9 @@ func changeCommands(application *Window) []shortcut.Command {
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "toggle-diff", Icon: "git-compare-arrows", Description: "Diff or the whole file",
 			Do: func() { toggleView(&application.viewer) }}, Keys: keys("Command+D")}},
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "only-changes", Icon: "filter", Description: "Only the changes, projects and files, or everything (sidebar and finder)",
-			Do: func() { application.setOnlyChanged(!application.sidebar.OnlyChanged()) }}, Keys: keys("Command+Shift+G")}},
+			Do: func() { application.projects.setOnlyChanged(!application.sidebar.OnlyChanged()) }}, Keys: keys("Command+Shift+G")}},
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "working-tree", Icon: "file-pen-line", Description: "Count the changes not committed yet, or only commits",
-			Do: func() { application.edits.keep(application.toggleWorkingTree) }}, Keys: keys("Command+Shift+W")}},
+			Do: func() { application.edits.keep(application.projects.toggleWorkingTree) }}, Keys: keys("Command+Shift+W")}},
 	}
 }
 

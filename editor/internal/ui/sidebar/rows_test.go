@@ -21,9 +21,17 @@ type testWindow struct {
 	explored []string
 }
 
-func (window *testWindow) Hidden(*project.Project) bool { return false }
-func (window *testWindow) ShowEveryProject()            {}
-func (window *testWindow) ListEveryFile()               {}
+func (window *testWindow) ListEveryFile() {}
+
+// everyProject is projects all in sight and searched, with no changed files to step through.
+type everyProject struct{}
+
+func (everyProject) Hidden(*project.Project) bool            { return false }
+func (everyProject) ShowEveryProject()                       {}
+func (everyProject) Shows(workspace.FileReference) bool      { return true }
+func (everyProject) Searchable(int) bool                     { return true }
+func (everyProject) ChangedFiles() []workspace.FileReference { return nil }
+func (everyProject) Relist()                                 {}
 
 func (window *testWindow) OpenFile(file workspace.FileReference) {
 	window.opened = append(window.opened, file)
@@ -54,7 +62,7 @@ func testModels(projects []*project.Project) pane.Models {
 	opened := workspace.New("", true)
 	opened.Projects = projects
 	appearance := theme.NewAppearance(nil, "", true, nil, "", nil)
-	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{},
+	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{}, Projects: everyProject{},
 		Keyboard: &pane.Keyboard{Covered: func() bool { return false }, Binding: func(id string) shortcut.Binding {
 			return shortcut.Binding{Action: action.Action{ID: id, Description: id}}
 		}}}

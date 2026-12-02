@@ -29,8 +29,6 @@ const (
 
 // Window is what the finder needs from the window it opens over.
 type Window interface {
-	// Searchable tells whether the content search looks in a project: read, shown and entered, if any.
-	Searchable(project int) bool
 	// OpenAt opens a file at a line, shows it in the sidebar and gives it the keyboard.
 	OpenAt(file workspace.FileReference, line int)
 }

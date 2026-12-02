@@ -11,9 +11,9 @@ import (
 
 // Models are what the panes read and act on, handed to each pane when it is made, as Zed hands each
 // view its model: the workspace open, the queue slow work runs on, how the window looks, the keys
-// of the frame, the note at the bottom, where the keyboard goes and which file is open. A pane
-// reads them through these pointers, so it sees each change at once, and the window passes no
-// call through to them.
+// of the frame, the note at the bottom, where the keyboard goes, which file is open and which
+// projects are in sight. A pane reads them through these pointers, so it sees each change at
+// once, and the window passes no call through to them.
 type Models struct {
 	Workspace  *workspace.Workspace
 	Work       *work.Queue
@@ -22,4 +22,5 @@ type Models struct {
 	Toast      *Toast
 	Keyboard   *Keyboard
 	Opened     *Opened
+	Projects   Projects
 }

@@ -28,6 +28,8 @@ type Uses struct {
 	// Mentions finds the probable uses before their servers answer; nil shows none.
 	Mentions Mentions
 	host     Host
+	// projects tells which projects are searched: read, shown and in scope
+	projects pane.Projects
 	// servers are the language servers each place is checked with
 	servers *fleet.Fleet
 	// viewer has the file open, whose unsaved lines are read as they are
@@ -46,7 +48,7 @@ type Uses struct {
 // It reads the lines of the file the viewer has open as they are, and says in waiting which server
 // a search waits for.
 func NewUses(host Host, models pane.Models, servers *fleet.Fleet, view *viewer.Viewer, waiting *navigation.Waiting) Uses {
-	return Uses{host: host, servers: servers, viewer: view, toast: models.Toast, waiting: waiting,
+	return Uses{host: host, projects: models.Projects, servers: servers, viewer: view, toast: models.Toast, waiting: waiting,
 		workspace: models.Workspace, work: models.Work}
 }
 

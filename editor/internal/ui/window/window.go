@@ -128,9 +128,9 @@ type Window struct {
 	settings Settings
 	// workspace is what is open: the folders, their projects and bases, the documents read
 	workspace workspace.Workspace
-	// files are the files the finder can open and the changed ones, in the sidebar's order
-	files listing
-	work  *work.Queue
+	// projects opens and reads the projects, and keeps what is in sight of them
+	projects projects
+	work     *work.Queue
 	// pluginMenu is what plugins add to the menu: their actions, and the pull requests to review
 	pluginMenu pluginmenu.Menu
 
@@ -194,8 +194,6 @@ type Window struct {
 	// edits keeps the edits of the file open safe
 	edits   edits
 	servers *fleet.Fleet
-	// serversWrote is what servers wrote in the repositories, kept across starts of the reader
-	serversWrote *serverfiles.Record
 }
 
 // New makes a reader for these settings, with its modes in the rail's order, then the plugins':
@@ -213,20 +211,24 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 	}
 	application.workspace.Documents.SetMegabytes(chosen.DocumentMegabytes)
 	application.models = pane.Models{Workspace: &application.workspace, Work: application.work, Appearance: &application.appearance,
-		Keys: &application.keys, Toast: &application.toast, Keyboard: &application.keyboard, Opened: &application.opened}
+		Keys: &application.keys, Toast: &application.toast, Keyboard: &application.keyboard, Opened: &application.opened, Projects: &application.projects}
 	application.opened = pane.Opened{Unsaved: func() bool { return application.viewer.Editing.Unsaved() },
 		Shown: func() (workspace.FileReference, bool) {
 			return application.viewer.Reference, application.viewer.IsOpen()
 		}}
 	application.keyboard.Covered = func() bool { return application.settingsScreen.Open || application.overlays.anyOpen() }
 	application.keyboard.Binding = func(id string) shortcut.Binding { return bindingOf(&application.commands, id) }
-	application.finder = finder.New(application.models, &application.files.candidates)
+	application.finder = finder.New(application.models, &application.projects.files.candidates)
 	application.pluginMenu = pluginmenu.New(application.models, application, &application.viewer, chosen.Plugins)
-	application.serversWrote = serverfiles.Open(chosen.ServersWrote)
-	application.servers = fleet.New(fleet.Settings{Table: chosen.Servers, Written: application.serversWrote, Data: chosen.ServerData, Import: chosen.Import},
-		fleet.Models{Workspace: &application.workspace, InSight: func(project *project.Project) bool { return !application.Hidden(project) }, Toast: application.toast.Say}, application.work, wake)
+	written := serverfiles.Open(chosen.ServersWrote)
+	application.servers = fleet.New(fleet.Settings{Table: chosen.Servers, Written: written, Data: chosen.ServerData, Import: chosen.Import},
+		fleet.Models{Workspace: &application.workspace, InSight: func(project *project.Project) bool { return !application.projects.Hidden(project) }, Toast: application.toast.Say}, application.work, wake)
+	application.projects = projects{workspace: &application.workspace, work: application.work, servers: application.servers,
+		serversWrote: written, marked: plugins.VersionControls(chosen.Plugins), sidebar: &application.sidebar, finder: &application.finder,
+		folder: &application.folder, viewer: &application.viewer, edits: &application.edits, toast: &application.toast, keyboard: &application.keyboard,
+		chooseFolder: chosen.ChooseFolder, reopen: application.OpenFile}
 	application.serversPanel = servers.New(application.models, application.servers)
-	application.base = baseChoice{workspace: &application.workspace, reload: application.reload, reloadAll: application.reloadAll, relist: application.projectsChanged}
+	application.base = baseChoice{workspace: &application.workspace, reload: application.projects.reload, reloadAll: application.projects.reloadAll, relist: application.projects.changed}
 	application.overlays = overlaysOf(application)
 	application.uses = usesearch.NewUses(application, application.models, application.servers, &application.viewer, &application.waiting)
 	application.uses.Libraries, application.uses.Mentions = chosen.Libraries, chosen.Mentions
@@ -247,7 +249,7 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 	application.viewer = viewer.New(application.models) // before the modes: the one on gives it its page
 	application.edits = edits{viewer: &application.viewer, workspace: &application.workspace, toast: &application.toast,
 		readOnly: &application.keyboard.ReadOnly, readOnlyHint: func() string { return application.keyboard.Binding("read-only").Hint() },
-		reload: application.reload, reopen: application.OpenFile}
+		reload: application.projects.reload, reopen: application.OpenFile}
 	application.viewer.Navigator = application.navigator
 	application.viewer.StatusShown = application.sidebar.ShowsStatus
 	application.startModes(modes, chosen.Mode)
@@ -258,7 +260,7 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 		application.viewer.Editing.ColourPause = 0 // one frame, or a test: colour at once
 		application.viewer.HoverPause = 0
 	}
-	application.openFolders(chosen.Folders)
+	application.projects.open(chosen.Folders)
 	if chosen.Open != "" {
 		application.openByLabel(chosen.Open)
 	}

@@ -8,14 +8,6 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// toggleWorkingTree counts the changes not committed yet, or the commits only; the files are read
-// again, from disk or from the last commit.
-func (application *Window) toggleWorkingTree() {
-	counted := application.workspace.ToggleWorkingTree()
-	application.reloadAll()
-	application.toast.Say(workingTreeNote(counted))
-}
-
 func workingTreeNote(on bool) string {
 	if on {
 		return "Counting the changes not committed yet"

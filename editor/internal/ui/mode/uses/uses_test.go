@@ -25,14 +25,10 @@ type window struct {
 	revealed []mode.Use
 }
 
-func (fake *window) Hidden(*project.Project) bool            { return false }
-func (fake *window) ChangedFiles() []workspace.FileReference { return nil }
-func (fake *window) Shows(workspace.FileReference) bool      { return true }
-func (fake *window) Reveal(workspace.FileReference)          {}
+func (fake *window) Reveal(workspace.FileReference) {}
 func (fake *window) Target() (workspace.FileReference, bool, bool) {
 	return workspace.FileReference{}, false, false
 }
-func (fake *window) Relist() {}
 func (fake *window) OwnBinding(id string) shortcut.Binding {
 	return shortcut.Binding{Action: action.Action{ID: id, Description: id}}
 }
@@ -41,6 +37,16 @@ func (fake *window) RevealLine(file workspace.FileReference, line int) {
 }
 
 func (fake *window) SearchUsesAgain() {}
+
+// everyProject is projects all in sight and searched, with no changed files to step through.
+type everyProject struct{}
+
+func (everyProject) Hidden(*project.Project) bool            { return false }
+func (everyProject) ShowEveryProject()                       {}
+func (everyProject) Shows(workspace.FileReference) bool      { return true }
+func (everyProject) Searchable(int) bool                     { return true }
+func (everyProject) ChangedFiles() []workspace.FileReference { return nil }
+func (everyProject) Relist()                                 {}
 
 // UsersOf says the Keeper class is used by quay's Dock, twice, and lighthouse's Lens.
 func (fake *window) UsersOf(use mode.Use, done func(string, []mode.Use)) bool {
@@ -58,7 +64,7 @@ func models(projects []*project.Project) pane.Models {
 	opened := workspace.New("", true)
 	opened.Projects = projects
 	appearance := theme.NewAppearance(nil, theme.BuiltIn()[0].Name, true, nil, "", nil)
-	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{}}
+	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{}, Projects: everyProject{}}
 }
 
 // lamps is the uses mode with the uses of Lamp in three projects, harbour with changes.

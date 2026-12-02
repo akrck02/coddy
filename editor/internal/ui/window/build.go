@@ -74,7 +74,7 @@ func (application *Window) buildPanes(context *ui.Context) {
 		case application.folder.Shown:
 			application.folder.Build(context)
 		default:
-			application.viewer.Build(context, application)
+			application.viewer.Build(context, &application.projects)
 		}
 	})
 }
@@ -130,7 +130,7 @@ func (all overlays) anyOpen() bool {
 
 // buildStatusBar says where the development stands, with the facts of this frame.
 func (application *Window) buildStatusBar(context *ui.Context) {
-	facts := statusbar.Facts{Loading: application.workspace.Reading(), ChangedFiles: len(application.files.changed),
+	facts := statusbar.Facts{Loading: application.workspace.Reading(), ChangedFiles: len(application.projects.files.changed),
 		ChangedProjects: projectsWithChanges(application.workspace.Projects), Projects: len(application.workspace.Projects),
 		CommitsOnly: !application.workspace.WorkingTree, ReadOnly: application.keyboard.ReadOnly}
 	facts.Progress = application.progress()
@@ -175,7 +175,7 @@ func (application *Window) buildTitleBar(context *ui.Context) {
 	case titlebar.ToggleStatus:
 		application.sidebar.HidesStatus = !application.sidebar.HidesStatus
 	case titlebar.CloseAll:
-		application.closeAll()
+		application.projects.closeAll()
 	}
 }
 

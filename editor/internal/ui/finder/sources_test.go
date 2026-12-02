@@ -24,7 +24,15 @@ type fakeWindow struct {
 	openedLine int
 }
 
-func (window *fakeWindow) Searchable(project int) bool { return true }
+// everyProject is projects all in sight and searched, with no changed files to step through.
+type everyProject struct{}
+
+func (everyProject) Hidden(*project.Project) bool            { return false }
+func (everyProject) ShowEveryProject()                       {}
+func (everyProject) Shows(workspace.FileReference) bool      { return true }
+func (everyProject) Searchable(int) bool                     { return true }
+func (everyProject) ChangedFiles() []workspace.FileReference { return nil }
+func (everyProject) Relist()                                 {}
 
 func (window *fakeWindow) OpenAt(file workspace.FileReference, line int) {
 	window.opened, window.openedLine = file, line
@@ -48,7 +56,7 @@ func newFakeWindow(test *testing.T) *fakeWindow {
 	opened.Projects = []*project.Project{{Name: "lighthouse", Path: folder, Control: git.Control}}
 	appearance := theme.NewAppearance(nil, "", true, nil, "", nil)
 	return &fakeWindow{
-		models: pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{}},
+		models: pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{}, Projects: everyProject{}},
 		candidates: []Candidate{
 			{Project: 0, Path: "lamp.go", Label: "lighthouse/lamp.go"},
 			{Project: 0, Path: "tower.md", Label: "lighthouse/tower.md"},

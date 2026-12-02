@@ -53,7 +53,7 @@ func (uses *Uses) FindUses(question navigation.Question) {
 func (uses *Uses) inSightProjects() []*project.Project {
 	var projects []*project.Project
 	for index, each := range uses.workspace.Projects {
-		if uses.host.Searchable(index) {
+		if uses.projects.Searchable(index) {
 			projects = append(projects, each)
 		}
 	}
