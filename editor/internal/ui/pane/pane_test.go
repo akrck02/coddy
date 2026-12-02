@@ -94,3 +94,27 @@ func TestOnlyTheFileShownIsOpenedOrUnsaved(test *testing.T) {
 		test.Error("a file is opened while the viewer shows none")
 	}
 }
+
+// twentyRows is a list of 20 rows of 10 pixels, placed to show ten of them.
+func twentyRows() Scroller {
+	list := Scroller{RowHeight: 10, Count: 20}
+	list.Place(draw2d.Rectangle{Width: 200, Height: 100})
+	return list
+}
+
+func TestAPageDownKeepsTheLastTwoRowsInSight(test *testing.T) {
+	list := twentyRows()
+	list.ScrollPages(1)
+	if list.Offset != 80 {
+		test.Errorf("a page down scrolled %v pixels, want 80: ten rows less the two read on from", list.Offset)
+	}
+}
+
+func TestARowAlreadyAtTheMarkerIsNotSteppedToAgain(test *testing.T) {
+	list := twentyRows()
+	list.Offset = 60 // the marker, a third down, is on row 9
+	list.StepTo([]int{9}, 1)
+	if list.Offset != 60 {
+		test.Errorf("stepping on from the only row at the marker moved the list to %v, want it left at 60", list.Offset)
+	}
+}
