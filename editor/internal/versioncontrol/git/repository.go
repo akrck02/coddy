@@ -25,7 +25,7 @@ var baseCandidates = []string{
 	"origin/main", "origin/master", "main", "master", "origin/develop", "develop",
 }
 
-// DefaultBase is the remote's default branch when known, or else the first baseCandidate that exists.
+// DefaultBase is the remote's default branch when known, or else the first of baseCandidates that exists.
 func (control) DefaultBase(repository string) (string, error) {
 	if remoteHead, err := runText(repository, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"); err == nil && remoteHead != "" {
 		return remoteHead, nil

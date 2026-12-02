@@ -32,7 +32,7 @@ type Row struct {
 }
 
 // Rebuild lays the projects out as rows, keeping the selected row on the same thing.
-func (sidebar *Sidebar) Rebuild(window Window) {
+func (sidebar *Sidebar) Rebuild() {
 	var previous Row
 	hadSelection := sidebar.Selected >= 0 && sidebar.Selected < len(sidebar.Rows)
 	if hadSelection {
@@ -41,7 +41,7 @@ func (sidebar *Sidebar) Rebuild(window Window) {
 	if sidebar.Entered != "" && sidebar.models.Workspace.ProjectIndex(sidebar.Entered) < 0 {
 		sidebar.Entered = "" // the project was closed
 	}
-	sidebar.Rows = sidebar.listed.rows(window, sidebar.Entered, sidebar.Rows)
+	sidebar.Rows = sidebar.listed.rows(sidebar.Entered, sidebar.Rows)
 	sidebar.Stale = false
 	sidebar.list.Count = len(sidebar.Rows)
 	sidebar.decorations = sidebar.listed.decorations(sidebar.Rows, sidebar.ShowsStatus(), sidebar.decorations)

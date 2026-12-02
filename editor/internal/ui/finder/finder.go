@@ -1,5 +1,6 @@
-// Package finder finds a file by its name or by a text it holds, in any project, and opens it
-// at the line found.
+// Package finder finds a file by its name or by a text it holds, in any project, or lists the uses
+// of a name a language server found, and opens what is chosen at its line. Each of these is a
+// source behind one panel: what a source finds changes, the field, the list and the keys do not.
 package finder
 
 import (
@@ -18,7 +19,7 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// Scope is what the finder searches: the names of the files, or what they hold.
+// Scope is what the finder searches: the names of the files, what they hold, or the uses of a name.
 type Scope int
 
 const (
@@ -33,7 +34,7 @@ type Window interface {
 	OpenAt(file workspace.FileReference, line int)
 }
 
-// Finder finds a file by part of its name or a text it holds, in any project, and opens it at the line.
+// Finder finds a file by part of its name, a text it holds or a use of a name, and opens it at the line.
 type Finder struct {
 	models pane.Models
 	// candidates are every file the names search can find

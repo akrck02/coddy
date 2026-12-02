@@ -100,7 +100,7 @@ func (cache *treeCache) forgetAll() {
 
 // findNesting finds the plain folders whose trees hold projects found in them; a list of changes,
 // chosen files or a filter lists those projects at the top instead, as it is not about places.
-func (listed *lister) findNesting(window Window) {
+func (listed *lister) findNesting() {
 	clear(listed.nesting)
 	if listed.powers.chooser != nil || listed.changesOnly() || listed.filter != "" {
 		return

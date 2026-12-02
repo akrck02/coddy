@@ -75,7 +75,7 @@ func newTestSidebar(projects ...*project.Project) (*Sidebar, *testWindow) {
 	models.Opened = &pane.Opened{Shown: window.lastOpened, Unsaved: func() bool { return false }}
 	sidebar := New(models, nil)
 	sidebar.SetListing(everyFile{})
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	return &sidebar, window
 }
 
@@ -105,10 +105,10 @@ func TestALoneProjectListsItsFoldersBeforeItsFiles(test *testing.T) {
 }
 
 func TestAFolderOpenedByHandStaysOpenAfterTheRowsAreMadeAgain(test *testing.T) {
-	sidebar, window := newTestSidebar(lighthouse())
+	sidebar, _ := newTestSidebar(lighthouse())
 	sidebar.SetExpanded(sidebar.Rows[2], true) // src
-	sidebar.Rebuild(window)
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
+	sidebar.Rebuild()
 	got := fmt.Sprint(labels(sidebar.Rows))
 	if want := "[lighthouse docs src lamp.go wick.go README.md]"; got != want {
 		test.Errorf("the rows are %s, want %s", got, want)
@@ -121,16 +121,16 @@ func TestOpeningAFolderShowsWhatItHolds(test *testing.T) {
 	if len(window.explored) != 1 || window.explored[0] != "0:docs" {
 		test.Errorf("activating docs explored %v, want [0:docs]", window.explored)
 	}
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	if !sidebar.Rows[1].Expanded {
 		test.Error("activating a closed folder leaves it closed")
 	}
 }
 
 func TestTheFilterListsOnlyTheFilesWhosePathHoldsEachWord(test *testing.T) {
-	sidebar, window := newTestSidebar(lighthouse(), harbour())
+	sidebar, _ := newTestSidebar(lighthouse(), harbour())
 	sidebar.SetFilter("SRC la")
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	got := fmt.Sprint(labels(sidebar.Rows))
 	if want := "[lighthouse src lamp.go]"; got != want {
 		test.Errorf("filtered by \"SRC la\", the rows are %s, want %s", got, want)
@@ -138,9 +138,9 @@ func TestTheFilterListsOnlyTheFilesWhosePathHoldsEachWord(test *testing.T) {
 }
 
 func TestAFilterThatNamesAProjectListsItWhole(test *testing.T) {
-	sidebar, window := newTestSidebar(lighthouse(), harbour())
+	sidebar, _ := newTestSidebar(lighthouse(), harbour())
 	sidebar.SetFilter("harb")
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	got := fmt.Sprint(labels(sidebar.Rows))
 	if want := "[harbour]"; got != want {
 		test.Errorf("filtered by \"harb\", the rows are %s, want %s", got, want)
@@ -148,10 +148,10 @@ func TestAFilterThatNamesAProjectListsItWhole(test *testing.T) {
 }
 
 func TestTheSelectionStaysOnTheSameRowWhenRowsAppearAboveIt(test *testing.T) {
-	sidebar, window := newTestSidebar(lighthouse())
+	sidebar, _ := newTestSidebar(lighthouse())
 	sidebar.Selected = 3 // README.md
 	sidebar.SetExpanded(sidebar.Rows[1], true)
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	if row, _ := sidebar.SelectedRow(); row.Label != "README.md" {
 		test.Errorf("after docs opened, the selection is on %q, want README.md", row.Label)
 	}
@@ -175,28 +175,28 @@ func TestMovingTheSelectionStopsAtTheEndsAndShowsTheFile(test *testing.T) {
 func TestStepsBackCloseAFolderThenGoToItsParent(test *testing.T) {
 	sidebar, window := newTestSidebar(lighthouse())
 	sidebar.SetExpanded(sidebar.Rows[2], true) // src
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	sidebar.Selected = 3 // lamp.go
 	sidebar.CollapseSelected(window)
 	if row, _ := sidebar.SelectedRow(); row.Label != "src" {
 		test.Fatalf("a step back from lamp.go selects %q, want src", row.Label)
 	}
 	sidebar.CollapseSelected(window)
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	if sidebar.Rows[2].Expanded {
 		test.Error("a step back on an open folder leaves it open")
 	}
 }
 
 func TestTheHeaderIsTheListingsWordsMadeWithTheRows(test *testing.T) {
-	sidebar, window := newTestSidebar(lighthouse())
+	sidebar, _ := newTestSidebar(lighthouse())
 	sidebar.SetListing(everyFile{header: "3 of 7 viewed"})
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	if sidebar.header != "3 of 7 viewed" {
 		test.Errorf("the header is %q, want the listing's words", sidebar.header)
 	}
 	sidebar.SetListing(Listing(statusListing{}))
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	if sidebar.header != "" {
 		test.Errorf("a listing without words has the header %q", sidebar.header)
 	}
@@ -208,7 +208,7 @@ func TestTheTreesKeptPerFilterStayWithinTheirBound(test *testing.T) {
 	for _, letter := range "lamp of the lighthouse" {
 		typed += string(letter)
 		sidebar.SetFilter(typed)
-		sidebar.Rebuild(window)
+		sidebar.Rebuild()
 	}
 	filtered := 0
 	for key := range sidebar.listed.trees.folders {
@@ -220,7 +220,7 @@ func TestTheTreesKeptPerFilterStayWithinTheirBound(test *testing.T) {
 		test.Errorf("after typing a filter, %d filtered trees are kept, more than %d", filtered, most)
 	}
 	sidebar.SetFilter("lamp")
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	if got := fmt.Sprint(labels(sidebar.Rows)); got != "[lighthouse src lamp.go]" {
 		test.Errorf("after the trees were forgotten, \"lamp\" lists %s", got)
 	}

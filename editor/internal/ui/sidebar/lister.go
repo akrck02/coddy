@@ -83,12 +83,12 @@ func (listed *lister) decorations(rows []Row, showsStatus bool, decorations []De
 }
 
 // rows lists the projects, or the content of the project entered alone, after rows[:0]; the
-// window says which projects it hides.
-func (listed *lister) rows(window Window, entered string, rows []Row) []Row {
-	listed.findNesting(window)
+// projects' model says which are hidden.
+func (listed *lister) rows(entered string, rows []Row) []Row {
+	listed.findNesting()
 	rows = rows[:0]
 	if entered == "" {
-		return listed.addEveryProject(window, rows)
+		return listed.addEveryProject(rows)
 	}
 	for index, project := range listed.workspace.Projects {
 		if project.Path == entered {
@@ -99,7 +99,7 @@ func (listed *lister) rows(window Window, entered string, rows []Row) []Row {
 }
 
 // addEveryProject lists each project not hidden, with its content when expanded, and the hidden count.
-func (listed *lister) addEveryProject(window Window, rows []Row) []Row {
+func (listed *lister) addEveryProject(rows []Row) []Row {
 	hidden := 0
 	for _, index := range listed.projectOrder() {
 		project := listed.workspace.Projects[index]
@@ -263,12 +263,12 @@ func (listed *lister) setOpen(project int, path string, open bool) {
 
 // expandTo opens a project's folders around a path and returns the deepest folder row holding it;
 // a chain of lone folders is one row, and a plain folder nesting the project opens first.
-func (listed *lister) expandTo(window Window, project int, path string) string {
-	listed.findNesting(window)
+func (listed *lister) expandTo(project int, path string) string {
+	listed.findNesting()
 	if model := listed.workspace.Projects[project]; listed.nesting[model.Root] {
 		root := listed.workspace.ProjectIndex(model.Root)
 		place, _ := filepath.Rel(model.Root, model.Path) // a project nested is inside its root
-		listed.expandTo(window, root, filepath.ToSlash(place))
+		listed.expandTo(root, filepath.ToSlash(place))
 	}
 	listed.setOpen(project, "", true)
 	folder, row := listed.tree(project), ""

@@ -7,8 +7,8 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// BuildButtons are the ways to show the file open in a view: its language, Markdown formatted or not, and
-// while reviewing a changed file, its changes' controls.
+// BuildButtons are the ways to show the file open in a view: its language, Markdown formatted or
+// not, and while reviewing a changed file, its changes' controls, the mode's marker among them.
 func BuildButtons(context *ui.Context, marker viewer.Marker, keyboard *pane.Keyboard, view *viewer.Viewer, compact, reviewing bool) {
 	document := view.Document
 	if document == nil {
@@ -73,7 +73,7 @@ func buildViewButtons(context *ui.Context, marker viewer.Marker, keyboard *pane.
 	}
 }
 
-// buildHunkArrows goes to the previous or the next run of changes, as [ and ] do.
+// buildHunkArrows goes to the previous or the next run of changes: the same actions as their keys.
 func buildHunkArrows(context *ui.Context, keyboard *pane.Keyboard) {
 	previous, next := keyboard.Binding("previous-change"), keyboard.Binding("next-change")
 	previous.Icon, next.Icon = "chevron-up", "chevron-down"

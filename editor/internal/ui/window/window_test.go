@@ -202,7 +202,7 @@ func addUntouchedRepository(test *testing.T, folder string) {
 }
 
 func sidebarShows(application *Window, label string) bool {
-	application.sidebar.Rebuild(application)
+	application.sidebar.Rebuild()
 	for _, row := range application.sidebar.Rows {
 		if row.Label == label {
 			return true
@@ -296,7 +296,7 @@ func TestEnteringAProjectListsOnlyItsTree(test *testing.T) {
 	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true})
 	window := newWindow(test, application)
 	tree := &application.sidebar
-	tree.Rebuild(application)
+	tree.Rebuild()
 	for index, row := range tree.Rows {
 		if row.Kind == sidebar.ProjectRow && row.Label == "lighthouse" {
 			tree.Selected = index

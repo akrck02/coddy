@@ -18,8 +18,8 @@ func (sidebar *Sidebar) RevealFile(window Window, reference workspace.FileRefere
 	if sidebar.listed.listing.ChangesOnly() && !changed {
 		window.ListEveryFile()
 	}
-	sidebar.listed.expandTo(window, reference.Project, reference.Path)
-	sidebar.Rebuild(window)
+	sidebar.listed.expandTo(reference.Project, reference.Path)
+	sidebar.Rebuild()
 	sidebar.selectRow(FileRow, reference.Project, reference.Path)
 }
 
@@ -32,12 +32,12 @@ func (sidebar *Sidebar) RevealFolder(window Window, project int, folder string) 
 	if sidebar.Entered != "" && sidebar.Entered != sidebar.models.Workspace.Projects[project].Path {
 		sidebar.Entered = ""
 	}
-	row := sidebar.listed.expandTo(window, project, folder)
+	row := sidebar.listed.expandTo(project, folder)
 	kind := FolderRow
 	if row == "" {
 		kind = ProjectRow
 	}
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	if sidebar.selectRow(kind, project, row) {
 		return
 	}
@@ -47,7 +47,7 @@ func (sidebar *Sidebar) RevealFolder(window Window, project int, folder string) 
 	if sidebar.listed.listing.ChangesOnly() {
 		window.ListEveryFile()
 	}
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	sidebar.selectRow(kind, project, row)
 }
 
@@ -104,15 +104,16 @@ func (sidebar *Sidebar) SelectRow(window Window, index int) {
 // PageRows is how many rows the sidebar shows at once, which a page key moves by.
 func (sidebar *Sidebar) PageRows() int { return sidebar.list.PageRows() }
 
-// ExpandSelected opens the selected folder, or goes into it when it is open.
+// ExpandSelected opens the selected project or folder, or selects its first row when it is open.
 func (sidebar *Sidebar) ExpandSelected(window Window) {
-	sidebar.expandOrEnter()
+	sidebar.expandOrStepIn()
 	sidebar.selectionMoved(window)
 }
 
-// CollapseSelected closes the selected folder, or goes to its parent when it is closed.
+// CollapseSelected closes the selected project or folder, or selects the row holding it when it is
+// closed or a file.
 func (sidebar *Sidebar) CollapseSelected(window Window) {
-	sidebar.collapseOrLeave()
+	sidebar.collapseOrStepOut()
 	sidebar.selectionMoved(window)
 }
 
@@ -161,8 +162,9 @@ func (sidebar *Sidebar) SelectedRow() (Row, bool) {
 	return sidebar.Rows[sidebar.Selected], true
 }
 
-// expandOrEnter opens the selected project or folder, or steps into it when it is open.
-func (sidebar *Sidebar) expandOrEnter() {
+// expandOrStepIn opens the selected project or folder, or steps to its first row when it is open.
+// It is not Enter, which lists a project alone.
+func (sidebar *Sidebar) expandOrStepIn() {
 	row := sidebar.Rows[sidebar.Selected]
 	if row.Kind != ProjectRow && row.Kind != FolderRow {
 		return
@@ -176,8 +178,9 @@ func (sidebar *Sidebar) expandOrEnter() {
 	}
 }
 
-// collapseOrLeave closes the selected project or folder, or steps out to the row holding it.
-func (sidebar *Sidebar) collapseOrLeave() {
+// collapseOrStepOut closes the selected project or folder, or steps out to the row holding it. It
+// is not Leave, which lists every project again.
+func (sidebar *Sidebar) collapseOrStepOut() {
 	row := sidebar.Rows[sidebar.Selected]
 	if (row.Kind == ProjectRow || row.Kind == FolderRow) && row.Expanded {
 		sidebar.SetExpanded(row, false)

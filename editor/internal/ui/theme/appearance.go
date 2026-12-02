@@ -50,7 +50,7 @@ func (appearance *Appearance) Theme() Theme { return appearance.theme }
 // IconThemes are the icon themes to choose from.
 func (appearance *Appearance) IconThemes() []icontheme.Theme { return appearance.iconThemes }
 
-// icontheme.Theme is the icon theme chosen, nil for Lucide's.
+// IconTheme is the icon theme chosen, nil for Lucide's.
 func (appearance *Appearance) IconTheme() *icontheme.Theme { return appearance.iconTheme }
 
 // Look is the theme chosen's look, its files and folders drawn with the icon theme chosen, if any.

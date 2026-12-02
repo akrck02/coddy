@@ -16,6 +16,7 @@ type Keys struct {
 // KeysOf answers for the input of one frame; nil is a frame with no input yet.
 func KeysOf(state *input.State) Keys { return Keys{state: state} }
 
+// Pressed tells whether a key went down in this frame.
 func (keys Keys) Pressed(key input.Key) bool { return keys.state != nil && keys.state.Pressed(key) }
 
 // PressedTwice is pressed a second time in a row, quickly, with no other key between.
@@ -26,16 +27,19 @@ func (keys Keys) PressedTwice(key input.Key) bool {
 // Typed is pressed, and again while the key is held down: for moving through rows.
 func (keys Keys) Typed(key input.Key) bool { return keys.state != nil && keys.state.Typed(key) }
 
+// Down tells whether a key is held down.
 func (keys Keys) Down(key input.Key) bool { return keys.state != nil && keys.state.Down(key) }
 
 // Command tells whether the Command key (or Control, off a Mac) is held.
 func (keys Keys) Command() bool { return keys.Down(input.KeySuper) || keys.Down(input.KeyControl) }
 
+// Shift tells whether Shift is held.
 func (keys Keys) Shift() bool { return keys.Down(input.KeyShift) }
 
 // Alt tells whether Alt (Option on a Mac) is held.
 func (keys Keys) Alt() bool { return keys.Down(input.KeyAlt) }
 
+// Clicked tells whether the left button was pressed in this frame.
 func (keys Keys) Clicked() bool {
 	return keys.state != nil && keys.state.ButtonPressed(input.MouseLeft)
 }
@@ -48,8 +52,11 @@ func (keys Keys) Clicks() int {
 	return keys.state.Clicks(input.MouseLeft)
 }
 
+// Holding tells whether the left button is held down, as while dragging.
 func (keys Keys) Holding() bool { return keys.state != nil && keys.state.Button(input.MouseLeft) }
 
+// Wheel is how far the wheel or trackpad scrolled in this frame, sideways and up or down; Shift
+// turns a mouse wheel sideways.
 func (keys Keys) Wheel() (horizontal, vertical float32) {
 	if keys.state == nil {
 		return 0, 0
@@ -61,6 +68,7 @@ func (keys Keys) Wheel() (horizontal, vertical float32) {
 	return horizontal, vertical
 }
 
+// TypedText is the characters typed in this frame, in order.
 func (keys Keys) TypedText() string {
 	if keys.state == nil {
 		return ""

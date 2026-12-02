@@ -10,7 +10,7 @@ import (
 
 // presentation is one way to show a file, chosen when the mode or file changes, not while painting.
 type presentation interface {
-	// layOut works out the rows to show and the runs ] and [ step to.
+	// layOut works out the rows to show and the runs (Hunks) the next and previous change step to.
 	layOut(view *Viewer)
 	// showsRows tells whether it shows rows of a diff, folds among them, rather than the file's lines.
 	showsRows() bool
@@ -47,7 +47,7 @@ func presentationFor(mode Mode, shown *document.Document) presentation {
 // wholeFilePresentation shows the file as it is now, marking in the gutter the lines that changed.
 type wholeFilePresentation struct{}
 
-// layOut steps ] and [ from one run of marked lines to the next.
+// layOut finds where each run of marked lines starts, for the next and previous change to step to.
 func (wholeFilePresentation) layOut(view *Viewer) {
 	view.Added, view.Gone, view.Marks = countChanges(view.Document)
 	for number := 1; number <= len(linesOf(view.Document)); number++ {

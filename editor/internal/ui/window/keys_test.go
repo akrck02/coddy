@@ -82,7 +82,7 @@ func typeText(window *uitest.Window, text string) {
 // selectRow selects the sidebar's row with this label.
 func selectRow(test *testing.T, application *Window, label string) {
 	test.Helper()
-	application.sidebar.Rebuild(application)
+	application.sidebar.Rebuild()
 	for index, row := range application.sidebar.Rows {
 		if row.Label == label {
 			application.sidebar.Selected = index
@@ -341,7 +341,7 @@ func selectedLabel(application *Window) string {
 
 // expanded tells whether the row of a name is open, as the sidebar lists it now.
 func expanded(application *Window, label string) bool {
-	application.sidebar.Rebuild(application)
+	application.sidebar.Rebuild()
 	for _, row := range application.sidebar.Rows {
 		if row.Label == label {
 			return row.Expanded

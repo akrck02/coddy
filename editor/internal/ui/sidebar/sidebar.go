@@ -1,5 +1,6 @@
-// Package sidebar is the tree pane: the projects open, their folders and files, the one selected,
-// and the keys that move through them.
+// Package sidebar is the tree pane: the projects open, their folders and files as rows, the row
+// selected, and the marks a mode adds to them. It binds no key of its own: the window's actions move
+// the selection through its methods (MoveSelection, ExpandSelected…), so a profile can change them.
 package sidebar
 
 import (
@@ -43,7 +44,7 @@ type LeftOuter interface {
 	Open()
 }
 
-// Sidebar is the tree pane: the rows listed, the one selected, and what was opened by hand.
+// Sidebar is the tree pane: the rows listed, the one selected, and what is painted on them.
 type Sidebar struct {
 	models pane.Models
 	// Declarations names files by what they declare; nil names them by their file names
@@ -99,7 +100,7 @@ const (
 // Build adds the sidebar: a header naming the mode, and the rows.
 func (sidebar *Sidebar) Build(context *ui.Context, window Window) {
 	if sidebar.Stale {
-		sidebar.Rebuild(window)
+		sidebar.Rebuild()
 	}
 	palette := context.Theme
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow()}, ui.Look{Fill: palette.Surface}, func() {

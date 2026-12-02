@@ -1,5 +1,6 @@
-// Package viewer is the view of one file both modes share: its text, as the changes or as the
-// whole file, with a gutter, folds and marks, and the buttons that choose how it shows.
+// Package viewer is the view of one file that every mode shows: its text whole, as its changes or
+// as the uses of a name, with a gutter, folds and marks, and its edits. The name above it and the
+// buttons that choose how it shows are the title package's.
 package viewer
 
 import (
@@ -33,7 +34,7 @@ type Window interface {
 	OpenFolder()
 }
 
-// Marker is a window that puts a button of its own in the header for a file, such as Viewed.
+// Marker is a mode that puts a button of its own beside a file's name, such as the review's Viewed.
 type Marker interface {
 	// FileButton is the button for a file, if it has one; Press presses it, moveOn going on to
 	// the next file.
@@ -49,7 +50,7 @@ type Navigator interface {
 	Hover(place Place, resting bool)
 }
 
-// Button is a button a mode adds to the header, such as Viewed.
+// Button is a button a mode adds beside a file's name, such as Viewed.
 type Button struct {
 	Icon, Tip string
 	On        bool
@@ -165,8 +166,9 @@ func (view *Viewer) Start(reference workspace.FileReference, project *project.Pr
 	view.layOut()
 }
 
-// Show puts a file's text in the view once it has been read: as its diff when showChanges asks for
-// it and the file changed, whole otherwise.
+// Show puts a file's text in the view once it has been read: as its uses when it has some, as its
+// diff when showChanges asks for it and the file changed, whole otherwise. The same file read
+// again keeps how it shows.
 func (view *Viewer) Show(document *document.Document, showChanges bool) {
 	keepPlace := view.reopening || (view.Document != nil && view.Document.Path == document.Path)
 	view.reopening = false
@@ -213,8 +215,8 @@ func (view *Viewer) Reopen(path string, open func(file workspace.FileReference))
 	}
 }
 
-// Build adds the file's text (the title package names it and offers its buttons in the window's bar), or how to
-// start when no file is open, unless Page has something of its own to show.
+// Build adds the file's text, or how to start when no file is open, unless Page has something of
+// its own to show. The file's name and buttons are drawn above it, by the title package.
 func (view *Viewer) Build(context *ui.Context, window Window) {
 	look := view.models.Appearance.Look()
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow()}, ui.Look{Fill: look.Editor}, func() {
@@ -280,7 +282,8 @@ func (view *Viewer) followInput(context *ui.Context, window Window) {
 	}
 }
 
-// SetMode shows the file as its changes or whole; only a changed file has changes to show.
+// SetMode shows the file whole, as its changes or as its uses; only a changed file has changes to
+// show, and only a file with uses has uses.
 func (view *Viewer) SetMode(mode Mode) {
 	if view.Document == nil || mode == view.Mode || (mode == DiffView && !view.Document.Changed) ||
 		(mode == UsesView && len(view.Uses) == 0) {

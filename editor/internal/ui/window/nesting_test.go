@@ -57,7 +57,7 @@ func TestARepositoryInsideTheTreeKeepsItsChanges(test *testing.T) {
 		test.Fatalf("the row of lighthouse is %+v, want a project with 3 changes on feature/brighter", row)
 	}
 	application.sidebar.SetExpanded(row, true)
-	application.sidebar.Rebuild(application)
+	application.sidebar.Rebuild()
 	window.Frame()
 	if rows := rowsOf(application); !strings.Contains(rows, ">lighthouse,>>src,") {
 		test.Errorf("the open repository lists %s, want its folders one level under it", rows)

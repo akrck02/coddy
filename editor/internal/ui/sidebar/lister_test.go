@@ -20,9 +20,9 @@ func (usesListing) ListedFiles(project int) ([]string, bool) {
 func (listing usesListing) ProjectOrder() []int { return listing.order }
 
 func TestAListingThatChoosesItsFilesListsTheProjectsInItsOrder(test *testing.T) {
-	sidebar, window := newTestSidebar(lighthouse(), harbour())
+	sidebar, _ := newTestSidebar(lighthouse(), harbour())
 	sidebar.SetListing(usesListing{order: []int{1, 0}})
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	var projects []string
 	for _, row := range sidebar.Rows {
 		if row.Kind == ProjectRow {

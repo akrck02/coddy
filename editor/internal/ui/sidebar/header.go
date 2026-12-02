@@ -136,7 +136,7 @@ func (sidebar *Sidebar) buildFilter(context *ui.Context, window Window) {
 				sidebar.SetFilter("")
 			}
 			if submitted {
-				sidebar.Rebuild(window)
+				sidebar.Rebuild()
 				sidebar.selectFirst(func(row Row) bool { return row.Kind == FileRow })
 				sidebar.models.Keyboard.Focus = pane.SidebarFocus
 			}

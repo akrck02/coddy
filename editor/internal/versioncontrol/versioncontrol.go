@@ -6,8 +6,9 @@ import (
 	"path/filepath"
 )
 
-// VersionControl is what every version control gives: changes and both sides of a file. Optional
-// powers (History, Counter, Fingerprinter, Searcher, Fetcher) are interfaces of their own.
+// VersionControl is what every version control gives: the branch, a base to compare with, the
+// files, the changes and both sides of a file. Optional powers (History, Counter, Fingerprinter,
+// Searcher, Fetcher) are interfaces of their own, as not every version control has them.
 type VersionControl interface {
 	// Branch is the name of what is checked out.
 	Branch(folder string) (string, error)

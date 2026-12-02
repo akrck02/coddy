@@ -12,7 +12,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// searchContent looks for a text in every project shown, a few at a time, after a typing pause.
+// searchContent looks for a text in the projects searchable, a few at a time, after a typing pause.
 func (finder *Finder) searchContent(window Window, text string) {
 	if tooShort(text) {
 		finder.models.Work.Cancel(contentSearch)

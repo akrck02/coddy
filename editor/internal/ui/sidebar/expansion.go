@@ -8,7 +8,7 @@ func (sidebar *Sidebar) Enter(window Window, project int) {
 	sidebar.Entered = sidebar.models.Workspace.Projects[project].Path
 	sidebar.Selected = 0
 	sidebar.list.Offset = 0
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	if file, open := sidebar.models.Opened.Shown(); open && file.Project == project {
 		sidebar.RevealFile(window, file)
 	}
@@ -18,7 +18,7 @@ func (sidebar *Sidebar) Enter(window Window, project int) {
 func (sidebar *Sidebar) Leave(window Window) {
 	left := sidebar.models.Workspace.ProjectIndex(sidebar.Entered)
 	sidebar.Entered = ""
-	sidebar.Rebuild(window)
+	sidebar.Rebuild()
 	sidebar.selectRow(ProjectRow, left, "")
 }
 
