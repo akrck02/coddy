@@ -15,6 +15,7 @@ type Read struct {
 	Reference FileReference
 	Document  *document.Document
 	stamp     diskStamp
+	bytes     int // about how much memory it takes, once kept
 }
 
 // diskStamp is a file's state on disk: one stat, cheap enough to check on each opening.

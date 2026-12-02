@@ -10,6 +10,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/language"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
 )
 
 // sight is what a server for the whole window reads: the projects in sight with a file of its
@@ -78,11 +79,11 @@ func (fleet *Fleet) addFolder(client *languageserver.Client, server, project str
 	fleet.sight.adding[project] = true
 	options := fleet.optionsOf([]string{project})
 	fleet.work.Run("add "+project, func(context.Context) func() {
-		snapshots := takeSnapshots(server, options)
+		snapshots := serverfiles.TakeEach(server, options)
 		_ = client.AddFolder(project) // a server that stopped meanwhile is told again as it starts
 		return func() {
 			delete(fleet.sight.adding, project)
-			fleet.keepSnapshots(snapshots)
+			fleet.written.KeepSnapshots(snapshots)
 		}
 	})
 }

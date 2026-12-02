@@ -167,8 +167,8 @@ func (fleet *Fleet) addStoppedViews(add func(View)) {
 		}
 	}
 	for name, server := range fleet.servers {
-		if server.missing != nil {
-			add(fleet.missingView(name, *server.missing))
+		if server.missing {
+			add(fleet.missingView(name, server))
 		}
 	}
 	for name, server := range fleet.servers {
@@ -179,7 +179,7 @@ func (fleet *Fleet) addStoppedViews(add func(View)) {
 }
 
 // missingView is a server not installed: being installed, or how to install it.
-func (fleet *Fleet) missingView(name string, missing missingServer) View {
+func (fleet *Fleet) missingView(name string, missing *standing) View {
 	if missing.installing {
 		return View{Name: name, State: Starting, Headline: "Installing", Fraction: -1,
 			Why: "Running " + fleet.InstallCommand(name) + "…"}

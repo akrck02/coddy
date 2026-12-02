@@ -75,13 +75,26 @@ func DefaultPath() string {
 	return configuration.Path("servers-wrote.json")
 }
 
-// KeepSnapshot keeps what a project held before a server started in it, unless it has one
+// TakeEach reads projects afresh, each as its options say, and notes what they hold before a
+// server starts in them, by project path.
+func TakeEach(server string, options map[string]project.LoadOptions) map[string]*Snapshot {
+	snapshots := map[string]*Snapshot{}
+	for path, asked := range options {
+		snapshot := Take(project.Load(context.Background(), path, asked), server)
+		snapshots[path] = &snapshot
+	}
+	return snapshots
+}
+
+// KeepSnapshots keeps what each project held before a server started in it, unless it has one
 // already: a later one would take what a server wrote already as the person's.
-func (written *Record) KeepSnapshot(path string, snapshot *Snapshot) {
+func (written *Record) KeepSnapshots(snapshots map[string]*Snapshot) {
 	written.mutex.Lock()
 	defer written.mutex.Unlock()
-	if _, taken := written.snapshots[path]; !taken {
-		written.snapshots[path] = snapshot
+	for path, snapshot := range snapshots {
+		if _, taken := written.snapshots[path]; !taken {
+			written.snapshots[path] = snapshot
+		}
 	}
 }
 

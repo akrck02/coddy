@@ -62,8 +62,8 @@ func (workspace *Workspace) AddFolders(folders []string) {
 		}
 	}
 	for _, found := range workspace.discover(folders) {
-		if !known[found.path] {
-			workspace.Projects = append(workspace.Projects, &project.Project{Name: BaseName(found.path), Path: found.path, Control: found.control, Root: found.root})
+		if !known[found.Path] {
+			workspace.Projects = append(workspace.Projects, found)
 		}
 	}
 	sort.SliceStable(workspace.Projects, func(first, second int) bool {
@@ -93,8 +93,14 @@ func (workspace *Workspace) ProjectIndex(path string) int {
 // Unread empties the project at index, to be read again, and returns its path.
 func (workspace *Workspace) Unread(index int) string {
 	previous := workspace.Projects[index]
-	workspace.Projects[index] = &project.Project{Name: previous.Name, Path: previous.Path, Control: previous.Control, Root: previous.Root}
+	workspace.Projects[index] = unread(previous.Path, previous.Control)
+	workspace.Projects[index].Name, workspace.Projects[index].Root = previous.Name, previous.Root
 	return previous.Path
+}
+
+// unread is a project not read yet: its folder and the version control that reads it.
+func unread(path string, control versioncontrol.VersionControl) *project.Project {
+	return &project.Project{Name: BaseName(path), Path: path, Control: control}
 }
 
 // Loaded replaces the project at its path with one just read, and forgets its documents.

@@ -13,11 +13,11 @@ const installWait = 10 * time.Minute
 // Install runs a missing server's install command in the background; the next file starts it.
 func (fleet *Fleet) Install(name string) {
 	server, found := fleet.Named(name)
-	missing := fleet.standingOf(name).missing
-	if !found || missing == nil || missing.installing {
+	standing := fleet.standingOf(name)
+	if !found || !standing.missing || standing.installing {
 		return
 	}
-	missing.installing = true
+	standing.installing = true
 	fleet.touched()
 	fleet.work.Run("install "+name, func(context.Context) func() {
 		requestContext, cancel := context.WithTimeout(context.Background(), installWait)
@@ -33,24 +33,16 @@ func (fleet *Fleet) InstallCommand(name string) string {
 	return server.Install
 }
 
-// missingServer is a server not installed, and how installing it goes.
-type missingServer struct {
-	// installable tells whether its install command can run here
-	installable bool
-	installing  bool
-	// installFailed is why its last install failed, "" when none did
-	installFailed string
-}
-
 // installed keeps how a server's install ended: missing no more, or why it did not work.
 func (fleet *Fleet) installed(name string, err error) {
 	fleet.touched()
+	standing := fleet.standingOf(name)
+	standing.installing = false
 	if err != nil {
-		server := fleet.standingOf(name)
-		server.missing = &missingServer{installable: server.missing != nil && server.missing.installable, installFailed: err.Error()}
+		standing.installFailed = err.Error()
 		fleet.models.Toast(name + " could not be installed")
 		return
 	}
-	fleet.standingOf(name).missing = nil
+	standing.missing, standing.installFailed = false, ""
 	fleet.models.Toast(name + " installed: it starts with a file of its language")
 }

@@ -37,30 +37,24 @@ func toldOf(open OpenFile) told {
 	return told{path: open.Path, text: document.VersionOf(open.Document, open.Buffer)}
 }
 
-// serverPlace is where a file's server runs: its root, and the Key it runs under there.
-type serverPlace struct {
-	root, key string
-}
-
-// serverFor is the server for a file of a project, and where it runs, when one reads it.
-func (fleet *Fleet) serverFor(project, path string) (server languageserver.Server, place serverPlace, found bool) {
+// serverFor is the server for a file of a project, and the Key it runs under, when one reads it.
+func (fleet *Fleet) serverFor(project, path string) (server languageserver.Server, key string, found bool) {
 	server, found = languageserver.ServerFor(fleet.table, language.ServerLanguageOf(path))
 	if !found {
-		return languageserver.Server{}, serverPlace{}, false
+		return languageserver.Server{}, "", false
 	}
-	place, known := fleet.roots[path]
+	key, known := fleet.keys[path]
 	if !known {
-		place.root = server.RootOf(project, path)
-		place.key = Key(server, place.root)
-		fleet.roots[path] = place
+		key = Key(server, server.RootOf(project, path))
+		fleet.keys[path] = key
 	}
-	return server, place, true
+	return server, key, true
 }
 
 // usable tells whether a server can run: it is installed and did not fail.
 func (fleet *Fleet) usable(server languageserver.Server) bool {
 	standing := fleet.standingOf(server.Name)
-	return standing.missing == nil && standing.failed == ""
+	return !standing.missing && standing.failed == ""
 }
 
 // Serve starts the server of the file open if needed and tells it the file's text when it changed,
@@ -70,16 +64,16 @@ func (fleet *Fleet) Serve(open OpenFile) (*languageserver.Client, int) {
 	if open.Path == "" {
 		return nil, 0
 	}
-	server, place, found := fleet.serverFor(open.Project, open.Path)
+	server, key, found := fleet.serverFor(open.Project, open.Path)
 	if !found || !fleet.usable(server) {
 		return nil, 0
 	}
-	key, running := place.key, fleet.at(place.key)
+	running := fleet.at(key)
 	client := running.client
 	if client == nil {
 		// not while projects load: a server for the whole window would miss the unread ones
 		if !running.starting && !running.resting && !fleet.loading() {
-			fleet.Start(server, place.root, key, open.Project)
+			fleet.Start(server, running.root, key, open.Project)
 		}
 		return nil, 0
 	}
@@ -112,12 +106,12 @@ func (fleet *Fleet) tell(client *languageserver.Client, running *place, open Ope
 // Asked is the running server of the file open and the version told, or why there is none. waking
 // starts a resting server again.
 func (fleet *Fleet) Asked(open OpenFile, waking bool) (*languageserver.Client, int, string) {
-	server, place, found := languageserver.Server{}, serverPlace{}, false
+	server, key, found := languageserver.Server{}, "", false
 	if open.Path != "" {
-		server, place, found = fleet.serverFor(open.Project, open.Path)
+		server, key, found = fleet.serverFor(open.Project, open.Path)
 	}
 	if found && waking {
-		fleet.Wake(place.key)
+		fleet.Wake(key)
 	}
 	switch {
 	case !found:
@@ -133,7 +127,7 @@ func (fleet *Fleet) Asked(open OpenFile, waking bool) (*languageserver.Client, i
 		return client, version, ""
 	case fleet.loading():
 		return nil, 0, server.Name + " starts once the projects are read"
-	case fleet.at(place.key).resting:
+	case fleet.at(key).resting:
 		return nil, 0, server.Name + " is resting: follow a name to wake it"
 	}
 	return nil, 0, server.Name + " is starting: try again in a moment"
@@ -146,12 +140,12 @@ func (fleet *Fleet) ClientFor(project, path string) (client *languageserver.Clie
 	if !found || !fleet.usable(server) {
 		return nil, "", false
 	}
-	server, place, _ := fleet.serverFor(project, path)
-	key = place.key
+	server, key, _ = fleet.serverFor(project, path)
 	fleet.Wake(key)
-	client = fleet.at(key).client
-	if client == nil && !fleet.at(key).starting && !fleet.loading() {
-		fleet.Start(server, place.root, key, project)
+	running := fleet.at(key)
+	client = running.client
+	if client == nil && !running.starting && !fleet.loading() {
+		fleet.Start(server, running.root, key, project)
 	}
 	return client, key, true
 }

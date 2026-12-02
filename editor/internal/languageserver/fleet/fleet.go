@@ -72,7 +72,7 @@ type Fleet struct {
 	stopped bool // the window closed: a server that starts now stops at once
 	// written is what servers wrote in the repositories, and what each project held before
 	written      *serverfiles.Record
-	roots        map[string]serverPlace // where the server of each file asked runs, cached as finding it reads the disk
+	keys         map[string]string // the Key of the server of each file asked, cached as finding its root reads the disk
 	sight        sight
 	watchingRest bool
 	measuring    bool
@@ -85,6 +85,7 @@ type Fleet struct {
 // place is one server in one root, by Key, from its start to its stop and its rest.
 type place struct {
 	name     string
+	root     string                 // the folder it reads, "" for one server per window
 	client   *languageserver.Client // nil while it does not run
 	starting bool
 	resting  bool // stopped for going unasked
@@ -114,10 +115,15 @@ func (running *place) forget() {
 
 // standing is how one server, by name, fares: installed or not, failed, crashed, waiting.
 type standing struct {
-	missing *missingServer // nil while it is installed
-	failed  string         // why it did not start, or kept stopping; "" when it did not
-	crashes int            // how many times it stopped on its own
-	waitsOn string         // the server whose import it waits for; "" for none
+	missing bool // it is not installed
+	// installable tells whether its install command can run here
+	installable bool
+	installing  bool
+	// installFailed is why its last install failed, "" when none did
+	installFailed string
+	failed        string // why it did not start, or kept stopping; "" when it did not
+	crashes       int    // how many times it stopped on its own
+	waitsOn       string // the server whose import it waits for; "" for none
 }
 
 // New is a fleet with no server running yet; wake redraws the window when a server's progress changes.
@@ -125,7 +131,7 @@ func New(settings Settings, models Models, queue *work.Queue, wake func()) *Flee
 	return &Fleet{Rest: DefaultRest, FreeSpace: machine.FreeSpace, models: models, work: queue, wake: wake, table: settings.Table, help: settings.Import,
 		data: settings.Data, places: map[string]*place{}, servers: map[string]*standing{},
 		written: serverfiles.Open(settings.Wrote),
-		roots:   map[string]serverPlace{}, sight: sight{adding: map[string]bool{}, projects: map[string][]string{}},
+		keys:    map[string]string{}, sight: sight{adding: map[string]bool{}, projects: map[string][]string{}},
 		cannotImport: map[string]string{}}
 }
 
@@ -133,7 +139,8 @@ func New(settings Settings, models Models, queue *work.Queue, wake func()) *Flee
 func (fleet *Fleet) at(key string) *place {
 	found := fleet.places[key]
 	if found == nil {
-		found = &place{name: strings.Fields(key)[0]}
+		name, root, _ := strings.Cut(key, " ")
+		found = &place{name: name, root: root}
 		fleet.places[key] = found
 	}
 	return found
@@ -161,7 +168,7 @@ func (fleet *Fleet) runningPlaces() []*place {
 	return running
 }
 
-// Key names a server running in a root ("" for one per window).
+// Key names a server running in a root ("" for one per window); at splits it back into the two.
 func Key(server languageserver.Server, root string) string {
 	if root == "" {
 		return server.Name
@@ -203,7 +210,7 @@ func (fleet *Fleet) RunningCount() int {
 func (fleet *Fleet) Starting(key string) bool { return fleet.at(key).starting }
 
 // Missing tells whether a server, by name, is not installed.
-func (fleet *Fleet) Missing(name string) bool { return fleet.standingOf(name).missing != nil }
+func (fleet *Fleet) Missing(name string) bool { return fleet.standingOf(name).missing }
 
 // Failed says why a server, by name, did not start or was left stopped; "" when it was not.
 func (fleet *Fleet) Failed(name string) string { return fleet.standingOf(name).failed }
@@ -219,7 +226,7 @@ func (fleet *Fleet) CannotImport(project string) string { return fleet.cannotImp
 
 // ProjectsChanged forgets what is worked out from the projects, as a go.mod may have come or gone.
 func (fleet *Fleet) ProjectsChanged() {
-	clear(fleet.roots)
+	clear(fleet.keys)
 	clear(fleet.sight.projects)
 }
 

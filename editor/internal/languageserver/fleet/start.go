@@ -14,6 +14,8 @@ import (
 	"github.com/akrck02/coddy/editor/internal/install"
 	"github.com/akrck02/coddy/editor/internal/languageserver"
 	"github.com/akrck02/coddy/editor/internal/languageserver/datafolder"
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
 )
 
 // startWait is how long a server gets to start and answer initialize.
@@ -51,7 +53,7 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 				fleet.models.Toast(server.Name + " did not start: " + why)
 			}
 		}
-		snapshots := takeSnapshots(server.Name, options)
+		snapshots := serverfiles.TakeEach(server.Name, options)
 		models, lastReading := fleet.fromDataFolder(server, &launch)
 		requestContext, cancel := context.WithTimeout(context.Background(), startWait)
 		defer cancel()
@@ -62,7 +64,7 @@ func (fleet *Fleet) Start(server languageserver.Server, root, key, project strin
 			}
 			running.models, running.modelsAt, running.modelsErr, running.lastReading = models, time.Time{}, "", lastReading
 			if fleet.started(server, key, client, err) {
-				fleet.keepSnapshots(snapshots) // a server that never ran wrote nothing
+				fleet.written.KeepSnapshots(snapshots) // a server that never ran wrote nothing
 			}
 		}
 	})
@@ -75,10 +77,7 @@ func (fleet *Fleet) started(server languageserver.Server, key string, client *la
 	fleet.touched()
 	switch {
 	case errors.Is(err, languageserver.ServerNotFound):
-		if standing.missing == nil {
-			standing.missing = &missingServer{}
-		}
-		standing.missing.installable = install.Runnable(server.Install)
+		standing.missing, standing.installable = true, install.Runnable(server.Install)
 		fleet.models.Toast(server.Name + " is not installed: " + server.Install)
 	case err != nil:
 		standing.failed = err.Error() // not tried again until the reader starts again
@@ -199,4 +198,13 @@ func (fleet *Fleet) roomFor(server languageserver.Server, data string) string {
 	return fmt.Sprintf("it needs %s free on the disk of %s, which has %s (its index takes %s): "+
 		"free some, or keep its index on another disk with -server-data", bytesOf(int64(needs)), data,
 		bytesOf(int64(free)), bytesOf(datafolder.IndexesSize(data, server)))
+}
+
+// optionsOf are how each project is read, worked out on the interface's goroutine for a job.
+func (fleet *Fleet) optionsOf(projects []string) map[string]project.LoadOptions {
+	options := map[string]project.LoadOptions{}
+	for _, path := range projects {
+		options[path] = fleet.models.Workspace.LoadOptions(path)
+	}
+	return options
 }
