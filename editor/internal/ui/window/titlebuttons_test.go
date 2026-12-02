@@ -17,7 +17,9 @@ func TestTheFoldIsOfferedOnTheChangesAndNotOnTheWholeFile(test *testing.T) {
 	press(window, input.Key2, input.KeySuper)
 	application.viewer.SetMode(viewer.DiffView)
 	window.Frames(2)
-	offersFold := func() bool { return slices.Contains(window.Texts(), "Fold") || slices.Contains(window.Texts(), "Expand") }
+	offersFold := func() bool {
+		return slices.Contains(window.Texts(), "Fold") || slices.Contains(window.Texts(), "Expand")
+	}
 	if !offersFold() {
 		test.Fatalf("the changes of lamp.go in the review offer no fold: %v", window.Texts())
 	}
