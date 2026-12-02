@@ -115,8 +115,8 @@ func (application *Window) buildModeRail(context *ui.Context) {
 // ShowUses shows the uses found so far: in the uses mode, turning it on when the search starts
 // (opening), or in the finder.
 func (application *Window) ShowUses(search *usesearch.Search, note string, opening bool) {
-	holder, held := application.usesMode, application.usesMode != nil
-	if !held {
+	holder := application.usesMode
+	if holder == nil {
 		listed := application.uses.Listed(search)
 		if opening {
 			application.finder.ShowUsesFrom(application, "uses of "+search.Name, search.Home, listed)
@@ -135,8 +135,8 @@ func (application *Window) ShowUses(search *usesearch.Search, note string, openi
 
 // NoteUses says again how the search of uses goes, its uses unchanged.
 func (application *Window) NoteUses(note string) {
-	if holder, held := application.usesMode, application.usesMode != nil; held {
-		holder.SetUsesNote(note)
+	if application.usesMode != nil {
+		application.usesMode.SetUsesNote(note)
 		return
 	}
 	application.finder.Note = note

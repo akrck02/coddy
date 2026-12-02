@@ -1,7 +1,6 @@
 package window
 
 import (
-	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 )
@@ -40,7 +39,6 @@ type Preferences struct {
 	KeyProfile        string
 	DocumentMegabytes int
 	Folders           []string
-	Plugins           []*plugins.Plugin
 }
 
 // Preferences are what the reader chose, as the window is now.
@@ -50,7 +48,6 @@ func (application *Window) Preferences() Preferences {
 		SidebarFolded: application.sidebarFold.folded, HidesStatus: application.sidebar.HidesStatus,
 		Theme: application.appearance.Theme().Name, KeyProfile: application.commands.Chosen(),
 		DocumentMegabytes: application.workspace.Documents.Megabytes(), Folders: application.workspace.Folders,
-		Plugins: application.settings.Plugins,
 	}
 	if icons := application.appearance.IconTheme(); icons != nil {
 		chosen.IconTheme = icons.Name

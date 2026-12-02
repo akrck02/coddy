@@ -423,12 +423,7 @@ func (settings Settings) keymapsFolder() string {
 // listCommands are the window's commands with Coddy's keys: the mode's own first, then the
 // panes', then the window's.
 func listCommands(application *Window) []shortcut.Command {
-	var commands []shortcut.Command
-	for _, group := range [][]shortcut.Command{modesOwnCommands(application), paneCommands(application),
-		windowCommands(application), modeCommands(application)} {
-		commands = append(commands, group...)
-	}
-	return commands
+	return slices.Concat(modesOwnCommands(application), paneCommands(application), windowCommands(application), modeCommands(application))
 }
 
 // Action is the action of an ID, making the window the action.Catalog its keys, buttons, menu and

@@ -9,7 +9,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project"
-	"github.com/akrck02/coddy/editor/internal/project/builds"
 	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
 	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
@@ -111,8 +110,6 @@ type Settings struct {
 	Layouts []tree.Layout
 	// Declarations read what a file declares under its own name, for the tree to show it by.
 	Declarations tree.Declarations
-	// BuildReaders read what a project's builds publish and depend on, for the uses mode.
-	BuildReaders []builds.Reader
 	// Import helps the servers that import their projects' builds: a home of their own for the
 	// build tool, its daemons, the models kept.
 	Import fleet.ImportHelp
@@ -200,7 +197,6 @@ type Window struct {
 // the first, on at the start unless the settings name another, and the others. Driver must be
 // given to the window it runs in.
 func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
-	modes := append([]mode.Mode{first}, others...)
 	application := &Window{
 		settings:    chosen,
 		workspace:   workspace.New(chosen.Base, chosen.WorkingTree),
@@ -208,8 +204,30 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 		tap:         &frame.Tap{},
 		keyboard:    pane.Keyboard{ReadOnly: chosen.ReadOnly},
 		sidebarFold: fold{folded: chosen.SidebarFolded},
+		tell:        chosen.Tell,
+	}
+	if application.tell == nil {
+		application.tell = func(error) {} // the problems go untold, as the settings ask
 	}
 	application.workspace.Documents.SetMegabytes(chosen.DocumentMegabytes)
+	application.appearance = chosen.appearance(application.tell)
+	application.plugins = plugincards.NewInstalled(chosen.Plugins, chosen.PluginsFolder, application.work, application.toast.Say, application.tell)
+	shareModels(application)
+	startProjects(application, chosen)
+	makePanes(application, chosen)
+	application.startModes(append([]mode.Mode{first}, others...), chosen.Mode)
+	application.settingsScreen = settings.New(application.models, &application.commands, func() []keymap.Section { return keySections(&application.commands) }, &application.plugins)
+	if chosen.Synchronous {
+		application.viewer.Editing.ColourPause = 0 // one frame, or a test: colour at once
+		application.viewer.HoverPause = 0
+	}
+	openAtStart(application, chosen)
+	return application
+}
+
+// shareModels makes the models every pane is given: what the window holds, and the answers about
+// the keyboard and the file open that only the window can give.
+func shareModels(application *Window) {
 	application.models = pane.Models{Workspace: &application.workspace, Work: application.work, Appearance: &application.appearance,
 		Keys: &application.keys, Toast: &application.toast, Keyboard: &application.keyboard, Opened: &application.opened, Projects: &application.projects}
 	application.opened = pane.Opened{Unsaved: func() bool { return application.viewer.Editing.Unsaved() },
@@ -218,8 +236,11 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 		}}
 	application.keyboard.Covered = func() bool { return application.settingsScreen.Open || application.overlays.anyOpen() }
 	application.keyboard.Binding = func(id string) shortcut.Binding { return bindingOf(&application.commands, id) }
-	application.finder = finder.New(application.models, &application.projects.files.candidates)
-	application.pluginMenu = pluginmenu.New(application.models, application, &application.viewer, chosen.Plugins)
+}
+
+// startProjects makes the language servers and what opens and reads the projects, with the
+// dialog that chooses their base.
+func startProjects(application *Window, chosen Settings) {
 	written := serverfiles.Open(chosen.ServersWrote)
 	application.servers = fleet.New(fleet.Settings{Table: chosen.Servers, Written: written, Data: chosen.ServerData, Import: chosen.Import},
 		fleet.Models{Workspace: &application.workspace, InSight: func(project *project.Project) bool { return !application.projects.Hidden(project) }, Toast: application.toast.Say}, application.work, wake)
@@ -227,8 +248,15 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 		serversWrote: written, marked: plugins.VersionControls(chosen.Plugins), sidebar: &application.sidebar, finder: &application.finder,
 		folder: &application.folder, viewer: &application.viewer, edits: &application.edits, toast: &application.toast, keyboard: &application.keyboard,
 		chooseFolder: chosen.ChooseFolder, reopen: application.OpenFile}
-	application.serversPanel = servers.New(application.models, application.servers)
 	application.base = baseChoice{workspace: &application.workspace, reload: application.projects.reload, reloadAll: application.projects.reloadAll, relist: application.projects.changed}
+}
+
+// makePanes makes the panes and the dialogs over them, each with the models and the parts of the
+// window it works with.
+func makePanes(application *Window, chosen Settings) {
+	application.finder = finder.New(application.models, &application.projects.files.candidates)
+	application.pluginMenu = pluginmenu.New(application.models, application, &application.viewer, chosen.Plugins)
+	application.serversPanel = servers.New(application.models, application.servers)
 	application.overlays = overlaysOf(application)
 	application.uses = usesearch.NewUses(application, application.models, application.servers, &application.viewer, &application.waiting)
 	application.uses.Libraries, application.uses.Mentions = chosen.Libraries, chosen.Mentions
@@ -240,26 +268,19 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 		application.declarations = declarations.New(chosen.Declarations, &application.workspace, application.work)
 		application.sidebar.Declarations = application.declarations
 	}
-	application.tell = chosen.Tell
-	if application.tell == nil {
-		application.tell = func(error) {} // the problems go untold, as the settings ask
-	}
-	application.appearance = chosen.appearance(application.tell)
-	application.plugins = plugincards.NewInstalled(chosen.Plugins, chosen.PluginsFolder, application.work, application.toast.Say, application.tell)
 	application.viewer = viewer.New(application.models) // before the modes: the one on gives it its page
+	application.viewer.Navigator = application.navigator
+	application.viewer.StatusShown = application.sidebar.ShowsStatus
 	application.edits = edits{viewer: &application.viewer, workspace: &application.workspace, toast: &application.toast,
 		readOnly: &application.keyboard.ReadOnly, readOnlyHint: func() string { return application.keyboard.Binding("read-only").Hint() },
 		reload: application.projects.reload, reopen: application.OpenFile}
-	application.viewer.Navigator = application.navigator
-	application.viewer.StatusShown = application.sidebar.ShowsStatus
-	application.startModes(modes, chosen.Mode)
-	application.settingsScreen = settings.New(application.models, &application.commands, func() []keymap.Section { return keySections(&application.commands) }, &application.plugins)
 	application.titleBar = titlebar.New(application.models, &application.viewer)
 	application.titleBar.Menu = &application.pluginMenu
-	if chosen.Synchronous {
-		application.viewer.Editing.ColourPause = 0 // one frame, or a test: colour at once
-		application.viewer.HoverPause = 0
-	}
+}
+
+// openAtStart opens the folders the settings name, then the file, and the finder on the text to
+// find, when they name one.
+func openAtStart(application *Window, chosen Settings) {
 	application.projects.open(chosen.Folders)
 	if chosen.Open != "" {
 		application.openByLabel(chosen.Open)
@@ -268,7 +289,6 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 		application.finder.Show(finder.ContentScope)
 		application.finder.Query = chosen.Find
 	}
-	return application
 }
 
 // Driver is what lets the reader see the keys: give it to window.Options.Driver.

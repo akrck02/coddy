@@ -3,7 +3,6 @@ package window
 import (
 	"context"
 
-	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
@@ -53,12 +52,9 @@ func (application *Window) stepChangedFile(step int) {
 	kept := func(reference workspace.FileReference) bool {
 		return application.projects.Shows(reference) && !application.sidebar.LeavesOut(application.workspace.Projects[reference.Project], reference.Path)
 	}
-	next, found := application.projects.files.nextChanged(application.viewer.Reference, application.viewer.IsOpen(), step, kept)
-	if !found {
-		return
+	if next, found := application.projects.files.nextChanged(application.viewer.Reference, application.viewer.IsOpen(), step, kept); found {
+		application.Reveal(next)
 	}
-	application.OpenFile(next)
-	application.sidebar.RevealFile(application, next)
 }
 
 // openByLabel opens a file named as "project/path/in/it", once the projects have been read.
@@ -68,7 +64,5 @@ func (application *Window) openByLabel(label string) {
 		application.toast.Say("No file " + label + " in the projects open")
 		return
 	}
-	application.OpenFile(reference)
-	application.sidebar.RevealFile(application, reference)
-	application.keyboard.Focus = pane.ViewerFocus
+	application.OpenAt(reference, 0)
 }

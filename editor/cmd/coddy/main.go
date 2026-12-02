@@ -68,7 +68,7 @@ func main() {
 	options.Fonts = systemFonts(*asked.codeFont)
 	settings := settingsOf(asked, options)
 	others := append([]mode.Mode{review.New(review.DefaultReviewedPath()), uses.New(jvmBuilds)}, pluginmode.Modes(settings.Plugins)...)
-	run(options, window.New(settings, files.New(), others...))
+	run(options, window.New(settings, files.New(), others...), settings.Plugins)
 }
 
 type commandLine struct {
@@ -102,17 +102,12 @@ func registerFlags() commandLine {
 	return asked
 }
 
-// settingsOf is how the reader starts: the folders named, else last time's, and the flags.
+// settingsOf is how the reader starts: the folders named, else last time's, the flags and the
+// preferences kept, and the languages it reads.
 func settingsOf(asked commandLine, options platform.Options) window.Settings {
-	folders := absolutes(flag.Args())
-	if len(folders) == 0 {
-		if remembered, found := platform.Preference(foldersPreference); found && remembered != "" {
-			folders = existing(strings.Split(remembered, "\n"))
-		}
-	}
 	installed := pluginsFor(options.CapturePath)
-	return window.Settings{
-		Folders:          folders,
+	settings := window.Settings{
+		Folders:          startFolders(flag.Args()),
 		Base:             *asked.base,
 		WorkingTree:      !*asked.committed,
 		Theme:            themeName(*asked.light),
@@ -125,12 +120,12 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		IconThemes:       iconThemes(),
 		IconThemesFolder: icontheme.Folder(),
 		Tell:             func(problem error) { log.Printf("icon theme %v", problem) },
-		OnlyChanged:      onlyChanged(*asked.allProjects),
+		OnlyChanged:      !*asked.allProjects && remembered(onlyChangedPreference),
 		Open:             *asked.open,
 		Find:             *asked.find,
 		Mode:             startMode(*asked.reviewing),
 		Synchronous:      options.CapturePath != "",
-		ReadOnly:         readOnly(*asked.readOnly),
+		ReadOnly:         *asked.readOnly || remembered(readOnlyPreference),
 		// a capture shows the sidebar, whatever was left last time
 		SidebarFolded:     options.CapturePath == "" && remembered(sidebarPreference),
 		HidesStatus:       remembered(statusPreference),
@@ -140,13 +135,29 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		DocumentMegabytes: rememberedNumber(documentsPreference),
 		Plugins:           installed,
 		PluginsFolder:     plugins.DefaultFolder(),
-		Layouts:           []tree.Layout{jvm.Layout},
-		Declarations:      jvm.Declarations,
-		BuildReaders:      jvmBuilds,
-		Import:            fleet.ImportHelp{Tool: "Gradle", Home: gradle.Help, Builds: gradle.Help, Parts: jvm.KotlinModels},
-		Libraries:         jvm.Jars,
-		Mentions:          jvm.Imports,
 	}
+	addJavaAndKotlin(&settings)
+	return settings
+}
+
+// startFolders are the folders named, as full paths, else those open last time that still exist.
+func startFolders(named []string) []string {
+	if len(named) > 0 {
+		return absolutes(named)
+	}
+	if remembered := rememberedText(foldersPreference); remembered != "" {
+		return existing(strings.Split(remembered, "\n"))
+	}
+	return nil
+}
+
+// addJavaAndKotlin gives the reader what it knows of Java and Kotlin beyond their servers: how
+// their projects are laid out, what they declare, their builds' tool, imports and libraries.
+func addJavaAndKotlin(settings *window.Settings) {
+	settings.Layouts = []tree.Layout{jvm.Layout}
+	settings.Declarations = jvm.Declarations
+	settings.Import = fleet.ImportHelp{Tool: "Gradle", Home: gradle.Help, Builds: gradle.Help, Parts: jvm.KotlinModels}
+	settings.Libraries, settings.Mentions = jvm.Jars, jvm.Imports
 }
 
 // pluginsFor are the built-in and installed plugins; only the built-in ones for a capture, which
@@ -193,8 +204,9 @@ func serversFor(capturePath, memory string, keep int, installed []*plugins.Plugi
 	return servers
 }
 
-// run shows the window until it is closed, then keeps the preferences for the next time.
-func run(options platform.Options, reader *window.Window) {
+// run shows the window until it is closed, then keeps the preferences for the next time, with
+// the plugins installed as they were left on or off.
+func run(options platform.Options, reader *window.Window, installed []*plugins.Plugin) {
 	options.Driver = reader.Driver()
 	options.Hidden = func() {
 		reader.Closed()
@@ -208,7 +220,7 @@ func run(options platform.Options, reader *window.Window) {
 		keepPreference(keyProfilePreference, chosen.KeyProfile)
 		keepPreference(documentsPreference, strconv.Itoa(chosen.DocumentMegabytes))
 		keepPreference(foldersPreference, strings.Join(chosen.Folders, "\n"))
-		keepPreference(pluginsOffPreference, pluginsOff(chosen.Plugins))
+		keepPreference(pluginsOffPreference, pluginsOff(installed))
 	}
 	if err := platform.Run(options, func(context *ui.Context) { reader.Build(context) }); err != nil {
 		log.Fatal(err)
@@ -232,26 +244,13 @@ func startAgain() {
 	}
 }
 
-// onlyChanged tells whether to start showing only the projects with changes, as chosen last time.
-func onlyChanged(allProjects bool) bool {
-	if allProjects {
-		return false
-	}
-	remembered, _ := platform.Preference(onlyChangedPreference)
-	return rememberedOnlyChanged(remembered)
-}
-
-// rememberedOnlyChanged is false unless "true" was kept, so a first start shows every project.
-func rememberedOnlyChanged(remembered string) bool { return remembered == "true" }
-
 // themeName is the theme to start in: One Light for -light, else last time's; "" leaves it to the
 // reader.
 func themeName(light bool) string {
 	if light {
 		return theme.DefaultLight
 	}
-	remembered, _ := platform.Preference(themePreference)
-	return remembered
+	return rememberedText(themePreference)
 }
 
 // themes are the built-in themes and those of the themes folder; a file that cannot be read is
@@ -305,19 +304,12 @@ func serverData(asked string) string {
 			return absolute
 		}
 	}
-	remembered, _ := platform.Preference(serverDataPreference)
-	return remembered
+	return rememberedText(serverDataPreference)
 }
 
 func remembered(preference string) bool {
 	value, found := platform.Preference(preference)
 	return found && value == "true"
-}
-
-// readOnly tells whether to start read-only: when -read-only asks, or it was chosen last time.
-func readOnly(asked bool) bool {
-	remembered, found := platform.Preference(readOnlyPreference)
-	return asked || (found && remembered == "true")
 }
 
 // systemFonts are the system's interface and code fonts, the code in the face asked for, if any.

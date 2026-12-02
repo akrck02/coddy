@@ -29,7 +29,7 @@ func (application *Window) buildSidebar(context *ui.Context) {
 	context.Frame(ui.Layout{Width: ui.Fixed(1), Height: ui.Grow()}, ui.Look{Fill: context.Theme.Line}, nil)
 }
 
-// buildFoldButton is the rail's button that folds the sidebar away, or brings it back.
+// buildButton is the rail's button that folds the sidebar away, or brings it back.
 func (sidebarFold *fold) buildButton(context *ui.Context, fold shortcut.Binding) {
 	fold.Description, fold.Icon = "Hide the sidebar", "panel-left-close"
 	if sidebarFold.folded {
