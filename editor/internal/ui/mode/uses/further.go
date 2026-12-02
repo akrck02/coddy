@@ -5,6 +5,7 @@ import (
 	"path"
 	"sort"
 
+	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
@@ -22,28 +23,29 @@ const callerGap = 120 // between a file and the files that use its declaration
 // open opens a file of the name graph a level further, asking its server who uses the declaration
 // a use of it is in; or closes it again.
 func (uses *Mode) open(file workspace.FileReference) {
-	uses.forgetNameScene()
-	if uses.graphs.opened[file] != nil {
-		delete(uses.graphs.opened, file)
-		uses.graphs.name.fitted = false
+	graph := &uses.nameGraph
+	graph.forget()
+	if graph.opened[file] != nil {
+		delete(graph.opened, file)
+		graph.canvas.fitted = false
 		return
 	}
-	if uses.search == nil || len(uses.byFile[file]) == 0 {
+	if uses.search == nil || len(uses.found.byFile[file]) == 0 {
 		return
 	}
-	if uses.graphs.opened == nil {
-		uses.graphs.opened = map[workspace.FileReference]*opened{}
+	if graph.opened == nil {
+		graph.opened = map[workspace.FileReference]*opened{}
 	}
-	book := uses.graphs.opened // a new search starts another
+	book := graph.opened // a new search starts another
 	book[file] = &opened{asking: true}
 	asked := uses.search.UsersOf(uses.askedUse(file), func(declaration string, users []mode.Use) {
-		uses.forgetNameScene()
+		uses.nameGraph.forget()
 		if declaration == "" {
 			delete(book, file)
 			return
 		}
 		book[file] = &opened{declaration: declaration, users: users}
-		uses.graphs.name.fitted = false
+		uses.nameGraph.canvas.fitted = false
 		if len(users) == 0 {
 			uses.models.Toast.Say("No one else uses " + declaration)
 		}
@@ -56,17 +58,17 @@ func (uses *Mode) open(file workspace.FileReference) {
 // askedUse is the use of a file to ask about: the one n went to, if it is there, or else its last,
 // as the first is most often an import, in no declaration.
 func (uses *Mode) askedUse(file workspace.FileReference) mode.Use {
-	if uses.current >= 0 && uses.current < len(uses.uses) && uses.uses[uses.current].File == file {
-		return uses.uses[uses.current]
+	if uses.current >= 0 && uses.current < len(uses.found.uses) && uses.found.uses[uses.current].File == file {
+		return uses.found.uses[uses.current]
 	}
-	indexes := uses.byFile[file]
-	return uses.uses[indexes[len(indexes)-1]]
+	indexes := uses.found.byFile[file]
+	return uses.found.uses[indexes[len(indexes)-1]]
 }
 
 // fileLabel is a file box's label: its name, and the declaration it was opened on.
-func (uses *Mode) fileLabel(file workspace.FileReference) string {
+func (graph *nameGraph) fileLabel(file workspace.FileReference) string {
 	label := path.Base(file.Path)
-	switch further := uses.graphs.opened[file]; {
+	switch further := graph.opened[file]; {
 	case further == nil:
 	case further.asking:
 		label += " › …"
@@ -76,30 +78,29 @@ func (uses *Mode) fileLabel(file workspace.FileReference) string {
 	return label
 }
 
-// placeCallers lays out, beside a file box, the files that use the declaration it was opened on;
+// placeCallers lays out, beside a file's box, the files that use the declaration it was opened on;
 // below is how far down the outer column is filled, and is moved on.
-func (uses *Mode) placeCallers(graph *scene, fileBox int, side int, below *float32) {
-	file := uses.uses[graph.boxes[fileBox].target].File
-	further := uses.graphs.opened[file]
+func (graph *nameGraph) placeCallers(laid *scene, file workspace.FileReference, projects []*project.Project, fileBox int, side int, below *float32) {
+	further := graph.opened[file]
 	if further == nil || further.asking {
 		return
 	}
 	files, byFile := callerFiles(further.users)
-	beside := graph.boxes[fileBox]
+	beside := laid.boxes[fileBox]
 	y := max(*below, beside.y)
 	for _, caller := range files {
 		label := path.Base(caller.Path)
 		if caller.Project != file.Project {
-			label = uses.models.Workspace.Projects[caller.Project].Name + " · " + label
+			label = projects[caller.Project].Name + " · " + label
 		}
 		width := max(180, textWidth(label)+70)
 		x := beside.x + beside.width + callerGap
 		if side == 0 {
 			x = beside.x - callerGap - width
 		}
-		graph.boxes = append(graph.boxes, box{x: x, y: y, width: width, height: fileHeight, label: label,
+		laid.boxes = append(laid.boxes, box{x: x, y: y, width: width, height: fileHeight, label: label,
 			detail: fmt.Sprint(len(byFile[caller])), kind: plainBox, target: -1, reveals: true, use: byFile[caller][0]})
-		graph.arrows = append(graph.arrows, arrow{from: len(graph.boxes) - 1, to: fileBox})
+		laid.arrows = append(laid.arrows, arrow{from: len(laid.boxes) - 1, to: fileBox})
 		y += fileHeight + 6
 	}
 	*below = y + 6

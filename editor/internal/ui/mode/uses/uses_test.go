@@ -113,7 +113,7 @@ func TestTickingAUseCountsItSeenAndGoesOn(test *testing.T) {
 
 func TestTheGraphOfTheNamePutsItsUsersOnEitherSide(test *testing.T) {
 	uses, _ := lamps()
-	graph := uses.nameScene()
+	graph := uses.nameGraph.scene(&uses.found, uses.models.Workspace.Projects)
 	files, groups, left, right := 0, 0, 0, 0
 	for _, each := range graph.boxes[1:] {
 		switch each.kind {
@@ -135,13 +135,13 @@ func TestTheGraphOfTheNamePutsItsUsersOnEitherSide(test *testing.T) {
 
 func TestProjectsNothingDependsOnAreAtTheTop(test *testing.T) {
 	uses, _ := lamps()
-	uses.graphs.builds = []builds.Build{{}, {}, {}}
-	uses.graphs.links = [][]int{{1}, nil, {0, 1}} // quay needs lighthouse; harbour needs both
-	layers := uses.layers([]int{0, 1, 2})
+	uses.projectsGraph.builds = []builds.Build{{}, {}, {}}
+	uses.projectsGraph.links = [][]int{{1}, nil, {0, 1}} // quay needs lighthouse; harbour needs both
+	layers := uses.projectsGraph.layers([]int{0, 1, 2})
 	if len(layers) != 3 || layers[0][0] != 2 || layers[1][0] != 0 || layers[2][0] != 1 {
 		test.Errorf("the layers are %v, want [[2] [0] [1]]", layers)
 	}
-	graph := uses.projectsScene()
+	graph := uses.projectsGraph.scene(uses.models.Workspace.Projects, []bool{true, true, true}, &uses.found)
 	if len(graph.boxes) != 3 || len(graph.arrows) != 3 {
 		test.Errorf("%d projects, %d arrows", len(graph.boxes), len(graph.arrows))
 	}
@@ -149,7 +149,7 @@ func TestProjectsNothingDependsOnAreAtTheTop(test *testing.T) {
 
 func TestACanvasFitsItsSceneAndFindsTheBoxUnderThePointer(test *testing.T) {
 	uses, _ := lamps()
-	graph := uses.nameScene()
+	graph := uses.nameGraph.scene(&uses.found, uses.models.Workspace.Projects)
 	area := draw2d.Rectangle{X: 100, Y: 50, Width: 800, Height: 600}
 	shown := canvas{area: area}
 	shown.fit(graph)
@@ -170,7 +170,7 @@ func TestAFileOfTheNameGraphOpensALevelFurther(test *testing.T) {
 	uses, fake := lamps()
 	keeper := workspace.FileReference{Project: 2, Path: "Keeper.java"}
 	uses.open(keeper)
-	graph := uses.nameScene()
+	graph := uses.nameGraph.scene(&uses.found, uses.models.Workspace.Projects)
 	var callers []box
 	for _, each := range graph.boxes {
 		if each.reveals {
@@ -189,7 +189,7 @@ func TestAFileOfTheNameGraphOpensALevelFurther(test *testing.T) {
 		}
 	}
 	uses.open(keeper)
-	if graph := uses.nameScene(); len(graph.arrows) != 3 || fake.models.Toast.Text() != "" {
+	if graph := uses.nameGraph.scene(&uses.found, uses.models.Workspace.Projects); len(graph.arrows) != 3 || fake.models.Toast.Text() != "" {
 		test.Errorf("closed again it has %d arrows, and toasts %q", len(graph.arrows), fake.models.Toast.Text())
 	}
 }
@@ -206,7 +206,7 @@ func hasLabel(graph scene, label string) bool {
 
 func TestUsesNoServerConfirmedAreCountedApart(test *testing.T) {
 	uses, _ := lamps()
-	found := append([]mode.Use{}, uses.uses...)
+	found := append([]mode.Use{}, uses.found.uses...)
 	found = append(found, mode.Use{File: workspace.FileReference{Project: 2, Path: "Pier.kt"}, Line: 5, Start: 10, End: 14, Probable: true})
 	uses.SetUses("Lamp", 1, found, "")
 	harbour := uses.Decorate(sidebar.Row{Kind: sidebar.ProjectRow, Project: 2})
@@ -216,9 +216,14 @@ func TestUsesNoServerConfirmedAreCountedApart(test *testing.T) {
 	if header := uses.Header(); header != "0 of 5 seen · 1 probable" {
 		test.Errorf("the header says %q", header)
 	}
-	pier := workspace.FileReference{Project: 2, Path: "Pier.kt"}
-	if uses.fileCount(pier) != "1?" || uses.fileKind(pier) != plainBox {
-		test.Errorf("Pier.kt's box says %q, drawn as %d", uses.fileCount(pier), uses.fileKind(pier))
+	graph := uses.nameGraph.scene(&uses.found, uses.models.Workspace.Projects)
+	for _, each := range graph.boxes {
+		if each.label == "Pier.kt" && (each.detail != "1?" || each.kind != plainBox) {
+			test.Errorf("Pier.kt's box says %q, drawn as %d", each.detail, each.kind)
+		}
+	}
+	if !hasLabel(graph, "Pier.kt") {
+		test.Error("Pier.kt has no box in the graph of the name")
 	}
 }
 
@@ -302,7 +307,7 @@ func TestAFolderCountsOnlyTheUsesInsideItAndTheTicksOfThem(test *testing.T) {
 	uses, _ := lamps()
 	inside := workspace.FileReference{Project: 0, Path: "lamps/Wick.java"}
 	beside := workspace.FileReference{Project: 0, Path: "lampshade/Shade.java"}
-	found := append([]mode.Use{}, uses.uses...)
+	found := append([]mode.Use{}, uses.found.uses...)
 	found = append(found, mode.Use{File: inside, Line: 1, Start: 1, End: 5}, mode.Use{File: beside, Line: 1, Start: 1, End: 5})
 	uses.SetUses("Lamp", 1, found, "")
 	folder := sidebar.Row{Kind: sidebar.FolderRow, Project: 0, Path: "lamps"}

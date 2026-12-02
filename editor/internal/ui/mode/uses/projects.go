@@ -9,8 +9,29 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/builds"
+	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	ui "github.com/akrck02/go-ui"
 )
+
+// projectsGraph is the graph of the repositories and what they depend on, read from their builds,
+// and what it keeps between frames.
+type projectsGraph struct {
+	// readers read the projects' builds
+	readers []builds.Reader
+	canvas  canvas
+	builds  []builds.Build
+	links   [][]int
+	readFor []*project.Project // the projects the builds were read for
+	reading bool
+	// kept is the graph as laid out last, for the projects shown then (keptShown); shown is room
+	// reused to tell which are shown now
+	kept             *scene
+	keptShown, shown []bool
+}
+
+// forget has the graph laid out again, as what it lights changed.
+func (graph *projectsGraph) forget() { graph.kept = nil }
 
 const (
 	layerGap   = 90 // between a layer of projects and the next
@@ -20,9 +41,9 @@ const (
 
 // readBuilds reads, in the background, what each project's build depends on, once per set of
 // projects read.
-func (uses *Mode) readBuilds() {
-	projects := uses.models.Workspace.Projects
-	if uses.graphs.reading || slices.Equal(uses.graphs.readFor, projects) {
+func (graph *projectsGraph) readBuilds(models pane.Models) {
+	projects := models.Workspace.Projects
+	if graph.reading || slices.Equal(graph.readFor, projects) {
 		return // a project read again is a new one, so the same pointers are the same projects
 	}
 	type reading struct {
@@ -34,25 +55,25 @@ func (uses *Mode) readBuilds() {
 		asked = append(asked, reading{project.Path, project.Files})
 	}
 	readFor := append([]*project.Project(nil), projects...)
-	readers := uses.readers
-	uses.graphs.reading = true
-	uses.models.Work.Run("read builds", func(stop context.Context) func() {
+	readers := graph.readers
+	graph.reading = true
+	models.Work.Run("read builds", func(stop context.Context) func() {
 		read := make([]builds.Build, len(asked))
 		for index, each := range asked {
 			read[index] = builds.Read(each.path, each.files, readers)
 		}
 		return func() {
-			uses.graphs.builds, uses.graphs.links = read, builds.Links(read)
-			uses.graphs.readFor, uses.graphs.reading = readFor, false
-			uses.graphs.projectsKept = nil
-			uses.graphs.projects.fitted = false
+			graph.builds, graph.links = read, builds.Links(read)
+			graph.readFor, graph.reading = readFor, false
+			graph.kept = nil
+			graph.canvas.fitted = false
 		}
 	})
 }
 
 // layers puts each project in sight in a layer: those nothing depends on at the top, each other
 // one a layer under the lowest project that depends on it.
-func (uses *Mode) layers(inSight []int) [][]int {
+func (graph *projectsGraph) layers(inSight []int) [][]int {
 	shown := map[int]bool{}
 	for _, project := range inSight {
 		shown[project] = true
@@ -65,7 +86,7 @@ func (uses *Mode) layers(inSight []int) [][]int {
 		}
 		layer[project] = depth
 		path[project] = true
-		for _, dependency := range uses.graphs.links[project] {
+		for _, dependency := range graph.links[project] {
 			if shown[dependency] {
 				place(dependency, depth+1, path)
 			}
@@ -87,57 +108,55 @@ func (uses *Mode) layers(inSight []int) [][]int {
 	return layers
 }
 
-// keptProjectsScene is the projects graph, laid out again only when the builds or the projects shown change.
-func (uses *Mode) keptProjectsScene() scene {
-	shown := uses.graphs.projectsShown[:0]
-	for _, project := range uses.models.Workspace.Projects {
-		shown = append(shown, !uses.window.Hidden(project))
+// keptScene is the graph, laid out again only when the builds, the uses or the projects shown change.
+func (graph *projectsGraph) keptScene(window mode.Window, projects []*project.Project, found *found) scene {
+	shown := graph.shown[:0]
+	for _, project := range projects {
+		shown = append(shown, !window.Hidden(project))
 	}
-	uses.graphs.projectsShown = shown
-	if uses.graphs.projectsKept == nil || !slices.Equal(shown, uses.graphs.projectsKeptShown) {
-		graph := uses.projectsScene()
-		uses.graphs.projectsKept = &graph
-		uses.graphs.projectsKeptShown = append(uses.graphs.projectsKeptShown[:0], shown...)
+	graph.shown = shown
+	if graph.kept == nil || !slices.Equal(shown, graph.keptShown) {
+		laid := graph.scene(projects, shown, found)
+		graph.kept = &laid
+		graph.keptShown = append(graph.keptShown[:0], shown...)
 	}
-	return *uses.graphs.projectsKept
+	return *graph.kept
 }
 
-// projectsScene lays the projects in sight out in layers, each with an arrow to each project it
+// scene lays the projects in sight out in layers, each with an arrow to each project it
 // depends on; those with changes edged, those that use the name lit. A box's target is its project.
-func (uses *Mode) projectsScene() scene {
+func (graph *projectsGraph) scene(projects []*project.Project, shown []bool, found *found) scene {
 	var inSight []int
-	for index, project := range uses.models.Workspace.Projects {
-		if !uses.window.Hidden(project) && index < len(uses.graphs.links) {
+	for index := range projects {
+		if shown[index] && index < len(graph.links) {
 			inSight = append(inSight, index)
 		}
 	}
 	counts := map[int]int{}
-	for _, use := range uses.uses {
+	for _, use := range found.uses {
 		counts[use.File.Project]++
 	}
-	var graph scene
+	var laid scene
 	placed := map[int]int{} // the box of each project
-	for depth, layer := range uses.layers(inSight) {
-		sort.Slice(layer, func(first, second int) bool {
-			return uses.models.Workspace.Projects[layer[first]].Name < uses.models.Workspace.Projects[layer[second]].Name
-		})
-		uses.placeLayer(&graph, placed, layer, float32(depth)*(projectTop+layerGap), counts)
+	for depth, layer := range graph.layers(inSight) {
+		sort.Slice(layer, func(first, second int) bool { return projects[layer[first]].Name < projects[layer[second]].Name })
+		placeLayer(&laid, projects, placed, layer, float32(depth)*(projectTop+layerGap), counts)
 	}
 	for _, project := range inSight {
-		for _, dependency := range uses.graphs.links[project] {
-			if to, shown := placed[dependency]; shown {
-				graph.arrows = append(graph.arrows, arrow{from: placed[project], to: to})
+		for _, dependency := range graph.links[project] {
+			if to, isShown := placed[dependency]; isShown {
+				laid.arrows = append(laid.arrows, arrow{from: placed[project], to: to})
 			}
 		}
 	}
-	return graph
+	return laid
 }
 
 // placeLayer lays a layer of projects out in a row, centred on 0.
-func (uses *Mode) placeLayer(graph *scene, placed map[int]int, layer []int, y float32, counts map[int]int) {
+func placeLayer(laid *scene, projects []*project.Project, placed map[int]int, layer []int, y float32, counts map[int]int) {
 	widths, total := make([]float32, len(layer)), float32(0)
 	for index, project := range layer {
-		widths[index] = textWidth(uses.models.Workspace.Projects[project].Name) + 36
+		widths[index] = textWidth(projects[project].Name) + 36
 		if counts[project] > 0 {
 			widths[index] += textWidth(fmt.Sprint(counts[project])) + 10
 		}
@@ -145,7 +164,7 @@ func (uses *Mode) placeLayer(graph *scene, placed map[int]int, layer []int, y fl
 	}
 	x := -total / 2
 	for index, project := range layer {
-		model := uses.models.Workspace.Projects[project]
+		model := projects[project]
 		kind := plainBox
 		switch {
 		case counts[project] > 0 && len(model.Changes) > 0:
@@ -159,33 +178,34 @@ func (uses *Mode) placeLayer(graph *scene, placed map[int]int, layer []int, y fl
 		if counts[project] > 0 {
 			detail = fmt.Sprint(counts[project])
 		}
-		placed[project] = len(graph.boxes)
-		graph.boxes = append(graph.boxes, box{x: x, y: y, width: widths[index], height: projectTop,
+		placed[project] = len(laid.boxes)
+		laid.boxes = append(laid.boxes, box{x: x, y: y, width: widths[index], height: projectTop,
 			label: model.Name, detail: detail, kind: kind, target: project})
 		x += widths[index] + projectGap
 	}
 }
 
-// buildProjectsGraph shows the repositories and what they depend on; what their builds say that
-// could not be read is listed under it.
-func (uses *Mode) buildProjectsGraph(context *ui.Context) {
-	uses.readBuilds()
-	if uses.graphs.links == nil {
+// build shows the repositories and what they depend on, those with uses found lit; what their
+// builds say that could not be read is listed under it.
+func (graph *projectsGraph) build(context *ui.Context, window mode.Window, models pane.Models, found *found) {
+	graph.readBuilds(models)
+	if graph.links == nil {
 		context.Caption("Reading the projects' builds…")
 		return
 	}
-	graph := uses.keptProjectsScene()
-	if clicked := uses.graphs.projects.build(context, *uses.models.Keys, uses.models.Appearance.Look(), graph); clicked >= 0 {
-		project := uses.models.Workspace.Projects[graph.boxes[clicked].target]
-		uses.models.Toast.Say(project.Name + " publishes " + strings.Join(uses.graphs.builds[graph.boxes[clicked].target].Publishes, ", "))
+	projects := models.Workspace.Projects
+	laid := graph.keptScene(window, projects, found)
+	if clicked := graph.canvas.build(context, *models.Keys, models.Appearance.Look(), laid); clicked >= 0 {
+		chosen := laid.boxes[clicked].target
+		models.Toast.Say(projects[chosen].Name + " publishes " + strings.Join(graph.builds[chosen].Publishes, ", "))
 	}
-	context.Caption(uses.notUnderstood() + "Edged: changed · lit: uses " + uses.name + " · the wheel zooms · drag to move · 0 fits it in again")
+	context.Caption(graph.notUnderstood() + "Edged: changed · lit: uses " + found.name + " · the wheel zooms · drag to move · 0 fits it in again")
 }
 
 // notUnderstood says how many dependencies the builds declare in a way not read, if any.
-func (uses *Mode) notUnderstood() string {
+func (graph *projectsGraph) notUnderstood() string {
 	count := 0
-	for _, build := range uses.graphs.builds {
+	for _, build := range graph.builds {
 		count += len(build.NotUnderstood)
 	}
 	if count == 0 {

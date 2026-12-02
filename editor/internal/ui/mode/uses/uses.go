@@ -22,33 +22,24 @@ import (
 
 // Mode is the uses mode.
 type Mode struct {
-	// readers read the projects' builds, for the graph of what depends on what
-	readers []builds.Reader
-	window  mode.Window
-	models  pane.Models
+	window mode.Window
+	models pane.Models
 	// search searches the uses again and finds who uses a declaration; nil does neither
 	search mode.UsesSearch
-	name   string
-	home   int
-	uses   []mode.Use // in the order n goes through them
+	found  found
 	note   string
 	// tabWords and pageWords are the titles' counts, written when what they count changes
 	tabWords, pageWords kept.Value[usesTally, string]
-	seen                map[mode.Use]bool
-	// counted are the uses under each place, kept as they change
-	counted map[place]counts
-	// byFile are the uses of each file, as indexes in uses
-	byFile map[workspace.FileReference][]int
-	// current is the use n went to last, as an index in uses; -1 before the first
-	current int
-	view    view
-	graphs  graphs
+	// current is the use n went to last, as an index in found.uses; -1 before the first
+	current       int
+	view          view
+	nameGraph     nameGraph
+	projectsGraph projectsGraph
 }
 
 // New makes the uses mode, reading projects' builds with the readers given.
 func New(readers []builds.Reader) *Mode {
-	return &Mode{readers: readers, seen: map[mode.Use]bool{}, byFile: map[workspace.FileReference][]int{},
-		counted: map[place]counts{}, current: -1}
+	return &Mode{found: newFound(), projectsGraph: projectsGraph{readers: readers}, current: -1}
 }
 
 // Name is the sidebar's title in this mode.
@@ -75,37 +66,31 @@ func (uses *Mode) ShowsChanges() bool { return false }
 
 // Header says how many uses were ticked as seen.
 func (uses *Mode) Header() string {
-	if len(uses.uses) == 0 {
+	if len(uses.found.uses) == 0 {
 		return ""
 	}
-	return headerOf(uses.tally())
+	return headerOf(uses.found.tally())
 }
 
 // FileButton ticks every use of the file as seen.
 func (uses *Mode) FileButton(file workspace.FileReference) (viewer.Button, bool) {
-	indexes := uses.byFile[file]
+	indexes := uses.found.byFile[file]
 	if len(indexes) == 0 {
 		return viewer.Button{}, false
 	}
-	return viewer.Button{Icon: "check-check", Tip: "Every use of the file seen", On: uses.fileSeen(file)}, true
+	return viewer.Button{Icon: "check-check", Tip: "Every use of the file seen", On: uses.found.ofFile(file).allSeen()}, true
 }
 
 // SetUses keeps the uses of a name found so far; a new name starts afresh, the same name keeps the
 // uses ticked.
 func (uses *Mode) SetUses(name string, home int, found []mode.Use, note string) {
-	if name != uses.name || home != uses.home {
-		uses.seen, uses.current = map[mode.Use]bool{}, -1
-		uses.graphs = graphs{}
+	if uses.found.set(name, home, found, uses.models.Workspace.Projects) {
+		uses.current = -1
+		uses.nameGraph, uses.projectsGraph = nameGraph{}, projectsGraph{readers: uses.projectsGraph.readers}
 	}
-	uses.name, uses.home, uses.note = name, home, note
-	uses.forgetNameScene()
-	uses.uses = append(uses.uses[:0], found...)
-	uses.sortUses()
-	uses.byFile = map[workspace.FileReference][]int{}
-	for index, use := range uses.uses {
-		uses.byFile[use.File] = append(uses.byFile[use.File], index)
-	}
-	uses.count()
+	uses.note = note
+	uses.nameGraph.forget()
+	uses.projectsGraph.forget() // it lights the projects with uses
 	uses.window.Relist()
 }
 
@@ -116,51 +101,23 @@ func (uses *Mode) SearchWith(search mode.UsesSearch) { uses.search = search }
 // laid out again.
 func (uses *Mode) SetUsesNote(note string) { uses.note = note }
 
-// sortUses orders the uses: the name's own project first, then the projects with changes, then
-// the others; in each, by file and line.
-func (uses *Mode) sortUses() {
-	rank := usesearch.Nearness(uses.models.Workspace.Projects, uses.home)
-	sort.SliceStable(uses.uses, func(first, second int) bool {
-		one, other := uses.uses[first], uses.uses[second]
-		if rank[one.File.Project] != rank[other.File.Project] {
-			return rank[one.File.Project] < rank[other.File.Project]
-		}
-		if one.File != other.File {
-			return one.File.Project < other.File.Project || one.File.Project == other.File.Project && one.File.Path < other.File.Path
-		}
-		return one.Line < other.Line || one.Line == other.Line && one.Start < other.Start
-	})
-}
-
 // UsesIn are the uses of a file, by line, as spans of characters.
 func (uses *Mode) UsesIn(file workspace.FileReference) map[int][]diff.Span {
-	indexes := uses.byFile[file]
-	if len(indexes) == 0 {
-		return nil
-	}
-	marked := map[int][]diff.Span{}
-	for _, index := range indexes {
-		use := uses.uses[index]
-		marked[use.Line] = append(marked[use.Line], diff.Span{Start: use.Start, End: use.End})
-	}
-	return marked
+	return uses.found.spansIn(file)
 }
 
 // ListedFiles are the files of a project with uses, once a search was made.
 func (uses *Mode) ListedFiles(project int) ([]string, bool) {
 	var paths []string
-	for file := range uses.byFile {
-		if file.Project == project {
-			paths = append(paths, file.Path)
-		}
+	for _, file := range uses.found.filesOf(project) {
+		paths = append(paths, file.Path)
 	}
-	sort.Strings(paths)
 	return paths, true
 }
 
 // ProjectOrder lists the projects as the uses go: the name's own, those with changes, the others.
 func (uses *Mode) ProjectOrder() []int {
-	rank := usesearch.Nearness(uses.models.Workspace.Projects, uses.home)
+	rank := usesearch.Nearness(uses.models.Workspace.Projects, uses.found.home)
 	order := make([]int, len(uses.models.Workspace.Projects))
 	for index := range order {
 		order[index] = index
@@ -172,40 +129,29 @@ func (uses *Mode) ProjectOrder() []int {
 // Decorate counts the uses of each file, folder and project, those not confirmed yet apart ("2+1?"),
 // and marks a file whose uses were all seen.
 func (uses *Mode) Decorate(row sidebar.Row) sidebar.Decoration {
-	counted := uses.counted[placeOf(row)]
+	counted := uses.found.counted[placeOf(row)]
 	if counted.uses == 0 {
 		return sidebar.Decoration{}
 	}
 	ink := sidebar.WarningInk
-	if counted.seen == counted.uses {
+	if counted.allSeen() {
 		ink = sidebar.PositiveInk
 	}
-	decoration := sidebar.Decoration{Words: []sidebar.Word{{Text: countText(counted.uses-counted.probable, counted.probable), Ink: ink}}}
+	decoration := sidebar.Decoration{Words: []sidebar.Word{{Text: counted.text(), Ink: ink}}}
 	if row.Kind == sidebar.FileRow {
 		decoration.Mark = sidebar.OpenMark
-		if counted.seen == counted.uses {
+		if counted.allSeen() {
 			decoration.Mark = sidebar.DoneMark
 		}
 	}
 	return decoration
 }
 
-// countText writes a count of uses, those not confirmed yet apart: "3", "2+1?", "1?".
-func countText(sure, probable int) string {
-	switch {
-	case probable == 0:
-		return fmt.Sprint(sure)
-	case sure == 0:
-		return fmt.Sprint(probable, "?")
-	}
-	return fmt.Sprint(sure, "+", probable, "?")
-}
-
 // Press ticks every use of a file as seen, or none again; moveOn goes on to the next use not seen.
 func (uses *Mode) Press(file workspace.FileReference, moveOn bool) {
-	seen := !uses.fileSeen(file)
-	for _, index := range uses.byFile[file] {
-		uses.markSeen(uses.uses[index], seen)
+	seen := !uses.found.ofFile(file).allSeen()
+	for _, index := range uses.found.byFile[file] {
+		uses.found.markSeen(uses.found.uses[index], seen)
 	}
 	uses.window.Relist() // the rows' ticks and the counts are made with the rows
 	if seen && moveOn {
@@ -227,7 +173,7 @@ func (uses *Mode) Bindings() []shortcut.Binding {
 			Do: func() { uses.searchAgain() }}, Keys: []shortcut.Press{shortcut.Chord("Alt+R")}},
 		{Action: action.Action{ID: "fit-graph", Icon: "scan", Description: "Fit the graph in the window",
 			Do: func() {
-				uses.graphs.name.fitted, uses.graphs.projects.fitted = false, false
+				uses.nameGraph.canvas.fitted, uses.projectsGraph.canvas.fitted = false, false
 			}}, Keys: []shortcut.Press{shortcut.Chord("Alt+0")}},
 	}
 	for index, name := range viewNames {
@@ -240,39 +186,39 @@ func (uses *Mode) Bindings() []shortcut.Binding {
 
 // step goes to the next use (step 1) or the previous one (-1), going round, opening its file.
 func (uses *Mode) step(step int) {
-	if len(uses.uses) == 0 {
+	if len(uses.found.uses) == 0 {
 		uses.models.Toast.Say("No uses: press ⌥F7 on a name")
 		return
 	}
 	next := uses.current + step
 	if uses.current < 0 && step < 0 {
-		next = len(uses.uses) - 1
+		next = len(uses.found.uses) - 1
 	}
-	uses.goTo((next + len(uses.uses)) % len(uses.uses))
+	uses.goTo((next + len(uses.found.uses)) % len(uses.found.uses))
 }
 
 // goTo opens a use, in the list view.
 func (uses *Mode) goTo(index int) {
 	uses.current, uses.view = index, listView
-	use := uses.uses[index]
+	use := uses.found.uses[index]
 	uses.window.RevealLine(use.File, use.Line)
 }
 
 // tick ticks the use n went to last as seen, and goes to the next not seen.
 func (uses *Mode) tick() {
-	if uses.current < 0 || uses.current >= len(uses.uses) {
+	if uses.current < 0 || uses.current >= len(uses.found.uses) {
 		uses.step(1)
 		return
 	}
-	uses.markSeen(uses.uses[uses.current], true)
+	uses.found.markSeen(uses.found.uses[uses.current], true)
 	uses.goToUnseen()
 }
 
 // goToUnseen goes to the first use after the current one not seen yet, going round.
 func (uses *Mode) goToUnseen() {
-	for offset := 1; offset <= len(uses.uses); offset++ {
-		index := (max(uses.current, 0) + offset) % len(uses.uses)
-		if !uses.seen[uses.uses[index]] {
+	for offset := 1; offset <= len(uses.found.uses); offset++ {
+		index := (max(uses.current, 0) + offset) % len(uses.found.uses)
+		if !uses.found.seen[uses.found.uses[index]] {
 			uses.goTo(index)
 			return
 		}
@@ -282,7 +228,7 @@ func (uses *Mode) goToUnseen() {
 
 // searchAgain makes the search again, when the window can.
 func (uses *Mode) searchAgain() {
-	if uses.search != nil && uses.name != "" {
+	if uses.search != nil && uses.found.name != "" {
 		uses.search.SearchUsesAgain()
 		return
 	}

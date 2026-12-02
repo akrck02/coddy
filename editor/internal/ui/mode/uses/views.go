@@ -25,7 +25,7 @@ var viewIDs = []string{"view-1", "view-2", "view-3"}
 // BuildOverViewer shows the views' tabs over the viewer, and the graph chosen in its place; it
 // tells whether a graph took the viewer's place.
 func (uses *Mode) BuildOverViewer(context *ui.Context) bool {
-	if uses.name == "" {
+	if uses.found.name == "" {
 		return false
 	}
 	uses.buildTabs(context)
@@ -34,14 +34,14 @@ func (uses *Mode) BuildOverViewer(context *ui.Context) bool {
 		uses.buildNameGraph(context)
 		return true
 	case projectsView:
-		uses.buildProjectsGraph(context)
+		uses.projectsGraph.build(context, uses.window, uses.models, &uses.found)
 		return true
 	}
 	return false
 }
 
 // Covers tells whether a graph takes the viewer's place.
-func (uses *Mode) Covers() bool { return uses.name != "" && uses.view != listView }
+func (uses *Mode) Covers() bool { return uses.found.name != "" && uses.view != listView }
 
 // buildTabs is the bar over the viewer: the name searched, how far the search is, and the views.
 func (uses *Mode) buildTabs(context *ui.Context) {
@@ -49,8 +49,8 @@ func (uses *Mode) buildTabs(context *ui.Context) {
 	look := uses.models.Appearance.Look()
 	context.Frame(ui.Layout{Width: ui.Grow(), Padding: ui.PadXY(16, 6), Gap: 10, AlignY: ui.Center}, ui.Look{Fill: look.Editor}, func() {
 		context.IconSized("scan-search", 14, palette.InkQuiet)
-		context.Text(uses.name, ui.TextStyle{Weight: draw2d.Bold})
-		context.Text(uses.tabWords.Of(uses.tally(), tabTitle), ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
+		context.Text(uses.found.name, ui.TextStyle{Weight: draw2d.Bold})
+		context.Text(uses.tabWords.Of(uses.found.tally(), tabTitle), ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
 		uses.buildNote(context)
 		chosen := int(uses.view)
 		if context.IconTabs("uses view", &chosen, []ui.IconTab{
@@ -78,12 +78,12 @@ func (uses *Mode) BuildInsteadOfAFile(context *ui.Context) bool {
 	context.Frame(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow(), Padding: ui.PadXY(40, 32), Gap: 6},
 		ui.Look{Fill: look.Editor}, func() {
 			context.Text("Uses", ui.TextStyle{Size: palette.HeadingSize, Weight: draw2d.Bold})
-			if uses.name == "" {
+			if uses.found.name == "" {
 				context.Text("Put the caret on a name, or click it, and press ⌥F7: its uses across the projects open are listed here.",
 					ui.TextStyle{Color: palette.InkSoft})
 				return
 			}
-			context.Text(uses.pageWords.Of(uses.tally(), pageTitle), ui.TextStyle{Color: palette.InkSoft})
+			context.Text(uses.pageWords.Of(uses.found.tally(), pageTitle), ui.TextStyle{Color: palette.InkSoft})
 			context.Caption("n / ⇧N go through the uses · v ticks one as seen · r searches again · ⇧1 ⇧2 ⇧3 the list and the graphs")
 		})
 	return true
@@ -113,11 +113,6 @@ func (uses *Mode) buildNote(context *ui.Context) {
 type usesTally struct {
 	name                         string
 	uses, files, seen, probables int
-}
-
-// tally counts the uses as the titles say them.
-func (uses *Mode) tally() usesTally {
-	return usesTally{name: uses.name, uses: len(uses.uses), files: len(uses.byFile), seen: uses.counted[everywhere].seen, probables: uses.counted[everywhere].probable}
 }
 
 // tabTitle is the tab's count of the uses: "4 uses in 3 files · 1 of 4 seen".
