@@ -58,9 +58,9 @@ func remembered(key tip, make func() string) string {
 	return text
 }
 
-// PressedBy tells whether the frame pressed one of the binding's keys, whether or not its action
+// pressedBy tells whether the frame pressed one of the binding's keys, whether or not its action
 // applies now. While typing, a press that types a character is left to the text.
-func (binding Binding) PressedBy(keys frame.Keys, typing bool) bool {
+func (binding Binding) pressedBy(keys frame.Keys, typing bool) bool {
 	for _, press := range binding.Keys {
 		if typing && press.Types() {
 			continue

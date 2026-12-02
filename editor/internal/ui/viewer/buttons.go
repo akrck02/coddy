@@ -16,7 +16,7 @@ func (view *Viewer) BuildButtons(context *ui.Context, window Window, compact, re
 	if !compact {
 		context.Text(document.Language, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkQuiet})
 	}
-	if view.IsMarkdown() && !document.Binary {
+	if view.isMarkdown() && !document.Binary {
 		view.buildFormatSwitch(context)
 	}
 	if reviewing && document.Changed && !view.Formatted() {
@@ -34,7 +34,7 @@ func (view *Viewer) ButtonsWidth(context *ui.Context, compact, reviewing bool) f
 	if !compact {
 		width += context.TextWidth(document.Language, ui.TextStyle{Size: context.Theme.SmallTextSize}) + 12
 	}
-	if view.IsMarkdown() && !document.Binary {
+	if view.isMarkdown() && !document.Binary {
 		width += 40
 	}
 	if reviewing && document.Changed && !view.Formatted() {

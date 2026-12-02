@@ -13,14 +13,14 @@ type Action struct {
 	Do      func()
 }
 
-// Can tells whether the action has a Do and applies now.
-func (action Action) Can() bool {
+// can tells whether the action has a Do and applies now.
+func (action Action) can() bool {
 	return action.Do != nil && (action.Applies == nil || action.Applies())
 }
 
 // Run does the action when it can, and tells whether it did.
 func (action Action) Run() bool {
-	if !action.Can() {
+	if !action.can() {
 		return false
 	}
 	action.Do()

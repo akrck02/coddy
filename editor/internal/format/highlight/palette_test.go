@@ -33,7 +33,7 @@ func TestAPaletteColoursTheSameFromManyGoroutinesAtOnce(test *testing.T) {
 	for range goroutines {
 		group.Go(func() {
 			for kind := range chroma.StandardTypes {
-				if palette.Colour(kind) != palette.RoleColour(RoleOf(kind)) {
+				if palette.Colour(kind) != palette.RoleColour(roleOf(kind)) {
 					wrong <- kind
 					return
 				}

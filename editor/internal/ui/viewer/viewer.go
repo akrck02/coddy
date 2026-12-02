@@ -199,7 +199,7 @@ func (view *Viewer) Show(document *document.Document, showChanges bool) {
 	view.Document = document
 	view.keepEditing(document)
 	if !keepPlace {
-		view.formatted, view.formatting = view.IsMarkdown() && len(view.Uses) == 0 && view.GoTo == 0, nil
+		view.formatted, view.formatting = view.isMarkdown() && len(view.Uses) == 0 && view.GoTo == 0, nil
 		view.Mode = FileView
 		switch {
 		case len(view.Uses) > 0:
@@ -291,7 +291,7 @@ func (view *Viewer) followInput(context *ui.Context, window Window) {
 			view.openFold(index)
 		}
 	}
-	if place, found := view.PlaceAt(x, y); clicked && found {
+	if place, found := view.placeAt(x, y); clicked && found {
 		view.clicked, view.clickedSome = place, true
 		if navigator, navigates := window.(Navigator); navigates && keys.Command() {
 			navigator.GoToDefinition(place)

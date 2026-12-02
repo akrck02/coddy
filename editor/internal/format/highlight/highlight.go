@@ -12,15 +12,15 @@ import (
 	"github.com/akrck02/coddy/editor/internal/language"
 )
 
-// TabWidth is how many columns a tab takes.
-const TabWidth = 4
+// tabWidth is how many columns a tab takes.
+const tabWidth = 4
 
 // largestHighlighted is the largest file coloured; larger ones would take too long.
 const largestHighlighted = 2 << 20 // bytes
 
 // Span is a piece of a line in one colour.
 type Span struct {
-	Column int    // where it starts, counting tabs as TabWidth columns
+	Column int    // where it starts, counting tabs as tabWidth columns
 	Text   string // with tabs turned into spaces
 	Kind   chroma.TokenType
 }
@@ -140,7 +140,7 @@ func expandTabs(text string, column int) (string, int) {
 	for _, character := range text {
 		switch character {
 		case '\t':
-			spaces := TabWidth - column%TabWidth
+			spaces := tabWidth - column%tabWidth
 			builder.WriteString(strings.Repeat(" ", spaces))
 			column += spaces
 		case '\r', '\v', '\f':
@@ -170,7 +170,7 @@ func Column(line string, characters int) int {
 		}
 		characters--
 		if character == '\t' {
-			column += TabWidth - column%TabWidth
+			column += tabWidth - column%tabWidth
 		} else {
 			column++
 		}
@@ -184,7 +184,7 @@ func CharacterAt(line string, place float32) int {
 	for _, character := range line {
 		width := 1
 		if character == '\t' {
-			width = TabWidth - column%TabWidth
+			width = tabWidth - column%tabWidth
 		}
 		if place < float32(column)+float32(width)/2 {
 			return characters
@@ -199,7 +199,7 @@ func CharacterAt(line string, place float32) int {
 func (line Line) InComment(column int) bool {
 	for _, span := range line.Spans {
 		if column >= span.Column && column < span.Column+len([]rune(span.Text)) {
-			role := RoleOf(span.Kind)
+			role := roleOf(span.Kind)
 			return role == Comment || role == DocComment
 		}
 	}

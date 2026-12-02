@@ -242,7 +242,6 @@ func paletteOf(given style, ink, editor draw2d.Color) palette {
 		deleted:   given.or(draw2d.MustHex("#d6605a"), "deleted", "version_control.deleted"),
 		selection: selection,
 	}
-	colours.borderSoft = given.or(colours.border, "border.variant")
 	colours.focus = given.or(accent, "border.focused")
 	colours.inkQuiet = given.or(ink.Mix(editor, 0.45), "text.placeholder", "text.disabled")
 	colours.lineNumber = given.or(colours.inkQuiet, "editor.line_number")

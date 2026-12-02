@@ -11,11 +11,11 @@ func Count(count int, thing string) string {
 	if count == 1 {
 		return "1 " + thing
 	}
-	return strconv.Itoa(count) + " " + Plural(thing)
+	return strconv.Itoa(count) + " " + plural(thing)
 }
 
-// Plural is a word in the plural, by the regular rule only: "es" after s, x, z, ch and sh, else "s".
-func Plural(thing string) string {
+// plural is a word in the plural, by the regular rule only: "es" after s, x, z, ch and sh, else "s".
+func plural(thing string) string {
 	for _, ending := range []string{"s", "x", "z", "ch", "sh"} {
 		if strings.HasSuffix(thing, ending) {
 			return thing + "es"

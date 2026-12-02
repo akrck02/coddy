@@ -9,7 +9,7 @@ var Help = help{}
 
 type help struct{}
 
-func (help) Prepare(dataFolder string) []string { return PrepareHome(dataFolder) }
+func (help) Prepare(dataFolder string) []string { return prepareHome(dataFolder) }
 
 func (help) StopDaemons(dataFolder string) int { return StopDaemons(dataFolder) }
 

@@ -10,7 +10,7 @@ import (
 
 // So a name always means one thing, the first command's.
 func TestOfTwoCommandsSharingAnIDTheFirstKeepsItAndTheOtherIsTold(test *testing.T) {
-	table, err := NewTable([]Command{
+	table, err := newTable([]Command{
 		{Binding: Binding{Action: action.Action{ID: "save", Description: "first"}}},
 		{Binding: Binding{Action: action.Action{ID: "save", Description: "second"}}},
 	}, nil)
@@ -24,7 +24,7 @@ func TestAProfilesKeysReplaceCoddysAndAreMarkedChanged(test *testing.T) {
 		{Binding: Binding{Action: action.Action{ID: "save"}, Keys: []Press{Chord("Command+S")}}},
 		{Binding: Binding{Action: action.Action{ID: "quit"}, Keys: []Press{Chord("Command+Q")}}},
 	}
-	table, _ := NewTable(commands, map[string][]string{"save": {"Alt+S"}, "quit": {"Command+Q"}})
+	table, _ := newTable(commands, map[string][]string{"save": {"Alt+S"}, "quit": {"Command+Q"}})
 	save, _ := table.Command("save")
 	quit, _ := table.Command("quit")
 	if Text(save.Keys[0]) != "Alt+S" || !save.Changed || quit.Changed {
@@ -34,7 +34,7 @@ func TestAProfilesKeysReplaceCoddysAndAreMarkedChanged(test *testing.T) {
 
 func TestANewKeyIsTakenFromACommandOfTheSamePlaceOnly(test *testing.T) {
 	const inSidebar Place = 1
-	table, _ := NewTable([]Command{
+	table, _ := newTable([]Command{
 		{Binding: Binding{Action: action.Action{ID: "save", Description: "Save"}, Keys: []Press{Chord("Command+S")}}},
 		{Binding: Binding{Action: action.Action{ID: "next", Description: "Next"}, Keys: []Press{Chord("Alt+N")}}, Place: inSidebar},
 		{Binding: Binding{Action: action.Action{ID: "find", Description: "Find"}, Keys: []Press{Chord("Command+F")}}, Owner: "Review"},
@@ -56,11 +56,11 @@ func TestANewKeyIsTakenFromACommandOfTheSamePlaceOnly(test *testing.T) {
 
 func TestAChangedKeyTakesThePlaceOfCoddysAndKeepsWhetherItRepeats(test *testing.T) {
 	builtIn := []Press{{Key: input.KeyF7, Repeats: true}, {Key: input.KeyF7, Shift: true}}
-	applied := Applied(builtIn, []string{"Alt+Down", ""})
+	applied := appliedKeys(builtIn, []string{"Alt+Down", ""})
 	if len(applied) != 1 || Text(applied[0]) != "Alt+Down" || !applied[0].Repeats {
 		test.Errorf("applied %+v, want only Alt+Down, repeating", applied)
 	}
-	if kept := Applied(builtIn, nil); len(kept) != 2 || Label(kept[1]) != "⇧F7" {
+	if kept := appliedKeys(builtIn, nil); len(kept) != 2 || Label(kept[1]) != "⇧F7" {
 		test.Errorf("with nothing written, applied %+v, want Coddy's two keys", kept)
 	}
 }

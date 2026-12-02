@@ -14,7 +14,7 @@ func TestAServerGradleHomeTimesItsDaemonsOutAndSharesThePersonsCaches(test *test
 	_ = os.MkdirAll(filepath.Join(persons, "wrapper", "dists"), 0o755)
 	test.Setenv("GRADLE_USER_HOME", persons)
 	data := test.TempDir()
-	environment := PrepareHome(data)
+	environment := prepareHome(data)
 	home := filepath.Join(data, "gradle")
 	if !slices.Equal(environment, []string{"GRADLE_USER_HOME=" + home}) {
 		test.Errorf("the environment is %v", environment)
@@ -37,7 +37,7 @@ func TestAGradleHomeOfTheOldKindGivesUpItsOwnCaches(test *testing.T) {
 	made := filepath.Join(data, "gradle", "caches", "8.14", "generated-gradle-jars")
 	_ = os.MkdirAll(made, 0o755)
 	_ = os.MkdirAll(filepath.Join(data, "gradle", "daemon", "8.14"), 0o755)
-	PrepareHome(data)
+	prepareHome(data)
 	if target, err := os.Readlink(filepath.Join(data, "gradle", "caches")); err != nil || target != filepath.Join(persons, "caches") {
 		test.Errorf("caches links to %q (%v)", target, err)
 	}

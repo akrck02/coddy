@@ -64,9 +64,9 @@ func (view *Viewer) LineText(index int) string {
 // in the line as LineText gives it.
 type Place struct{ Line, Column int }
 
-// PlaceAt is the place of the file under a point of the code: in the file view any line, in the
+// placeAt is the place of the file under a point of the code: in the file view any line, in the
 // diff any line the file still has (a removed line is not on disk, where servers read).
-func (view *Viewer) PlaceAt(x, y float32) (Place, bool) {
+func (view *Viewer) placeAt(x, y float32) (Place, bool) {
 	if !view.showing || view.Document == nil || x < view.codeLeft {
 		return Place{}, false
 	}

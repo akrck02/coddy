@@ -21,9 +21,9 @@ type Match struct {
 	Positions []int // the matched characters of the label, by byte
 }
 
-// FuzzyFind finds at most limit candidates whose label holds the query's characters in order, best
+// fuzzyFind finds at most limit candidates whose label holds the query's characters in order, best
 // first, changed files first among equals; an empty query lists the changed files.
-func FuzzyFind(candidates []Candidate, query string, limit int) []Match {
+func fuzzyFind(candidates []Candidate, query string, limit int) []Match {
 	query = strings.TrimSpace(query)
 	var matches []Match
 	for _, candidate := range candidates {

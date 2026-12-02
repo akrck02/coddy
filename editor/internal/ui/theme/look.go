@@ -14,9 +14,9 @@ import (
 // The type of the reader, in pixels, over Bubble's: a body of 14 on lines one and a half times as
 // tall.
 const (
-	BodySize   = 14
-	SmallSize  = 12
-	LineHeight = 1.5
+	bodySize   = 14
+	smallSize  = 12
+	lineHeight = 1.5
 )
 
 // Look is everything the reader is painted with: go-ui's theme for the controls, and the colours of
@@ -70,7 +70,7 @@ func deeper(colour draw2d.Color, amount float32) draw2d.Color {
 // palette is the handful of colours a look is made from, named as Zed's themes name them.
 type palette struct {
 	background, surface, editor, hover, chosen draw2d.Color
-	border, borderSoft, focus                  draw2d.Color
+	border, focus                              draw2d.Color
 	ink, inkSoft, inkQuiet                     draw2d.Color
 	lineNumber, activeLineNumber               draw2d.Color
 	accent, onAccent, accentTint               draw2d.Color
@@ -109,8 +109,8 @@ func (colours palette) paint(theme ui.Theme) ui.Theme {
 	theme.BackdropBlur = 0
 	theme.FieldFocusEdge = true
 
-	theme.TextSize, theme.SmallTextSize = BodySize, SmallSize
-	theme.LineHeight, theme.HeadingLineHeight = LineHeight, LineHeight
+	theme.TextSize, theme.SmallTextSize = bodySize, smallSize
+	theme.LineHeight, theme.HeadingLineHeight = lineHeight, lineHeight
 	return theme
 }
 

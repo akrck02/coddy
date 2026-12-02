@@ -23,7 +23,7 @@ func (usesPresentation) layOut(view *Viewer) {
 }
 
 // columnsOfUses turns the uses, in characters of their lines as read, into screen columns: a tab
-// takes up to TabWidth columns, which the coloured lines, their tabs turned into spaces, no longer tell.
+// takes up to highlight's tab width in columns, which the coloured lines, their tabs turned into spaces, no longer tell.
 func (view *Viewer) columnsOfUses() map[int][]diff.Span {
 	read := strings.Split(view.Document.Text, "\n")
 	columns := make(map[int][]diff.Span, len(view.Uses))

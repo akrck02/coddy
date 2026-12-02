@@ -14,8 +14,8 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// IsMarkdown tells whether the file open is written in Markdown, and so can be shown formatted.
-func (view *Viewer) IsMarkdown() bool { return view.markdown }
+// isMarkdown tells whether the file open is written in Markdown, and so can be shown formatted.
+func (view *Viewer) isMarkdown() bool { return view.markdown }
 
 // isMarkdownPath tells whether a path names a Markdown file, by its extension.
 func isMarkdownPath(path string) bool {
@@ -25,11 +25,11 @@ func isMarkdownPath(path string) bool {
 
 // Formatted tells whether the file is shown formatted, as its Markdown reads, instead of as text.
 func (view *Viewer) Formatted() bool {
-	return view.formatted && view.IsMarkdown() && view.Document != nil && !view.Document.Binary
+	return view.formatted && view.isMarkdown() && view.Document != nil && !view.Document.Binary
 }
 
-// ToggleFormatted shows a Markdown file formatted, or as its text.
-func (view *Viewer) ToggleFormatted() {
+// toggleFormatted shows a Markdown file formatted, or as its text.
+func (view *Viewer) toggleFormatted() {
 	view.formatted = !view.formatted
 	view.List.Offset, view.List.OffsetX = 0, 0
 }
@@ -41,7 +41,7 @@ func (view *Viewer) buildFormatSwitch(context *ui.Context) {
 		tip = "Show its text, to edit it"
 	}
 	if context.ToolButton("eye", "", tip, view.Formatted()) {
-		view.ToggleFormatted()
+		view.toggleFormatted()
 	}
 }
 

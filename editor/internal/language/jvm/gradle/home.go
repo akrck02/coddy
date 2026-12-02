@@ -19,8 +19,8 @@ var sharedFolders = []string{"caches", "wrapper", "jdks", "native"}
 // homeOf is the Gradle home of a server, in its data folder.
 func homeOf(dataFolder string) string { return filepath.Join(dataFolder, "gradle") }
 
-// PrepareHome makes a server's Gradle home and gives the environment pointing at it; nil on failure.
-func PrepareHome(dataFolder string) []string {
+// prepareHome makes a server's Gradle home and gives the environment pointing at it; nil on failure.
+func prepareHome(dataFolder string) []string {
 	home := homeOf(dataFolder)
 	if err := os.MkdirAll(home, 0o755); err != nil {
 		return nil

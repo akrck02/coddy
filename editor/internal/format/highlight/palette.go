@@ -44,7 +44,7 @@ type Palette struct {
 func NewPalette(colours map[Role]draw2d.Color) *Palette {
 	palette := &Palette{colours: colours, byKind: make(map[chroma.TokenType]draw2d.Color, len(chroma.StandardTypes))}
 	for kind := range chroma.StandardTypes {
-		palette.byKind[kind] = palette.RoleColour(RoleOf(kind))
+		palette.byKind[kind] = palette.RoleColour(roleOf(kind))
 	}
 	return palette
 }
@@ -54,7 +54,7 @@ func (palette *Palette) Colour(kind chroma.TokenType) draw2d.Color {
 	if colour, known := palette.byKind[kind]; known {
 		return colour
 	}
-	return palette.RoleColour(RoleOf(kind))
+	return palette.RoleColour(roleOf(kind))
 }
 
 var exactRoles = map[chroma.TokenType]Role{
@@ -100,8 +100,8 @@ var kindRoles = map[chroma.TokenType]Role{
 	chroma.Operator:      Operator,
 }
 
-// RoleOf finds the role of a chroma token: by its exact type first, then by its kind.
-func RoleOf(kind chroma.TokenType) Role {
+// roleOf finds the role of a chroma token: by its exact type first, then by its kind.
+func roleOf(kind chroma.TokenType) Role {
 	if role, found := exactRoles[kind]; found {
 		return role
 	}

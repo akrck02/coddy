@@ -149,7 +149,7 @@ func (sidebar *Sidebar) buildFilter(context *ui.Context, window Window) {
 			}
 			if submitted {
 				sidebar.Rebuild(window)
-				sidebar.SelectFirstFile()
+				sidebar.selectFirstFile()
 				window.FocusSidebar()
 			}
 		})

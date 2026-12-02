@@ -30,7 +30,7 @@ func TestTokensTakeTheRoleTheyAreColouredBy(test *testing.T) {
 		chroma.Name: Plain,
 	}
 	for kind, want := range cases {
-		if role := RoleOf(kind); role != want {
+		if role := roleOf(kind); role != want {
 			test.Errorf("%v takes %s, want %s", kind, role, want)
 		}
 	}

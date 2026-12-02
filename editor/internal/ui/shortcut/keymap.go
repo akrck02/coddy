@@ -24,7 +24,7 @@ func NewKeymap(profiles keyprofile.Profiles, commands func() []Command) (Keymap,
 // made anew, with the chosen profile's keys.
 func (keymap *Keymap) Build() error {
 	profile, _ := keymap.profiles.Keys()
-	table, err := NewTable(keymap.commands(), profile)
+	table, err := newTable(keymap.commands(), profile)
 	keymap.Table = table
 	return err
 }

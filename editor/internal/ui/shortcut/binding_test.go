@@ -15,13 +15,13 @@ func counting(id string, ran *string, keys ...Press) Binding {
 func TestWhileTypingAKeyThatTypesIsNotPressedForABinding(test *testing.T) {
 	var ran string
 	pageDown, save := counting("page-down", &ran, Chord("Space")), counting("save", &ran, Chord("Command+S"))
-	if pageDown.PressedBy(pressing(input.KeySpace), true) {
+	if pageDown.pressedBy(pressing(input.KeySpace), true) {
 		test.Error("Space pressed page-down while typing")
 	}
-	if !pageDown.PressedBy(pressing(input.KeySpace), false) {
+	if !pageDown.pressedBy(pressing(input.KeySpace), false) {
 		test.Error("Space did not press page-down while not typing")
 	}
-	if !save.PressedBy(pressing(input.KeyControl, input.KeyS), true) {
+	if !save.pressedBy(pressing(input.KeyControl, input.KeyS), true) {
 		test.Error("⌘S while typing did not press save")
 	}
 }

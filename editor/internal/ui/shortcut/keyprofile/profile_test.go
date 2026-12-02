@@ -37,7 +37,7 @@ func TestAProfileRemovedIsNoLongerLoaded(test *testing.T) {
 
 func TestCoddysOwnNameAndNamesUnfitForAFileAreRefused(test *testing.T) {
 	for _, name := range []string{"", " ", "Coddy", "coddy", "a/b", ".hidden"} {
-		if err := CheckName(name); !errors.Is(err, BadName) {
+		if err := checkName(name); !errors.Is(err, BadName) {
 			test.Errorf("%q gave %v, want %v", name, err, BadName)
 		}
 	}
@@ -55,7 +55,7 @@ func TestEachErrorCarriesItsCode(test *testing.T) {
 		code error
 	}{
 		{"a file that is not JSON", problems[0], NotAProfile},
-		{"Coddy's own name", CheckName(BuiltIn), BadName},
+		{"Coddy's own name", checkName(BuiltIn), BadName},
 		{"a profile that is not there", Remove(folder, "Nowhere"), NotSaved},
 		{"a folder inside a file", Save(filepath.Join(folder, "broken.json"), Profile{Name: "Harbour"}), NotSaved},
 	}

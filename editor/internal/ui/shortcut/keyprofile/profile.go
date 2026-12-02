@@ -65,8 +65,8 @@ func readProfile(path string) (Profile, error) {
 	return profile, nil
 }
 
-// CheckName tells whether a name can be a profile's: not empty, not Coddy's own, fit for a file.
-func CheckName(name string) error {
+// checkName tells whether a name can be a profile's: not empty, not Coddy's own, fit for a file.
+func checkName(name string) error {
 	if strings.TrimSpace(name) == "" || strings.EqualFold(name, BuiltIn) || strings.ContainsAny(name, `/\:`) ||
 		strings.HasPrefix(name, ".") {
 		return failure.Wrap(BadName, name, nil)
@@ -76,7 +76,7 @@ func CheckName(name string) error {
 
 // Save writes a profile to its file in a folder, making the folder if it is not there.
 func Save(folder string, profile Profile) error {
-	if err := CheckName(profile.Name); err != nil {
+	if err := checkName(profile.Name); err != nil {
 		return err
 	}
 	contents, err := json.MarshalIndent(profile, "", "  ")
@@ -94,7 +94,7 @@ func Save(folder string, profile Profile) error {
 
 // Remove deletes a profile's file from a folder.
 func Remove(folder, name string) error {
-	if err := CheckName(name); err != nil {
+	if err := checkName(name); err != nil {
 		return err
 	}
 	if err := os.Remove(filepath.Join(folder, name+".json")); err != nil {

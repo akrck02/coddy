@@ -35,13 +35,13 @@ type Table struct {
 	byID     map[string]int
 }
 
-// NewTable makes the table of commands in order, their keys changed by a profile's, when one is given
+// newTable makes the table of commands in order, their keys changed by a profile's, when one is given
 // (by action ID, as Profile keeps them). Of two that share an ID the first keeps it, and
 // the other is told with action.TakenID.
-func NewTable(commands []Command, profile map[string][]string) (Table, error) {
+func newTable(commands []Command, profile map[string][]string) (Table, error) {
 	for each := range commands {
 		if texts, given := profile[commands[each].ID]; given {
-			keys := Applied(commands[each].Keys, texts)
+			keys := appliedKeys(commands[each].Keys, texts)
 			commands[each].Changed = !sameChords(keys, commands[each].Keys)
 			commands[each].Keys = keys
 		}
@@ -85,16 +85,16 @@ func (table *Table) Action(id string) (action.Action, bool) {
 // commands whose key was pressed. While typing, a key that types a character is left to the text.
 func (table *Table) Pressed(keys frame.Keys, typing bool, acts func(Command) bool) (Command, bool) {
 	for _, each := range table.commands {
-		if each.PressedBy(keys, typing) && acts(each) {
+		if each.pressedBy(keys, typing) && acts(each) {
 			return each, true
 		}
 	}
 	return Command{}, false
 }
 
-// Applied are an action's keys as a profile changes them, one chord per Coddy key in order; "" or
+// appliedKeys are an action's keys as a profile changes them, one chord per Coddy key in order; "" or
 // an unreadable chord takes the key away. A changed key keeps whether Coddy's repeats.
-func Applied(builtIn []Press, texts []string) []Press {
+func appliedKeys(builtIn []Press, texts []string) []Press {
 	presses := make([]Press, 0, len(builtIn))
 	for index, original := range builtIn {
 		if index >= len(texts) {

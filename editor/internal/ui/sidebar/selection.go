@@ -157,8 +157,8 @@ func (sidebar *Sidebar) SelectedRow() (Row, bool) {
 	return sidebar.Rows[sidebar.Selected], true
 }
 
-// SelectFirstFile selects the first file listed, if any, and tells whether there was one.
-func (sidebar *Sidebar) SelectFirstFile() bool {
+// selectFirstFile selects the first file listed, if any, and tells whether there was one.
+func (sidebar *Sidebar) selectFirstFile() bool {
 	for index, row := range sidebar.Rows {
 		if row.Kind == FileRow {
 			sidebar.Selected = index
