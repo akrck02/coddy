@@ -26,6 +26,15 @@ func (help ImportHelp) keepsModels(server languageserver.Server) bool {
 	return server.Import.Models != nil && help.Builds != nil && help.Parts != nil
 }
 
+// homeOf is the build tool home of its own a server was given, whose daemons the fleet counts and
+// stops; nil when it uses the person's, whose daemons are left alone.
+func (help ImportHelp) homeOf(server languageserver.Server, dataFolder string) languageserver.Home {
+	if !server.Import.OwnHome || dataFolder == "" {
+		return nil
+	}
+	return help.Home
+}
+
 // ImportChecks tell which projects the servers that import builds can import, asking the build
 // tool once per project: a build it would fail to import is left out.
 type ImportChecks struct {

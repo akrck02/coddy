@@ -72,3 +72,24 @@ func TestAServerAtWorkWakesTheWindowAsTheNextSecondStarts(test *testing.T) {
 		test.Error("the window was not woken within the next second")
 	}
 }
+
+// countingHome is a build tool home with a fixed number of daemons running.
+type countingHome struct{ running int }
+
+func (countingHome) Prepare(string) []string            { return nil }
+func (home countingHome) StopDaemons(string) int        { return home.running }
+func (home countingHome) Daemons(dataFolder string) int { return home.running }
+
+// Only a server's own home is counted and stopped: the person's daemons serve their builds and IDE.
+func TestOnlyAServerWithAHomeOfItsOwnHasItsDaemonsCounted(test *testing.T) {
+	help := ImportHelp{Home: countingHome{running: 2}}
+	helped := languageserver.Server{Import: languageserver.Import{OwnHome: true}}
+	if home := help.homeOf(helped, "/data"); home == nil || home.Daemons("/data") != 2 {
+		test.Errorf("a server with its own home has %v, want the home with 2 daemons", home)
+	}
+	shared := helped
+	shared.Import.OwnHome = false
+	if home := help.homeOf(shared, "/data"); home != nil {
+		test.Error("a server sharing the person's home would have their daemons counted and stopped")
+	}
+}

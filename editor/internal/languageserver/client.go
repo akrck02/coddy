@@ -114,7 +114,9 @@ func (client *Client) Stop() {
 	case <-requestContext.Done():
 	}
 	client.kill()
-	client.StopDaemons()
+	if ownsHome(client.Server, client.home, client.data) {
+		client.home.StopDaemons(client.data) // its own daemons: the person's are left alone
+	}
 }
 
 // stopWait is how long a server gets to stop: jdtls saves its workspace then, and one killed early
@@ -222,23 +224,6 @@ type Home interface {
 
 // importSettle is how long a server must be idle to be settled: an import may pause between steps.
 const importSettle = 20 * time.Second
-
-// Daemons is how many daemons of the server's own build tool home run now; 0 when it has no home.
-func (client *Client) Daemons() int {
-	if !ownsHome(client.Server, client.home, client.data) {
-		return 0
-	}
-	return client.home.Daemons(client.data)
-}
-
-// StopDaemons stops the daemons of the server's own build tool home, and tells how many it
-// stopped; 0 when it has no home.
-func (client *Client) StopDaemons() int {
-	if !ownsHome(client.Server, client.home, client.data) {
-		return 0
-	}
-	return client.home.StopDaemons(client.data)
-}
 
 // ownsHome tells whether a server is given a home of its own for its build tool.
 func ownsHome(server Server, home Home, dataFolder string) bool {

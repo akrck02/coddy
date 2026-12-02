@@ -35,7 +35,7 @@ func (fleet *Fleet) Measure(now time.Time) {
 	fleet.work.Run("measure servers", func(context.Context) func() {
 		measured := map[string]usage{}
 		for key, client := range clients {
-			measured[key] = measure(client, before[key])
+			measured[key] = measure(client, fleet.help.homeOf(client.Server, client.DataFolder()), before[key])
 		}
 		return func() {
 			for key, each := range fleet.places {
@@ -48,11 +48,14 @@ func (fleet *Fleet) Measure(now time.Time) {
 	})
 }
 
-// measure is what a server takes now, its index as measured before when it was.
-func measure(client *languageserver.Client, before usage) usage {
+// measure is what a server takes now, with the daemons of its own home (nil for none), its index
+// as measured before when it was.
+func measure(client *languageserver.Client, home languageserver.Home, before usage) usage {
 	taken := before
 	taken.memory = machine.MemoryOf(client.Process())
-	taken.daemons = client.Daemons()
+	if home != nil {
+		taken.daemons = home.Daemons(client.DataFolder())
+	}
 	if !taken.indexKnown {
 		taken.index, taken.indexKnown = datafolder.IndexesSize(client.DataFolder(), client.Server), true
 	}

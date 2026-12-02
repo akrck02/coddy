@@ -72,7 +72,7 @@ func (fleet *Fleet) afterImports(key string, client *languageserver.Client, firs
 	if !imports || fleet.work.Synchronous() {
 		return // a queue that runs each job at once would wait here for as long as the server runs
 	}
-	models := fleet.at(key).models
+	models, home := fleet.at(key).models, fleet.help.homeOf(client.Server, client.DataFolder())
 	keeps := first && len(models.ToImport) > 0
 	fleet.work.Run("imports "+key, func(stop context.Context) func() {
 		if !settled(stop, client, first, settleCheck) {
@@ -84,7 +84,10 @@ func (fleet *Fleet) afterImports(key string, client *languageserver.Client, firs
 				why = err.Error()
 			}
 		}
-		stopped, at := client.StopDaemons(), time.Now()
+		stopped, at := 0, time.Now()
+		if home != nil {
+			stopped = home.StopDaemons(client.DataFolder())
+		}
 		return func() {
 			running := fleet.at(key)
 			running.released, running.releasedAt = stopped, at
