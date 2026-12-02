@@ -131,11 +131,14 @@ stroke.
 **The viewer** shows one file in three ways: whole, as its changes, or as the uses of a name.
 Each way is a `presentation` (`editor/internal/ui/viewer/presentation.go`), a value with no
 fields, so choosing one costs nothing. When the mode, the file, its uses or a fold change,
-`layOut` asks the presentation for the rows to show, the runs that F7 steps to (of changes, or of
-uses), and the marks along the scroll bar, and keeps them in the view's `layout`. A new way to show a file
-is one more presentation, and the loop that paints the rows does not change. What is edited lives apart, in
-`Editing`: the buffer, and its colours made again once typing pauses (`colourPause`, 300 ms), so
-typing a word does not colour the file at every letter. The file's name and its buttons are
+`layOut` asks the presentation to work out what it shows. The view's `layout` keeps the rows of a
+diff or of the uses, with their folds, the uses in screen columns and the marks along the scroll
+bar. The view's own fields keep the rest: the runs that F7 steps to (`Hunks`, of changes or of
+uses), the gutter's marks of the lines that changed (`Marks`) and the words changed inside a line
+(`Inline`). A new way to show a file is one more presentation, and the loop that paints the rows
+does not change. What is edited lives apart, in `Editing`: the buffer, and its colours made
+again once typing pauses (`colourPause`, 300 ms), so typing a word does not colour the file at
+every letter. The file's name and its buttons are
 drawn above it by `viewer/title`, which reads the view and switches how it shows.
 
 **The sidebar** lists what a mode asks for. A mode hands it a `sidebar.Listing`: a name,
@@ -144,8 +147,8 @@ says so with an interface of its own: `Headed` for words beside the title, `Pres
 to press, `DeletedHider` to leave deleted files out, `Chooser` for files of its own, such as a
 search's. The sidebar checks for them once, when the listing is set, as the version controls'
 powers are checked (see below). Its `lister` turns the projects and the listing into rows only
-when something marks them stale: a folder opened, a filter typed, the projects read again. The
-rows' decorations are made then too, so a frame only paints the rows in sight.
+when what they show changes: a folder opened, a filter typed, a project entered, the projects
+read again. The rows' decorations are made then too, so a frame only paints the rows in sight.
 
 ## 🧩 A program made of actions
 
