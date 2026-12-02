@@ -45,7 +45,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       statusbar/               the bar at the bottom: changed files, projects, progress, branch
       viewer/                  a file's view: whole, as its changes, or as the uses of a name
         formatted/             a Markdown file laid out as the viewer shows it formatted
-        title/                 the file's name above it: its folders as crumbs, how it changed, a check after a save
+        title/                 the file's name above it: its folders as crumbs, how it changed, a check after a save, and the buttons that choose how it shows
       sidebar/                 the projects' tree, its filter and the rows' decorations
         wordfilter/            the paths that hold each word typed, in any order and case
       finder/                  finding files by name, lines by content, and the uses of a name

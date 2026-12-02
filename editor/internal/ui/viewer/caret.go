@@ -7,6 +7,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/ui/frame"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
@@ -99,48 +100,60 @@ func repeating(chords ...string) []shortcut.Press {
 	return presses
 }
 
-// revealCaret scrolls as little as possible to show the caret, a few characters in from the side.
-func (view *Viewer) revealCaret() {
-	caret := view.Editing.Buffer.Caret()
-	view.List.Reveal(caret.Line)
-	if view.font.charWidth <= 0 || view.codeWidth <= 0 {
+// codeOnScreen is where the code was painted last and how wide its characters are, which turn a
+// point into a place of the buffer and back, and whether a press there is dragging a selection.
+type codeOnScreen struct {
+	left, width, charWidth float32
+	selecting              bool
+}
+
+// reveal scrolls a list as little as possible to show a buffer's caret, a few characters in from
+// the side.
+func (code *codeOnScreen) reveal(list *pane.Scroller, buffer *text.Buffer) {
+	caret := buffer.Caret()
+	list.Reveal(caret.Line)
+	if code.charWidth <= 0 || code.width <= 0 {
 		return
 	}
-	x := float32(highlight.Column(view.Editing.Buffer.Line(caret.Line), caret.Column)) * view.font.charWidth
-	margin := view.font.charWidth * sidewaysCharacters
+	x := float32(highlight.Column(buffer.Line(caret.Line), caret.Column)) * code.charWidth
+	margin := code.charWidth * sidewaysCharacters
 	switch {
-	case x < view.List.OffsetX+margin:
-		view.List.OffsetX = max(x-margin, 0)
-	case x > view.List.OffsetX+view.codeWidth-margin:
-		view.List.OffsetX = x - view.codeWidth + margin
-		view.List.Width = max(view.List.Width, x+margin)
+	case x < list.OffsetX+margin:
+		list.OffsetX = max(x-margin, 0)
+	case x > list.OffsetX+code.width-margin:
+		list.OffsetX = x - code.width + margin
+		list.Width = max(list.Width, x+margin)
 	}
 }
 
-// positionAt is the place in the buffer under a point of the code.
-func (view *Viewer) positionAt(x, y float32) text.Position {
-	line := view.List.RowOf(y)
-	line = max(min(line, view.Editing.Buffer.LineCount()-1), 0)
-	place := (x - view.codeLeft + view.List.OffsetX) / max(view.font.charWidth, 1)
-	return text.Position{Line: line, Column: highlight.CharacterAt(view.Editing.Buffer.Line(line), place)}
+// columnAt is the column of the code under x, scrolled sideways by offsetX, in characters.
+func (code *codeOnScreen) columnAt(x, offsetX float32) float32 {
+	return (x - code.left + offsetX) / max(code.charWidth, 1)
 }
 
-// followPointer places the caret on a click, selects a word on a double click, and selects on drag.
-func (view *Viewer) followPointer(keys frame.Keys, x, y float32, clicked bool) {
+// positionAt is the place in a buffer under a point of the code shown in a list.
+func (code *codeOnScreen) positionAt(list *pane.Scroller, buffer *text.Buffer, x, y float32) text.Position {
+	line := max(min(list.RowOf(y), buffer.LineCount()-1), 0)
+	return text.Position{Line: line, Column: highlight.CharacterAt(buffer.Line(line), code.columnAt(x, list.OffsetX))}
+}
+
+// followPointer places a buffer's caret on a click, selects a word on a double click, and selects
+// while the press drags.
+func (code *codeOnScreen) followPointer(keys frame.Keys, list *pane.Scroller, buffer *text.Buffer, x, y float32, clicked bool) {
 	switch {
-	case clicked && x >= view.codeLeft:
-		position := view.positionAt(x, y)
+	case clicked && x >= code.left:
+		position := code.positionAt(list, buffer, x, y)
 		if keys.Clicks() == 2 {
-			view.Editing.Buffer.SelectWord(position)
+			buffer.SelectWord(position)
 		} else {
-			view.Editing.Buffer.Place(position, keys.Shift())
+			buffer.Place(position, keys.Shift())
 		}
-		view.selecting = true
-	case view.selecting && keys.Holding():
-		view.Editing.Buffer.Place(view.positionAt(x, y), true)
-		view.revealCaret()
+		code.selecting = true
+	case code.selecting && keys.Holding():
+		buffer.Place(code.positionAt(list, buffer, x, y), true)
+		code.reveal(list, buffer)
 	default:
-		view.selecting = false
+		code.selecting = false
 	}
 }
 

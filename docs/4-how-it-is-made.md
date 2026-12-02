@@ -36,7 +36,7 @@ ui/pluginmenu                                           what plugins add to the 
 ui/settings/keymap · settings/plugincards               the settings' keys and plugins sections
 ui/viewer/formatted                                     Markdown laid out, for the viewer
 ui/sidebar/wordfilter                                   paths found by the words typed, for the sidebar
-ui/viewer/title                                         the open file's name, crumbs and change, above it
+ui/viewer/title                                         the open file's name, crumbs, change and view buttons, above it
 ui/shortcut · shortcut/keyprofile · controls · pane · kept · linewrap   what every pane shares
 ui/frame                                                the keys, clicks and wheel of one frame
 ui/theme                                                the colours and the icons

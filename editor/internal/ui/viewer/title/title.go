@@ -1,5 +1,6 @@
 // Package title names the file open at the top of its pane: its project and folders as a
 // breadcrumb, its name coloured by how it changed, the lines added and gone, and a check after a save.
+// Beside the name, its buttons choose how the viewer shows the file.
 package title
 
 import (

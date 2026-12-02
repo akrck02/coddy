@@ -55,7 +55,7 @@ func TestAUseAfterATabIsMarkedWhereTheNameIsDrawn(test *testing.T) {
 	view.Start(file, &project.Project{Name: "lighthouse"})
 	view.Uses = map[int][]diff.Span{4: {{Start: 8, End: 12}}} // "Beam", after a tab and "return "
 	view.Show(&document.Document{Path: file.Path, Editable: true, Text: text, NewLines: highlight.Lines(file.Path, text)}, false)
-	drawn := view.useColumns[4]
+	drawn := view.layout.useColumns[4]
 	if view.Mode != UsesView || len(drawn) != 1 || drawn[0] != (diff.Span{Start: 11, End: 15}) {
 		test.Errorf("in mode %d the use is marked at %+v, want columns 11 to 15, where Beam is drawn", view.Mode, drawn)
 	}
@@ -69,7 +69,7 @@ func TestAPlaceAfterTabsCountsThemAsCharactersAndIsDrawnPastTheirStops(test *tes
 	text := "package lamp\n\n\t\treturn Beam()\n"
 	view.Start(file, &project.Project{Name: "lighthouse"})
 	view.Show(&document.Document{Path: file.Path, Editable: true, Text: text, NewLines: highlight.Lines(file.Path, text)}, false)
-	view.font.charWidth = 10
+	view.code.charWidth = 10
 	if line := view.LineText(2); line != "\t\treturn Beam()" {
 		test.Fatalf("the line is %q, want it with its tabs", line)
 	}

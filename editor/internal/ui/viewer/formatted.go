@@ -15,13 +15,19 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// formattedText is a Markdown file shown as it reads: whether the file open is Markdown, whether
-// it shows formatted, and its text laid out last.
-type formattedText struct {
-	markdown bool
-	on       bool
-	laidOut  *formatting
+// Markdown is a Markdown file shown as it reads: whether the file open is Markdown, whether it
+// shows formatted, and its text laid out last.
+type Markdown struct {
+	file    bool
+	on      bool
+	laidOut *formatting
 }
+
+// IsFile tells whether the file open is written in Markdown, and so can be shown formatted.
+func (markdown *Markdown) IsFile() bool { return markdown.file }
+
+// Toggle shows the file formatted, or as its text.
+func (markdown *Markdown) Toggle() { markdown.on = !markdown.on }
 
 // isMarkdownPath tells whether a path names a Markdown file, by its extension.
 func isMarkdownPath(path string) bool {
@@ -31,19 +37,7 @@ func isMarkdownPath(path string) bool {
 
 // Formatted tells whether the file is shown formatted, as its Markdown reads, instead of as text.
 func (view *Viewer) Formatted() bool {
-	return view.formatted.on && view.formatted.markdown && view.Document != nil && !view.Document.Binary
-}
-
-// buildFormatSwitch is the header's eye: on, the file shows formatted; off, as its text.
-func (view *Viewer) buildFormatSwitch(context *ui.Context) {
-	tip := "Show it formatted"
-	if view.Formatted() {
-		tip = "Show its text, to edit it"
-	}
-	if context.ToolButton("eye", "", tip, view.Formatted()) {
-		view.formatted.on = !view.formatted.on
-		view.List.Offset, view.List.OffsetX = 0, 0
-	}
+	return view.Markdown.on && view.Markdown.file && view.Document != nil && !view.Document.Binary
 }
 
 // formattedMargin is the room around a formatted text; formattedWidth its widest, to read easily.
@@ -83,7 +77,7 @@ func sourceOf(shown *document.Document, buffer *text.Buffer) string {
 }
 
 // layOut lays a document's text out for the width of an area, in a font, unless it was already.
-func (markdown *formattedText) layOut(context *ui.Context, look theme.Look, area draw2d.Rectangle, font codeFont, shown *document.Document, buffer *text.Buffer) *formatting {
+func (markdown *Markdown) layOut(context *ui.Context, look theme.Look, area draw2d.Rectangle, font codeFont, shown *document.Document, buffer *text.Buffer) *formatting {
 	width := min(area.Width-2*formattedMargin-pane.ScrollBarWidth, formattedWidth)
 	source := document.VersionOf(shown, buffer)
 	if cached := markdown.laidOut; cached != nil && cached.source == source && cached.width == width && cached.look == look.Editor && cached.syntax == look.Syntax &&
@@ -98,7 +92,7 @@ func (markdown *formattedText) layOut(context *ui.Context, look theme.Look, area
 // buildFormatted shows the text formatted, scrolling as the code does.
 func (view *Viewer) buildFormatted(context *ui.Context, window Window) {
 	view.List.Margin = 0 // the formatted text keeps its own margin
-	if laidOut := view.formatted.laidOut; laidOut != nil {
+	if laidOut := view.Markdown.laidOut; laidOut != nil {
 		view.List.Count = int(math.Ceil(float64((laidOut.height + 2*formattedMargin) / view.List.RowHeight)))
 	}
 	view.List.Width = 0
@@ -112,7 +106,7 @@ func (view *Viewer) buildFormatted(context *ui.Context, window Window) {
 	context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Grow()}, func(area draw2d.Rectangle, drawing *draw2d.List) {
 		view.List.Place(area)
 		look := view.models.Appearance.Look()
-		laidOut := view.formatted.layOut(context, look, area, view.font, view.Document, view.Editing.Buffer)
+		laidOut := view.Markdown.layOut(context, look, area, view.font, view.Document, view.Editing.Buffer)
 		view.List.Count = int(math.Ceil(float64((laidOut.height + 2*formattedMargin) / view.List.RowHeight)))
 		drawing.PushClip(area)
 		laidOut.paint(drawing, area, view.List.Offset)
@@ -135,13 +129,13 @@ func (laidOut *formatting) paint(drawing *draw2d.List, area draw2d.Rectangle, of
 	}
 }
 
-// FormattedWords are the words the formatted text paints, in order, for tests.
-func (view *Viewer) FormattedWords() string {
-	if view.formatted.laidOut == nil {
+// Words are the words the formatted text painted last, in order, for tests.
+func (markdown *Markdown) Words() string {
+	if markdown.laidOut == nil {
 		return ""
 	}
 	var words strings.Builder
-	for _, piece := range view.formatted.laidOut.shapes {
+	for _, piece := range markdown.laidOut.shapes {
 		words.WriteString(piece.Text)
 	}
 	return words.String()

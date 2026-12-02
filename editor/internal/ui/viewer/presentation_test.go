@@ -53,8 +53,8 @@ func TestTheChangesShowEveryLineUntilFolded(test *testing.T) {
 	if want := 3 + 2 + 3 + 2; view.RowCount() != want {
 		test.Errorf("folded, the changes show %d rows, want %d", view.RowCount(), want)
 	}
-	if !view.rows[0].IsFold() || len(view.Hunks) != 1 || view.Hunks[0] != 4 {
-		test.Errorf("the changes start with a fold and one run at row 4, got fold %v and runs %v", view.rows[0].IsFold(), view.Hunks)
+	if !view.layout.rows[0].IsFold() || len(view.Hunks) != 1 || view.Hunks[0] != 4 {
+		test.Errorf("the changes start with a fold and one run at row 4, got fold %v and runs %v", view.layout.rows[0].IsFold(), view.Hunks)
 	}
 }
 
@@ -62,10 +62,10 @@ func TestInTheChangesAFoldedLineIsOpenedToBeShown(test *testing.T) {
 	view := presenting(true, nil)
 	view.ToggleContext()
 	view.RevealLine(1)
-	if view.rows[0].IsFold() || view.MarkedLine != 1 {
+	if view.layout.rows[0].IsFold() || view.MarkedLine != 1 {
 		test.Errorf("revealing line 1 leaves the fold above the change closed")
 	}
-	if line := view.fileLineOfRow(0); line != 0 {
+	if line := view.layout.lineOfRow(0); line != 0 {
 		test.Errorf("the first row shows line %d of the file, want 0", line)
 	}
 }
@@ -74,17 +74,17 @@ func TestInTheChangesARemovedLineIsNoPlaceOfTheFile(test *testing.T) {
 	view := presenting(true, nil)
 	view.ToggleContext()
 	removed := view.Hunks[0]
-	if view.rows[removed].Line.Kind != versioncontrol.Removal || view.fileLineOfRow(removed) != -1 {
-		test.Errorf("the removed line's row points at line %d of the file, want none", view.fileLineOfRow(removed))
+	if view.layout.rows[removed].Line.Kind != versioncontrol.Removal || view.layout.lineOfRow(removed) != -1 {
+		test.Errorf("the removed line's row points at line %d of the file, want none", view.layout.lineOfRow(removed))
 	}
-	if line := view.fileLineOfRow(removed + 1); line != changedLine-1 {
+	if line := view.layout.lineOfRow(removed + 1); line != changedLine-1 {
 		test.Errorf("the added line's row points at line %d of the file, want %d", line, changedLine-1)
 	}
 }
 
 func TestTheWholeFileShowsEveryLineAndStepsToItsMarkedRuns(test *testing.T) {
 	view := presenting(false, nil)
-	if view.Mode != FileView || view.RowCount() != presentedLines || view.shown.showsRows() {
+	if view.Mode != FileView || view.RowCount() != presentedLines || view.layout.shown.showsRows() {
 		test.Fatalf("the whole file shows in mode %d with %d rows, want its %d lines", view.Mode, view.RowCount(), presentedLines)
 	}
 	if len(view.Hunks) != 1 || view.Hunks[0] != changedLine-1 || view.Marks[changedLine] != diff.ModifiedMark {
@@ -94,7 +94,7 @@ func TestTheWholeFileShowsEveryLineAndStepsToItsMarkedRuns(test *testing.T) {
 	if first := view.List.RowOf(view.List.Area.Y); first <= 0 {
 		test.Errorf("stepping to the next run leaves row %d at the top, want the view scrolled down", first)
 	}
-	if line := view.fileLineOfRow(7); line != 7 {
+	if line := view.layout.lineOfRow(7); line != 7 {
 		test.Errorf("row 7 of the whole file shows line %d, want 7", line)
 	}
 }
@@ -106,7 +106,7 @@ func TestTheUsesFoldTheLinesWithoutUsesAndLeaveWithThem(test *testing.T) {
 	if want := 3 + 1 + 3 + 2; view.Mode != UsesView || view.RowCount() != want {
 		test.Fatalf("the uses show in mode %d with %d rows, want %d", view.Mode, view.RowCount(), want)
 	}
-	if len(view.Hunks) != 1 || view.fileLineOfRow(view.Hunks[0]) != changedLine-1 {
+	if len(view.Hunks) != 1 || view.layout.lineOfRow(view.Hunks[0]) != changedLine-1 {
 		test.Errorf("the uses' runs are %v, want one at the line used", view.Hunks)
 	}
 	view.SetUses(nil)
@@ -126,7 +126,7 @@ func TestTheScrollBarMarksEachRunOfChangesOnce(test *testing.T) {
 		{"the whole file", false, presentedLines, []barMark{{first: 9, count: 1, kind: modifiedBarMark}}},
 	}
 	for _, each := range cases {
-		marks := presenting(each.changes, nil).scrollMarks
+		marks := presenting(each.changes, nil).layout.scrollMarks
 		if marks.rows != each.rows || len(marks.runs) != len(each.want) {
 			test.Errorf("%s: %d runs out of %d rows, want %v out of %d", each.name, len(marks.runs), marks.rows, each.want, each.rows)
 			continue

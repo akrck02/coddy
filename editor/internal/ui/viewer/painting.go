@@ -39,15 +39,15 @@ func (view *Viewer) paint(context *ui.Context, window Window, drawing *draw2d.Li
 	for index := first; index < last; index++ {
 		top := view.List.RowTop(index)
 		baseline := top + (view.List.RowHeight+view.font.ascent-view.font.descent)/2
-		if view.shown.showsRows() && view.rows[index].IsFold() {
-			painter.fold(view.rows[index], view.shown.foldedLines(), top, baseline)
+		if view.layout.isFold(index) {
+			painter.fold(view.layout.rows[index], view.layout.shown.foldedLines(), top, baseline)
 			continue
 		}
-		view.shown.paintRow(view, painter, index, top, baseline)
+		view.layout.shown.paintRow(view, painter, index, top, baseline)
 	}
 	view.List.PaintBar(drawing, painter.look.ScrollThumb)
-	if !view.shown.marksAreGits() || view.ShowsStatus(painter.window) {
-		view.scrollMarks.paint(drawing, painter.look, view.List.BarArea())
+	if !view.layout.shown.marksAreGits() || view.ShowsStatus(painter.window) {
+		view.layout.scrollMarks.paint(drawing, painter.look, view.List.BarArea())
 	}
 	drawing.PopClip()
 }
@@ -74,9 +74,9 @@ func (view *Viewer) startPainting(context *ui.Context, window Window, drawing *d
 	area := view.List.Area
 	numberColumns := len(strconv.Itoa(max(len(document.NewLines), len(document.OldLines), 1)))
 	numberWidth := float32(numberColumns)*view.font.charWidth + 16
-	gutter := view.shown.gutterWidth(view, numberWidth)
+	gutter := view.layout.shown.gutterWidth(view, numberWidth)
 	codeLeft := area.X + gutter + 10
-	view.codeLeft, view.codeWidth = codeLeft, max(area.Right()-codeLeft-pane.ScrollBarWidth, 0)
+	view.code.left, view.code.width, view.code.charWidth = codeLeft, max(area.Right()-codeLeft-pane.ScrollBarWidth, 0), view.font.charWidth
 	return painting{
 		context: context, window: window, drawing: drawing, look: view.models.Appearance.Look(), area: area,
 		codeArea:    draw2d.Rectangle{X: codeLeft, Y: area.Y, Width: max(area.Right()-codeLeft-pane.ScrollBarWidth, 0), Height: area.Height},

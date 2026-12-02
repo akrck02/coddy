@@ -20,8 +20,8 @@ func (view *Viewer) RowCount() int {
 	if view.Document == nil {
 		return 0
 	}
-	if view.shown.showsRows() {
-		return len(view.rows)
+	if view.layout.shown.showsRows() {
+		return len(view.layout.rows)
 	}
 	return view.fileLineCount()
 }
@@ -67,29 +67,15 @@ type Place struct{ Line, Column int }
 // placeAt is the place of the file under a point of the code: in the file view any line, in the
 // diff any line the file still has (a removed line is not on disk, where servers read).
 func (view *Viewer) placeAt(x, y float32) (Place, bool) {
-	if !view.showing || view.Document == nil || x < view.codeLeft {
+	if !view.showing || view.Document == nil || x < view.code.left {
 		return Place{}, false
 	}
-	line := view.fileLineOfRow(view.List.RowAt(x, y))
+	line := view.layout.lineOfRow(view.List.RowAt(x, y))
 	if line < 0 || line >= view.fileLineCount() {
 		return Place{}, false
 	}
-	column := (x - view.codeLeft + view.List.OffsetX) / max(view.font.charWidth, 1)
+	column := view.code.columnAt(x, view.List.OffsetX)
 	return Place{Line: line, Column: highlight.CharacterAt(view.LineText(line), column)}, true
-}
-
-// fileLineOfRow is the line of the file a row shows, from 0; -1 when it shows none.
-func (view *Viewer) fileLineOfRow(index int) int {
-	if index < 0 {
-		return -1
-	}
-	if !view.shown.showsRows() {
-		return index
-	}
-	if index >= len(view.rows) || view.rows[index].IsFold() || view.rows[index].Line.Kind == versioncontrol.Removal {
-		return -1
-	}
-	return view.rows[index].Line.NewNumber - 1
 }
 
 // Caret is the place of the caret, while the file is being edited.
@@ -122,21 +108,21 @@ func (view *Viewer) LineInSight() int {
 	if view.List.RowHeight <= 0 {
 		return 1
 	}
-	return view.fileLineOfRow(max(view.List.RowOf(view.List.Area.Y), 0)) + 1
+	return view.layout.lineOfRow(max(view.List.RowOf(view.List.Area.Y), 0)) + 1
 }
 
 // PlaceCaret puts the caret at a place of the file being edited, and keeps it in sight.
 func (view *Viewer) PlaceCaret(place Place) {
 	if view.Editable() {
 		view.Editing.Buffer.Place(text.Position(place), false)
-		view.revealCaret()
+		view.code.reveal(&view.List, view.Editing.Buffer)
 	}
 }
 
 // PointOf is the middle of a place where it was drawn last: where tests point and cards go.
 func (view *Viewer) PointOf(place Place) (x, y float32) {
 	column := highlight.Column(view.LineText(place.Line), place.Column)
-	x = view.codeLeft + (float32(column)+0.5)*view.font.charWidth - view.List.OffsetX
+	x = view.code.left + (float32(column)+0.5)*view.code.charWidth - view.List.OffsetX
 	y = view.List.RowTop(place.Line) + view.List.RowHeight/2
 	return x, y
 }
@@ -150,24 +136,24 @@ func (view *Viewer) RevealLine(number int) {
 		view.Editing.Buffer.Place(text.Position{Line: number - 1, Column: view.GoToColumn}, false)
 	}
 	view.GoToColumn = 0
-	if !view.shown.showsRows() {
+	if !view.layout.shown.showsRows() {
 		view.List.RevealNearTop(max(min(number-1, view.RowCount()-1), 0))
 		return
 	}
 	for attempt := 0; attempt < 2; attempt++ {
-		for index, row := range view.rows {
+		for index, row := range view.layout.rows {
 			if !row.IsFold() && row.Line.Kind != versioncontrol.Removal && row.Line.NewNumber == number {
 				view.List.RevealNearTop(index)
 				return
 			}
 		}
 		// the line is folded away: open its fold and look again
-		for _, row := range view.rows {
+		for _, row := range view.layout.rows {
 			if !row.IsFold() {
 				continue
 			}
 			for offset := 0; offset < row.Folded; offset++ {
-				if line := view.diff[row.FoldStart+offset]; line.NewNumber == number {
+				if line := view.layout.diff[row.FoldStart+offset]; line.NewNumber == number {
 					view.folds.opened[row.FoldStart] = true
 				}
 			}

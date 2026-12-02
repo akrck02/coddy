@@ -205,12 +205,12 @@ func openFileTitle(view *viewer.Viewer, window viewer.Window) title.File {
 
 // BuildFileButtons are the buttons of the file open, for the title bar.
 func (application *Window) BuildFileButtons(context *ui.Context, compact bool) {
-	application.viewer.BuildButtons(context, application, compact, application.mode.ShowsChanges())
+	title.BuildButtons(context, application, &application.viewer, compact, application.mode.ShowsChanges())
 }
 
 // FileButtonsWidth is how wide the file's buttons are.
 func (application *Window) FileButtonsWidth(context *ui.Context, compact bool) float32 {
-	return application.viewer.ButtonsWidth(context, compact, application.mode.ShowsChanges())
+	return title.ButtonsWidth(context, &application.viewer, compact, application.mode.ShowsChanges())
 }
 
 // BuildMenuItems are the title bar menu's items of the plugins and the review sources on.

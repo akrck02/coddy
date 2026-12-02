@@ -19,9 +19,9 @@ func (usesPresentation) layOut(view *Viewer) {
 	for number := range view.Uses {
 		focus[number] = true
 	}
-	view.rows, view.diff = diff.FocusRows(len(linesOf(view.Document)), focus, view.folds.context(view.Mode), view.folds.opened)
-	view.Hunks = diff.FocusStarts(view.rows, focus)
-	view.useColumns = columnsOfUses(view.Document, linesOf(view.Document), view.Uses)
+	view.layout.rows, view.layout.diff = diff.FocusRows(len(linesOf(view.Document)), focus, view.folds.context(view.Mode), view.folds.opened)
+	view.Hunks = diff.FocusStarts(view.layout.rows, focus)
+	view.layout.useColumns = columnsOfUses(view.Document, linesOf(view.Document), view.Uses)
 }
 
 // columnsOfUses turns the uses, in characters of a document's lines as read, into screen columns: a tab
@@ -50,9 +50,9 @@ func (usesPresentation) gutterWidth(view *Viewer, numberWidth float32) float32 {
 // paintRow paints a line of the uses view, washed when it uses the name, more behind each use.
 func (usesPresentation) paintRow(view *Viewer, painter painting, index int, top, baseline float32) {
 	look, area, drawing := painter.look, painter.area, painter.drawing
-	number := view.rows[index].Line.NewNumber
+	number := view.layout.rows[index].Line.NewNumber
 	numberInk := look.LineNumber
-	if spans := view.useColumns[number]; len(spans) > 0 {
+	if spans := view.layout.useColumns[number]; len(spans) > 0 {
 		drawing.Rectangle(painter.rowArea(top), 0, look.Theme.PrimaryTint, draw2d.Color{}, 0)
 		drawing.Rectangle(draw2d.Rectangle{X: area.X, Y: top, Width: gutterMarkWidth, Height: painter.list.RowHeight}, 0, look.Theme.Primary, draw2d.Color{}, 0)
 		numberInk = look.ActiveLineNumber
@@ -72,8 +72,8 @@ func (usesPresentation) paintRow(view *Viewer, painter painting, index int, top,
 
 // barMarks marks each run of lines that use the name.
 func (usesPresentation) barMarks(view *Viewer) barMarks {
-	marks := barMarks{rows: len(view.rows)}
-	for index, row := range view.rows {
+	marks := barMarks{rows: len(view.layout.rows)}
+	for index, row := range view.layout.rows {
 		if !row.IsFold() && len(view.Uses[row.Line.NewNumber]) > 0 {
 			marks.add(index, useBarMark)
 		}

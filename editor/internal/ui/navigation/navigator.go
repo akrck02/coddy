@@ -56,7 +56,7 @@ func NewNavigator(host Host, models pane.Models, view *viewer.Viewer, servers *f
 
 // LineOf is a line of a file on disk, from 0, with the unsaved edits when the viewer has it open.
 func LineOf(view *viewer.Viewer, path string, line int) string {
-	if view.IsOpen() && view.Project != nil && view.Path() == path {
+	if view.IsOpen() && view.Project != nil && view.Path == path {
 		return view.LineText(line)
 	}
 	lines := document.Lines(path)
@@ -78,7 +78,7 @@ func (navigator *Navigator) here() (trail.Spot, bool) {
 	if !view.IsOpen() || view.Project == nil {
 		return trail.Spot{}, false
 	}
-	return trail.Spot{Path: view.Path(), Line: view.LineInSight()}, true
+	return trail.Spot{Path: view.Path, Line: view.LineInSight()}, true
 }
 
 // readyServer is the running server of the file open, or says why there is none.

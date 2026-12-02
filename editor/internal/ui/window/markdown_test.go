@@ -19,7 +19,7 @@ func TestAMarkdownFileOpensFormattedAndTheEyeShowsItsText(test *testing.T) {
 	if !application.viewer.Formatted() || application.viewer.Editable() {
 		test.Fatalf("a Markdown file opens formatted %v, editable %v; want it formatted, not editable", application.viewer.Formatted(), application.viewer.Editable())
 	}
-	if painted := application.viewer.FormattedWords(); !strings.Contains(painted, "The harbour") || strings.Contains(painted, "#") ||
+	if painted := application.viewer.Markdown.Words(); !strings.Contains(painted, "The harbour") || strings.Contains(painted, "#") ||
 		strings.Contains(painted, "**") || !strings.Contains(painted, "•") {
 		test.Errorf("the formatted file paints %q", painted)
 	}

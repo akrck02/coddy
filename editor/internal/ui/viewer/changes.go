@@ -15,11 +15,11 @@ type changesPresentation struct{}
 
 // layOut lays the diff out in rows and finds its runs of changes and the words changed in them.
 func (changesPresentation) layOut(view *Viewer) {
-	view.countChanges()
+	view.Added, view.Gone, view.Marks = countChanges(view.Document)
 	document := view.Document
-	view.rows, view.diff = diff.Rows(document.Diff, view.folds.context(view.Mode), view.folds.opened), document.Diff
-	view.Hunks = diff.HunkStarts(view.rows)
-	view.Inline = diff.InlineChanges(view.rows, func(line versioncontrol.DiffLine) []rune {
+	view.layout.rows, view.layout.diff = diff.Rows(document.Diff, view.folds.context(view.Mode), view.folds.opened), document.Diff
+	view.Hunks = diff.HunkStarts(view.layout.rows)
+	view.Inline = diff.InlineChanges(view.layout.rows, func(line versioncontrol.DiffLine) []rune {
 		if line.Kind == versioncontrol.Removal {
 			return []rune(lineAt(document.OldLines, line.OldNumber).Text())
 		}
@@ -40,7 +40,7 @@ const changesGutterRoom float32 = 6
 // paintRow paints a line of the diff: its wash, its two numbers, its sign and its code.
 func (changesPresentation) paintRow(view *Viewer, painter painting, index int, top, baseline float32) {
 	look, area, drawing := painter.look, painter.area, painter.drawing
-	line := view.rows[index].Line
+	line := view.layout.rows[index].Line
 	style := styleOf(view.Document, line, look)
 	if style.lineWash.IsVisible() {
 		painter.wash(style, view.Inline[index], top)
@@ -66,8 +66,8 @@ func (changesPresentation) paintRow(view *Viewer, painter painting, index int, t
 
 // barMarks marks each run of lines added (green) or removed (red).
 func (changesPresentation) barMarks(view *Viewer) barMarks {
-	marks := barMarks{rows: len(view.rows)}
-	for index, row := range view.rows {
+	marks := barMarks{rows: len(view.layout.rows)}
+	for index, row := range view.layout.rows {
 		switch {
 		case row.IsFold() || row.Line.Kind == versioncontrol.Context:
 		case row.Line.Kind == versioncontrol.Removal:
@@ -147,16 +147,11 @@ func (view *Viewer) ToggleContext() {
 // OpenFoldInSight opens the first fold that can be seen.
 func (view *Viewer) OpenFoldInSight() {
 	first, last := view.List.Visible()
-	for index := first; index < last && index < len(view.rows); index++ {
-		if view.rows[index].IsFold() {
-			view.openFold(index)
+	for index := first; index < last && index < len(view.layout.rows); index++ {
+		if view.layout.rows[index].IsFold() {
+			view.folds.opened[view.layout.rows[index].FoldStart] = true
+			view.layOut()
 			return
 		}
 	}
-}
-
-// openFold shows the lines folded at a row.
-func (view *Viewer) openFold(index int) {
-	view.folds.opened[view.rows[index].FoldStart] = true
-	view.layOut()
 }

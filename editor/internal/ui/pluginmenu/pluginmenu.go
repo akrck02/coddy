@@ -43,7 +43,7 @@ func (menu *Menu) fileOpen() string {
 	if !menu.viewer.IsOpen() || menu.viewer.Project == nil {
 		return ""
 	}
-	return menu.viewer.Path()
+	return menu.viewer.Path
 }
 
 // BuildItems are the menu's items of the plugins ready: each action, while a file is open, the

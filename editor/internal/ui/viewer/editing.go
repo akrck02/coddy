@@ -124,7 +124,7 @@ func (view *Viewer) Apply(change func(buffer *text.Buffer)) {
 	change(view.Editing.Buffer)
 	// Type runs every frame: scroll only when something moved, not away from where the reader scrolled
 	if view.Editing.Buffer.Caret() != caret || view.Editing.Buffer.Version() != version {
-		view.revealCaret()
+		view.code.reveal(&view.List, view.Editing.Buffer)
 	}
 	if view.Editing.Buffer.Version() != version {
 		view.Editing.colourLater(view.models.Work, view.Reference.Path)

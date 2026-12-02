@@ -11,7 +11,7 @@ func (view *Viewer) ServedFile() fleet.OpenFile {
 	if view.Document == nil || !view.Document.Editable {
 		return open
 	}
-	open.Path = view.Path()
+	open.Path = view.Path
 	open.Document, open.Buffer = view.Document, view.Editing.Buffer
 	return open
 }

@@ -4,6 +4,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
@@ -48,7 +49,7 @@ type wholeFilePresentation struct{}
 
 // layOut steps ] and [ from one run of marked lines to the next.
 func (wholeFilePresentation) layOut(view *Viewer) {
-	view.countChanges()
+	view.Added, view.Gone, view.Marks = countChanges(view.Document)
 	for number := 1; number <= len(linesOf(view.Document)); number++ {
 		if view.Marks[number] != diff.NoMark && view.Marks[number-1] == diff.NoMark {
 			view.Hunks = append(view.Hunks, number-1)
@@ -100,26 +101,55 @@ type barMarks struct {
 	runs []barMark
 }
 
-// layOut works out the mode's presentation, rows and scroll marks, so painting only reads them.
+// layout is the file as its mode shows it, worked out when the mode or the file changes so painting
+// only reads it: the presentation, the rows of a diff with the diff they show, the uses in screen
+// columns (tabs counted to their stop) and the marks along the scroll bar.
+type layout struct {
+	shown       presentation
+	rows        []diff.Row
+	diff        []versioncontrol.DiffLine // the file's diff, or the file unchanged for its uses
+	useColumns  map[int][]diff.Span
+	scrollMarks barMarks
+}
+
+// lineOfRow is the line of the file a row shows, from 0; -1 when it shows none.
+func (laidOut *layout) lineOfRow(index int) int {
+	if index < 0 {
+		return -1
+	}
+	if !laidOut.shown.showsRows() {
+		return index
+	}
+	if index >= len(laidOut.rows) || laidOut.rows[index].IsFold() || laidOut.rows[index].Line.Kind == versioncontrol.Removal {
+		return -1
+	}
+	return laidOut.rows[index].Line.NewNumber - 1
+}
+
+// isFold tells whether a row stands for lines folded away.
+func (laidOut *layout) isFold(index int) bool {
+	return laidOut.shown.showsRows() && index >= 0 && index < len(laidOut.rows) && laidOut.rows[index].IsFold()
+}
+
+// layOut works out the mode's layout, so painting only reads it.
 func (view *Viewer) layOut() {
-	view.rows, view.diff, view.Hunks, view.Inline, view.Marks = nil, nil, nil, nil, nil
-	view.scrollMarks = barMarks{}
-	view.shown = presentationFor(view.Mode, view.Document)
+	view.Hunks, view.Inline, view.Marks = nil, nil, nil
+	view.layout = layout{shown: presentationFor(view.Mode, view.Document)}
 	defer func() { view.List.Count = view.RowCount() }()
 	if view.Document == nil {
 		return
 	}
-	view.shown.layOut(view)
-	view.scrollMarks = view.shown.barMarks(view)
+	view.layout.shown.layOut(view)
+	view.layout.scrollMarks = view.layout.shown.barMarks(view)
 }
 
-// countChanges counts the lines added and gone, and marks the lines of the file that changed.
-func (view *Viewer) countChanges() {
-	document := view.Document
-	if document.Changed {
-		view.Added, view.Gone = diff.Counts(document.Diff)
-		view.Marks = diff.LineMarks(document.Diff)
+// countChanges counts the lines a document added and lost, and marks its lines that changed.
+func countChanges(document *document.Document) (added, gone int, marks map[int]diff.Mark) {
+	if !document.Changed {
+		return 0, 0, nil
 	}
+	added, gone = diff.Counts(document.Diff)
+	return added, gone, diff.LineMarks(document.Diff)
 }
 
 // barMarkKind is what a mark along the scroll bar stands for, which gives its colour.

@@ -14,7 +14,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/ui/kept"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -79,26 +78,21 @@ type Viewer struct {
 	models    pane.Models
 	Reference workspace.FileReference
 	Project   *project.Project
-	path      string // the file's place on disk, worked out once it is opened
-	Document  *document.Document
-	Request   int // counts the files asked for, so a slow read that was overtaken is dropped
-	showing   bool
+	// Path is the file's place on disk, worked out once it is opened; "" when it belongs to no project
+	Path     string
+	Document *document.Document
+	Request  int // counts the files asked for, so a slow read that was overtaken is dropped
+	showing  bool
 
-	Mode Mode
-	// shown is the mode's presentation; scrollMarks its marks along the scroll bar
-	shown       presentation
-	scrollMarks barMarks
-	folds       folds
+	Mode   Mode
+	layout layout
+	folds  folds
 
-	rows []diff.Row                // the diff's rows as shown
-	diff []versioncontrol.DiffLine // the diff the rows show: the file's, or the file unchanged for its uses
 	// Uses are where the file uses a name searched, by line from 1; nil when no mode searches one
-	Uses map[int][]diff.Span
-	// useColumns are the Uses in screen columns, tabs counted to their stop: worked out at layout
-	useColumns map[int][]diff.Span
-	Hunks      []int
-	Added      int
-	Gone       int
+	Uses  map[int][]diff.Span
+	Hunks []int
+	Added int
+	Gone  int
 	// Inline are the words that changed inside a replaced line, by row of the diff
 	Inline map[int]diff.Span
 	// GoTo is a line to show once the file is read; MarkedLine is the line shown that way
@@ -114,13 +108,13 @@ type Viewer struct {
 	labels  labels
 	problem kept.Value[*document.Document, string]
 
-	formatted formattedText
+	// Markdown shows a Markdown file as it reads
+	Markdown Markdown
 
 	// Editing is the file being edited, when it can be (see Editable)
 	Editing Editing
 	// reopening keeps the view while Reopen reads the file again
 	reopening bool
-	selecting bool // a press in the code is dragging a selection
 	// HoverPause waits before a hover; 0 asks at once
 	HoverPause time.Duration
 	// Page builds what shows while no file is open, and tells whether it had anything; nil for
@@ -132,19 +126,15 @@ type Viewer struct {
 	// clicked is the code clicked last: what ⌘B and ⌥F7 ask about when there is no caret
 	clicked     Place
 	clickedSome bool
-	// codeLeft and codeWidth are where the code was painted last, to find what a click is on
-	codeLeft, codeWidth float32
-	font                codeFont
+	code        codeOnScreen
+	font        codeFont
 }
 
 // New makes a view with no file open, of the models' workspace.
 func New(models pane.Models) Viewer {
 	return Viewer{models: models, folds: folds{opened: map[int]bool{}, unfolded: map[Mode]bool{DiffView: true}}, font: codeFont{size: defaultCodeSize}, List: pane.Scroller{RowHeight: codeRowHeight},
-		Editing: Editing{ColourPause: colourPause}, HoverPause: hoverPause, shown: wholeFile}
+		Editing: Editing{ColourPause: colourPause}, HoverPause: hoverPause, layout: layout{shown: wholeFile}}
 }
-
-// Path is where the file open is on disk; "" when it belongs to no project.
-func (view *Viewer) Path() string { return view.path }
 
 // IsOpen tells whether a file is shown.
 func (view *Viewer) IsOpen() bool { return view.showing }
@@ -155,7 +145,7 @@ func (view *Viewer) Close() {
 	view.Document = nil
 	view.Editing.stop()
 	view.Request++
-	view.shown = presentationFor(view.Mode, view.Document)
+	view.layout.shown = presentationFor(view.Mode, view.Document)
 }
 
 // Start begins showing a file, before its text has been read.
@@ -166,15 +156,15 @@ func (view *Viewer) Start(reference workspace.FileReference, project *project.Pr
 	view.Request++
 	if view.Reference != reference || !view.showing {
 		view.Editing.stop() // the same file read again keeps its edits
-		view.selecting = false
+		view.code.selecting = false
 		view.reopening = false
 	}
 	view.Reference = reference
-	view.formatted.markdown = isMarkdownPath(reference.Path)
+	view.Markdown.file = isMarkdownPath(reference.Path)
 	view.Project = project
-	view.path = ""
+	view.Path = ""
 	if project != nil {
-		view.path = filepath.Join(project.Path, filepath.FromSlash(reference.Path))
+		view.Path = filepath.Join(project.Path, filepath.FromSlash(reference.Path))
 	}
 	view.MarkedLine = 0
 	view.Document = nil
@@ -182,7 +172,7 @@ func (view *Viewer) Start(reference workspace.FileReference, project *project.Pr
 	view.folds.opened = map[int]bool{}
 	view.List.Offset, view.List.OffsetX = 0, 0
 	view.clickedSome = false
-	view.shown = presentationFor(view.Mode, view.Document)
+	view.layout.shown = presentationFor(view.Mode, view.Document)
 }
 
 // Show puts a file's text in the view once it has been read: as its diff when showChanges asks for
@@ -193,7 +183,7 @@ func (view *Viewer) Show(document *document.Document, showChanges bool) {
 	view.Document = document
 	view.Editing.keep(document)
 	if !keepPlace {
-		view.formatted.on, view.formatted.laidOut = view.formatted.markdown && len(view.Uses) == 0 && view.GoTo == 0, nil
+		view.Markdown.on, view.Markdown.laidOut = view.Markdown.file && len(view.Uses) == 0 && view.GoTo == 0, nil
 		view.Mode = FileView
 		switch {
 		case len(view.Uses) > 0:
@@ -218,7 +208,7 @@ func (view *Viewer) SetUses(uses map[int][]diff.Span) {
 	if view.Mode == UsesView && len(uses) == 0 {
 		view.Mode = FileView
 	}
-	view.shown = presentationFor(view.Mode, view.Document)
+	view.layout.shown = presentationFor(view.Mode, view.Document)
 	if view.Document != nil {
 		view.layOut()
 	}
@@ -236,7 +226,7 @@ func (view *Viewer) Reopen(path string, open func(file workspace.FileReference))
 	}
 }
 
-// Build adds the file's text (BuildTitle and BuildButtons name it in the window's bar), or how to
+// Build adds the file's text (the title package names it and offers its buttons in the window's bar), or how to
 // start when no file is open, unless Page has something of its own to show.
 func (view *Viewer) Build(context *ui.Context, window Window) {
 	look := view.models.Appearance.Look()
@@ -285,8 +275,9 @@ func (view *Viewer) followInput(context *ui.Context, window Window) {
 	clicked := inside && !onBar
 	if clicked {
 		index := view.List.RowAt(x, y)
-		if index >= 0 && view.shown.showsRows() && index < len(view.rows) && view.rows[index].IsFold() {
-			view.openFold(index)
+		if view.layout.isFold(index) {
+			view.folds.opened[view.layout.rows[index].FoldStart] = true
+			view.layOut()
 		}
 	}
 	if place, found := view.placeAt(x, y); clicked && found {
@@ -298,7 +289,7 @@ func (view *Viewer) followInput(context *ui.Context, window Window) {
 	}
 	view.hoverAt(context, window, x, y)
 	if view.Editable() && !window.ReadOnly() && !onBar {
-		view.followPointer(keys, x, y, clicked)
+		view.code.followPointer(keys, &view.List, view.Editing.Buffer, x, y, clicked)
 	}
 }
 
