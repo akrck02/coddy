@@ -27,7 +27,7 @@ func (application *Window) Build(context *ui.Context) {
 		application.declarations.ReadWanted()
 	}
 	application.typeInTheFile(context, application.handleKeys(context))
-	application.sidebarFold.followKeyboard(application.focus)
+	application.sidebarFold.followKeyboard(application.keyboard.Focus)
 	application.servers.Serve(application.viewer.ServedFile())
 	application.uses.Advance()
 
@@ -86,7 +86,7 @@ func viewerWidth(windowWidth, sidebarWidth float32, sidebarFolded bool) float32 
 }
 
 // overlay is a dialog or panel drawn over the window, which takes the input while it is open.
-// Adding one means adding it to overlaysOf: the frame draws it and ModalOpen knows of it.
+// Adding one means adding it to overlaysOf: the frame draws it and the keyboard knows it is covered.
 type overlay struct {
 	open  func() bool
 	build func(context *ui.Context)
@@ -125,16 +125,11 @@ func (all overlays) anyOpen() bool {
 	return false
 }
 
-// ModalOpen tells whether the settings or an overlay cover the window, taking the input.
-func (application *Window) ModalOpen() bool {
-	return application.settingsScreen.Open || application.overlays.anyOpen()
-}
-
 // buildStatusBar says where the development stands, with the facts of this frame.
 func (application *Window) buildStatusBar(context *ui.Context) {
 	facts := statusbar.Facts{Loading: application.workspace.Reading(), ChangedFiles: len(application.files.changed),
 		ChangedProjects: projectsWithChanges(application.workspace.Projects), Projects: len(application.workspace.Projects),
-		CommitsOnly: !application.workspace.WorkingTree, ReadOnly: application.settings.ReadOnly}
+		CommitsOnly: !application.workspace.WorkingTree, ReadOnly: application.keyboard.ReadOnly}
 	facts.Progress = application.progress()
 	if application.viewer.IsOpen() {
 		project := application.viewer.Project
@@ -168,10 +163,10 @@ func (powers modePowers) countProgress() statusbar.Progress {
 func (application *Window) buildTitleBar(context *ui.Context) {
 	windowWidth, _ := context.Size()
 	facts := titlebar.Facts{Width: viewerWidth(windowWidth, application.sidebar.Width, application.sidebarFold.folded), Front: application.front(), Folder: &application.folder,
-		ShowsChanges: application.mode.ShowsChanges(), ReadOnly: application.settings.ReadOnly,
+		ShowsChanges: application.mode.ShowsChanges(), ReadOnly: application.keyboard.ReadOnly,
 		SettingsOpen: application.settingsScreen.Open, HidesStatus: application.sidebar.HidesStatus}
 	if facts.Front == titlebar.FileFront {
-		facts.File = openFileTitle(&application.viewer, application)
+		facts.File = openFileTitle(&application.viewer)
 	}
 	switch application.titleBar.Build(context, application, facts) {
 	case titlebar.ToggleStatus:
@@ -197,15 +192,15 @@ func (application *Window) front() titlebar.Front {
 }
 
 // openFileTitle is what the title says of the file open.
-func openFileTitle(view *viewer.Viewer, window viewer.Window) title.File {
+func openFileTitle(view *viewer.Viewer) title.File {
 	return title.File{Reference: view.Reference, Document: view.Document,
-		Added: view.Added, Gone: view.Gone, ShowsStatus: view.ShowsStatus(window),
+		Added: view.Added, Gone: view.Gone, ShowsStatus: view.ShowsStatus(),
 		Unsaved: view.Editing.Unsaved(), SavedAt: view.Editing.SavedAt()}
 }
 
 // BuildFileButtons are the buttons of the file open, for the title bar.
 func (application *Window) BuildFileButtons(context *ui.Context, compact bool) {
-	title.BuildButtons(context, application, &application.viewer, compact, application.mode.ShowsChanges())
+	title.BuildButtons(context, application, &application.keyboard, &application.viewer, compact, application.mode.ShowsChanges())
 }
 
 // FileButtonsWidth is how wide the file's buttons are.
@@ -220,7 +215,7 @@ func (application *Window) BuildMenuItems(context *ui.Context) {
 
 // buildNotes are the notes of the pointer resting: a hover card, or why a project is left out.
 func (application *Window) buildNotes(context *ui.Context) {
-	if application.ModalOpen() {
+	if application.keyboard.Covered() {
 		return
 	}
 	look := application.appearance.Look()

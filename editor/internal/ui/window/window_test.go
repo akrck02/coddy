@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -455,7 +456,7 @@ func TestTheFilesModeHasNothingOfTheReview(test *testing.T) {
 			reviewing = found
 		}
 	}
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	press(window, input.KeyV, input.KeySuper, input.KeyShift)
 	if reviewing.IsViewed(file) {
 		test.Error("v marked the file as viewed in the files mode")

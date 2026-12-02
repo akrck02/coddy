@@ -30,7 +30,6 @@ func (fake *window) Hidden(*project.Project) bool            { return false }
 func (fake *window) ChangedFiles() []workspace.FileReference { return nil }
 func (fake *window) Shows(workspace.FileReference) bool      { return true }
 func (fake *window) Reveal(workspace.FileReference)          {}
-func (fake *window) FocusViewer()                            {}
 func (fake *window) Target() (workspace.FileReference, bool, bool) {
 	return workspace.FileReference{}, false, false
 }

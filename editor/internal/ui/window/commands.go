@@ -2,6 +2,7 @@ package window
 
 import (
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	platform "github.com/akrck02/go-ui/window"
 	"slices"
 	"strings"
@@ -32,8 +33,8 @@ func (application *Window) handleKeys(context *ui.Context) bool {
 	if application.settingsScreen.Recording() {
 		return false // the keys pressed become a command's, in the settings
 	}
-	dialogOpen := application.ModalOpen() || context.WantsKeyboard()
-	typing := application.Editing()
+	dialogOpen := application.keyboard.Covered() || context.WantsKeyboard()
+	typing := application.viewer.TakesTyping()
 	pressed, found := application.commands.Pressed(application.keys, typing, func(each shortcut.Command) bool {
 		return application.answers(each, dialogOpen)
 	})
@@ -56,11 +57,11 @@ func (application *Window) answers(each shortcut.Command, dialogOpen bool) bool 
 func (application *Window) isIn(where shortcut.Place) bool {
 	switch where {
 	case inSidebar:
-		return application.focus == sidebarPane
+		return application.keyboard.Focus == pane.SidebarFocus
 	case inViewer:
-		return application.focus == viewerPane && !application.Editing()
+		return application.keyboard.Focus == pane.ViewerFocus && !application.viewer.TakesTyping()
 	case editing:
-		return application.Editing()
+		return application.viewer.TakesTyping()
 	case inFinder:
 		return application.finder.Open
 	case inSettings:
@@ -117,7 +118,7 @@ func windowCommands(application *Window) []shortcut.Command {
 func editingCommands(application *Window) []shortcut.Command {
 	return []shortcut.Command{
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "stop-editing", Icon: "pencil-off", Description: "Stop editing: the sidebar takes the keyboard",
-			Do: func() { application.focus = sidebarPane }}, Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()}}},
+			Do: func() { application.keyboard.Focus = pane.SidebarFocus }}, Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers()}}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "save", Icon: "save", Description: "Save",
 			Do: func() { application.edits.save() }}, Keys: keys("Command+S")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "undo", Icon: "undo-2", Description: "Undo",
@@ -133,7 +134,7 @@ func editingCommands(application *Window) []shortcut.Command {
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "select-all", Icon: "text-select", Description: "Select all",
 			Do: func() { application.viewer.Apply(func(buffer *text.Buffer) { buffer.SelectAll() }) }}, Keys: keys("Command+A")}},
 		{Topic: topicEditing, Binding: shortcut.Binding{Action: action.Action{ID: "read-only", Icon: "lock", Description: "Read-only: files are only read, or can be edited",
-			Do: func() { application.setReadOnly(!application.settings.ReadOnly) }}, Keys: keys("Command+Shift+L")}},
+			Do: func() { application.setReadOnly(!application.keyboard.ReadOnly) }}, Keys: keys("Command+Shift+L")}},
 	}
 }
 
@@ -145,7 +146,7 @@ func generalCommands(application *Window) []shortcut.Command {
 		{Topic: topicWindow, InDialogs: true, Binding: shortcut.Binding{Action: action.Action{ID: "full-screen", Icon: "maximize", Description: "The whole screen, or a window again",
 			Do: func() { application.frame.SetFullscreen(!application.frame.Fullscreen()) }}, Keys: keys("F11")}},
 		{Topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "toggle-sidebar", Icon: "panel-left", Description: "Hide the sidebar, the file taking its room, or show it again",
-			Do: func() { application.sidebarFold.toggle(&application.focus, application.viewer.IsOpen()) }}, Keys: keys("Command+Shift+E")}},
+			Do: func() { application.sidebarFold.toggle(&application.keyboard.Focus, application.viewer.IsOpen()) }}, Keys: keys("Command+Shift+E")}},
 		{Topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "switch-pane", Icon: "arrow-left-right", Description: "Move between the sidebar and the file",
 			Do: application.toggleFocus}, Keys: []shortcut.Press{shortcut.Chord("Tab").WithAnyModifiers(), shortcut.Chord("Command+Tab")}}},
 		{Topic: topicWindow, Binding: shortcut.Binding{Action: action.Action{ID: "show-keys", Icon: "keyboard", Description: "These keys",
@@ -165,7 +166,7 @@ func findingCommands(application *Window) []shortcut.Command {
 		{Topic: topicFinding, Binding: shortcut.Binding{Action: action.Action{ID: "filter-sidebar", Icon: "list-filter", Description: "Filter the projects and files the sidebar lists (Enter goes to them)",
 			Do: func() {
 				application.sidebar.FilterAsked = true
-				application.focus = sidebarPane
+				application.keyboard.Focus = pane.SidebarFocus
 			}}, Keys: keys("Alt+F")}},
 		{Topic: topicFinding, Binding: shortcut.Binding{Action: action.Action{ID: "find-file", Icon: "search", Description: "Find a file by its name, in any project",
 			Do: func() { application.finder.Show(finder.NamesScope) }}, Keys: keys("Shift twice")}},
@@ -185,7 +186,7 @@ func projectCommands(application *Window) []shortcut.Command {
 		{Topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "leave-project", Icon: "arrow-left", Description: "Back to every project",
 			Applies: func() bool { return application.sidebar.Entered != "" }, Do: func() {
 				application.sidebar.Leave(application)
-				application.focus = sidebarPane
+				application.keyboard.Focus = pane.SidebarFocus
 			}}, Keys: []shortcut.Press{shortcut.Chord("Esc").WithAnyModifiers(), shortcut.Chord("Backspace").WithAnyModifiers()}}},
 		{Topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "enter-project", Icon: "log-in", Description: "Enter the project: the sidebar lists only its tree",
 			Do: application.enterCurrentProject}, Keys: keys("Command+E")}},
@@ -356,7 +357,7 @@ func modeID(each mode.Mode) string {
 
 // OwnBinding is an action the mode on declared, with the keys of the profile chosen.
 func (application *Window) OwnBinding(id string) shortcut.Binding {
-	return application.Binding(application.ownPrefix + id)
+	return bindingOf(&application.commands, application.ownPrefix+id) // called directly, the name stays on the stack
 }
 
 // The topics are the sections of the keys screen a command is listed in, in the order they show.
@@ -428,10 +429,10 @@ func (application *Window) Action(id string) (action.Action, bool) {
 	return application.commands.Action(id)
 }
 
-// Binding is the action of an ID with the chosen profile's keys, applying wherever the keyboard
+// bindingOf is the action of an ID with the chosen profile's keys, applying wherever the keyboard
 // is. An ID that names no action is a mistake the screen's tests find.
-func (application *Window) Binding(id string) shortcut.Binding {
-	command, known := application.commands.Command(id)
+func bindingOf(commands *shortcut.Keymap, id string) shortcut.Binding {
+	command, known := commands.Command(id)
 	if !known {
 		panic("window: no action is called " + id)
 	}

@@ -46,7 +46,7 @@ func (view *Viewer) paint(context *ui.Context, window Window, drawing *draw2d.Li
 		view.layout.shown.paintRow(view, painter, index, top, baseline)
 	}
 	view.List.PaintBar(drawing, painter.look.ScrollThumb)
-	if !view.layout.shown.marksAreGits() || view.ShowsStatus(painter.window) {
+	if !view.layout.shown.marksAreGits() || view.ShowsStatus() {
 		view.layout.scrollMarks.paint(drawing, painter.look, view.List.BarArea())
 	}
 	drawing.PopClip()

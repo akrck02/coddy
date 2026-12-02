@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,9 +18,9 @@ func editingKeeper(test *testing.T) (*Window, *uitest.Window, string) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, WorkingTree: true, Synchronous: true,
 		Open: "lighthouse/src/keeper.go"})
 	window := newWindow(test, application)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	application.viewer.SetMode(viewer.FileView)
-	if !application.Editing() {
+	if !application.viewer.TakesTyping() {
 		test.Fatal("keeper.go is not being edited")
 	}
 	return application, window, filepath.Join(application.workspace.Projects[0].Path, "src", "keeper.go")
@@ -173,11 +174,11 @@ func TestSavingInTheReviewModeKeepsTheWholeFile(test *testing.T) {
 	application := newReader(Settings{Folders: []string{makeRepository(test)}, WorkingTree: true, Synchronous: true,
 		Open: "lighthouse/src/lamp.go", Mode: "Review"})
 	window := newWindow(test, application)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	press(window, input.KeyD, input.KeySuper)
 	typeText(window, "// ")
 	press(window, input.KeyS, input.KeySuper)
-	if application.viewer.Mode != viewer.FileView || !application.Editing() {
+	if application.viewer.Mode != viewer.FileView || !application.viewer.TakesTyping() {
 		test.Error("saving went back to the diff and stopped editing")
 	}
 }

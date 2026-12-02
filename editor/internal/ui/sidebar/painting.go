@@ -19,7 +19,9 @@ type painting struct {
 	look     theme.Look
 	metrics  draw2d.TextMetrics
 	pointerX float32
-	hovered  int
+	// focused tells whether the sidebar has the keyboard
+	focused bool
+	hovered int
 	// declarations is nil when the window reads no declarations
 	declarations DeclarationReader
 	// the rows, what is worked out from them, and where their marks are painted
@@ -77,7 +79,7 @@ func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawin
 		sidebar.decoratedWithoutStatus = !sidebar.ShowsStatus()
 	}
 	hovered := -1
-	if !window.ModalOpen() {
+	if !sidebar.models.Keyboard.Covered() {
 		hovered = sidebar.list.RowAt(pointerX, pointerY)
 	}
 	return painting{
@@ -86,6 +88,7 @@ func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawin
 		pointerX: pointerX, hovered: hovered, declarations: sidebar.Declarations,
 		rows: sidebar.Rows, decorations: sidebar.decorations, badges: sidebar.serverBadges, marks: sidebar.marks,
 		list: &sidebar.list, selected: sidebar.Selected, leftOuter: sidebar.LeftOuter, showsStatus: sidebar.ShowsStatus(),
+		focused: sidebar.models.Keyboard.Focus == pane.SidebarFocus,
 	}
 }
 
@@ -135,7 +138,7 @@ func (painter painting) background(index int, rowArea draw2d.Rectangle) {
 	isOpen := row.Kind == FileRow && painter.window.IsOpened(reference)
 	state := controls.RowPlain
 	switch {
-	case index == painter.selected && painter.window.SidebarFocused():
+	case index == painter.selected && painter.focused:
 		state = controls.RowChosen
 	case index == painter.selected, isOpen:
 		state = controls.RowChosenQuietly // the selection of a pane without the keyboard

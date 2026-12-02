@@ -2,13 +2,14 @@ package title
 
 import (
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	ui "github.com/akrck02/go-ui"
 )
 
 // BuildButtons are the ways to show the file open in a view: its language, Markdown formatted or not, and
 // while reviewing a changed file, its changes' controls.
-func BuildButtons(context *ui.Context, window viewer.Window, view *viewer.Viewer, compact, reviewing bool) {
+func BuildButtons(context *ui.Context, window viewer.Window, keyboard *pane.Keyboard, view *viewer.Viewer, compact, reviewing bool) {
 	document := view.Document
 	if document == nil {
 		return
@@ -20,7 +21,7 @@ func BuildButtons(context *ui.Context, window viewer.Window, view *viewer.Viewer
 		buildFormatSwitch(context, view)
 	}
 	if reviewing && document.Changed && !view.Formatted() {
-		buildViewButtons(context, window, view, compact)
+		buildViewButtons(context, window, keyboard, view, compact)
 	}
 }
 
@@ -44,13 +45,13 @@ func ButtonsWidth(context *ui.Context, view *viewer.Viewer, compact, reviewing b
 }
 
 // buildViewButtons offers the ways to show a changed file; a narrow view drops the folding's word.
-func buildViewButtons(context *ui.Context, window viewer.Window, view *viewer.Viewer, compact bool) {
+func buildViewButtons(context *ui.Context, window viewer.Window, keyboard *pane.Keyboard, view *viewer.Viewer, compact bool) {
 	context.Box(ui.Layout{Width: ui.Fixed(6)}, nil)
 	if len(view.Hunks) > 0 {
-		buildHunkArrows(context, window)
+		buildHunkArrows(context, keyboard)
 	}
 	if view.Mode != viewer.FileView {
-		fold, label := window.Binding("toggle-fold"), "Expand"
+		fold, label := keyboard.Binding("toggle-fold"), "Expand"
 		fold.Description, fold.Icon = "Show every unchanged line", "unfold-vertical"
 		if view.Unfolded() {
 			fold.Description, fold.Icon, label = "Fold the unchanged lines", "fold-vertical", "Fold"
@@ -61,7 +62,7 @@ func buildViewButtons(context *ui.Context, window viewer.Window, view *viewer.Vi
 			controls.LabelledActionButton(context, fold, label)
 		}
 	}
-	buildViewSwitch(context, window, view)
+	buildViewSwitch(context, keyboard, view)
 	marker, marks := window.(viewer.Marker)
 	if !marks {
 		return
@@ -74,16 +75,16 @@ func buildViewButtons(context *ui.Context, window viewer.Window, view *viewer.Vi
 }
 
 // buildHunkArrows goes to the previous or the next run of changes, as [ and ] do.
-func buildHunkArrows(context *ui.Context, window viewer.Window) {
-	previous, next := window.Binding("previous-change"), window.Binding("next-change")
+func buildHunkArrows(context *ui.Context, keyboard *pane.Keyboard) {
+	previous, next := keyboard.Binding("previous-change"), keyboard.Binding("next-change")
 	previous.Icon, next.Icon = "chevron-up", "chevron-down"
 	controls.ActionButton(context, previous, false)
 	controls.ActionButton(context, next, false)
 }
 
 // buildViewSwitch switches between the changes, or the uses, and the whole file.
-func buildViewSwitch(context *ui.Context, window viewer.Window, view *viewer.Viewer) {
-	switching := window.Binding("toggle-diff")
+func buildViewSwitch(context *ui.Context, keyboard *pane.Keyboard, view *viewer.Viewer) {
+	switching := keyboard.Binding("toggle-diff")
 	tipped := func(description string) string {
 		switching.Description = description
 		return switching.Tip()

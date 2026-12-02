@@ -9,7 +9,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer/title"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -32,8 +31,6 @@ const (
 // Window is what the bar asks of the window it heads: its actions, and what only the window draws
 // in it.
 type Window interface {
-	// Binding is the window's action of an id, with the chosen profile's keys.
-	Binding(id string) shortcut.Binding
 	// BuildFileButtons are the buttons of the file open; FileButtonsWidth is how wide they are.
 	BuildFileButtons(context *ui.Context, compact bool)
 	FileButtonsWidth(context *ui.Context, compact bool) float32
@@ -96,9 +93,9 @@ func (bar *Bar) Build(context *ui.Context, window Window, facts Facts) Asked {
 				window.BuildFileButtons(context, compact)
 				context.Frame(ui.Layout{Width: ui.Fixed(1), Height: ui.Fixed(20)}, ui.Look{Fill: context.Theme.Line}, nil)
 			}
-			controls.ActionButton(context, window.Binding("find-file"), false)
+			controls.ActionButton(context, bar.models.Keyboard.Binding("find-file"), false)
 			bar.buildModeButtons(context, window, facts)
-			asked = buildMenu(context, window, facts.HidesStatus)
+			asked = bar.buildMenu(context, window, facts.HidesStatus)
 		})
 	})
 	return asked
@@ -129,17 +126,17 @@ func (bar *Bar) buildWorkspaceTitle(context *ui.Context) {
 // the base; in the others, whether files are edited. The settings themselves are in every mode.
 func (bar *Bar) buildModeButtons(context *ui.Context, window Window, facts Facts) {
 	if facts.ShowsChanges {
-		controls.ActionButton(context, window.Binding("working-tree"), bar.models.Workspace.WorkingTree)
-		controls.ActionButton(context, window.Binding("choose-base"), false)
+		controls.ActionButton(context, bar.models.Keyboard.Binding("working-tree"), bar.models.Workspace.WorkingTree)
+		controls.ActionButton(context, bar.models.Keyboard.Binding("choose-base"), false)
 	} else {
-		readOnly := window.Binding("read-only")
+		readOnly := bar.models.Keyboard.Binding("read-only")
 		readOnly.Icon = "lock-open"
 		if facts.ReadOnly {
 			readOnly.Icon = "lock"
 		}
 		controls.ActionButton(context, readOnly, facts.ReadOnly)
 	}
-	controls.ActionButton(context, window.Binding("show-settings"), facts.SettingsOpen)
+	controls.ActionButton(context, bar.models.Keyboard.Binding("show-settings"), facts.SettingsOpen)
 }
 
 // modeButtonsWidth is how wide buildModeButtons is.
@@ -152,13 +149,13 @@ func modeButtonsWidth(facts Facts) float32 {
 
 // buildMenu is the menu of what is done less often, such as opening a folder or closing; it tells
 // what was asked besides the actions.
-func buildMenu(context *ui.Context, window Window, hidesStatus bool) Asked {
+func (bar *Bar) buildMenu(context *ui.Context, window Window, hidesStatus bool) Asked {
 	asked := NothingAsked
 	context.MenuButton("ellipsis", "##"+MenuName, func() {
-		open := window.Binding("open-folder")
+		open := bar.models.Keyboard.Binding("open-folder")
 		open.Description = "Open folder…"
 		controls.ActionItem(context, open)
-		reload := window.Binding("reload")
+		reload := bar.models.Keyboard.Binding("reload")
 		reload.Description = "Read the projects again"
 		controls.ActionItem(context, reload)
 		status, statusIcon := "Hide git status", "eye-off"

@@ -15,10 +15,6 @@ import (
 
 // Window is what the sidebar needs from the window it sits in.
 type Window interface {
-	// Binding is the window's action of an id, with the keys of the profile chosen.
-	Binding(id string) shortcut.Binding
-	// ModalOpen tells whether a dialog or the finder is over the window, taking the input.
-	ModalOpen() bool
 	// Hidden tells whether a project is left out: one with no changes, while only those are shown.
 	Hidden(project *project.Project) bool
 	ShowEveryProject()
@@ -30,9 +26,6 @@ type Window interface {
 	IsOpened(file workspace.FileReference) bool
 	// Unsaved tells whether a file has edits not saved.
 	Unsaved(file workspace.FileReference) bool
-	FocusViewer()
-	FocusSidebar()
-	SidebarFocused() bool
 	// ListEveryFile turns to a mode that lists every file, to show one that did not change.
 	ListEveryFile()
 }
@@ -129,7 +122,7 @@ func (sidebar *Sidebar) Build(context *ui.Context, window Window) {
 		sidebar.buildFilter(context, window)
 		sidebar.list.RowHeight = RowHeight
 		sidebar.list.Count = len(sidebar.Rows)
-		if !window.ModalOpen() {
+		if !sidebar.models.Keyboard.Covered() {
 			sidebar.followPointer(context, window)
 		}
 		context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Grow()}, func(area draw2d.Rectangle, drawing *draw2d.List) {
@@ -193,8 +186,7 @@ func (sidebar *Sidebar) SetChangedFilter(on bool) {
 }
 
 // buildChangedFilter is the button that shows only the projects and files with changes, on or not.
-func buildChangedFilter(context *ui.Context, window Window, on bool) {
-	only := window.Binding("only-changes")
+func buildChangedFilter(context *ui.Context, only shortcut.Binding, on bool) {
 	only.Description, only.Icon = "Only the changes: projects and files", "file-diff"
 	controls.ActionButton(context, only, on)
 }

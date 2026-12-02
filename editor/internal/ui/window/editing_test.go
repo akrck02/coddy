@@ -78,7 +78,7 @@ func TestAnEditedLineIsColouredAgain(test *testing.T) {
 func TestReadOnlyModeTypesNothing(test *testing.T) {
 	application, window := editingAFile(test)
 	press(window, input.KeyL, input.KeySuper, input.KeyShift)
-	if !application.ReadOnly() || !strings.Contains(strings.Join(window.Texts(), " "), "read-only") {
+	if !application.keyboard.ReadOnly || !strings.Contains(strings.Join(window.Texts(), " "), "read-only") {
 		test.Fatal("⌘⇧L did not turn the read-only mode on, said in the status bar")
 	}
 	before := application.viewer.Editing.Buffer.Text()
@@ -101,7 +101,7 @@ func TestReadOnlyModeSavesNothing(test *testing.T) {
 		test.Error("a read-only window wrote the file")
 	}
 	press(window, input.KeyL, input.KeySuper, input.KeyShift)
-	if application.ReadOnly() {
+	if application.keyboard.ReadOnly {
 		test.Error("⌘⇧L did not turn the read-only mode off again")
 	}
 }

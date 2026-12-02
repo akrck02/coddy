@@ -1,13 +1,20 @@
 package viewer
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
 
-// ShowsStatus tells whether the file says how it changed: always in a diff, else as the window says.
-func (view *Viewer) ShowsStatus(window Window) bool {
-	return view.Mode == DiffView || window.ShowsStatus()
+// ShowsStatus tells whether the file says how it changed: always in a diff, else as StatusShown says.
+func (view *Viewer) ShowsStatus() bool {
+	return view.Mode == DiffView || (view.StatusShown != nil && view.StatusShown())
+}
+
+// TakesTyping tells whether the keyboard is in a whole, editable file, with editing on.
+func (view *Viewer) TakesTyping() bool {
+	keyboard := view.models.Keyboard
+	return !keyboard.ReadOnly && keyboard.Focus == pane.ViewerFocus && view.Editable()
 }
 
 // buildEmpty is how to start while no file is open, in a workspace of a number of projects.

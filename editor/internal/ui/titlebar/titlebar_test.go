@@ -15,22 +15,25 @@ import (
 	"github.com/akrck02/go-ui/uitest"
 )
 
-// window is a window with actions named by their ids and no file buttons nor menu items.
+// window is a window with no file buttons nor menu items.
 type window struct{}
 
-func (window) Binding(id string) shortcut.Binding {
+// binding is an action named by its id.
+func binding(id string) shortcut.Binding {
 	return shortcut.Binding{Action: action.Action{ID: id, Description: id, Icon: "circle"}}
 }
 func (window) BuildFileButtons(*ui.Context, bool)         {}
 func (window) FileButtonsWidth(*ui.Context, bool) float32 { return 0 }
 func (window) BuildMenuItems(*ui.Context)                 {}
 
-// models are a workspace of the folders and a theme, as the window gives the bar.
+// models are a workspace of the folders, a theme and actions named by their ids, as the window
+// gives the bar.
 func models(folders ...string) pane.Models {
 	opened := workspace.New("", true)
 	opened.Folders = folders
 	appearance := theme.NewAppearance(nil, "", true, nil, "", nil)
-	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{}}
+	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{},
+		Keyboard: &pane.Keyboard{Binding: binding}}
 }
 
 func TestTheWorkspaceIsNamedByItsFirstFolderAndHowManyMore(test *testing.T) {

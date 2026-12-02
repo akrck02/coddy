@@ -96,11 +96,11 @@ func (view *Viewer) buildFormatted(context *ui.Context, window Window) {
 		view.List.Count = int(math.Ceil(float64((laidOut.height + 2*formattedMargin) / view.List.RowHeight)))
 	}
 	view.List.Width = 0
-	if !window.ModalOpen() {
+	if !view.models.Keyboard.Covered() {
 		keys := *view.models.Keys
 		view.List.Follow(context, keys, context.Theme.ScrollStep)
 		if x, y := context.Pointer(); keys.Clicked() && view.List.Area.Contains(x, y) {
-			window.FocusViewer()
+			view.models.Keyboard.Focus = pane.ViewerFocus
 		}
 	}
 	context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Grow()}, func(area draw2d.Rectangle, drawing *draw2d.List) {

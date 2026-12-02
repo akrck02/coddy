@@ -62,7 +62,7 @@ func (application *Window) clipboardEdit(context *ui.Context, step int) {
 
 // typeInTheFile gives the frame's keys to the file being edited, when no command took them.
 func (application *Window) typeInTheFile(context *ui.Context, commandRan bool) {
-	if commandRan || !application.Editing() || application.ModalOpen() || context.WantsKeyboard() {
+	if commandRan || !application.viewer.TakesTyping() || application.keyboard.Covered() || context.WantsKeyboard() {
 		return
 	}
 	application.viewer.TypeText(application.keys)
@@ -76,9 +76,4 @@ func (application *Window) copyPath(context *ui.Context) {
 	path := application.viewer.Project.Name + "/" + application.viewer.Reference.Path
 	context.Copy(path)
 	application.toast.Say("Copied " + path)
-}
-
-// Editing tells whether the keyboard is in a whole, editable file in the viewer.
-func (application *Window) Editing() bool {
-	return !application.settings.ReadOnly && application.focus == viewerPane && application.viewer.Editable()
 }

@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,20 +15,20 @@ func TestTheSidebarKeyFoldsItAwayAndTheCodeTakesItsRoom(test *testing.T) {
 	window := newWindow(test, application)
 	window.Frames(2)
 	beside := application.viewer.List.Area.Width
-	application.focus = sidebarPane
+	application.keyboard.Focus = pane.SidebarFocus
 	press(window, input.KeyE, input.KeySuper, input.KeyShift)
 	window.Frames(2)
 	if !application.Preferences().SidebarFolded {
 		test.Fatal("s left the sidebar in sight")
 	}
-	if application.focus != viewerPane {
+	if application.keyboard.Focus != pane.ViewerFocus {
 		test.Error("folding the sidebar left the keyboard in it")
 	}
 	if wider := application.viewer.List.Area.Width; wider <= beside {
 		test.Errorf("with the sidebar folded the code is %v pixels wide, as wide as beside it (%v)", wider, beside)
 	}
 	press(window, input.KeyE, input.KeySuper, input.KeyShift)
-	if application.Preferences().SidebarFolded || application.focus != sidebarPane {
+	if application.Preferences().SidebarFolded || application.keyboard.Focus != pane.SidebarFocus {
 		test.Error("s again did not bring the sidebar back with the keyboard in it")
 	}
 }
@@ -55,7 +56,7 @@ func TestTheKeyboardGoingToTheFoldedSidebarBringsItBack(test *testing.T) {
 	application, window := editingAFile(test)
 	window.Frames(2)
 	press(window, input.KeyE, input.KeySuper, input.KeyShift)
-	if !application.Preferences().SidebarFolded || !application.Editing() {
+	if !application.Preferences().SidebarFolded || !application.viewer.TakesTyping() {
 		test.Fatal("⌘⇧E while editing did not fold the sidebar, or stopped the editing")
 	}
 	press(window, input.KeyS)
@@ -142,17 +143,17 @@ func TestAFolderWithNoRepositoryOpensAsAPlainFolder(test *testing.T) {
 }
 
 func TestAFoldedSidebarComesBackOnlyWhenTheKeyboardGoesToIt(test *testing.T) {
-	focus := sidebarPane
+	focus := pane.SidebarFocus
 	var sidebarFold fold
 	sidebarFold.toggle(&focus, true)
-	if !sidebarFold.folded || focus != viewerPane {
+	if !sidebarFold.folded || focus != pane.ViewerFocus {
 		test.Fatalf("folding with a file open leaves the keyboard in %d, folded %t", focus, sidebarFold.folded)
 	}
-	sidebarFold.followKeyboard(viewerPane)
+	sidebarFold.followKeyboard(pane.ViewerFocus)
 	if !sidebarFold.folded {
 		test.Error("the sidebar came back while the keyboard stayed in the file")
 	}
-	sidebarFold.followKeyboard(sidebarPane)
+	sidebarFold.followKeyboard(pane.SidebarFocus)
 	if sidebarFold.folded {
 		test.Error("the sidebar stayed folded when the keyboard went to it")
 	}

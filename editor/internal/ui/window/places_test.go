@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,7 +32,7 @@ func followingNamesAfterTabs(test *testing.T) (*Window, *uitest.Window, viewer.P
 		Open: "harbour/src/moor.go", Servers: servers})
 	test.Cleanup(application.servers.Stop)
 	window := newWindow(test, application)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	application.viewer.SetMode(viewer.FileView)
 	window.Frames(1)
 	keeper := len([]rune(mooringLine[:strings.Index(mooringLine, "Keeper")]))

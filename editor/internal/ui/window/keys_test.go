@@ -2,6 +2,7 @@ package window
 
 import (
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -85,7 +86,7 @@ func selectRow(test *testing.T, application *Window, label string) {
 	for index, row := range application.sidebar.Rows {
 		if row.Label == label {
 			application.sidebar.Selected = index
-			application.focus = sidebarPane
+			application.keyboard.Focus = pane.SidebarFocus
 			return
 		}
 	}
@@ -154,7 +155,7 @@ func addAFileUnseen(test *testing.T, application *Window, window *uitest.Window)
 }
 
 func focusEditor(test *testing.T, application *Window, window *uitest.Window) {
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 }
 
 // pressing is a binding's press of a key, with modifiers held.
@@ -250,10 +251,12 @@ func movingShortcuts() []binding {
 				return unless(application.sidebar.Entered == "", "the project is still entered")
 			}},
 		{name: "Tab moves between the sidebar and the file open", open: "lighthouse/src/lamp.go",
-			prepare: func(test *testing.T, application *Window, window *uitest.Window) { application.focus = sidebarPane },
-			press:   pressing(input.KeyTab),
+			prepare: func(test *testing.T, application *Window, window *uitest.Window) {
+				application.keyboard.Focus = pane.SidebarFocus
+			},
+			press: pressing(input.KeyTab),
 			holds: func(application *Window) string {
-				return unless(application.focus == viewerPane, "the focus stayed on the sidebar")
+				return unless(application.keyboard.Focus == pane.ViewerFocus, "the focus stayed on the sidebar")
 			}},
 		{name: "⌘⇧M opens the changed file before", review: true,
 			prepare: func(test *testing.T, application *Window, window *uitest.Window) {
@@ -387,11 +390,11 @@ func sidebarOpeningShortcuts() []binding {
 			holds: func(application *Window) string { return unless(!expanded(application, "src"), "src is still open") }},
 		{name: "Enter opens a file and moves to it", prepare: selectBeam, press: pressing(input.KeyEnter),
 			holds: func(application *Window) string {
-				return unless(openPath(application) == "lighthouse/src/beam.go" && application.focus == viewerPane, "beam.go is not open with the focus on it")
+				return unless(openPath(application) == "lighthouse/src/beam.go" && application.keyboard.Focus == pane.ViewerFocus, "beam.go is not open with the focus on it")
 			}},
 		{name: "Space opens a file and stays in the sidebar", prepare: selectBeam, press: pressing(input.KeySpace),
 			holds: func(application *Window) string {
-				return unless(openPath(application) == "lighthouse/src/beam.go" && application.focus == sidebarPane, "beam.go is not open with the focus left on the sidebar")
+				return unless(openPath(application) == "lighthouse/src/beam.go" && application.keyboard.Focus == pane.SidebarFocus, "beam.go is not open with the focus left on the sidebar")
 			}},
 	}
 }

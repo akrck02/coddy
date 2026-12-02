@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -62,7 +63,7 @@ func TestUsesAreFoundInOtherProjectsThroughTheirJars(test *testing.T) {
 		Open: "lighthouse/src/main/java/org/lighthouse/Lamp.java", Servers: servers})
 	test.Cleanup(application.servers.Stop)
 	window := newWindow(test, application)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	application.viewer.SetMode(viewer.FileView)
 	window.Frames(1)
 	application.viewer.PlaceCaret(viewer.Place{Line: 2, Column: 14}) // on Lamp, where it is declared
@@ -89,7 +90,7 @@ func TestUsesAskedWhileTheServerReadsAreAskedAgainOnceItIsDone(test *testing.T) 
 	log := filepath.Join(test.TempDir(), "log")
 	application := readerWithServers(test, "lighthouse/src/lamp.go", fakeGo(test, log, "FAKE_LSP_BUSY=2500"))
 	window := newWindow(test, application)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	application.viewer.SetMode(viewer.FileView)
 	window.Frames(1)
 	client := application.servers.Running("fakels " + application.workspace.Projects[0].Path)

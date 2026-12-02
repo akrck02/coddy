@@ -2,6 +2,7 @@ package window
 
 import (
 	"fmt"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"testing"
 
 	"github.com/akrck02/go-renderer/input"
@@ -71,7 +72,7 @@ func TestZoomingKeepsTheLineAtTheTopOfTheCode(test *testing.T) {
 	addLongRepository(test, folder)
 	application := newReader(Settings{Folders: []string{folder}, Synchronous: true, Open: "tides/coast.txt", ReadOnly: true})
 	window := newWindow(test, application)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	for range 20 {
 		press(window, input.KeyDown)
 	}

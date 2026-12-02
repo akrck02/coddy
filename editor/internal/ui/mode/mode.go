@@ -103,9 +103,8 @@ type Window interface {
 	// Shows tells whether one is in the project entered, if any.
 	ChangedFiles() []workspace.FileReference
 	Shows(file workspace.FileReference) bool
-	// Reveal opens a file and shows it in the sidebar; FocusViewer gives it the keyboard.
+	// Reveal opens a file and shows it in the sidebar.
 	Reveal(file workspace.FileReference)
-	FocusViewer()
 	// Target is the file a key acts on: the one selected in the sidebar while it has the
 	// keyboard, else the one open; inViewer tells whether it is the one open.
 	Target() (file workspace.FileReference, inViewer bool, found bool)

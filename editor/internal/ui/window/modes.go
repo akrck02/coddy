@@ -103,7 +103,7 @@ func (application *Window) buildModeRail(context *ui.Context) {
 			application.setMode(clicked)
 		}
 		context.Spacer()
-		application.sidebarFold.buildButton(context, application.Binding("toggle-sidebar"))
+		application.sidebarFold.buildButton(context, application.keyboard.Binding("toggle-sidebar"))
 	})
 }
 

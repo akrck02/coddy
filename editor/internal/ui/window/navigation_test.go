@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -44,7 +45,7 @@ func followingNames(test *testing.T) (*Window, *uitest.Window) {
 		Open: "harbour/src/use.go", Servers: servers})
 	test.Cleanup(application.servers.Stop)
 	window := newWindow(test, application)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	application.viewer.SetMode(viewer.FileView)
 	window.Frames(1)
 	return application, window

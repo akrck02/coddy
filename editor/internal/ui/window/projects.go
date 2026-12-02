@@ -3,6 +3,7 @@ package window
 import (
 	"context"
 	"github.com/akrck02/coddy/editor/internal/ui/dialogs"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	ui "github.com/akrck02/go-ui"
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
@@ -117,7 +118,7 @@ func (application *Window) setOnlyChanged(only bool) {
 
 // enterCurrentProject takes the sidebar into the project of the selected row, or of the file open.
 func (application *Window) enterCurrentProject() {
-	if row, ok := application.sidebar.SelectedRow(); ok && row.Project >= 0 && application.focus == sidebarPane {
+	if row, ok := application.sidebar.SelectedRow(); ok && row.Project >= 0 && application.keyboard.Focus == pane.SidebarFocus {
 		application.sidebar.Enter(application, row.Project)
 		return
 	}
@@ -142,7 +143,7 @@ func (application *Window) currentProject() int {
 	if application.sidebar.Entered != "" {
 		return application.workspace.ProjectIndex(application.sidebar.Entered)
 	}
-	if row, found := application.sidebar.SelectedRow(); found && row.Project >= 0 && application.focus == sidebarPane {
+	if row, found := application.sidebar.SelectedRow(); found && row.Project >= 0 && application.keyboard.Focus == pane.SidebarFocus {
 		return row.Project
 	}
 	if application.viewer.IsOpen() {

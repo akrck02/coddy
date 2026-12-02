@@ -307,6 +307,6 @@ func (review *Mode) openFirstUnviewedOf(project int) {
 	}
 	if first != nil {
 		review.window.Reveal(*first)
-		review.window.FocusViewer()
+		review.models.Keyboard.Focus = pane.ViewerFocus
 	}
 }

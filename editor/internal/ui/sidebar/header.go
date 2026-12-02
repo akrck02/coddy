@@ -2,6 +2,7 @@ package sidebar
 
 import (
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/draw2d"
 	ui "github.com/akrck02/go-ui"
 )
@@ -20,7 +21,7 @@ func (sidebar *Sidebar) buildHeader(context *ui.Context, window Window) {
 		}
 	}
 	context.Spacer()
-	buildChangedFilter(context, window, sidebar.listed.onlyChanged)
+	buildChangedFilter(context, sidebar.models.Keyboard.Binding("only-changes"), sidebar.listed.onlyChanged)
 	sidebar.buildFoldButton(context, window)
 }
 
@@ -47,7 +48,7 @@ func (sidebar *Sidebar) buildEnteredHeader(context *ui.Context, window Window) {
 		return
 	}
 	project := sidebar.models.Workspace.Projects[index]
-	back := window.Binding("leave-project")
+	back := sidebar.models.Keyboard.Binding("leave-project")
 	back.Description = "Every project"
 	if controls.ActionButton(context, back, false) {
 		return
@@ -77,7 +78,7 @@ func (sidebar *Sidebar) buildEnteredHeader(context *ui.Context, window Window) {
 	if count != "" {
 		context.Text(count, countStyle)
 	}
-	buildChangedFilter(context, window, sidebar.listed.onlyChanged)
+	buildChangedFilter(context, sidebar.models.Keyboard.Binding("only-changes"), sidebar.listed.onlyChanged)
 	sidebar.buildFoldButton(context, window)
 }
 
@@ -137,7 +138,7 @@ func (sidebar *Sidebar) buildFilter(context *ui.Context, window Window) {
 			if submitted {
 				sidebar.Rebuild(window)
 				sidebar.selectFirstFile()
-				window.FocusSidebar()
+				sidebar.models.Keyboard.Focus = pane.SidebarFocus
 			}
 		})
 	})

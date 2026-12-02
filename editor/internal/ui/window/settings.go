@@ -9,12 +9,9 @@ import (
 // What follows are the window's settings: those the program keeps between runs, and the settings
 // screen made from the window's models.
 
-// ReadOnly tells whether editing is off for every file.
-func (application *Window) ReadOnly() bool { return application.settings.ReadOnly }
-
 // setReadOnly turns editing off for every file, or on again; unsaved edits stay.
 func (application *Window) setReadOnly(on bool) {
-	application.settings.ReadOnly = on
+	application.keyboard.ReadOnly = on
 	application.toast.Say("Editing on: type in a file opened whole")
 	if on {
 		application.toast.Say("Read-only: files are only read")
@@ -49,7 +46,7 @@ type Preferences struct {
 // Preferences are what the reader chose, as the window is now.
 func (application *Window) Preferences() Preferences {
 	chosen := Preferences{
-		OnlyChanged: application.sidebar.OnlyChanged(), ReadOnly: application.settings.ReadOnly,
+		OnlyChanged: application.sidebar.OnlyChanged(), ReadOnly: application.keyboard.ReadOnly,
 		SidebarFolded: application.sidebarFold.folded, HidesStatus: application.sidebar.HidesStatus,
 		Theme: application.appearance.Theme().Name, KeyProfile: application.commands.Chosen(),
 		DocumentMegabytes: application.workspace.Documents.Megabytes(), Folders: application.workspace.Folders,

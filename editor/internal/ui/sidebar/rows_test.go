@@ -22,17 +22,10 @@ type testWindow struct {
 	explored []string
 }
 
-func (window *testWindow) Binding(id string) shortcut.Binding {
-	return shortcut.Binding{Action: action.Action{ID: id, Description: id}}
-}
-func (window *testWindow) ModalOpen() bool                       { return false }
 func (window *testWindow) Hidden(*project.Project) bool          { return false }
 func (window *testWindow) ShowEveryProject()                     {}
 func (window *testWindow) IsOpened(workspace.FileReference) bool { return false }
 func (window *testWindow) Unsaved(workspace.FileReference) bool  { return false }
-func (window *testWindow) FocusViewer()                          {}
-func (window *testWindow) FocusSidebar()                         {}
-func (window *testWindow) SidebarFocused() bool                  { return true }
 func (window *testWindow) ListEveryFile()                        {}
 
 func (window *testWindow) OpenFile(file workspace.FileReference) {
@@ -63,7 +56,10 @@ func testModels(projects []*project.Project) pane.Models {
 	opened := workspace.New("", true)
 	opened.Projects = projects
 	appearance := theme.NewAppearance(nil, "", true, nil, "", nil)
-	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{}}
+	return pane.Models{Workspace: &opened, Work: work.New(true, func() {}), Appearance: &appearance, Keys: &frame.Keys{}, Toast: &pane.Toast{},
+		Keyboard: &pane.Keyboard{Covered: func() bool { return false }, Binding: func(id string) shortcut.Binding {
+			return shortcut.Binding{Action: action.Action{ID: id, Description: id}}
+		}}}
 }
 
 // newTestSidebar is a sidebar listing every file of made-up projects, read and without changes.

@@ -8,7 +8,6 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/project/diff"
 	"github.com/akrck02/coddy/editor/internal/project/document"
-	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -32,18 +31,7 @@ const foldContext = 3
 
 // Window is what the view needs from the window it sits in.
 type Window interface {
-	// Binding is the window's action of an id, with the keys of the profile chosen.
-	Binding(id string) shortcut.Binding
-	// ModalOpen tells whether a dialog or the finder is over the window, taking the input.
-	ModalOpen() bool
-	FocusViewer()
 	OpenFolder()
-	// Editing tells whether the keyboard is in the file being edited; ReadOnly whether editing is
-	// off for every file.
-	Editing() bool
-	ReadOnly() bool
-	// ShowsStatus tells whether git's status is shown; a diff shows its changes either way.
-	ShowsStatus() bool
 }
 
 // Marker is a window that puts a button of its own in the header for a file, such as Viewed.
@@ -122,7 +110,9 @@ type Viewer struct {
 	Page func(context *ui.Context) bool
 	// Navigator follows the names of the code clicked or rested on; nil follows none
 	Navigator Navigator
-	hover     hover
+	// StatusShown tells whether git's status is shown outside a diff, as the sidebar shows it; nil shows none
+	StatusShown func() bool
+	hover       hover
 	// clicked is the code clicked last: what ⌘B and ⌥F7 ask about when there is no caret
 	clicked     Place
 	clickedSome bool
@@ -239,7 +229,7 @@ func (view *Viewer) Build(context *ui.Context, window Window) {
 			return
 		}
 		view.font.measure(context)
-		if !window.ModalOpen() {
+		if !view.models.Keyboard.Covered() {
 			if steps := view.font.zoomSteps(*view.models.Keys, view.List.Area.Contains(context.Pointer())); steps != 0 {
 				view.Zoom(steps)
 			}
@@ -250,7 +240,7 @@ func (view *Viewer) Build(context *ui.Context, window Window) {
 		}
 		view.List.Margin = codeMargin
 		view.List.Count = view.RowCount()
-		if !window.ModalOpen() {
+		if !view.models.Keyboard.Covered() {
 			view.followInput(context, window)
 		}
 		context.Paint(ui.Layout{Width: ui.Grow(), Height: ui.Grow()}, func(area draw2d.Rectangle, drawing *draw2d.List) {
@@ -265,12 +255,12 @@ func (view *Viewer) followInput(context *ui.Context, window Window) {
 	keys := *view.models.Keys
 	onBar := view.List.Follow(context, keys, context.Theme.ScrollStep)
 	x, y := context.Pointer()
-	if view.List.Area.Contains(x, y) && !onBar && !window.ModalOpen() {
+	if view.List.Area.Contains(x, y) && !onBar && !view.models.Keyboard.Covered() {
 		context.SetPointer(ui.PointerText)
 	}
 	inside := keys.Clicked() && view.List.Area.Contains(x, y)
 	if inside {
-		window.FocusViewer()
+		view.models.Keyboard.Focus = pane.ViewerFocus
 	}
 	clicked := inside && !onBar
 	if clicked {
@@ -288,7 +278,7 @@ func (view *Viewer) followInput(context *ui.Context, window Window) {
 		}
 	}
 	view.hoverAt(context, window, x, y)
-	if view.Editable() && !window.ReadOnly() && !onBar {
+	if view.Editable() && !view.models.Keyboard.ReadOnly && !onBar {
 		view.code.followPointer(keys, &view.List, view.Editing.Buffer, x, y, clicked)
 	}
 }

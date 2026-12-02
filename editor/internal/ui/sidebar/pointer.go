@@ -12,14 +12,14 @@ func (sidebar *Sidebar) followPointer(context *ui.Context, window Window) {
 	onBar := sidebar.list.Follow(context, *sidebar.models.Keys, context.Theme.ScrollStep)
 	x, y := context.Pointer()
 	index := sidebar.list.RowAt(x, y)
-	if index >= 0 && !onBar && !window.ModalOpen() {
+	if index >= 0 && !onBar && !sidebar.models.Keyboard.Covered() {
 		context.SetPointer(ui.PointerHand)
 	}
 	if index < 0 || onBar || !sidebar.models.Keys.Clicked() {
 		return
 	}
 	sidebar.Selected = index
-	window.FocusSidebar()
+	sidebar.models.Keyboard.Focus = pane.SidebarFocus
 	row := sidebar.Rows[index]
 	switch {
 	case sidebar.marks.on(sidebar.Rows, index, serverBadgeMark, x):

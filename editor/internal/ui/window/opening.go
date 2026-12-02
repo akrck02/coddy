@@ -2,6 +2,7 @@ package window
 
 import (
 	"context"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
@@ -69,5 +70,5 @@ func (application *Window) openByLabel(label string) {
 	}
 	application.OpenFile(reference)
 	application.sidebar.RevealFile(application, reference)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 }

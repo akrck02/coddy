@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"strings"
 	"testing"
 
@@ -123,9 +124,9 @@ func editingAFile(test *testing.T) (*Window, *uitest.Window) {
 	addLongRepository(test, folder)
 	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true, Open: "tides/coast.txt"})
 	window := newWindow(test, application)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	application.viewer.SetMode(viewer.FileView)
-	if !application.Editing() {
+	if !application.viewer.TakesTyping() {
 		test.Fatal("the file open is not being edited")
 	}
 	return application, window
@@ -146,7 +147,7 @@ func TestAPlainLetterRunsNoCommandWhileEditing(test *testing.T) {
 func TestEscStopsEditing(test *testing.T) {
 	application, window := editingAFile(test)
 	press(window, input.KeyEscape)
-	if application.Editing() || application.focus != sidebarPane {
+	if application.viewer.TakesTyping() || application.keyboard.Focus != pane.SidebarFocus {
 		test.Error("Esc did not give the keyboard to the sidebar")
 	}
 }

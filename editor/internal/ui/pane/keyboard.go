@@ -1,0 +1,26 @@
+package pane
+
+import "github.com/akrck02/coddy/editor/internal/ui/shortcut"
+
+// Focus is the pane the keyboard is in.
+type Focus int
+
+const (
+	// SidebarFocus is the keyboard in the sidebar, where the window starts.
+	SidebarFocus Focus = iota
+	// ViewerFocus is the keyboard in the viewer.
+	ViewerFocus
+)
+
+// Keyboard is where the keyboard goes: the pane it is in, whether a dialog over the window takes
+// it first, whether files may be edited, and the keys of each action. The window keeps one, and
+// every pane reads and moves it through Models.
+type Keyboard struct {
+	Focus Focus
+	// ReadOnly turns editing off for every file.
+	ReadOnly bool
+	// Covered tells whether a dialog or the finder is over the window, taking the input.
+	Covered func() bool
+	// Binding is the action of an id, with the keys of the profile chosen.
+	Binding func(id string) shortcut.Binding
+}

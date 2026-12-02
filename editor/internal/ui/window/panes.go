@@ -4,6 +4,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation"
 	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/workspace"
@@ -20,9 +21,6 @@ var (
 
 // What the panes ask of the window: each pane declares the little it needs as an interface.
 
-// FocusViewer gives the keyboard to the file's view.
-func (application *Window) FocusViewer() { application.focus = viewerPane }
-
 // Candidates are every file the finder can find by name.
 func (application *Window) Candidates() []finder.Candidate { return application.files.candidates }
 
@@ -36,7 +34,7 @@ func (application *Window) Searchable(index int) bool {
 func (application *Window) OpenAt(file workspace.FileReference, line int) {
 	application.OpenFileAt(file, line)
 	application.sidebar.RevealFile(application, file)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 }
 
 // OpenedFile is the file the viewer shows, if any.
@@ -100,14 +98,14 @@ func (application *Window) ExploreFolder(project int, folder string) {
 // sidebar back if it was folded away.
 func (application *Window) RevealFolder(project int, folder string) {
 	application.sidebar.RevealFolder(application, project, folder)
-	application.focus = sidebarPane
+	application.keyboard.Focus = pane.SidebarFocus
 }
 
 // Target is the file a key acts on: the one selected in the sidebar while it has the keyboard,
 // else the one open. inViewer tells whether it is the one open, or the viewer has the keyboard.
 func (application *Window) Target() (file workspace.FileReference, inViewer bool, found bool) {
 	switch {
-	case application.focus == sidebarPane:
+	case application.keyboard.Focus == pane.SidebarFocus:
 		if row, ok := application.sidebar.SelectedRow(); ok && row.Kind == sidebar.FileRow {
 			file, found = workspace.FileReference{Project: row.Project, Path: row.Path}, true
 		} else if application.viewer.IsOpen() {
@@ -117,15 +115,15 @@ func (application *Window) Target() (file workspace.FileReference, inViewer bool
 		file, found = application.viewer.Reference, true
 	}
 	opened := application.viewer.IsOpen() && application.viewer.Reference == file
-	return file, found && (application.focus == viewerPane || opened), found
+	return file, found && (application.keyboard.Focus == pane.ViewerFocus || opened), found
 }
 
 func (application *Window) toggleFocus() {
-	if application.focus == sidebarPane && application.viewer.IsOpen() {
-		application.focus = viewerPane
+	if application.keyboard.Focus == pane.SidebarFocus && application.viewer.IsOpen() {
+		application.keyboard.Focus = pane.ViewerFocus
 		return
 	}
-	application.focus = sidebarPane
+	application.keyboard.Focus = pane.SidebarFocus
 }
 
 func toggleView(view *viewer.Viewer) {

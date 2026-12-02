@@ -2,6 +2,7 @@ package window
 
 import (
 	"errors"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/action"
@@ -15,10 +16,10 @@ func TestAnActionAskedForByItsNameDoesWhatItsKeyDoes(test *testing.T) {
 	if err := action.Run(application, "toggle-sidebar"); err != nil {
 		test.Fatal(err)
 	}
-	if !application.Preferences().SidebarFolded || application.focus != viewerPane {
+	if !application.Preferences().SidebarFolded || application.keyboard.Focus != pane.ViewerFocus {
 		test.Error("toggle-sidebar, asked for by its name, did not fold the sidebar as ⌘⇧E does")
 	}
-	if err := action.Run(application, "read-only"); err != nil || application.settings.ReadOnly {
+	if err := action.Run(application, "read-only"); err != nil || application.keyboard.ReadOnly {
 		test.Errorf("read-only, asked for by its name, gave %v and left the files read-only", err)
 	}
 	if err := action.Run(application, "fold-the-moon"); !errors.Is(err, action.Unknown) {

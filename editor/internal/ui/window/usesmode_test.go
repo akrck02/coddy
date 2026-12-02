@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -41,7 +42,7 @@ func readerOfUses(test *testing.T) (*Window, *uitest.Window) {
 		Open: "lighthouse/src/main/java/org/lighthouse/Lamp.java", Servers: servers}), files.New(), review.New(""), uses.New([]builds.Reader{gradle.Builds, maven.Builds}))
 	test.Cleanup(application.servers.Stop)
 	window := newWindow(test, application)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	application.viewer.SetMode(viewer.FileView)
 	window.Frames(1)
 	application.viewer.PlaceCaret(viewer.Place{Line: 2, Column: 14})
@@ -79,7 +80,7 @@ func TestUsesOpenTheirModeListingOnlyTheFilesWithUses(test *testing.T) {
 
 func TestF3GoesThroughTheUsesAndAltVTicksThem(test *testing.T) {
 	application, window := readerOfUses(test)
-	application.focus = sidebarPane
+	application.keyboard.Focus = pane.SidebarFocus
 	for step := 0; step < 3 && !strings.HasSuffix(application.viewer.Reference.Path, "Quay.java"); step++ {
 		press(window, input.KeyF3)
 		window.Frames(1)
@@ -97,7 +98,7 @@ func TestF3GoesThroughTheUsesAndAltVTicksThem(test *testing.T) {
 
 func TestTheUsesShowAsGraphsInTheViewerPlace(test *testing.T) {
 	application, window := readerOfUses(test)
-	application.focus = sidebarPane
+	application.keyboard.Focus = pane.SidebarFocus
 	press(window, input.Key2, input.KeyAlt)
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "A click opens the file at its first use") ||
 		!strings.Contains(shown, "harbour") {

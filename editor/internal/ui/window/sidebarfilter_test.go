@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
@@ -24,8 +25,8 @@ func TestTheSidebarFilterListsOnlyTheFilesItFinds(test *testing.T) {
 	}
 	press(window, input.KeyEnter)
 	row, selected := application.sidebar.SelectedRow()
-	if !selected || row.Label != "beam.go" || !application.SidebarFocused() {
-		test.Errorf("Enter selected %+v, the sidebar focused: %t", row, application.SidebarFocused())
+	if !selected || row.Label != "beam.go" || !(application.keyboard.Focus == pane.SidebarFocus) {
+		test.Errorf("Enter selected %+v, the sidebar focused: %t", row, (application.keyboard.Focus == pane.SidebarFocus))
 	}
 }
 

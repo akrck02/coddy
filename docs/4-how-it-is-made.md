@@ -177,8 +177,8 @@ mistyped.
 ### 🖱️ Buttons and menus are ways in too
 
 A button and a menu item that do what a key does are the same action with the same keys: the
-pane asks the window for its binding by the action's name, `window.Binding("next-change")` (a mode
-asks for its own with `OwnBinding`), and draws it with `controls.ActionButton` or
+pane asks for its binding by the action's name, `models.Keyboard.Binding("next-change")` (a mode
+asks the window for its own with `OwnBinding`), and draws it with `controls.ActionButton` or
 `controls.ActionItem`. The button's tip is the action's description and its key, "Next change in
 the file (F7)", written from the keys of the profile chosen; a click does what the key does.
 Before, each button wrote its key by hand, and four of them had it wrong (`b` for `⌘⇧B`, `r` for

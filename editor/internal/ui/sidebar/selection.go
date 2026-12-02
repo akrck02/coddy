@@ -1,6 +1,7 @@
 package sidebar
 
 import (
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
 
@@ -116,7 +117,7 @@ func (sidebar *Sidebar) OpenSelected(window Window, moveToFile bool) {
 	}
 	sidebar.activate(window, sidebar.Selected)
 	if sidebar.Selected < len(sidebar.Rows) && sidebar.Rows[sidebar.Selected].Kind == FileRow && moveToFile {
-		window.FocusViewer()
+		sidebar.models.Keyboard.Focus = pane.ViewerFocus
 	}
 	sidebar.selectionMoved(window)
 }

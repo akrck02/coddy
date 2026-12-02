@@ -125,14 +125,6 @@ type Settings struct {
 	Mentions usesearch.Mentions
 }
 
-// focusedPane is the part of the window the keyboard moves in.
-type focusedPane int
-
-const (
-	sidebarPane focusedPane = iota
-	viewerPane
-)
-
 // Window is the reader. Its fields are only touched on the goroutine that builds the interface;
 // work done elsewhere runs as jobs whose results come back to it.
 type Window struct {
@@ -150,7 +142,8 @@ type Window struct {
 	titleBar titlebar.Bar
 	finder   finder.Finder
 	base     dialogs.Base
-	focus    focusedPane
+	// keyboard is where the keyboard goes, which every pane reads and moves
+	keyboard pane.Keyboard
 	// sidebarFold is whether the sidebar is folded away, following the keyboard
 	sidebarFold fold
 
@@ -215,12 +208,14 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 		workspace:   workspace.New(chosen.Base, chosen.WorkingTree),
 		work:        work.New(chosen.Synchronous, wake),
 		tap:         &frame.Tap{},
-		focus:       sidebarPane,
+		keyboard:    pane.Keyboard{ReadOnly: chosen.ReadOnly},
 		sidebarFold: fold{folded: chosen.SidebarFolded},
 	}
 	application.workspace.Documents.SetMegabytes(chosen.DocumentMegabytes)
 	application.models = pane.Models{Workspace: &application.workspace, Work: application.work, Appearance: &application.appearance,
-		Keys: &application.keys, Toast: &application.toast}
+		Keys: &application.keys, Toast: &application.toast, Keyboard: &application.keyboard}
+	application.keyboard.Covered = func() bool { return application.settingsScreen.Open || application.overlays.anyOpen() }
+	application.keyboard.Binding = func(id string) shortcut.Binding { return bindingOf(&application.commands, id) }
 	application.finder = finder.New(application.models)
 	application.pluginMenu = pluginmenu.New(application.models, application, &application.viewer, chosen.Plugins)
 	application.serversWrote = serverfiles.Open(chosen.ServersWrote)
@@ -246,9 +241,10 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 	application.plugins = plugincards.NewInstalled(chosen.Plugins, chosen.PluginsFolder, application.work, application.toast.Say, application.tell)
 	application.viewer = viewer.New(application.models) // before the modes: the one on gives it its page
 	application.edits = edits{viewer: &application.viewer, workspace: &application.workspace, toast: &application.toast,
-		readOnly: &application.settings.ReadOnly, readOnlyHint: func() string { return application.Binding("read-only").Hint() },
+		readOnly: &application.keyboard.ReadOnly, readOnlyHint: func() string { return application.keyboard.Binding("read-only").Hint() },
 		reload: application.reload, reopen: application.OpenFile}
 	application.viewer.Navigator = application.navigator
+	application.viewer.StatusShown = application.sidebar.ShowsStatus
 	application.startModes(modes, chosen.Mode)
 	application.settingsScreen = settings.New(application.models, &application.commands, func() []keymap.Section { return keySections(&application.commands) }, &application.plugins)
 	application.titleBar = titlebar.New(application.models)

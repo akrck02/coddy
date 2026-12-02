@@ -2,6 +2,7 @@ package window
 
 import (
 	"errors"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/go-renderer/draw2d"
 	"github.com/akrck02/go-ui/uitest"
 	"os"
@@ -120,7 +121,7 @@ func TestAServerStartsOnFirstUse(test *testing.T) {
 	if !strings.Contains(serversSay(application), "fakels") {
 		test.Errorf("the servers panel says %q of the servers", serversSay(application))
 	}
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	application.viewer.SetMode(viewer.FileView)
 	typeText(window, "go")
 	press(window, input.KeyEnter)
@@ -179,7 +180,7 @@ func TestFilesWrittenByAServerAreNotChanges(test *testing.T) {
 		Open: "lighthouse/src/lamp.go", Servers: writingServer(test), ServersWrote: record})
 	test.Cleanup(application.servers.Stop)
 	window := newWindow(test, application)
-	application.focus = viewerPane
+	application.keyboard.Focus = pane.ViewerFocus
 	application.viewer.SetMode(viewer.FileView)
 	typeText(window, "// lit\n")
 	press(window, input.KeyS, input.KeySuper)
