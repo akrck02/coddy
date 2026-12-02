@@ -34,7 +34,7 @@ func Find(folder string, off []string) []*Plugin {
 		if err == nil {
 			err = plugin.readSettings(settingsFolderOf(folder))
 		}
-		plugin.Tell(err)
+		plugin.KeepOutcome(err)
 		plugin.CheckRequirements()
 		found = append(found, plugin)
 	}

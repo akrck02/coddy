@@ -106,7 +106,7 @@ func (section *Section) buildPrerequisitesHeading(context *ui.Context, sheet *pr
 		section.buildBadge(context, section.installed.badges[sheet.plugin])
 		context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Gap: 4}, func() {
 			context.Text("Almost ready", ui.TextStyle{Size: palette.TextSize + 3, Weight: draw2d.Bold})
-			wrapped(context, sheet.intro, ui.TextStyle{Color: palette.InkSoft})
+			buildParagraph(context, sheet.intro, ui.TextStyle{Color: palette.InkSoft})
 		})
 	})
 }
@@ -124,7 +124,7 @@ func buildPrerequisite(context *ui.Context, look theme.Look, step prerequisite) 
 				context.Text(step.program, ui.TextStyle{Size: palette.TextSize + 1, Weight: draw2d.Bold})
 				tag(context, "Not installed", controls.WarningInk)
 			})
-			wrapped(context, step.advice, ui.TextStyle{Color: palette.InkSoft})
+			buildParagraph(context, step.advice, ui.TextStyle{Color: palette.InkSoft})
 			if step.command != "" {
 				buildCommand(context, step)
 			}
@@ -148,7 +148,7 @@ func buildCommand(context *ui.Context, step prerequisite) {
 	strip := ui.Look{Fill: palette.Sunken, Radius: 8}
 	context.Frame(ui.Layout{Width: ui.Grow(), Padding: ui.Padding{Left: 12, Right: 4, Top: 6, Bottom: 6}, Gap: 8, AlignY: ui.Center}, strip, func() {
 		context.Text("$", ui.TextStyle{Weight: draw2d.Mono, Color: palette.InkQuiet})
-		wrapped(context, step.commandWords, code)
+		buildParagraph(context, step.commandWords, code)
 		if context.ToolButton("copy", "Copy", "Copy the command", false) {
 			context.Copy(step.command)
 		}

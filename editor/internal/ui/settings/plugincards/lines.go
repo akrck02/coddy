@@ -39,9 +39,9 @@ const (
 	monoSpaceWidth = 0.6
 )
 
-// wrapped draws words as a paragraph wrapped to its box's width, as go-ui draws each text on
+// buildParagraph draws words as a paragraph wrapped to its box's width, as go-ui draws each text on
 // one line.
-func wrapped(context *ui.Context, words []string, style ui.TextStyle) {
+func buildParagraph(context *ui.Context, words []string, style ui.TextStyle) {
 	size, space := style.Size, float32(spaceWidth)
 	if size == 0 {
 		size = context.Theme.TextSize

@@ -71,7 +71,7 @@ func (menu *Menu) Listed() (project string, reviews []sdk.Review) {
 
 // showReviews lists the pull requests to choose from, or tells why there are none.
 func (menu *Menu) showReviews(plugin *plugins.Plugin, path string, reviews []sdk.Review, err error) {
-	plugin.Tell(err)
+	plugin.KeepOutcome(err)
 	if err != nil {
 		menu.models.Toast.Say(err.Error())
 		return
@@ -124,7 +124,7 @@ func (menu *Menu) ChooseReview(plugin *plugins.Plugin, path string, chosen sdk.R
 		}
 		comments, err := plugins.Ask(stop, plugin, sdk.ReviewCommentsMethod, sdk.ReviewParams{Folder: path, ID: chosen.ID})
 		return func() {
-			plugin.Tell(err)
+			plugin.KeepOutcome(err)
 			if err != nil {
 				menu.models.Toast.Say(err.Error()) // the changes still show, without their comments
 			}

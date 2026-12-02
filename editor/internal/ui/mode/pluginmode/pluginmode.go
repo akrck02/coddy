@@ -136,7 +136,7 @@ func (pluginMode *Mode) askNext() {
 // take shows a frame the plugin drew, opens the place it chose, and asks again if it wants.
 func (pluginMode *Mode) take(result screen.Result, err error) {
 	pluginMode.asking = false
-	pluginMode.plugin.Tell(err)
+	pluginMode.plugin.KeepOutcome(err)
 	if err != nil {
 		pluginMode.models.Toast.Say(err.Error())
 		return // the last frame stays

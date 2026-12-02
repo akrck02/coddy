@@ -93,7 +93,7 @@ func (sheet *pluginSettings) buildDescription(context *ui.Context, id string) {
 	if len(words) == 0 {
 		return
 	}
-	wrapped(context, words, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
+	buildParagraph(context, words, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkSoft})
 }
 
 // buildSettingTitle is a setting's title, with its switch at the right for a boolean.

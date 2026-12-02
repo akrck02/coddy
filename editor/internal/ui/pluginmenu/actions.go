@@ -61,7 +61,7 @@ func (menu *Menu) Made() (path, label string) { return menu.made.path, menu.made
 // showActionResult tells what an action did: its error with its code, its note, or the file it
 // made, which the menu then offers to open.
 func (menu *Menu) showActionResult(plugin *plugins.Plugin, result sdk.ActionResult, err error) {
-	plugin.Tell(err)
+	plugin.KeepOutcome(err)
 	toast := menu.models.Toast
 	if err != nil {
 		toast.Say(err.Error())

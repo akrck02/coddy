@@ -1,6 +1,12 @@
-// Package plugins finds the installed plugins, runs their programs and asks them to run their
-// actions; what a plugin declares is its manifest (the manifest package), and what it adds is
-// drawn by the window, not here.
+// Package plugins finds the installed plugins and talks to their programs. A plugin is a folder
+// whose plugin.json (the manifest package) names a program. A program that speaks lsp is a
+// language server, which the fleet runs, not this package. One that speaks coddy is started here
+// at its first use, sent initialize with its settings, and then asked every request of the sdk's
+// protocol with one function, Ask: an action, a version control's question, a review source's
+// list. A program that crashes or misses its time is stopped and starts again at its next use, so
+// it cannot take the window with it. Git is the one plugin with no program (BuiltIn): its code is compiled in.
+// Here are also what each plugin requires and its settings' values; what a plugin adds is drawn
+// by the panes, not here.
 package plugins
 
 import (
@@ -32,9 +38,10 @@ type Plugin struct {
 	BuiltIn bool
 	// On is changed only on the frame goroutine, with Turn.
 	On bool
-	// Missing and Warning are made by CheckRequirements.
+	// Missing are the programs it requires that are not here, found by CheckRequirements.
 	Missing []Missing
-	// Warning is its last error or the programs it misses; "" when all is well.
+	// Warning is its last error or the programs it misses, "" when all is well; CheckRequirements,
+	// Turn and KeepOutcome make it again.
 	Warning    string
 	Installing bool
 	// Values are each setting's value by id, replaced whole under lock: the program may be
@@ -62,8 +69,9 @@ func (plugin *Plugin) Turn(on bool) {
 	plugin.Warning = plugin.warningWords()
 }
 
-// Tell keeps the outcome of the plugin's last use for its state, on the frame goroutine.
-func (plugin *Plugin) Tell(err error) {
+// KeepOutcome keeps the outcome of the plugin's last use for its state, on the frame goroutine. It
+// tells the person nothing: the plugin's card reads the state it leaves.
+func (plugin *Plugin) KeepOutcome(err error) {
 	if errors.Is(err, jsonrpc.RequestFailed) {
 		err = nil // the plugin answered that it could not: it works
 	}

@@ -119,7 +119,7 @@ func TestAnActionAnswersWithItsNoteAndTheFileItMade(test *testing.T) {
 func TestACrashIsToldWithItsCodeAndThePluginStartsAgainOnItsNextUse(test *testing.T) {
 	plugin := fake(test)
 	_, err := Ask(context.Background(), plugin, sdk.RunActionMethod, sdk.ActionParams{Action: "crash"})
-	plugin.Tell(err)
+	plugin.KeepOutcome(err)
 	if !errors.Is(err, Crashed) || plugin.State() != "Failed: plugins.crashed" {
 		test.Fatalf("a crash gave %v, the state %q", err, plugin.State())
 	}
@@ -218,7 +218,7 @@ func TestAPluginsWarningNamesWhatItMissesAndHowToGetIt(test *testing.T) {
 	if plugin.Warning != "" || plugin.Installable() {
 		test.Errorf("with nothing missing the warning is %q", plugin.Warning)
 	}
-	plugin.Tell(Crashed)
+	plugin.KeepOutcome(Crashed)
 	if !strings.Contains(plugin.Warning, Crashed.Name()) {
 		test.Errorf("after a crash the warning is %q, want its code", plugin.Warning)
 	}

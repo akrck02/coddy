@@ -11,7 +11,7 @@ import (
 // run off the frame.
 //
 // TODO(akrck02): a version control's failure shows on its project, not yet in the plugin's state
-// in the settings, which Tell keeps on the frame goroutine.
+// in the settings, which KeepOutcome keeps on the frame goroutine.
 func (plugin *Plugin) VersionControl() versioncontrol.VersionControl { return pluginControl{plugin} }
 
 type pluginControl struct{ plugin *Plugin }
