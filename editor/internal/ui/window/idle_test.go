@@ -12,7 +12,7 @@ import (
 // the uses mode's server views are kept until it says something new, so these stay put.
 const (
 	idleFilesFrameAllocations  = 31
-	idleReviewFrameAllocations = 49
+	idleReviewFrameAllocations = 48
 	idleUsesFrameAllocations   = 43
 )
 
