@@ -2,6 +2,8 @@ package window
 
 import (
 	"errors"
+	"github.com/akrck02/go-renderer/draw2d"
+	"github.com/akrck02/go-ui/uitest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -347,4 +349,46 @@ func TestAProjectLeftOutOfTheServersIsToldWithWhy(test *testing.T) {
 	if len(views) == 0 || len(views[0].LeftOut) != 1 || views[0].LeftOut[0].Name != "harbour" {
 		test.Errorf("the servers panel lists as left out %+v", views)
 	}
+}
+
+// The sidebar marks a project the servers leave out, and the mark opens the servers' panel, which
+// says why.
+func TestTheSidebarMarksAProjectLeftOutAndItsMarkOpensTheServersPanel(test *testing.T) {
+	folder, log := makeRepository(test), filepath.Join(test.TempDir(), "log")
+	addHarbour(test, folder)
+	wrapper := filepath.Join(folder, "harbour", "gradle", "wrapper")
+	_ = os.MkdirAll(wrapper, 0o755)
+	_ = os.WriteFile(filepath.Join(wrapper, "gradle-wrapper.properties"),
+		[]byte("distributionUrl=https\\://services.gradle.org/distributions/gradle-4.10.3-bin.zip\n"), 0o644)
+	servers := []languageserver.Server{{Name: "fakels", Command: fakeServer(test), Languages: []string{"go"}, OnePerWindow: true,
+		ReadsAll: true, Import: languageserver.Import{OwnHome: true}, Environment: []string{"FAKE_LSP_LOG=" + log}}}
+	application := newReader(Settings{Folders: []string{folder}, WorkingTree: true, Synchronous: true,
+		Open: "lighthouse/src/lamp.go", Servers: servers})
+	test.Cleanup(application.servers.Stop)
+	window := newWindow(test, application)
+	window.Frames(2)
+	marks := leftOutMarks(window)
+	if len(marks) != 1 {
+		test.Fatalf("the sidebar draws %d marks of projects left out, want harbour's", len(marks))
+	}
+	// resting on the row shows its enter button, which moves the mark: it is clicked where it is then
+	window.MoveTo(marks[0].X+marks[0].Width/2, marks[0].Y+marks[0].Height/2)
+	window.Frames(2)
+	marks = leftOutMarks(window)
+	window.ClickAt(marks[0].X+marks[0].Width/2, marks[0].Y+marks[0].Height/2)
+	window.Frames(2)
+	if !application.serversPanel.IsOpen() {
+		test.Error("clicking harbour's mark does not open the servers' panel")
+	}
+}
+
+// leftOutMarks are where the sidebar drew the marks of projects the servers leave out.
+func leftOutMarks(window *uitest.Window) []draw2d.Rectangle {
+	var marks []draw2d.Rectangle
+	for _, command := range window.DrawList().Commands {
+		if command.Kind == draw2d.IconKind && command.Text == "zap-off" {
+			marks = append(marks, command.Area)
+		}
+	}
+	return marks
 }
