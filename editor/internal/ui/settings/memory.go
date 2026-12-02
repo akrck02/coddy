@@ -99,7 +99,7 @@ func (section *memory) build(context *ui.Context, models pane.Models) {
 			context.Text(mostBudgetName, soft)
 		})
 	})
-	documents, bytes := models.Workspace.DocumentUse()
+	documents, bytes := models.Workspace.Documents.Use()
 	context.Text(section.useWords.Of(documentUse{documents, bytes}, documentUseWords), soft)
 }
 
@@ -107,12 +107,12 @@ func (section *memory) build(context *ui.Context, models pane.Models) {
 // chosen once the pointer lets go, so dragging down and up again forgets no file.
 func (section *memory) slideBudget(models pane.Models) int {
 	if section.slidTo == 0 {
-		return models.Workspace.DocumentMegabytes()
+		return models.Workspace.Documents.Megabytes()
 	}
 	if (*models.Keys).Holding() {
 		return section.slidTo
 	}
-	models.Workspace.SetDocumentMegabytes(section.slidTo)
+	models.Workspace.Documents.SetMegabytes(section.slidTo)
 	section.slidTo = 0
-	return models.Workspace.DocumentMegabytes()
+	return models.Workspace.Documents.Megabytes()
 }

@@ -34,7 +34,7 @@ func (workspace *Workspace) SetBase(path, base string) {
 func (workspace *Workspace) SetReview(path, head, base string, comments map[string]map[int]string) {
 	workspace.bases[path] = base
 	workspace.reviews[path] = pullRequest{head: head, comments: comments}
-	workspace.documents.forgetAll()
+	workspace.Documents.forgetAll()
 }
 
 // ReviewComments are the comments, by line, of the pull request reviewed in a project on one of
@@ -48,13 +48,13 @@ func (workspace *Workspace) SetBaseForAll(base string) {
 	workspace.Base = base
 	clear(workspace.bases)
 	clear(workspace.reviews)
-	workspace.documents.forgetAll()
+	workspace.Documents.forgetAll()
 }
 
 // ToggleWorkingTree switches counting uncommitted changes, forgets the documents, and returns the new state.
 func (workspace *Workspace) ToggleWorkingTree() bool {
 	workspace.WorkingTree = !workspace.WorkingTree
-	workspace.documents.forgetAll()
+	workspace.Documents.forgetAll()
 	return workspace.WorkingTree
 }
 

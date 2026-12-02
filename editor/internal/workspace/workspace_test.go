@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/akrck02/coddy/editor/internal/project/document"
-	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol/git"
 
 	"github.com/akrck02/coddy/editor/internal/project"
@@ -27,7 +26,7 @@ func workspaceWithFile(test *testing.T, content string) (Workspace, FileReferenc
 
 func TestADocumentChangedOnDiskIsReadAgain(test *testing.T) {
 	opened, reference, path := workspaceWithFile(test, "one boat\n")
-	opened.Keep(ReadDocument(opened.Projects[0], reference, true))
+	opened.Documents.Keep(ReadDocument(opened.Projects[0], reference, true))
 	if _, cached := opened.Document(reference); !cached {
 		test.Fatal("a document just read is not kept")
 	}
@@ -42,12 +41,12 @@ func TestADocumentChangedOnDiskIsReadAgain(test *testing.T) {
 func TestACacheOverItsBudgetForgetsTheLeastRecentlyUsedDocument(test *testing.T) {
 	document := &document.Document{Text: "a line of text"}
 	size := sizeOf(document)
-	cache := newDocumentCache(2 * size)
+	cache := newDocuments(2 * size)
 	first, second, third := FileReference{Path: "first"}, FileReference{Path: "second"}, FileReference{Path: "third"}
-	cache.keep(Read{Reference: first, Document: document})
-	cache.keep(Read{Reference: second, Document: document})
+	cache.Keep(Read{Reference: first, Document: document})
+	cache.Keep(Read{Reference: second, Document: document})
 	cache.take(first, diskStamp{}) // the first is now the most recently used
-	cache.keep(Read{Reference: third, Document: document})
+	cache.Keep(Read{Reference: third, Document: document})
 	if _, kept := cache.take(second, diskStamp{}); kept {
 		test.Error("the least recently used document is kept past the budget")
 	}
@@ -63,17 +62,17 @@ func TestACacheOverItsBudgetForgetsTheLeastRecentlyUsedDocument(test *testing.T)
 
 func TestASmallerBudgetForgetsTheLeastRecentlyUsedDocumentsAtOnce(test *testing.T) {
 	opened := newWithGit("", true)
-	opened.SetDocumentMegabytes(64)
+	opened.Documents.SetMegabytes(64)
 	text := strings.Repeat("a line of text that fills the cache\n", 30000) // about a megabyte
 	references := []FileReference{{Path: "first"}, {Path: "second"}, {Path: "third"}}
 	for _, reference := range references {
-		opened.documents.keep(Read{Reference: reference, Document: &document.Document{Text: text}})
+		opened.Documents.Keep(Read{Reference: reference, Document: &document.Document{Text: text}})
 	}
-	opened.documents.setBudget(2 * sizeOf(&document.Document{Text: text}))
-	if documents, _ := opened.DocumentUse(); documents != 2 {
+	opened.Documents.setBudget(2 * sizeOf(&document.Document{Text: text}))
+	if documents, _ := opened.Documents.Use(); documents != 2 {
 		test.Fatalf("after the budget shrank to two documents, %d are kept", documents)
 	}
-	if _, kept := opened.documents.take(references[0], diskStamp{}); kept {
+	if _, kept := opened.Documents.take(references[0], diskStamp{}); kept {
 		test.Error("the document opened longest ago is kept")
 	}
 }
@@ -82,16 +81,16 @@ func TestABudgetIsKeptWithinItsEndsInWholeSteps(test *testing.T) {
 	cases := map[int]int{0: DefaultDocumentMegabytes, 100: 96, 8: DocumentMegabytesLeast, 4000: DocumentMegabytesMost, 128: 128}
 	for asked, want := range cases {
 		opened := newWithGit("", true)
-		opened.SetDocumentMegabytes(asked)
-		if opened.DocumentMegabytes() != want {
-			test.Errorf("asking %d MB keeps %d MB, want %d", asked, opened.DocumentMegabytes(), want)
+		opened.Documents.SetMegabytes(asked)
+		if opened.Documents.Megabytes() != want {
+			test.Errorf("asking %d MB keeps %d MB, want %d", asked, opened.Documents.Megabytes(), want)
 		}
 	}
 }
 
 func TestAProjectReadAgainForgetsItsDocuments(test *testing.T) {
 	opened, reference, _ := workspaceWithFile(test, "one boat\n")
-	opened.Keep(ReadDocument(opened.Projects[0], reference, true))
+	opened.Documents.Keep(ReadDocument(opened.Projects[0], reference, true))
 	opened.Loaded(&project.Project{Name: "harbour", Path: opened.Projects[0].Path, Loaded: true})
 	if !opened.Projects[0].Loaded {
 		test.Error("the project read is not put in the place of the old one")
@@ -137,20 +136,6 @@ func TestAPullRequestsCommentsLastUntilItsProjectIsComparedAgain(test *testing.T
 	opened.SetBaseForAll("develop")
 	if opened.ReviewComments("/lighthouse", "tide.go") != nil {
 		test.Error("a base for all kept a pull request's comments")
-	}
-}
-
-func TestWhatAFileDeclaresIsForgottenOnlyWhenItsProjectIsReadAgain(test *testing.T) {
-	opened := newWithGit("origin/main", true)
-	opened.Projects = []*project.Project{{Name: "harbour", Path: "/harbour"}, {Name: "lighthouse", Path: "/lighthouse"}}
-	opened.KeepDeclaration("/harbour", "Tide.java", tree.Declaration{Letter: "C"})
-	opened.KeepDeclaration("/lighthouse", "Lamp.java", tree.Declaration{Letter: "I"})
-	opened.Loaded(&project.Project{Name: "harbour", Path: "/harbour"})
-	if _, known := opened.Declared("/harbour", "Tide.java"); known {
-		test.Error("a project read again keeps what its files declared")
-	}
-	if declared, _ := opened.Declared("/lighthouse", "Lamp.java"); declared.Letter != "I" {
-		test.Errorf("another project's file declares %q after harbour was read again, want I", declared.Letter)
 	}
 }
 

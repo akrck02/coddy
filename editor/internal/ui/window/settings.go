@@ -70,7 +70,7 @@ func (application *Window) Preferences() Preferences {
 		OnlyChanged: application.sidebar.OnlyChanged(), ReadOnly: application.settings.ReadOnly,
 		SidebarFolded: application.sidebarFolded, HidesStatus: application.sidebar.HidesStatus,
 		Theme: application.appearance.Theme().Name, KeyProfile: application.commands.Chosen(),
-		DocumentMegabytes: application.workspace.DocumentMegabytes(), Folders: application.workspace.Folders,
+		DocumentMegabytes: application.workspace.Documents.Megabytes(), Folders: application.workspace.Folders,
 		Plugins: application.settings.Plugins,
 	}
 	if icons := application.appearance.IconTheme(); icons != nil {

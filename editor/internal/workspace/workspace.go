@@ -10,7 +10,6 @@ import (
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 
 	"github.com/akrck02/coddy/editor/internal/project"
-	"github.com/akrck02/coddy/editor/internal/project/tree"
 )
 
 // Workspace is what is open. Its fields and methods are only touched from one goroutine.
@@ -21,13 +20,12 @@ type Workspace struct {
 	Base        string
 	WorkingTree bool
 	// Marked are the version controls to try, in order; a folder is read by the first whose marker it holds.
-	Marked    []Marked
-	bases     map[string]string      // by project path
-	reviews   map[string]pullRequest // the pull request reviewed, by project path
-	documents documentCache
-	// declared are what each project's files declare under their own names, by project path and file
-	declared map[string]map[string]tree.Declaration
-	reading  int // how many projects are being read
+	Marked  []Marked
+	bases   map[string]string      // by project path
+	reviews map[string]pullRequest // the pull request reviewed, by project path
+	// Documents are the documents read, kept so a file opened again is not read again
+	Documents Documents
+	reading   int // how many projects are being read
 }
 
 // StartReading notes that a project is being read; DoneReading, that a reading ended, however.
@@ -47,7 +45,7 @@ type Marked struct {
 
 // New is a workspace with nothing open, comparing against base.
 func New(base string, workingTree bool) Workspace {
-	return Workspace{Base: base, WorkingTree: workingTree, bases: map[string]string{}, reviews: map[string]pullRequest{}, declared: map[string]map[string]tree.Declaration{}, documents: newDocumentCache(DefaultDocumentMegabytes * bytesPerMegabyte)}
+	return Workspace{Base: base, WorkingTree: workingTree, bases: map[string]string{}, reviews: map[string]pullRequest{}, Documents: newDocuments(DefaultDocumentMegabytes * bytesPerMegabyte)}
 }
 
 // AddFolders adds the repositories inside folders not open yet, unread, and forgets the documents.
@@ -69,15 +67,14 @@ func (workspace *Workspace) AddFolders(folders []string) {
 	sort.SliceStable(workspace.Projects, func(first, second int) bool {
 		return strings.ToLower(workspace.Projects[first].Name) < strings.ToLower(workspace.Projects[second].Name)
 	})
-	workspace.documents.forgetAll()
+	workspace.Documents.forgetAll()
 }
 
 // Clear forgets every folder, project and document.
 func (workspace *Workspace) Clear() {
 	workspace.Projects = nil
 	workspace.Folders = nil
-	workspace.documents.forgetAll()
-	clear(workspace.declared)
+	workspace.Documents.forgetAll()
 }
 
 // ProjectIndex is where the project of a path is among those open, -1 when none is.
@@ -111,8 +108,7 @@ func (workspace *Workspace) Loaded(loaded *project.Project) {
 			workspace.Projects[position] = loaded
 		}
 	}
-	delete(workspace.declared, loaded.Path)
-	workspace.documents.forgetWhere(func(reference FileReference) bool {
+	workspace.Documents.forgetWhere(func(reference FileReference) bool {
 		return reference.Project < len(workspace.Projects) && workspace.Projects[reference.Project].Path == loaded.Path
 	})
 }

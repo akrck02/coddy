@@ -218,7 +218,7 @@ func New(settings Settings, first mode.Mode, others ...mode.Mode) *Window {
 		focus:         sidebarPane,
 		sidebarFolded: settings.SidebarFolded,
 	}
-	application.workspace.SetDocumentMegabytes(settings.DocumentMegabytes)
+	application.workspace.Documents.SetMegabytes(settings.DocumentMegabytes)
 	application.models = pane.Models{Workspace: &application.workspace, Work: application.work, Appearance: &application.appearance,
 		Keys: &application.keys, Toast: &application.toast}
 	application.finder = finder.New(application.models)

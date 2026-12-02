@@ -28,21 +28,23 @@ const (
 	diffLineBytes = 24
 )
 
-// documentCache keeps the documents read, most recently opened first, up to a budget of bytes.
-type documentCache struct {
+// Documents are the documents read, kept most recently opened first up to a budget of bytes, so
+// a file opened again is not read again.
+type Documents struct {
 	budget  int
 	used    int
 	order   *list.List // of *Read
 	entries map[FileReference]*list.Element
 }
 
-func newDocumentCache(budget int) documentCache {
-	return documentCache{budget: budget, order: list.New(), entries: map[FileReference]*list.Element{}}
+func newDocuments(budget int) Documents {
+	return Documents{budget: budget, order: list.New(), entries: map[FileReference]*list.Element{}}
 }
 
-// keep remembers a document, replacing an older one of the same file.
-func (cache *documentCache) keep(read Read) {
-	cache.forget(read.Reference)
+// Keep remembers a document, replacing an older one of the same file and forgetting the least
+// recently opened past the budget.
+func (cache *Documents) Keep(read Read) {
+	cache.Forget(read.Reference)
 	read.bytes = sizeOf(read.Document)
 	cache.entries[read.Reference] = cache.order.PushFront(&read)
 	cache.used += read.bytes
@@ -50,14 +52,14 @@ func (cache *documentCache) keep(read Read) {
 }
 
 // take gives a document kept and puts it first, or forgets it when its file changed on disk.
-func (cache *documentCache) take(reference FileReference, now diskStamp) (*document.Document, bool) {
+func (cache *Documents) take(reference FileReference, now diskStamp) (*document.Document, bool) {
 	element, found := cache.entries[reference]
 	if !found {
 		return nil, false
 	}
 	kept := element.Value.(*Read)
 	if !kept.stamp.modified.Equal(now.modified) || kept.stamp.size != now.size {
-		cache.forget(reference)
+		cache.Forget(reference)
 		return nil, false
 	}
 	cache.order.MoveToFront(element)
@@ -65,14 +67,15 @@ func (cache *documentCache) take(reference FileReference, now diskStamp) (*docum
 }
 
 // setBudget forgets the least recently opened documents until they fit; the most recent stays, whatever its size.
-func (cache *documentCache) setBudget(budget int) {
+func (cache *Documents) setBudget(budget int) {
 	cache.budget = budget
 	for cache.used > cache.budget && cache.order.Len() > 1 {
-		cache.forget(cache.order.Back().Value.(*Read).Reference)
+		cache.Forget(cache.order.Back().Value.(*Read).Reference)
 	}
 }
 
-func (cache *documentCache) forget(reference FileReference) {
+// Forget forgets the document of one file, so it is read again.
+func (cache *Documents) Forget(reference FileReference) {
 	element, found := cache.entries[reference]
 	if !found {
 		return
@@ -82,15 +85,15 @@ func (cache *documentCache) forget(reference FileReference) {
 	delete(cache.entries, reference)
 }
 
-func (cache *documentCache) forgetWhere(matches func(FileReference) bool) {
+func (cache *Documents) forgetWhere(matches func(FileReference) bool) {
 	for reference := range cache.entries {
 		if matches(reference) {
-			cache.forget(reference)
+			cache.Forget(reference)
 		}
 	}
 }
 
-func (cache *documentCache) forgetAll() {
+func (cache *Documents) forgetAll() {
 	cache.order.Init()
 	clear(cache.entries)
 	cache.used = 0
@@ -110,15 +113,15 @@ func sizeOf(document *document.Document) int {
 	return size
 }
 
-// DocumentMegabytes is how much memory the documents kept may take.
-func (workspace *Workspace) DocumentMegabytes() int {
-	return workspace.documents.budget / bytesPerMegabyte
+// Megabytes is how much memory the documents kept may take.
+func (cache *Documents) Megabytes() int {
+	return cache.budget / bytesPerMegabyte
 }
 
-// SetDocumentMegabytes sets the documents' budget, rounded to a step within its bounds (0 is the
+// SetMegabytes sets the documents' budget, rounded to a step within its bounds (0 is the
 // default), and forgets the least recently opened until they fit.
-func (workspace *Workspace) SetDocumentMegabytes(megabytes int) {
-	workspace.documents.setBudget(budgetOf(megabytes) * bytesPerMegabyte)
+func (cache *Documents) SetMegabytes(megabytes int) {
+	cache.setBudget(budgetOf(megabytes) * bytesPerMegabyte)
 }
 
 // budgetOf rounds a budget asked to one a person may choose.
@@ -130,7 +133,7 @@ func budgetOf(megabytes int) int {
 	return min(max(stepped, DocumentMegabytesLeast), DocumentMegabytesMost)
 }
 
-// DocumentUse is how many documents are kept, and about how many bytes they take.
-func (workspace *Workspace) DocumentUse() (documents, bytes int) {
-	return workspace.documents.order.Len(), workspace.documents.used
+// Use is how many documents are kept, and about how many bytes they take.
+func (cache *Documents) Use() (documents, bytes int) {
+	return cache.order.Len(), cache.used
 }

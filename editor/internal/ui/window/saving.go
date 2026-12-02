@@ -91,7 +91,7 @@ func (application *Window) keepMine() {
 func (application *Window) takeTheirs() {
 	view := &application.viewer
 	view.Edit = nil
-	application.workspace.Forget(view.Reference)
+	application.workspace.Documents.Forget(view.Reference)
 	view.Document = nil
 	application.openFile(view.Reference)
 	application.doWhatWasAsked()

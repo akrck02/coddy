@@ -73,3 +73,17 @@ func TestOffAQueueThatWaitsAFileIsReadWhenTheWantedAreRead(test *testing.T) {
 		test.Errorf("once read the beacon declares %+v (%t), still reading: %t", declared, found, reader.ReadingDeclarations())
 	}
 }
+
+// A project read again may hold other files, or the same ones changed: what they declare is read again.
+func TestWhatAFileDeclaresIsReadAgainOnlyOnceItsProjectIsReadAgain(test *testing.T) {
+	read := 0
+	opened := harbour(test)
+	reader := New(lamps{&read}, opened, work.New(true, func() {}))
+	beacon := workspace.FileReference{Path: "Beacon.lamp"}
+	reader.Declaration(beacon)
+	reader.Declaration(beacon)
+	opened.Loaded(&project.Project{Name: "harbour", Path: opened.Projects[0].Path})
+	if _, found := reader.Declaration(beacon); !found || read != 2 {
+		test.Errorf("the beacon was read %d times, want once before its project was read again and once after", read)
+	}
+}

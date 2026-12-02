@@ -29,7 +29,7 @@ func (application *Window) openFile(reference workspace.FileReference) {
 	application.work.Run("", func(context.Context) func() {
 		read := workspace.ReadDocument(project, reference, workingTree)
 		return func() {
-			application.workspace.Keep(read)
+			application.workspace.Documents.Keep(read)
 			if application.viewer.Request == request {
 				application.viewer.Show(read.Document, application.mode.ShowsChanges())
 			}

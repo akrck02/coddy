@@ -40,24 +40,13 @@ func ReadDocument(project *project.Project, reference FileReference, workingTree
 	return Read{Reference: reference, Document: document, stamp: stamp}
 }
 
-// Keep remembers a document, forgetting the least recently opened past the budget.
-func (workspace *Workspace) Keep(read Read) { workspace.documents.keep(read) }
-
 // Document is the document of a file already read, unless the file changed on disk since.
 func (workspace *Workspace) Document(reference FileReference) (*document.Document, bool) {
 	if reference.Project < 0 || reference.Project >= len(workspace.Projects) {
 		return nil, false
 	}
-	return workspace.documents.take(reference, stampOf(workspace.Projects[reference.Project].Path, reference.Path))
+	return workspace.Documents.take(reference, stampOf(workspace.Projects[reference.Project].Path, reference.Path))
 }
-
-// Forget forgets the document of one file, so it is read again.
-func (workspace *Workspace) Forget(reference FileReference) {
-	workspace.documents.forget(reference)
-}
-
-// ForgetDocuments forgets every document, so they are read again.
-func (workspace *Workspace) ForgetDocuments() { workspace.documents.forgetAll() }
 
 // FileReference names a file of the workspace: its project's index and its path in it.
 type FileReference struct {

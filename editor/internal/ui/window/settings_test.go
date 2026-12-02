@@ -203,10 +203,10 @@ func TestChoosingABudgetInTheSettingsChangesTheCacheAndIsRemembered(test *testin
 	if application.Preferences().DocumentMegabytes != workspace.DocumentMegabytesMost {
 		test.Fatalf("after sliding to the end the files may keep %d MB, want %d", application.Preferences().DocumentMegabytes, workspace.DocumentMegabytesMost)
 	}
-	if documents, _ := application.workspace.DocumentUse(); documents == 0 {
+	if documents, _ := application.workspace.Documents.Use(); documents == 0 {
 		test.Error("the file open is not kept")
 	}
-	reopened := newReader(Settings{Synchronous: true, DocumentMegabytes: application.workspace.DocumentMegabytes()})
+	reopened := newReader(Settings{Synchronous: true, DocumentMegabytes: application.workspace.Documents.Megabytes()})
 	if reopened.Preferences().DocumentMegabytes != workspace.DocumentMegabytesMost {
 		test.Errorf("the reader started with the budget kept starts with %d MB, want %d", reopened.Preferences().DocumentMegabytes, workspace.DocumentMegabytesMost)
 	}
