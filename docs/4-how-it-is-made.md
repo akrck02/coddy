@@ -87,13 +87,22 @@ program's `Window.Build` (`editor/internal/ui/window/build.go`) is that descript
    changed since it was told; `usesearch.Uses.Advance` moves a search of uses a step on.
 4. **Describe the panes.** The mode rail, the sidebar, the title bar and the viewer (or the
    hint of a folder chosen in the sidebar, or a mode's own page), then the status bar.
-5. **Draw the overlays.** The dialogs over the window are one list, `overlaysOf`
+5. **Draw the overlays.** The dialogs over the window are one list, `overlays`
    (`editor/internal/ui/window/build.go`): the finder, the base dialog, the servers' panel,
-   the questions. Each says whether it is open and how it is drawn. `ModalOpen` walks the same
-   list, so a new dialog is one line, and the panes stop taking keys while it is up. The sheets
+   the questions about unsaved edits. Each says whether it is open and how it is drawn; the list
+   draws the open ones and tells whether any is, so a new dialog is one line, and the panes stop
+   taking keys while it is up. The sheets
    themselves are in `editor/internal/ui/dialogs`: each shows what it is given and tells what was
    chosen, and the window does what that means.
 6. **Notes and toasts** go last, on top of everything.
+
+The window holds the panes and answers what they ask, and little else. A job whose fields
+nothing else reads is a small type of its own beside it: `edits` (`window/edits.go`) keeps the
+file's edits safe, saving them, asking before they are lost and asking when the file changed on
+disk; `fold` remembers whether the sidebar is folded away and brings it back when the keyboard
+goes to it. The table of commands is built once, by functions that take the window the commands
+act on (`editingCommands`, `viewCommands`…), because a table is data, not something the window
+does.
 
 The sidebar, the code and the finder's results are not boxes of Go UI but lists the program
 paints itself (`Context.Paint`), drawing only the rows in sight. That is how a long file scrolls as

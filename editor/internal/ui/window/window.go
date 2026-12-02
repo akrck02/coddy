@@ -238,7 +238,11 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 		application.declarations = declarations.New(chosen.Declarations, &application.workspace, application.work)
 		application.sidebar.Declarations = application.declarations
 	}
-	application.startThemes(chosen)
+	application.tell = chosen.Tell
+	if application.tell == nil {
+		application.tell = func(error) {} // the problems go untold, as the settings ask
+	}
+	application.appearance = chosen.appearance(application.tell)
 	application.plugins = plugincards.NewInstalled(chosen.Plugins, chosen.PluginsFolder, application.work, application.toast.Say, application.tell)
 	application.viewer = viewer.New(application.models) // before the modes: the one on gives it its page
 	application.edits = edits{viewer: &application.viewer, workspace: &application.workspace, toast: &application.toast,

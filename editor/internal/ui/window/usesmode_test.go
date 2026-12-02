@@ -135,7 +135,7 @@ func TestTheUsersOfTheDeclarationAUseIsInAreFound(test *testing.T) {
 
 // lastUseIn is the last use the uses mode holds in a file: one in its class, not its imports.
 func lastUseIn(application *Window, base string) (mode.Use, bool) {
-	holder, _ := application.usesHolder()
+	holder := application.usesMode
 	last, found := mode.Use{}, false
 	for index, project := range application.workspace.Projects {
 		for _, path := range project.Files {
@@ -163,7 +163,7 @@ func TestANoteStaysWhenTheMouseMoves(test *testing.T) {
 
 func TestAUseNoServerConfirmsIsShownAsProbable(test *testing.T) {
 	application, _ := readerOfUses(test)
-	holder, _ := application.usesHolder()
+	holder := application.usesMode
 	pier, found := lastUseIn(application, "Pier.kt")
 	if !found || !strings.Contains(application.powers.header.Header(), "probable") {
 		test.Fatalf("Pier.kt's use is not listed as probable; the header says %q", application.powers.header.Header())
@@ -178,7 +178,7 @@ func TestAUseNoServerConfirmsIsShownAsProbable(test *testing.T) {
 
 func TestALongNoteLeavesTheViewsButtonsInSight(test *testing.T) {
 	application, window := readerOfUses(test)
-	holder, held := application.usesHolder()
+	holder, held := application.usesMode, application.usesMode != nil
 	if !held {
 		test.Fatal("the uses mode is not on")
 	}

@@ -40,7 +40,7 @@ editor/                        a module of its own: Coddy, built on the sdk
   cmd/coddy/                   the program: flags, the modes it registers, the window
   internal/
     ui/                        the interface: a folder, not a package
-      window/                  the window: layout, mode rail, commands, what each dialog chosen does
+      window/                  the window: layout, mode rail, commands, unsaved edits, the sidebar's fold
       servers/                 the language servers' button, its list and their panel
       statusbar/               the bar at the bottom: changed files, projects, progress, branch
       viewer/                  a file's view: whole, as its changes, or as the uses of a name

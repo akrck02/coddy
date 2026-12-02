@@ -4,6 +4,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/moderail"
 	"github.com/akrck02/coddy/editor/internal/ui/notes"
 	"github.com/akrck02/coddy/editor/internal/ui/titlebar"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer/title"
 	"time"
 
@@ -170,7 +171,7 @@ func (application *Window) buildTitleBar(context *ui.Context) {
 		ShowsChanges: application.mode.ShowsChanges(), ReadOnly: application.settings.ReadOnly,
 		SettingsOpen: application.settingsScreen.Open, HidesStatus: application.sidebar.HidesStatus}
 	if facts.Front == titlebar.FileFront {
-		facts.File = application.openFileTitle()
+		facts.File = openFileTitle(&application.viewer, application)
 	}
 	switch application.titleBar.Build(context, application, facts) {
 	case titlebar.ToggleStatus:
@@ -196,10 +197,9 @@ func (application *Window) front() titlebar.Front {
 }
 
 // openFileTitle is what the title says of the file open.
-func (application *Window) openFileTitle() title.File {
-	view := &application.viewer
+func openFileTitle(view *viewer.Viewer, window viewer.Window) title.File {
 	return title.File{Reference: view.Reference, Document: view.Document,
-		Added: view.Added, Gone: view.Gone, ShowsStatus: view.ShowsStatus(application),
+		Added: view.Added, Gone: view.Gone, ShowsStatus: view.ShowsStatus(window),
 		Unsaved: view.Editing.Unsaved(), SavedAt: view.Editing.SavedAt()}
 }
 

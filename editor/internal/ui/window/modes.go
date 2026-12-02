@@ -107,18 +107,12 @@ func (application *Window) buildModeRail(context *ui.Context) {
 	})
 }
 
-// usesHolder is the mode that shows the uses of a name, when the reader has one; otherwise the
-// finder lists them.
-func (application *Window) usesHolder() (mode.UsesHolder, bool) {
-	return application.usesMode, application.usesMode != nil
-}
-
 // The window is the Host of usesearch: what follows is what only it can do.
 
 // ShowUses shows the uses found so far: in the uses mode, turning it on when the search starts
 // (opening), or in the finder.
 func (application *Window) ShowUses(search *usesearch.Search, note string, opening bool) {
-	holder, held := application.usesHolder()
+	holder, held := application.usesMode, application.usesMode != nil
 	if !held {
 		listed := application.uses.Listed(search)
 		if opening {
@@ -138,7 +132,7 @@ func (application *Window) ShowUses(search *usesearch.Search, note string, openi
 
 // NoteUses says again how the search of uses goes, its uses unchanged.
 func (application *Window) NoteUses(note string) {
-	if holder, held := application.usesHolder(); held {
+	if holder, held := application.usesMode, application.usesMode != nil; held {
 		holder.SetUsesNote(note)
 		return
 	}

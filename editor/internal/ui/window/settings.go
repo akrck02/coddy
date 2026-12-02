@@ -21,20 +21,18 @@ func (application *Window) setReadOnly(on bool) {
 	}
 }
 
-// startThemes chooses the theme and the icon theme the window starts in, among those offered.
-func (application *Window) startThemes(settings Settings) {
-	application.tell = settings.Tell
-	if application.tell == nil {
-		application.tell = func(error) {} // the problems go untold, as the settings ask
-	}
-	application.appearance = theme.NewAppearance(settings.Themes, settings.Theme, settings.Dark, settings.IconThemes, settings.IconTheme, application.tell)
-	application.appearance.ThemesFolder, application.appearance.IconThemesFolder = theme.Folder(), icontheme.Folder()
+// appearance is the theme and the icon theme the window starts in, among those offered, with
+// the problems drawing them told to tell.
+func (settings Settings) appearance(tell func(problem error)) theme.Appearance {
+	appearance := theme.NewAppearance(settings.Themes, settings.Theme, settings.Dark, settings.IconThemes, settings.IconTheme, tell)
+	appearance.ThemesFolder, appearance.IconThemesFolder = theme.Folder(), icontheme.Folder()
 	if settings.ThemesFolder != "" {
-		application.appearance.ThemesFolder = settings.ThemesFolder
+		appearance.ThemesFolder = settings.ThemesFolder
 	}
 	if settings.IconThemesFolder != "" {
-		application.appearance.IconThemesFolder = settings.IconThemesFolder
+		appearance.IconThemesFolder = settings.IconThemesFolder
 	}
+	return appearance
 }
 
 // Preferences are what the reader chose while the window ran, kept to start the same the next time.
