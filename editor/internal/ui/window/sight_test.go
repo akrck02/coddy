@@ -45,17 +45,22 @@ func TestAServerReadsOnlyTheProjectsInSight(test *testing.T) {
 }
 
 func TestAServerThatDoesNotFollowFoldersStartsAgainForThem(test *testing.T) {
-	application, window, folder, _ := inSightReader(test, "FAKE_LSP_NO_FOLDERS=1")
+	application, window, folder, _ := inSightReader(test, "FAKE_LSP_NO_FOLDERS=1", "FAKE_LSP_SLOW_EXIT=300")
 	first := application.servers.Running("fakels")
 	if first == nil || first.FollowsFolders() {
 		test.Fatalf("the server runs as %v", first)
 	}
 	application.setOnlyChanged(false)
-	for attempt := 0; attempt < 100 && application.servers.Running("fakels") == first; attempt++ {
+	// the first is forgotten as it is stopped, and the next starts only once it has ended, which
+	// the slow exit makes take a while: wait for the next, not for the first to go
+	running := func() bool {
+		again := application.servers.Running("fakels")
+		return again != nil && again != first
+	}
+	for attempt := 0; attempt < 300 && !running(); attempt++ {
 		window.Frames(1)
 		time.Sleep(10 * time.Millisecond)
 	}
-	window.Frames(2)
 	again := application.servers.Running("fakels")
 	if again == nil || again == first || !slices.Contains(again.Folders(), filepath.Join(folder, "harbour")) {
 		test.Fatalf("after harbour came into sight the server runs as %v, reading %v", again, folderList(again))
