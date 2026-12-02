@@ -27,30 +27,30 @@ bottom up and never meet a name you have not seen yet.
 cmd/coddy                                               the program: flags, preferences, wiring
 ui/mode/files · review · uses · pluginmode              the modes
 ui/window                                               the shell: layout, focus, keys, overlays
+ui/titlebar · notes · moderail                          what the window draws around the panes: the bar, the cards, the rail
 ui/navigation/usesearch                                 the uses of a name, across the projects
-ui/navigation · notes                                   going to a name: its declaration, its card drawn
-ui/navigation/trail                                     the way back, and forward again
-ui/mode · moderail                                      what a mode is, what it may do, and the rail that chooses it
-ui/titlebar                                             the bar over the file, which draws the viewer's buttons
-ui/viewer · sidebar · finder · settings · statusbar     the panes
-ui/pluginmenu                                           what plugins add to the menu: actions, pull requests
-ui/settings/keymap · settings/plugincards               the settings' keys and plugins sections
-ui/viewer/formatted                                     Markdown laid out, for the viewer
-ui/sidebar/wordfilter                                   paths found by the words typed, for the sidebar
-ui/viewer/title                                         the open file's name, crumbs, change and view buttons, above it
-ui/chosenfolder · dialogs · declarations                a folder's hint, the sheets, what files declare
-ui/shortcut · shortcut/keyprofile · controls · pane · kept · linewrap   what every pane shares
-ui/frame                                                the keys, clicks and wheel of one frame
-ui/theme                                                the colours and the icons
-ui/theme/icontheme                                      Zed's icon themes, read as paths
+ui/navigation · mode                                    going to a name; what a mode is, and what it may do
+ui/viewer/title · settings · pluginmenu                 the file's name and buttons, the settings screen, the plugins' menu
+ui/viewer · sidebar · finder · servers · settings/plugincards   the panes, and the settings' plugins section
+ui/pane · dialogs · chosenfolder · declarations · settings/keymap   what a pane is made with, the sheets, a folder's hint, what files declare, the keys section
+ui/controls · statusbar · viewer/formatted              Coddy's own controls, the status bar, Markdown laid out
+ui/shortcut · theme                                     the keys' contract, the colours and the icons
+ui/shortcut/keyprofile · theme/icontheme                a person's profiles of keys, Zed's icon themes
+ui/frame · kept · linewrap · navigation/trail · sidebar/wordfilter   one frame's input, kept values, wrapped lines, the way back, paths by words
 ────────────────────────────────────────────────────────the interface above, the domain below
-languageserver/fleet · languageserver/datafolder · workspace · plugins   what the window runs and keeps open, and each server's data folder
-language/jvm · jvm/gradle · jvm/maven                  Java and Kotlin and their build tools, which only main imports
-project · project/diff · project/serverfiles · languageserver · text · plugins/manifest   the domain
-format/highlight · format/markdown                      code and Markdown, as shown
-versioncontrol/git                                      git, which only plugins imports
-versioncontrol · language · format/english · install · work · machine · plugins/keyring   the base
+languageserver/fleet · plugins                          what the window runs: the servers, the plugins
+workspace · language/jvm · project/serverfiles          what is open; Java and Kotlin; what servers wrote
+project/document · languageserver/datafolder · plugins/manifest   a file opened, a server's data folder, a plugin.json
+project · project/diff · languageserver · versioncontrol/git · format/highlight · language/jvm/gradle · jvm/maven · plugins/keyring   the domain
+action · configuration · project/builds · project/tree · text · versioncontrol · language · format/english · format/markdown · install · work · machine   the base: nothing of Coddy below them
 ```
+
+The floors are not chosen by taste: the imports decide them. A package sits higher than every
+package it imports, so the base imports nothing of Coddy, the domain only what is below it, and
+each floor of the interface only what is drawn beneath it. The window sits high because it holds
+every pane. The modes sit over it, though neither imports the other: `main` hands the modes to the
+window, which knows them only as `mode.Mode`. When a change makes a package climb, it has started
+to lean on something above it, and that is worth a second look.
 
 All of them live in `editor/internal/`, but for the program in `editor/cmd/coddy`. The
 repository holds two more Go modules beside the editor. `sdk/` is what a plugin is written with:
