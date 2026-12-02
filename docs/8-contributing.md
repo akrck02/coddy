@@ -195,6 +195,15 @@ for module in editor sdk plugins; do (cd $module && go vet ./... && go test ./..
 headless, with uitest, on small repositories they make in a temporary folder. `-capture out.png`
 draws one frame to a picture, which is the quickest way to look at a change.
 
+A frame is drawn some sixty times a second, so what it costs matters more than most code. The
+benchmarks in `editor/internal/ui/window/frames_test.go` draw whole frames of the real window,
+idle and scrolling, in each of the reader's own modes, and say what one costs in time and
+allocations. Run them before and after a change that touches the frame:
+
+```bash
+go test ./editor/internal/ui/window -run x -bench Frame -benchmem
+```
+
 ## Proposing a change
 
 A small fix goes straight to a branch. A bigger change starts as a proposal in `docs/proposals/`,

@@ -15,7 +15,7 @@ import (
 )
 
 // javaRepository makes a git repository of Java files, committed, in a folder.
-func javaRepository(test *testing.T, folder string, files map[string]string) {
+func javaRepository(test testing.TB, folder string, files map[string]string) {
 	test.Helper()
 	for path, text := range files {
 		full := filepath.Join(folder, filepath.FromSlash(path))

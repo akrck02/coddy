@@ -25,7 +25,7 @@ const changedLines = 2
 
 // addLongRepository puts beside the others a repository whose development changes two lines far
 // apart in one long file: two runs of changes, and a fold between them.
-func addLongRepository(test *testing.T, folder string) {
+func addLongRepository(test testing.TB, folder string) {
 	test.Helper()
 	repository := filepath.Join(folder, "tides")
 	if err := os.MkdirAll(repository, 0o755); err != nil {

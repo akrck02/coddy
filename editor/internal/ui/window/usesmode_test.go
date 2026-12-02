@@ -23,7 +23,7 @@ import (
 
 // readerOfUses opens two repositories, harbour using lighthouse's Lamp through a jar, with the
 // uses mode, and asks the uses of Lamp where it is declared. Kotlin's server is not installed.
-func readerOfUses(test *testing.T) (*Window, *uitest.Window) {
+func readerOfUses(test testing.TB) (*Window, *uitest.Window) {
 	folder := test.TempDir()
 	javaRepository(test, filepath.Join(folder, "lighthouse"), map[string]string{
 		"src/main/java/org/lighthouse/Lamp.java": "package org.lighthouse;\n\npublic class Lamp {\n    public int beam() { return 2; }\n}\n",

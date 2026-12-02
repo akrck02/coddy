@@ -28,7 +28,7 @@ var (
 )
 
 // fakeServer builds the fake language server of the lsp package once, and gives its path.
-func fakeServer(test *testing.T) string {
+func fakeServer(test testing.TB) string {
 	test.Helper()
 	fakeOnce.Do(func() {
 		folder, err := os.MkdirTemp("", "fakeserver")

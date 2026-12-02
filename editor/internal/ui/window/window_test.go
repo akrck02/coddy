@@ -28,7 +28,7 @@ import (
 
 // makeRepository makes a repository with a main branch and a development on top of it: one file
 // changed, one added, one deleted, and one left alone.
-func makeRepository(test *testing.T) string {
+func makeRepository(test testing.TB) string {
 	test.Helper()
 	folder := test.TempDir()
 	repository := filepath.Join(folder, "lighthouse")
@@ -65,7 +65,7 @@ func makeRepository(test *testing.T) string {
 	return folder
 }
 
-func newWindow(test *testing.T, application *Window) *uitest.Window {
+func newWindow(test testing.TB, application *Window) *uitest.Window {
 	test.Helper()
 	window, err := uitest.New(application.Build, uitest.Driver(application.Driver()), uitest.Size(1200, 800))
 	if err != nil {
