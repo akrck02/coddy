@@ -1,6 +1,7 @@
 package window
 
 import (
+	"github.com/akrck02/go-ui/uitest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -117,33 +118,46 @@ func TestAServerStillImportingNeverRests(test *testing.T) {
 }
 
 // A server woken in the root it rested in starts clean: the open file is told to it again, and
-// the panel no longer says it rests.
+// the panel no longer says it rests. The fake takes its time over each file opened, so the test
+// waits for what it checks, not for a number of frames.
 func TestAServerWokenInTheSameRootIsToldTheOpenFileAndNoLongerRests(test *testing.T) {
 	log := filepath.Join(test.TempDir(), "log")
-	application := readerWithServers(test, "lighthouse/src/lamp.go", fakeGo(test, log))
+	servers := fakeGo(test, log)
+	servers[0].Environment = append(servers[0].Environment, "FAKE_LSP_SLOW_OPEN=300")
+	application := readerWithServers(test, "lighthouse/src/lamp.go", servers)
 	window := newWindow(test, application)
 	key := "fakels " + application.workspace.Projects[0].Path
 	first := application.servers.Running(key)
 	application.servers.Pause(key, first)
 	<-first.Done()
 	application.GoToDefinition(viewer.Place{Line: 2, Column: 5})
-	for attempt := 0; attempt < 300 && application.servers.Running(key) == nil; attempt++ {
-		time.Sleep(10 * time.Millisecond)
-		window.Frames(1)
-	}
-	again := application.servers.Running(key)
-	if again == nil || again == first {
+	woken := framesUntil(window, func() bool {
+		again := application.servers.Running(key)
+		return again != nil && again != first
+	})
+	if !woken {
 		test.Fatalf("the question did not wake the server: the panel says %q", serversSay(application))
 	}
-	for attempt := 0; attempt < 200 && !again.IsOpen(filepath.Join(application.workspace.Projects[0].Path, "src", "lamp.go")); attempt++ {
-		time.Sleep(10 * time.Millisecond)
-		window.Frames(1)
+	toldTwice := func() bool {
+		content, _ := os.ReadFile(log)
+		return strings.Count(string(content), "textDocument/didOpen") >= 2
 	}
-	window.Frames(2)
-	if content, _ := os.ReadFile(log); strings.Count(string(content), "textDocument/didOpen") < 2 {
+	if !framesUntil(window, toldTwice) {
+		content, _ := os.ReadFile(log)
 		test.Errorf("the open file was told once, to the first server only: it logged %q", content)
 	}
 	if said := serversSay(application); strings.Contains(said, "Resting") {
 		test.Errorf("the server woken still shows as resting: %q", said)
 	}
+}
+
+// framesUntil draws frames until done is true, for ten seconds at most, and tells whether it is.
+func framesUntil(window *uitest.Window, done func() bool) bool {
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if done() {
+			return true
+		}
+		window.Frames(1)
+	}
+	return done()
 }

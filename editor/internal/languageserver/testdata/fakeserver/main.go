@@ -10,6 +10,7 @@
 //   - FAKE_JVM_OPTIONS: logged at initialize, with its arguments and initializationOptions.
 //   - FAKE_LSP_READY: a language/status type it sends a moment after initialize.
 //   - FAKE_LSP_SLOW_EXIT: milliseconds it takes to end after exit; it logs "saved" just before.
+//   - FAKE_LSP_SLOW_OPEN: milliseconds it takes to take in a document opened, before it logs it.
 //   - FAKE_LSP_BLANK: answers nothing until it sends FAKE_LSP_READY.
 //   - FAKE_LSP_JARS: an imported name declared in no folder is answered in a jar, as kotlin-lsp does.
 //   - FAKE_LSP_NO_FOLDERS: does not say it follows workspace folders, as kotlin-languageserver.
@@ -57,6 +58,11 @@ func main() {
 
 // handle answers one message of the client.
 func (fake *server) handle(method string, params json.RawMessage) (any, error) {
+	if slow := os.Getenv("FAKE_LSP_SLOW_OPEN"); slow != "" && method == "textDocument/didOpen" {
+		var length int
+		_, _ = fmt.Sscan(slow, &length)
+		time.Sleep(time.Duration(length) * time.Millisecond)
+	}
 	logLine(method)
 	switch method {
 	case "initialize":
