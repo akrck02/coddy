@@ -9,6 +9,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
 	"github.com/akrck02/coddy/editor/internal/ui/controls"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer/title"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
@@ -28,14 +29,6 @@ const (
 	MenuName = "More"
 )
 
-// Window is what the bar asks of the window it heads: its actions, and what only the window draws
-// in it.
-type Window interface {
-	// BuildFileButtons are the buttons of the file open; FileButtonsWidth is how wide they are.
-	BuildFileButtons(context *ui.Context, compact bool)
-	FileButtonsWidth(context *ui.Context, compact bool) float32
-}
-
 // Front is what the bar names: the workspace, a folder chosen in the sidebar, or the file open.
 type Front int
 
@@ -53,6 +46,8 @@ type Facts struct {
 	File   title.File           // the file named, at FileFront
 	// ShowsChanges tells whether the mode on shows changes, which offers the base and the working tree
 	ShowsChanges, ReadOnly, SettingsOpen, HidesStatus bool
+	// Marker is the mode on's button for the file open; nil for none
+	Marker viewer.Marker
 }
 
 // Asked is what the bar's menu was asked to do, besides its actions.
@@ -68,6 +63,8 @@ const (
 type Bar struct {
 	models    pane.Models
 	fileTitle title.Title
+	// viewer is the file open, whose buttons the bar shows
+	viewer *viewer.Viewer
 	// Menu gives the menu's items of the plugins and the review sources; nil gives none
 	Menu Menu
 }
@@ -77,15 +74,17 @@ type Menu interface {
 	BuildItems(context *ui.Context)
 }
 
-// New is the title bar of the models' workspace.
-func New(models pane.Models) Bar { return Bar{models: models, fileTitle: title.New(models)} }
+// New is the title bar of the models' workspace and of the file the viewer shows.
+func New(models pane.Models, view *viewer.Viewer) Bar {
+	return Bar{models: models, fileTitle: title.New(models), viewer: view}
+}
 
 // Build draws the bar the facts describe; it tells what its menu was asked.
-func (bar *Bar) Build(context *ui.Context, window Window, facts Facts) Asked {
+func (bar *Bar) Build(context *ui.Context, facts Facts) Asked {
 	compact := facts.Width < compactBar
 	buttons := toolWidth + modeButtonsWidth(facts) + toolWidth // the search and the menu
 	if facts.Front == FileFront {
-		buttons += window.FileButtonsWidth(context, compact) + fileButtonsGap
+		buttons += title.ButtonsWidth(context, bar.viewer, compact, facts.ShowsChanges) + fileButtonsGap
 	}
 	room := facts.Width - 2*pane.BarPadding - barGap - buttons
 	asked := NothingAsked
@@ -95,12 +94,12 @@ func (bar *Bar) Build(context *ui.Context, window Window, facts Facts) Asked {
 		})
 		context.Box(ui.Layout{Gap: 4, AlignY: ui.Center}, func() {
 			if facts.Front == FileFront {
-				window.BuildFileButtons(context, compact)
+				title.BuildButtons(context, facts.Marker, bar.models.Keyboard, bar.viewer, compact, facts.ShowsChanges)
 				context.Frame(ui.Layout{Width: ui.Fixed(1), Height: ui.Fixed(20)}, ui.Look{Fill: context.Theme.Line}, nil)
 			}
 			controls.ActionButton(context, bar.models.Keyboard.Binding("find-file"), false)
-			bar.buildModeButtons(context, window, facts)
-			asked = bar.buildMenu(context, window, facts.HidesStatus)
+			bar.buildModeButtons(context, facts)
+			asked = bar.buildMenu(context, facts.HidesStatus)
 		})
 	})
 	return asked
@@ -129,7 +128,7 @@ func (bar *Bar) buildWorkspaceTitle(context *ui.Context) {
 
 // buildModeButtons are the settings the mode on uses: in a mode of changes, the changes counted and
 // the base; in the others, whether files are edited. The settings themselves are in every mode.
-func (bar *Bar) buildModeButtons(context *ui.Context, window Window, facts Facts) {
+func (bar *Bar) buildModeButtons(context *ui.Context, facts Facts) {
 	if facts.ShowsChanges {
 		controls.ActionButton(context, bar.models.Keyboard.Binding("working-tree"), bar.models.Workspace.WorkingTree)
 		controls.ActionButton(context, bar.models.Keyboard.Binding("choose-base"), false)
@@ -154,7 +153,7 @@ func modeButtonsWidth(facts Facts) float32 {
 
 // buildMenu is the menu of what is done less often, such as opening a folder or closing; it tells
 // what was asked besides the actions.
-func (bar *Bar) buildMenu(context *ui.Context, window Window, hidesStatus bool) Asked {
+func (bar *Bar) buildMenu(context *ui.Context, hidesStatus bool) Asked {
 	asked := NothingAsked
 	context.MenuButton("ellipsis", "##"+MenuName, func() {
 		open := bar.models.Keyboard.Binding("open-folder")

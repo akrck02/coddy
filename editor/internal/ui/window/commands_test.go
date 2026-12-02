@@ -127,7 +127,7 @@ func editingAFile(test *testing.T) (*Window, *uitest.Window) {
 	window := newWindow(test, application)
 	application.keyboard.Focus = pane.ViewerFocus
 	application.viewer.SetMode(viewer.FileView)
-	if !application.viewer.TakesTyping() {
+	if !application.keyboard.Types(application.viewer.Editable()) {
 		test.Fatal("the file open is not being edited")
 	}
 	return application, window
@@ -148,7 +148,7 @@ func TestAPlainLetterRunsNoCommandWhileEditing(test *testing.T) {
 func TestEscStopsEditing(test *testing.T) {
 	application, window := editingAFile(test)
 	press(window, input.KeyEscape)
-	if application.viewer.TakesTyping() || application.keyboard.Focus != pane.SidebarFocus {
+	if application.keyboard.Types(application.viewer.Editable()) || application.keyboard.Focus != pane.SidebarFocus {
 		test.Error("Esc did not give the keyboard to the sidebar")
 	}
 }

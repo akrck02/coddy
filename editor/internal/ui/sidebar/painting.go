@@ -19,8 +19,9 @@ type painting struct {
 	look     theme.Look
 	metrics  draw2d.TextMetrics
 	pointerX float32
-	// focused tells whether the sidebar has the keyboard
+	// focused tells whether the sidebar has the keyboard; opened is the file the viewer shows
 	focused bool
+	opened  *pane.Opened
 	hovered int
 	// declarations is nil when the window reads no declarations
 	declarations DeclarationReader
@@ -88,7 +89,7 @@ func (sidebar *Sidebar) startPainting(context *ui.Context, window Window, drawin
 		pointerX: pointerX, hovered: hovered, declarations: sidebar.Declarations,
 		rows: sidebar.Rows, decorations: sidebar.decorations, badges: sidebar.serverBadges, marks: sidebar.marks,
 		list: &sidebar.list, selected: sidebar.Selected, leftOuter: sidebar.LeftOuter, showsStatus: sidebar.ShowsStatus(),
-		focused: sidebar.models.Keyboard.Focus == pane.SidebarFocus,
+		focused: sidebar.models.Keyboard.Focus == pane.SidebarFocus, opened: sidebar.models.Opened,
 	}
 }
 
@@ -135,7 +136,7 @@ func (painter painting) background(index int, rowArea draw2d.Rectangle) {
 	row := painter.rows[index]
 	look := painter.look
 	reference := workspace.FileReference{Project: row.Project, Path: row.Path}
-	isOpen := row.Kind == FileRow && painter.window.IsOpened(reference)
+	isOpen := row.Kind == FileRow && painter.opened.Is(reference)
 	state := controls.RowPlain
 	switch {
 	case index == painter.selected && painter.focused:

@@ -142,6 +142,8 @@ type Window struct {
 	base baseChoice
 	// keyboard is where the keyboard goes, which every pane reads and moves
 	keyboard pane.Keyboard
+	// opened is which file the viewer shows, for the other panes to mark
+	opened pane.Opened
 	// sidebarFold is whether the sidebar is folded away, following the keyboard
 	sidebarFold fold
 
@@ -211,7 +213,11 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 	}
 	application.workspace.Documents.SetMegabytes(chosen.DocumentMegabytes)
 	application.models = pane.Models{Workspace: &application.workspace, Work: application.work, Appearance: &application.appearance,
-		Keys: &application.keys, Toast: &application.toast, Keyboard: &application.keyboard}
+		Keys: &application.keys, Toast: &application.toast, Keyboard: &application.keyboard, Opened: &application.opened}
+	application.opened = pane.Opened{Unsaved: func() bool { return application.viewer.Editing.Unsaved() },
+		Shown: func() (workspace.FileReference, bool) {
+			return application.viewer.Reference, application.viewer.IsOpen()
+		}}
 	application.keyboard.Covered = func() bool { return application.settingsScreen.Open || application.overlays.anyOpen() }
 	application.keyboard.Binding = func(id string) shortcut.Binding { return bindingOf(&application.commands, id) }
 	application.finder = finder.New(application.models, &application.files.candidates)
@@ -246,7 +252,7 @@ func New(chosen Settings, first mode.Mode, others ...mode.Mode) *Window {
 	application.viewer.StatusShown = application.sidebar.ShowsStatus
 	application.startModes(modes, chosen.Mode)
 	application.settingsScreen = settings.New(application.models, &application.commands, func() []keymap.Section { return keySections(&application.commands) }, &application.plugins)
-	application.titleBar = titlebar.New(application.models)
+	application.titleBar = titlebar.New(application.models, &application.viewer)
 	application.titleBar.Menu = &application.pluginMenu
 	if chosen.Synchronous {
 		application.viewer.Editing.ColourPause = 0 // one frame, or a test: colour at once

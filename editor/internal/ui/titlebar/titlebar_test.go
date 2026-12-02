@@ -9,21 +9,17 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/shortcut"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	ui "github.com/akrck02/go-ui"
 	"github.com/akrck02/go-ui/uitest"
 )
 
-// window is a window with no file buttons nor menu items.
-type window struct{}
-
 // binding is an action named by its id.
 func binding(id string) shortcut.Binding {
 	return shortcut.Binding{Action: action.Action{ID: id, Description: id, Icon: "circle"}}
 }
-func (window) BuildFileButtons(*ui.Context, bool)         {}
-func (window) FileButtonsWidth(*ui.Context, bool) float32 { return 0 }
 
 // models are a workspace of the folders, a theme and actions named by their ids, as the window
 // gives the bar.
@@ -51,10 +47,12 @@ func TestTheWorkspaceIsNamedByItsFirstFolderAndHowManyMore(test *testing.T) {
 }
 
 func TestTheMenuTellsWhatWasAskedBesidesItsActions(test *testing.T) {
-	bar := New(models("/projects/lighthouse"))
+	models := models("/projects/lighthouse")
+	view := viewer.New(models)
+	bar := New(models, &view)
 	var asked []Asked
 	shown, err := uitest.New(func(context *ui.Context) {
-		if each := bar.Build(context, window{}, Facts{Width: 1000}); each != NothingAsked {
+		if each := bar.Build(context, Facts{Width: 1000}); each != NothingAsked {
 			asked = append(asked, each)
 		}
 	}, uitest.Size(1000, 600))

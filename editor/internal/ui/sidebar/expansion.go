@@ -9,7 +9,7 @@ func (sidebar *Sidebar) Enter(window Window, project int) {
 	sidebar.Selected = 0
 	sidebar.list.Offset = 0
 	sidebar.Rebuild(window)
-	if file, open := window.OpenedFile(); open && file.Project == project {
+	if file, open := sidebar.models.Opened.Shown(); open && file.Project == project {
 		sidebar.RevealFile(window, file)
 	}
 }

@@ -129,11 +129,12 @@ that has nothing to do with the program, and every change pays for it.
 
 A pane never imports `window`. What the window only holds, it hands over when the pane is made:
 `pane.Models` points at the workspace, the work queue, the appearance, the frame's keys, the
-toast and the keyboard, as Zed hands each view its model. `pane.Keyboard` says which pane has the
+toast, the keyboard and the file open, as Zed hands each view its model. `pane.Keyboard` says which pane has the
 keyboard (a pane moves it there itself, and Tab toggles it), whether a dialog covers the window, whether editing is
-off, and the binding of each action by its name. The finder, the sidebar, the viewer and the servers' panel
+off, and the binding of each action by its name. `pane.Opened` says which file the viewer shows
+and whether it has edits not saved, so the sidebar marks it without asking. The finder, the sidebar, the viewer and the servers' panel
 take the models in `New`, and a mode in `Start`. The finder is also given the files it finds by
-name, and the title bar the menu that plugins add items to. A pane reads them itself, so the window passes no
+name, and the title bar the viewer, whose buttons it draws, and the menu that plugins add items to. A pane reads them itself, so the window passes no
 call through to them.
 
 What only the window knows (which file is open, what is hidden) each pane

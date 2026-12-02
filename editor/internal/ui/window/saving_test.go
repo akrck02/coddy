@@ -20,7 +20,7 @@ func editingKeeper(test *testing.T) (*Window, *uitest.Window, string) {
 	window := newWindow(test, application)
 	application.keyboard.Focus = pane.ViewerFocus
 	application.viewer.SetMode(viewer.FileView)
-	if !application.viewer.TakesTyping() {
+	if !application.keyboard.Types(application.viewer.Editable()) {
 		test.Fatal("keeper.go is not being edited")
 	}
 	return application, window, filepath.Join(application.workspace.Projects[0].Path, "src", "keeper.go")
@@ -116,7 +116,7 @@ func TestAnEditedFileShowsADot(test *testing.T) {
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "keeper.go ●") {
 		test.Errorf("the header shows no dot after the name: %q", shown)
 	}
-	if !application.Unsaved(application.viewer.Reference) {
+	if !application.opened.HasUnsaved(application.viewer.Reference) {
 		test.Error("the tree is not told the file is not saved")
 	}
 }
@@ -178,7 +178,7 @@ func TestSavingInTheReviewModeKeepsTheWholeFile(test *testing.T) {
 	press(window, input.KeyD, input.KeySuper)
 	typeText(window, "// ")
 	press(window, input.KeyS, input.KeySuper)
-	if application.viewer.Mode != viewer.FileView || !application.viewer.TakesTyping() {
+	if application.viewer.Mode != viewer.FileView || !application.keyboard.Types(application.viewer.Editable()) {
 		test.Error("saving went back to the diff and stopped editing")
 	}
 }

@@ -35,16 +35,6 @@ func (application *Window) OpenAt(file workspace.FileReference, line int) {
 	application.keyboard.Focus = pane.ViewerFocus
 }
 
-// OpenedFile is the file the viewer shows, if any.
-func (application *Window) OpenedFile() (workspace.FileReference, bool) {
-	return application.viewer.Reference, application.viewer.IsOpen()
-}
-
-// IsOpened tells whether the viewer shows a file.
-func (application *Window) IsOpened(file workspace.FileReference) bool {
-	return application.viewer.IsOpen() && application.viewer.Reference == file
-}
-
 // ListEveryFile turns to the first mode that lists every file. It is asked by the sidebar while
 // it reveals a file, so it only changes what the sidebar lists; the sidebar goes on revealing.
 func (application *Window) ListEveryFile() {

@@ -8,11 +8,6 @@ import (
 	ui "github.com/akrck02/go-ui"
 )
 
-// Unsaved tells whether a file has edits not saved: only the file open can.
-func (application *Window) Unsaved(file workspace.FileReference) bool {
-	return application.viewer.Editing.Unsaved() && application.viewer.Reference == file
-}
-
 // toggleWorkingTree counts the changes not committed yet, or the commits only; the files are read
 // again, from disk or from the last commit.
 func (application *Window) toggleWorkingTree() {

@@ -27,7 +27,7 @@ func (application *Window) Build(context *ui.Context) {
 		application.declarations.ReadWanted()
 	}
 	commandRan := application.handleKeys(context)
-	if !commandRan && application.viewer.TakesTyping() && !application.keyboard.Covered() && !context.WantsKeyboard() {
+	if !commandRan && application.keyboard.Types(application.viewer.Editable()) && !application.keyboard.Covered() && !context.WantsKeyboard() {
 		application.viewer.TypeText(application.keys) // the keys no command took are typed in the file
 	}
 	application.sidebarFold.followKeyboard(application.keyboard.Focus)
@@ -166,12 +166,12 @@ func (powers modePowers) countProgress() statusbar.Progress {
 func (application *Window) buildTitleBar(context *ui.Context) {
 	windowWidth, _ := context.Size()
 	facts := titlebar.Facts{Width: viewerWidth(windowWidth, application.sidebar.Width, application.sidebarFold.folded), Front: front(application.powers.covers(), application.folder.Shown, application.viewer.IsOpen()), Folder: &application.folder,
-		ShowsChanges: application.mode.ShowsChanges(), ReadOnly: application.keyboard.ReadOnly,
+		ShowsChanges: application.mode.ShowsChanges(), ReadOnly: application.keyboard.ReadOnly, Marker: application.powers.button,
 		SettingsOpen: application.settingsScreen.Open, HidesStatus: application.sidebar.HidesStatus}
 	if facts.Front == titlebar.FileFront {
 		facts.File = openFileTitle(&application.viewer)
 	}
-	switch application.titleBar.Build(context, application, facts) {
+	switch application.titleBar.Build(context, facts) {
 	case titlebar.ToggleStatus:
 		application.sidebar.HidesStatus = !application.sidebar.HidesStatus
 	case titlebar.CloseAll:
@@ -199,16 +199,6 @@ func openFileTitle(view *viewer.Viewer) title.File {
 	return title.File{Reference: view.Reference, Document: view.Document,
 		Added: view.Added, Gone: view.Gone, ShowsStatus: view.ShowsStatus(),
 		Unsaved: view.Editing.Unsaved(), SavedAt: view.Editing.SavedAt()}
-}
-
-// BuildFileButtons are the buttons of the file open, for the title bar.
-func (application *Window) BuildFileButtons(context *ui.Context, compact bool) {
-	title.BuildButtons(context, application.powers.button, &application.keyboard, &application.viewer, compact, application.mode.ShowsChanges())
-}
-
-// FileButtonsWidth is how wide the file's buttons are.
-func (application *Window) FileButtonsWidth(context *ui.Context, compact bool) float32 {
-	return title.ButtonsWidth(context, &application.viewer, compact, application.mode.ShowsChanges())
 }
 
 // buildNotes are the notes of the pointer resting: a hover card, or why a project is left out.

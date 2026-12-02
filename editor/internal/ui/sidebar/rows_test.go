@@ -21,11 +21,9 @@ type testWindow struct {
 	explored []string
 }
 
-func (window *testWindow) Hidden(*project.Project) bool          { return false }
-func (window *testWindow) ShowEveryProject()                     {}
-func (window *testWindow) IsOpened(workspace.FileReference) bool { return false }
-func (window *testWindow) Unsaved(workspace.FileReference) bool  { return false }
-func (window *testWindow) ListEveryFile()                        {}
+func (window *testWindow) Hidden(*project.Project) bool { return false }
+func (window *testWindow) ShowEveryProject()            {}
+func (window *testWindow) ListEveryFile()               {}
 
 func (window *testWindow) OpenFile(file workspace.FileReference) {
 	window.opened = append(window.opened, file)
@@ -35,7 +33,8 @@ func (window *testWindow) ExploreFolder(project int, folder string) {
 	window.explored = append(window.explored, fmt.Sprint(project, ":", folder))
 }
 
-func (window *testWindow) OpenedFile() (workspace.FileReference, bool) {
+// lastOpened is the file the window opened last, as its viewer would show it.
+func (window *testWindow) lastOpened() (workspace.FileReference, bool) {
 	if len(window.opened) == 0 {
 		return workspace.FileReference{}, false
 	}
@@ -63,9 +62,11 @@ func testModels(projects []*project.Project) pane.Models {
 
 // newTestSidebar is a sidebar listing every file of made-up projects, read and without changes.
 func newTestSidebar(projects ...*project.Project) (*Sidebar, *testWindow) {
-	sidebar := New(testModels(projects), nil)
-	sidebar.SetListing(everyFile{})
 	window := &testWindow{projects: projects}
+	models := testModels(projects)
+	models.Opened = &pane.Opened{Shown: window.lastOpened, Unsaved: func() bool { return false }}
+	sidebar := New(models, nil)
+	sidebar.SetListing(everyFile{})
 	sidebar.Rebuild(window)
 	return &sidebar, window
 }
@@ -154,7 +155,7 @@ func TestMovingTheSelectionStopsAtTheEndsAndShowsTheFile(test *testing.T) {
 	if row, _ := sidebar.SelectedRow(); row.Label != "README.md" {
 		test.Errorf("moving past the end selects %q, want README.md", row.Label)
 	}
-	if file, opened := window.OpenedFile(); !opened || file.Path != "README.md" {
+	if file, opened := window.lastOpened(); !opened || file.Path != "README.md" {
 		test.Errorf("moving onto README.md opened %+v", file)
 	}
 	sidebar.MoveSelection(window, -10)

@@ -21,11 +21,6 @@ type Window interface {
 	OpenFile(file workspace.FileReference)
 	// ExploreFolder shows a folder chosen in the sidebar in the file's place, "" a project's top.
 	ExploreFolder(project int, folder string)
-	// OpenedFile is the file the viewer shows, if any.
-	OpenedFile() (workspace.FileReference, bool)
-	IsOpened(file workspace.FileReference) bool
-	// Unsaved tells whether a file has edits not saved.
-	Unsaved(file workspace.FileReference) bool
 	// ListEveryFile turns to a mode that lists every file, to show one that did not change.
 	ListEveryFile()
 }

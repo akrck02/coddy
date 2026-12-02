@@ -102,7 +102,7 @@ func (painter painting) right(row Row, index int, right, baseline, top float32) 
 	side := &rightSide{painter: painter, right: right, baseline: baseline}
 	switch row.Kind {
 	case FileRow:
-		if painter.window.Unsaved(workspace.FileReference{Project: row.Project, Path: row.Path}) {
+		if painter.opened.HasUnsaved(workspace.FileReference{Project: row.Project, Path: row.Path}) {
 			side.text("●", palette.InkSoft)
 		}
 		if row.Status == versioncontrol.Unchanged || !painter.showsStatus {

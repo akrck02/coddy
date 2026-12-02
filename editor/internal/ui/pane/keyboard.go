@@ -34,3 +34,9 @@ func (keyboard *Keyboard) Toggle(fileOpen bool) {
 	}
 	keyboard.Focus = SidebarFocus
 }
+
+// Types tells whether what is typed goes into the file open: the viewer has the keyboard, editing
+// is on, and the file open can be edited.
+func (keyboard *Keyboard) Types(editable bool) bool {
+	return !keyboard.ReadOnly && keyboard.Focus == ViewerFocus && editable
+}

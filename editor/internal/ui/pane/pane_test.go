@@ -3,6 +3,7 @@ package pane
 import (
 	"testing"
 
+	"github.com/akrck02/coddy/editor/internal/workspace"
 	"github.com/akrck02/go-renderer/draw2d"
 )
 
@@ -75,5 +76,21 @@ func TestTheKeyboardGoesToTheViewerOnlyWhileAFileIsOpen(test *testing.T) {
 	keyboard.Toggle(true)
 	if keyboard.Focus != SidebarFocus {
 		test.Error("the keyboard did not come back to the sidebar")
+	}
+}
+
+func TestOnlyTheFileShownIsOpenedOrUnsaved(test *testing.T) {
+	shown := workspace.FileReference{Path: "lamp.go"}
+	other := workspace.FileReference{Path: "tower.go"}
+	opened := Opened{Shown: func() (workspace.FileReference, bool) { return shown, true }, Unsaved: func() bool { return true }}
+	if !opened.Is(shown) || !opened.HasUnsaved(shown) {
+		test.Error("the file shown, edited, is not opened and unsaved")
+	}
+	if opened.Is(other) || opened.HasUnsaved(other) {
+		test.Error("another file is opened or unsaved")
+	}
+	closed := Opened{Shown: func() (workspace.FileReference, bool) { return shown, false }, Unsaved: func() bool { return true }}
+	if closed.Is(shown) {
+		test.Error("a file is opened while the viewer shows none")
 	}
 }

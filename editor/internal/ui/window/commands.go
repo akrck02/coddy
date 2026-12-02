@@ -33,7 +33,7 @@ func (application *Window) handleKeys(context *ui.Context) bool {
 	if application.settingsScreen.Recording() {
 		return false // the keys pressed become a command's, in the settings
 	}
-	here := keyboardPlace{focus: application.keyboard.Focus, typing: application.viewer.TakesTyping(),
+	here := keyboardPlace{focus: application.keyboard.Focus, typing: application.keyboard.Types(application.viewer.Editable()),
 		finder: application.finder.Open, settings: application.settingsScreen.Open,
 		covered: application.keyboard.Covered() || context.WantsKeyboard()}
 	pressed, found := application.commands.Pressed(application.keys, here.typing, func(each shortcut.Command) bool {

@@ -70,7 +70,7 @@ const wholeFileGutterRoom float32 = 14
 func (wholeFilePresentation) paintRow(view *Viewer, painter painting, index int, top, baseline float32) {
 	look, area := painter.look, painter.area
 	number := index + 1
-	editing := view.Editing.Buffer != nil && view.TakesTyping()
+	editing := view.Editing.Buffer != nil && view.models.Keyboard.Types(view.Editable())
 	numberInk := look.LineNumber
 	if number == view.MarkedLine || (editing && index == view.Editing.Buffer.Caret().Line) {
 		painter.drawing.Rectangle(painter.rowArea(top), 0, look.Hover, draw2d.Color{}, 0)
