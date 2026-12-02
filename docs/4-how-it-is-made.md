@@ -107,7 +107,7 @@ or not a key, a button or a menu asks for them. So they are written once, as an 
 
 ```go
 action.Action{ID: "next-change", Icon: "diff", Description: "Next change in the file",
-    Do: func() { viewer.StepHunk(1) }}
+    Do: func() { viewer.List.StepTo(viewer.Hunks, 1) }}
 ```
 
 An action has a name that stays (its `ID`), what a person reads of it, when it can act (`Applies`)

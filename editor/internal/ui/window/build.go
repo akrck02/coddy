@@ -195,7 +195,7 @@ func (application *Window) openFileTitle() title.File {
 	view := &application.viewer
 	return title.File{Reference: view.Reference, Document: view.Document,
 		Added: view.Added, Gone: view.Gone, ShowsStatus: view.ShowsStatus(application),
-		Unsaved: view.Unsaved(), SavedAt: view.SavedAt()}
+		Unsaved: view.Editing.Unsaved(), SavedAt: view.Editing.SavedAt()}
 }
 
 // BuildFileButtons are the buttons of the file open, for the title bar.

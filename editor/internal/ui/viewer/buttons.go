@@ -16,7 +16,7 @@ func (view *Viewer) BuildButtons(context *ui.Context, window Window, compact, re
 	if !compact {
 		context.Text(document.Language, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.InkQuiet})
 	}
-	if view.isMarkdown() && !document.Binary {
+	if view.formatted.markdown && !document.Binary {
 		view.buildFormatSwitch(context)
 	}
 	if reviewing && document.Changed && !view.Formatted() {
@@ -34,7 +34,7 @@ func (view *Viewer) ButtonsWidth(context *ui.Context, compact, reviewing bool) f
 	if !compact {
 		width += context.TextWidth(document.Language, ui.TextStyle{Size: context.Theme.SmallTextSize}) + 12
 	}
-	if view.isMarkdown() && !document.Binary {
+	if view.formatted.markdown && !document.Binary {
 		width += 40
 	}
 	if reviewing && document.Changed && !view.Formatted() {
@@ -48,11 +48,12 @@ func (view *Viewer) ShowsStatus(window Window) bool {
 	return view.Mode == DiffView || window.ShowsStatus()
 }
 
-func (view *Viewer) buildEmpty(context *ui.Context, window Window) {
+// buildEmpty is how to start while no file is open, in a workspace of a number of projects.
+func buildEmpty(context *ui.Context, window Window, projects int) {
 	palette := context.Theme
 	context.Box(ui.Layout{Direction: ui.Vertical, Width: ui.Grow(), Height: ui.Grow(), AlignX: ui.Center, AlignY: ui.Center, Gap: 14}, func() {
 		context.IconSized("files", 40, palette.InkQuiet.WithAlpha(0.5))
-		if len(view.models.Workspace.Projects) == 0 {
+		if projects == 0 {
 			context.Text("Open a repository, or a folder of repositories", ui.TextStyle{Color: palette.InkSoft})
 			if context.PrimaryIconButton("folder-open", "Open folder") {
 				window.OpenFolder()
@@ -77,7 +78,7 @@ func (view *Viewer) buildEmpty(context *ui.Context, window Window) {
 func (view *Viewer) buildViewButtons(context *ui.Context, window Window, compact bool) {
 	context.Box(ui.Layout{Width: ui.Fixed(6)}, nil)
 	if len(view.Hunks) > 0 {
-		view.buildHunkArrows(context, window)
+		buildHunkArrows(context, window)
 	}
 	if view.Mode != FileView {
 		fold, label := window.Binding("toggle-fold"), "Expand"
@@ -104,7 +105,7 @@ func (view *Viewer) buildViewButtons(context *ui.Context, window Window, compact
 }
 
 // buildHunkArrows goes to the previous or the next run of changes, as [ and ] do.
-func (view *Viewer) buildHunkArrows(context *ui.Context, window Window) {
+func buildHunkArrows(context *ui.Context, window Window) {
 	previous, next := window.Binding("previous-change"), window.Binding("next-change")
 	previous.Icon, next.Icon = "chevron-up", "chevron-down"
 	controls.ActionButton(context, previous, false)

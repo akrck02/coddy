@@ -323,7 +323,7 @@ func TestServingTheOpenFileCopiesNothingWhileItIsUnchanged(test *testing.T) {
 		test.Fatal("the server was not told of lamp.go")
 	}
 	small := testing.AllocsPerRun(50, func() { application.servers.Serve(application.viewer.ServedFile()) })
-	application.viewer.Edit.Insert(strings.Repeat("// a line of a long file\n", 3000))
+	application.viewer.Editing.Buffer.Insert(strings.Repeat("// a line of a long file\n", 3000))
 	application.servers.Serve(application.viewer.ServedFile()) // told once, as it changed
 	big := testing.AllocsPerRun(50, func() { application.servers.Serve(application.viewer.ServedFile()) })
 	if big > small {

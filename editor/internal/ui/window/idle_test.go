@@ -40,7 +40,7 @@ func TestAnIdleFrameCostsTheSameForAFileOfAnySize(test *testing.T) {
 		Open: "lighthouse/src/lamp.go"})
 	window := newWindow(test, application)
 	small := idleFrameAllocations(window.Frames)
-	application.viewer.Apply(application, func(buffer *text.Buffer) {
+	application.viewer.Apply(func(buffer *text.Buffer) {
 		buffer.Insert(strings.Repeat("// a line of a long file\n", 3000))
 	})
 	if big := idleFrameAllocations(window.Frames); big > small {

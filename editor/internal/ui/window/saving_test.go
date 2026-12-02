@@ -33,13 +33,13 @@ func TestASavedFileShowsAsChanged(test *testing.T) {
 	if !strings.HasPrefix(string(content), "// package lamp") {
 		test.Fatalf("the file on disk holds %q", content)
 	}
-	if application.viewer.Unsaved() {
+	if application.viewer.Editing.Unsaved() {
 		test.Error("the file still has edits not saved")
 	}
 	if _, changed := application.workspace.Projects[0].ChangeOf("src/keeper.go"); !changed {
 		test.Error("the project does not count the file saved as changed")
 	}
-	if application.viewer.Edit == nil || application.viewer.Edit.Caret().Column != 3 {
+	if application.viewer.Editing.Buffer == nil || application.viewer.Editing.Buffer.Caret().Column != 3 {
 		test.Error("saving lost the caret")
 	}
 	window.Frames(1)
@@ -71,7 +71,7 @@ func TestTakingTheirsReadsTheFileAgain(test *testing.T) {
 	os.WriteFile(path, []byte("theirs\n"), 0o644)
 	press(window, input.KeyS, input.KeySuper)
 	answer(test, window, "Take theirs")
-	if application.viewer.Edit == nil || application.viewer.Edit.Text() != "theirs\n" || application.viewer.Unsaved() {
+	if application.viewer.Editing.Buffer == nil || application.viewer.Editing.Buffer.Text() != "theirs\n" || application.viewer.Editing.Unsaved() {
 		test.Error("taking theirs did not show the file as it is on disk")
 	}
 }
@@ -86,7 +86,7 @@ func TestClosingAnEditedFileAsks(test *testing.T) {
 		test.Fatal("opening another file did not ask about the edits")
 	}
 	answer(test, window, "Cancel")
-	if application.viewer.Reference == other || !application.viewer.Unsaved() {
+	if application.viewer.Reference == other || !application.viewer.Editing.Unsaved() {
 		test.Fatal("cancelling lost the file or its edits")
 	}
 	application.openFile(other)
@@ -151,7 +151,7 @@ func TestCountingOnlyCommitsAsksBeforeLosingEdits(test *testing.T) {
 		test.Fatal("⌘⇧W read the files again without asking about the edits")
 	}
 	answer(test, window, "Cancel")
-	if !application.viewer.Unsaved() {
+	if !application.viewer.Editing.Unsaved() {
 		test.Error("cancelling lost the edits")
 	}
 }
@@ -161,7 +161,7 @@ func TestSavingWhileTheFileIsReadAgainDoesNotCrash(test *testing.T) {
 	typeText(window, "x")
 	application.viewer.Document = nil // as Reopen leaves it until the file is read again
 	typeText(window, "d")             // types, rather than switching to the diff
-	if !strings.HasPrefix(application.viewer.Edit.Text(), "xd") || application.viewer.Mode != viewer.FileView {
+	if !strings.HasPrefix(application.viewer.Editing.Buffer.Text(), "xd") || application.viewer.Mode != viewer.FileView {
 		test.Error("a letter typed while the file was read again ran a command")
 	}
 	if !application.save() {
@@ -209,7 +209,7 @@ func TestEscOnTheQuestionAboutEditsForgetsWhatWasAskedFor(test *testing.T) {
 	}
 	press(window, input.KeyEscape)
 	window.Frames(2)
-	if application.questions.unsaved.Open || application.viewer.Reference != edited || !application.viewer.Unsaved() {
+	if application.questions.unsaved.Open || application.viewer.Reference != edited || !application.viewer.Editing.Unsaved() {
 		test.Fatal("Esc did not leave the edited file open with its edits")
 	}
 	if err := os.WriteFile(path, []byte("theirs\n"), 0o644); err != nil {

@@ -246,7 +246,7 @@ func New(settings Settings, first mode.Mode, others ...mode.Mode) *Window {
 	application.startSettingsScreen()
 	application.titleBar = titlebar.New(application.models)
 	if settings.Synchronous {
-		application.viewer.ColourPause = 0 // one frame, or a test: colour at once
+		application.viewer.Editing.ColourPause = 0 // one frame, or a test: colour at once
 		application.viewer.HoverPause = 0
 	}
 	application.openFolders(settings.Folders)

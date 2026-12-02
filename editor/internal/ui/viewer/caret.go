@@ -37,19 +37,19 @@ var caretMoves = []caretMove{
 }
 
 // CaretBindings are the keys that move the caret while a file is edited, selecting with Shift.
-func (view *Viewer) CaretBindings(window Window) []shortcut.Binding {
+func (view *Viewer) CaretBindings() []shortcut.Binding {
 	var actions []shortcut.Binding
 	for _, move := range caretMoves {
-		actions = append(actions, view.caretAction(window, move, false), view.caretAction(window, move, true))
+		actions = append(actions, caretAction(move, false, view.Apply, view.List.PageRows), caretAction(move, true, view.Apply, view.List.PageRows))
 	}
 	return actions
 }
 
 // EditingBindings are the keys that change a file being edited: those that delete, break a line
 // and indent. Typing the characters is not an action: TypeText does it with what no action took.
-func (view *Viewer) EditingBindings(window Window) []shortcut.Binding {
+func (view *Viewer) EditingBindings() []shortcut.Binding {
 	edit := func(change func(buffer *text.Buffer)) func() {
-		return func() { view.Apply(window, change) }
+		return func() { view.Apply(change) }
 	}
 	return []shortcut.Binding{
 		{Action: action.Action{ID: "delete-before", Icon: "delete", Description: "Delete the character before the caret",
@@ -61,12 +61,13 @@ func (view *Viewer) EditingBindings(window Window) []shortcut.Binding {
 		{Action: action.Action{ID: "new-line", Icon: "corner-down-left", Description: "Break the line, keeping its indentation",
 			Do: edit(func(buffer *text.Buffer) { buffer.Insert("\n" + indentBefore(buffer)) })}, Keys: repeating("Enter", "Shift+Enter")},
 		{Action: action.Action{ID: "indent", Icon: "indent-increase", Description: "Indent, as the file is indented",
-			Do: edit(func(buffer *text.Buffer) { buffer.Insert(view.indent) })}, Keys: repeating("Tab")},
+			Do: edit(func(buffer *text.Buffer) { buffer.Insert(view.Editing.indent) })}, Keys: repeating("Tab")},
 	}
 }
 
-// caretAction is the action of a move of the caret, or of selecting as it moves.
-func (view *Viewer) caretAction(window Window, move caretMove, selecting bool) shortcut.Binding {
+// caretAction is the action of a move of the caret, or of selecting as it moves, which apply
+// runs on the buffer; a page is pageRows lines.
+func caretAction(move caretMove, selecting bool, apply func(change func(buffer *text.Buffer)), pageRows func() int) shortcut.Binding {
 	action := shortcut.Binding{Action: action.Action{ID: "move-" + move.id, Icon: move.icon, Description: "Move the caret " + move.description}}
 	keys := move.keys
 	if selecting {
@@ -78,9 +79,9 @@ func (view *Viewer) caretAction(window Window, move caretMove, selecting bool) s
 	}
 	action.Keys = repeating(keys...)
 	action.Do = func() {
-		view.Apply(window, func(buffer *text.Buffer) {
+		apply(func(buffer *text.Buffer) {
 			if move.pages != 0 {
-				buffer.MoveLines(move.pages*view.List.PageRows(), selecting)
+				buffer.MoveLines(move.pages*pageRows(), selecting)
 				return
 			}
 			buffer.Move(move.motion, selecting)
@@ -100,12 +101,12 @@ func repeating(chords ...string) []shortcut.Press {
 
 // revealCaret scrolls as little as possible to show the caret, a few characters in from the side.
 func (view *Viewer) revealCaret() {
-	caret := view.Edit.Caret()
+	caret := view.Editing.Buffer.Caret()
 	view.List.Reveal(caret.Line)
 	if view.font.charWidth <= 0 || view.codeWidth <= 0 {
 		return
 	}
-	x := float32(highlight.Column(view.Edit.Line(caret.Line), caret.Column)) * view.font.charWidth
+	x := float32(highlight.Column(view.Editing.Buffer.Line(caret.Line), caret.Column)) * view.font.charWidth
 	margin := view.font.charWidth * sidewaysCharacters
 	switch {
 	case x < view.List.OffsetX+margin:
@@ -119,9 +120,9 @@ func (view *Viewer) revealCaret() {
 // positionAt is the place in the buffer under a point of the code.
 func (view *Viewer) positionAt(x, y float32) text.Position {
 	line := view.List.RowOf(y)
-	line = max(min(line, view.Edit.LineCount()-1), 0)
+	line = max(min(line, view.Editing.Buffer.LineCount()-1), 0)
 	place := (x - view.codeLeft + view.List.OffsetX) / max(view.font.charWidth, 1)
-	return text.Position{Line: line, Column: highlight.CharacterAt(view.Edit.Line(line), place)}
+	return text.Position{Line: line, Column: highlight.CharacterAt(view.Editing.Buffer.Line(line), place)}
 }
 
 // followPointer places the caret on a click, selects a word on a double click, and selects on drag.
@@ -130,55 +131,53 @@ func (view *Viewer) followPointer(keys frame.Keys, x, y float32, clicked bool) {
 	case clicked && x >= view.codeLeft:
 		position := view.positionAt(x, y)
 		if keys.Clicks() == 2 {
-			view.Edit.SelectWord(position)
+			view.Editing.Buffer.SelectWord(position)
 		} else {
-			view.Edit.Place(position, keys.Shift())
+			view.Editing.Buffer.Place(position, keys.Shift())
 		}
 		view.selecting = true
 	case view.selecting && keys.Holding():
-		view.Edit.Place(view.positionAt(x, y), true)
+		view.Editing.Buffer.Place(view.positionAt(x, y), true)
 		view.revealCaret()
 	default:
 		view.selecting = false
 	}
 }
 
-// paintSelection paints the part of a line the selection covers, past its end when it goes on.
-func (view *Viewer) paintSelection(painter painting, index int, top float32) {
-	start, end, selected := view.Edit.Selection()
+// selection paints the part of a line the buffer's selection covers, past its end when it goes on.
+func (painter painting) selection(buffer *text.Buffer, index int, top float32) {
+	start, end, selected := buffer.Selection()
 	if !selected || index < start.Line || index > end.Line {
 		return
 	}
-	line := view.Edit.Line(index)
+	line := buffer.Line(index)
 	from, to := 0, highlight.Column(line, len([]rune(line)))
 	if index == start.Line {
 		from = highlight.Column(line, start.Column)
 	}
-	extra := float32(0)
+	area := painter.columnsArea(from, to, top, 0)
 	if index == end.Line {
-		to = highlight.Column(line, end.Column)
+		area.Width = float32(highlight.Column(line, end.Column)-from) * painter.font.charWidth
 	} else {
-		extra = view.font.charWidth / 2 // the line break selected
+		area.Width += painter.font.charWidth / 2 // the line break selected
 	}
-	x := painter.codeArea.X + float32(from)*view.font.charWidth - view.List.OffsetX
-	area := draw2d.Rectangle{X: x, Y: top, Width: float32(to-from)*view.font.charWidth + extra, Height: view.List.RowHeight}
 	painter.drawing.PushClip(painter.codeArea)
 	painter.drawing.Rectangle(area, 0, painter.context.Theme.Selection, draw2d.Color{}, 0)
 	painter.drawing.PopClip()
 }
 
-// paintCaret paints the caret on its line, as a thin bar before the character it stands at.
-func (view *Viewer) paintCaret(painter painting, index int, top float32) {
-	caret := view.Edit.Caret()
+// caret paints the buffer's caret on its line, as a thin bar before the character it stands at.
+func (painter painting) caret(buffer *text.Buffer, index int, top float32) {
+	caret := buffer.Caret()
 	if caret.Line != index {
 		return
 	}
-	column := highlight.Column(view.Edit.Line(index), caret.Column)
-	x := painter.codeArea.X + float32(column)*view.font.charWidth - view.List.OffsetX
+	column := highlight.Column(buffer.Line(index), caret.Column)
+	x := painter.codeArea.X + float32(column)*painter.font.charWidth - painter.list.OffsetX
 	if x < painter.codeArea.X-1 || x > painter.codeArea.Right() {
 		return
 	}
-	bar := draw2d.Rectangle{X: x - 1, Y: top + 2, Width: 2, Height: view.List.RowHeight - 4}
+	bar := draw2d.Rectangle{X: x - 1, Y: top + 2, Width: 2, Height: painter.list.RowHeight - 4}
 	painter.drawing.Rectangle(bar, 0, painter.context.Theme.Primary, draw2d.Color{}, 0)
 }
 

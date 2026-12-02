@@ -11,7 +11,7 @@ func (application *Window) openFile(reference workspace.FileReference) {
 	if reference.Project < 0 || reference.Project >= len(application.workspace.Projects) {
 		return
 	}
-	if application.viewer.Unsaved() && reference != application.viewer.Reference {
+	if application.viewer.Editing.Unsaved() && reference != application.viewer.Reference {
 		application.keepingEdits(func() { application.openFile(reference) })
 		return
 	}

@@ -83,15 +83,12 @@ type Viewer struct {
 	Document  *document.Document
 	Request   int // counts the files asked for, so a slow read that was overtaken is dropped
 	showing   bool
-	savedAt   time.Time
 
 	Mode Mode
 	// shown is the mode's presentation; scrollMarks its marks along the scroll bar
 	shown       presentation
 	scrollMarks barMarks
-	// unfolded are the modes that show every unchanged line instead of folding them
-	unfolded    map[Mode]bool
-	openedFolds map[int]bool // folds opened by hand, by where they start in the diff
+	folds       folds
 
 	rows []diff.Row                // the diff's rows as shown
 	diff []versioncontrol.DiffLine // the diff the rows show: the file's, or the file unchanged for its uses
@@ -113,25 +110,19 @@ type Viewer struct {
 	// Comments are a pull request's comments on the file, by line as it is now (from 1)
 	Comments map[int]string
 
-	List     pane.Scroller
-	markdown bool
-	// numbers and foldWords are made once each, as painting needs them every frame
-	numbers   map[int]string
-	foldWords map[foldLabel]string
-	problem   kept.Value[*document.Document, string]
+	List    pane.Scroller
+	labels  labels
+	problem kept.Value[*document.Document, string]
 
-	// formatted shows a Markdown file as it reads; formatting is its text laid out last
-	formatted  bool
-	formatting *formatting
+	formatted formattedText
 
-	// editing is the file being edited, when it can be (see Editable)
-	editing
+	// Editing is the file being edited, when it can be (see Editable)
+	Editing Editing
 	// reopening keeps the view while Reopen reads the file again
 	reopening bool
 	selecting bool // a press in the code is dragging a selection
-	// ColourPause and HoverPause wait before colouring and before a hover; 0 does it at once
-	ColourPause time.Duration
-	HoverPause  time.Duration
+	// HoverPause waits before a hover; 0 asks at once
+	HoverPause time.Duration
 	// Page builds what shows while no file is open, and tells whether it had anything; nil for
 	// nothing, as the window sets it from the mode on
 	Page func(context *ui.Context) bool
@@ -148,8 +139,8 @@ type Viewer struct {
 
 // New makes a view with no file open, of the models' workspace.
 func New(models pane.Models) Viewer {
-	return Viewer{models: models, openedFolds: map[int]bool{}, unfolded: map[Mode]bool{DiffView: true}, font: codeFont{size: defaultCodeSize}, List: pane.Scroller{RowHeight: codeRowHeight},
-		ColourPause: colourPause, HoverPause: hoverPause, shown: wholeFile}
+	return Viewer{models: models, folds: folds{opened: map[int]bool{}, unfolded: map[Mode]bool{DiffView: true}}, font: codeFont{size: defaultCodeSize}, List: pane.Scroller{RowHeight: codeRowHeight},
+		Editing: Editing{ColourPause: colourPause}, HoverPause: hoverPause, shown: wholeFile}
 }
 
 // Path is where the file open is on disk; "" when it belongs to no project.
@@ -162,9 +153,9 @@ func (view *Viewer) IsOpen() bool { return view.showing }
 func (view *Viewer) Close() {
 	view.showing = false
 	view.Document = nil
-	view.Edit = nil
+	view.Editing.stop()
 	view.Request++
-	view.shown = view.presentationFor()
+	view.shown = presentationFor(view.Mode, view.Document)
 }
 
 // Start begins showing a file, before its text has been read.
@@ -174,11 +165,12 @@ func (view *Viewer) Start(reference workspace.FileReference, project *project.Pr
 	}
 	view.Request++
 	if view.Reference != reference || !view.showing {
-		view.Edit, view.selecting = nil, false // the same file read again keeps its edits
+		view.Editing.stop() // the same file read again keeps its edits
+		view.selecting = false
 		view.reopening = false
 	}
 	view.Reference = reference
-	view.markdown = isMarkdownPath(reference.Path)
+	view.formatted.markdown = isMarkdownPath(reference.Path)
 	view.Project = project
 	view.path = ""
 	if project != nil {
@@ -187,10 +179,10 @@ func (view *Viewer) Start(reference workspace.FileReference, project *project.Pr
 	view.MarkedLine = 0
 	view.Document = nil
 	view.showing = true
-	view.openedFolds = map[int]bool{}
+	view.folds.opened = map[int]bool{}
 	view.List.Offset, view.List.OffsetX = 0, 0
 	view.clickedSome = false
-	view.shown = view.presentationFor()
+	view.shown = presentationFor(view.Mode, view.Document)
 }
 
 // Show puts a file's text in the view once it has been read: as its diff when showChanges asks for
@@ -199,9 +191,9 @@ func (view *Viewer) Show(document *document.Document, showChanges bool) {
 	keepPlace := view.reopening || (view.Document != nil && view.Document.Path == document.Path)
 	view.reopening = false
 	view.Document = document
-	view.keepEditing(document)
+	view.Editing.keep(document)
 	if !keepPlace {
-		view.formatted, view.formatting = view.isMarkdown() && len(view.Uses) == 0 && view.GoTo == 0, nil
+		view.formatted.on, view.formatted.laidOut = view.formatted.markdown && len(view.Uses) == 0 && view.GoTo == 0, nil
 		view.Mode = FileView
 		switch {
 		case len(view.Uses) > 0:
@@ -226,7 +218,7 @@ func (view *Viewer) SetUses(uses map[int][]diff.Span) {
 	if view.Mode == UsesView && len(uses) == 0 {
 		view.Mode = FileView
 	}
-	view.shown = view.presentationFor()
+	view.shown = presentationFor(view.Mode, view.Document)
 	if view.Document != nil {
 		view.layOut()
 	}
@@ -253,10 +245,15 @@ func (view *Viewer) Build(context *ui.Context, window Window) {
 			if view.Page != nil && view.Page(context) {
 				return
 			}
-			view.buildEmpty(context, window)
+			buildEmpty(context, window, len(view.models.Workspace.Projects))
 			return
 		}
 		view.font.measure(context)
+		if !window.ModalOpen() {
+			if steps := view.font.zoomSteps(*view.models.Keys, view.List.Area.Contains(context.Pointer())); steps != 0 {
+				view.Zoom(steps)
+			}
+		}
 		if view.Formatted() {
 			view.buildFormatted(context, window)
 			return
@@ -276,7 +273,6 @@ func (view *Viewer) Build(context *ui.Context, window Window) {
 // followInput scrolls, opens a clicked fold, follows a ⌘-clicked name, and places a clicked caret.
 func (view *Viewer) followInput(context *ui.Context, window Window) {
 	keys := *view.models.Keys
-	view.followZoom(context, keys)
 	onBar := view.List.Follow(context, keys, context.Theme.ScrollStep)
 	x, y := context.Pointer()
 	if view.List.Area.Contains(x, y) && !onBar && !window.ModalOpen() {
@@ -289,7 +285,7 @@ func (view *Viewer) followInput(context *ui.Context, window Window) {
 	clicked := inside && !onBar
 	if clicked {
 		index := view.List.RowAt(x, y)
-		if index >= 0 && view.showsRows() && index < len(view.rows) && view.rows[index].IsFold() {
+		if index >= 0 && view.shown.showsRows() && index < len(view.rows) && view.rows[index].IsFold() {
 			view.openFold(index)
 		}
 	}

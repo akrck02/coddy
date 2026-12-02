@@ -96,10 +96,10 @@ func (application *Window) paneCommands() []shortcut.Command {
 	for _, binding := range application.settingsScreen.Bindings() {
 		result = append(result, shortcut.Command{Binding: binding, Topic: topicWindow, Place: inSettings, InDialogs: true})
 	}
-	for _, binding := range application.viewer.CaretBindings(application) {
+	for _, binding := range application.viewer.CaretBindings() {
 		result = append(result, shortcut.Command{Binding: binding, Topic: topicCaret, Place: editing})
 	}
-	for _, binding := range application.viewer.EditingBindings(application) {
+	for _, binding := range application.viewer.EditingBindings() {
 		result = append(result, shortcut.Command{Binding: binding, Topic: topicEditing, Place: editing})
 	}
 	return result
@@ -120,9 +120,9 @@ func (application *Window) editingCommands() []shortcut.Command {
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "save", Icon: "save", Description: "Save",
 			Do: func() { application.save() }}, Keys: keys("Command+S")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "undo", Icon: "undo-2", Description: "Undo",
-			Do: func() { application.viewer.Apply(application, func(buffer *text.Buffer) { buffer.Undo() }) }}, Keys: keys("Command+Z")}},
+			Do: func() { application.viewer.Apply(func(buffer *text.Buffer) { buffer.Undo() }) }}, Keys: keys("Command+Z")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "redo", Icon: "redo-2", Description: "Redo",
-			Do: func() { application.viewer.Apply(application, func(buffer *text.Buffer) { buffer.Redo() }) }}, Keys: keys("Command+Shift+Z")}},
+			Do: func() { application.viewer.Apply(func(buffer *text.Buffer) { buffer.Redo() }) }}, Keys: keys("Command+Shift+Z")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "cut", Icon: "scissors", Description: "Cut",
 			Do: func() { application.clipboardEdit(application.frame, cutting) }}, Keys: keys("Command+X")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "copy", Icon: "copy", Description: "Copy",
@@ -130,7 +130,7 @@ func (application *Window) editingCommands() []shortcut.Command {
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "paste", Icon: "clipboard", Description: "Paste",
 			Do: func() { application.clipboardEdit(application.frame, pasting) }}, Keys: keys("Command+V")}},
 		{Topic: topicEditing, Place: editing, Binding: shortcut.Binding{Action: action.Action{ID: "select-all", Icon: "text-select", Description: "Select all",
-			Do: func() { application.viewer.Apply(application, func(buffer *text.Buffer) { buffer.SelectAll() }) }}, Keys: keys("Command+A")}},
+			Do: func() { application.viewer.Apply(func(buffer *text.Buffer) { buffer.SelectAll() }) }}, Keys: keys("Command+A")}},
 		{Topic: topicEditing, Binding: shortcut.Binding{Action: action.Action{ID: "read-only", Icon: "lock", Description: "Read-only: files are only read, or can be edited",
 			Do: func() { application.setReadOnly(!application.settings.ReadOnly) }}, Keys: keys("Command+Shift+L")}},
 	}
@@ -204,9 +204,9 @@ func (application *Window) changeCommands() []shortcut.Command {
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "previous-changed-file", Icon: "file-diff", Description: "Previous changed file, across every project",
 			Do: func() { application.stepChangedFile(-1) }}, Keys: keys("Command+Shift+M")}},
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "next-change", Icon: "diff", Description: "Next change in the file",
-			Do: func() { application.viewer.StepHunk(1) }}, Keys: keys("F7")}},
+			Do: func() { application.viewer.List.StepTo(application.viewer.Hunks, 1) }}, Keys: keys("F7")}},
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "previous-change", Icon: "diff", Description: "Previous change in the file",
-			Do: func() { application.viewer.StepHunk(-1) }}, Keys: keys("Shift+F7")}},
+			Do: func() { application.viewer.List.StepTo(application.viewer.Hunks, -1) }}, Keys: keys("Shift+F7")}},
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "toggle-diff", Icon: "git-compare-arrows", Description: "Diff or the whole file",
 			Do: application.toggleView}, Keys: keys("Command+D")}},
 		{Topic: topicChanges, Binding: shortcut.Binding{Action: action.Action{ID: "only-changes", Icon: "filter", Description: "Only the changes, projects and files, or everything (sidebar and finder)",
@@ -284,17 +284,17 @@ func (application *Window) sidebarCommands() []shortcut.Command {
 func (application *Window) viewerCommands() []shortcut.Command {
 	return []shortcut.Command{
 		{Topic: topicView, Place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-down", Icon: "arrow-down", Description: "Scroll a line down",
-			Do: func() { application.viewer.ScrollLines(1) }}, Keys: repeating("Down")}},
+			Do: func() { application.viewer.List.ScrollRows(1) }}, Keys: repeating("Down")}},
 		{Topic: topicView, Place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-up", Icon: "arrow-up", Description: "Scroll a line up",
-			Do: func() { application.viewer.ScrollLines(-1) }}, Keys: repeating("Up")}},
+			Do: func() { application.viewer.List.ScrollRows(-1) }}, Keys: repeating("Up")}},
 		{Topic: topicView, Place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-page-up", Icon: "chevrons-up", Description: "Scroll a page up",
-			Do: func() { application.viewer.ScrollPages(-1) }}, Keys: repeating("Shift+Space", "PageUp")}},
+			Do: func() { application.viewer.List.ScrollPages(-1) }}, Keys: repeating("Shift+Space", "PageUp")}},
 		{Topic: topicView, Place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-page-down", Icon: "chevrons-down", Description: "Scroll a page down",
-			Do: func() { application.viewer.ScrollPages(1) }}, Keys: repeating("Space", "PageDown")}},
+			Do: func() { application.viewer.List.ScrollPages(1) }}, Keys: repeating("Space", "PageDown")}},
 		{Topic: topicView, Place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-to-top", Icon: "arrow-up-to-line", Description: "Go to the top",
-			Do: application.viewer.ScrollToStart}, Keys: keys("Home")}},
+			Do: application.viewer.List.ScrollToStart}, Keys: keys("Home")}},
 		{Topic: topicView, Place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-to-bottom", Icon: "arrow-down-to-line", Description: "Go to the bottom",
-			Do: application.viewer.ScrollToEnd}, Keys: keys("End")}},
+			Do: application.viewer.List.ScrollToEnd}, Keys: keys("End")}},
 		{Topic: topicView, Place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-right", Icon: "arrow-right", Description: "Scroll right",
 			Do: func() { application.viewer.ScrollSideways(1) }}, Keys: repeating("Right")}},
 		{Topic: topicView, Place: inViewer, Binding: shortcut.Binding{Action: action.Action{ID: "scroll-left", Icon: "arrow-left", Description: "Scroll left",

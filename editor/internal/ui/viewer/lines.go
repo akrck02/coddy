@@ -2,13 +2,13 @@ package viewer
 
 import (
 	"github.com/akrck02/coddy/editor/internal/format/highlight"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/text"
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 )
 
-// lines are the lines shown in the file view: as it is now, or as it was for a deleted file.
-func (view *Viewer) lines() []highlight.Line {
-	document := view.Document
+// linesOf are the lines of a document the file view shows: as it is now, or as it was for a deleted file.
+func linesOf(document *document.Document) []highlight.Line {
 	if document.Changed && document.Change.Status == versioncontrol.Deleted {
 		return document.OldLines
 	}
@@ -20,7 +20,7 @@ func (view *Viewer) RowCount() int {
 	if view.Document == nil {
 		return 0
 	}
-	if view.showsRows() {
+	if view.shown.showsRows() {
 		return len(view.rows)
 	}
 	return view.fileLineCount()
@@ -28,17 +28,17 @@ func (view *Viewer) RowCount() int {
 
 // fileLine is a line of the file view: of the buffer while editing, coloured while unchanged.
 func (view *Viewer) fileLine(index int) highlight.Line {
-	if view.Edit == nil {
-		return view.lines()[index]
+	if view.Editing.Buffer == nil {
+		return linesOf(view.Document)[index]
 	}
-	return view.colouredLine(index)
+	return view.Editing.colouredLine(index)
 }
 
 func (view *Viewer) fileLineCount() int {
-	if view.Edit != nil {
-		return view.Edit.LineCount()
+	if view.Editing.Buffer != nil {
+		return view.Editing.Buffer.LineCount()
 	}
-	return len(view.lines())
+	return len(linesOf(view.Document))
 }
 
 func lineAt(lines []highlight.Line, number int) highlight.Line {
@@ -54,8 +54,8 @@ func (view *Viewer) LineText(index int) string {
 	if index < 0 || index >= view.fileLineCount() {
 		return ""
 	}
-	if view.Edit != nil {
-		return view.Edit.Line(index)
+	if view.Editing.Buffer != nil {
+		return view.Editing.Buffer.Line(index)
 	}
 	return view.fileLine(index).Text() // a file not read as text has only its coloured lines
 }
@@ -83,7 +83,7 @@ func (view *Viewer) fileLineOfRow(index int) int {
 	if index < 0 {
 		return -1
 	}
-	if !view.showsRows() {
+	if !view.shown.showsRows() {
 		return index
 	}
 	if index >= len(view.rows) || view.rows[index].IsFold() || view.rows[index].Line.Kind == versioncontrol.Removal {
@@ -97,7 +97,7 @@ func (view *Viewer) Caret() (Place, bool) {
 	if !view.Editable() {
 		return Place{}, false
 	}
-	caret := view.Edit.Caret()
+	caret := view.Editing.Buffer.Caret()
 	return Place{Line: caret.Line, Column: caret.Column}, true
 }
 
@@ -128,7 +128,7 @@ func (view *Viewer) LineInSight() int {
 // PlaceCaret puts the caret at a place of the file being edited, and keeps it in sight.
 func (view *Viewer) PlaceCaret(place Place) {
 	if view.Editable() {
-		view.Edit.Place(text.Position(place), false)
+		view.Editing.Buffer.Place(text.Position(place), false)
 		view.revealCaret()
 	}
 }
@@ -146,11 +146,11 @@ func (view *Viewer) PointOf(place Place) (x, y float32) {
 func (view *Viewer) RevealLine(number int) {
 	view.GoTo = 0
 	view.MarkedLine = number
-	if view.Edit != nil { // the caret goes there too, at the column asked for
-		view.Edit.Place(text.Position{Line: number - 1, Column: view.GoToColumn}, false)
+	if view.Editing.Buffer != nil { // the caret goes there too, at the column asked for
+		view.Editing.Buffer.Place(text.Position{Line: number - 1, Column: view.GoToColumn}, false)
 	}
 	view.GoToColumn = 0
-	if !view.showsRows() {
+	if !view.shown.showsRows() {
 		view.List.RevealNearTop(max(min(number-1, view.RowCount()-1), 0))
 		return
 	}
@@ -168,65 +168,12 @@ func (view *Viewer) RevealLine(number int) {
 			}
 			for offset := 0; offset < row.Folded; offset++ {
 				if line := view.diff[row.FoldStart+offset]; line.NewNumber == number {
-					view.openedFolds[row.FoldStart] = true
+					view.folds.opened[row.FoldStart] = true
 				}
 			}
 		}
 		view.layOut()
 	}
-}
-
-// StepHunk jumps to the next (or previous) run of changes.
-func (view *Viewer) StepHunk(step int) {
-	if len(view.Hunks) == 0 {
-		return
-	}
-	marker := view.List.RowOf(view.List.Area.Y + view.List.Area.Height/3)
-	target := -1
-	if step > 0 {
-		for _, start := range view.Hunks {
-			if start > marker {
-				target = start
-				break
-			}
-		}
-	} else {
-		for index := len(view.Hunks) - 1; index >= 0; index-- {
-			if view.Hunks[index] < marker {
-				target = view.Hunks[index]
-				break
-			}
-		}
-	}
-	if target >= 0 {
-		view.List.RevealNearTop(target)
-	}
-}
-
-// ScrollLines scrolls by a number of lines, down for more than 0.
-func (view *Viewer) ScrollLines(lines int) {
-	view.List.Offset += float32(lines) * view.List.RowHeight
-	view.List.Clamp()
-}
-
-// ScrollPages scrolls by a number of pages, down for more than 0: a page is what the view shows,
-// less two lines that stay in sight to read on from.
-func (view *Viewer) ScrollPages(pages int) {
-	list := &view.List
-	list.Offset += float32(pages) * (list.Area.Height - list.RowHeight*2)
-	list.Clamp()
-}
-
-// ScrollToStart shows the top of the file.
-func (view *Viewer) ScrollToStart() {
-	view.List.Offset = 0
-	view.List.Clamp()
-}
-
-// ScrollToEnd shows the bottom of the file.
-func (view *Viewer) ScrollToEnd() {
-	view.List.Offset = view.List.ContentHeight()
-	view.List.Clamp()
 }
 
 // ScrollSideways scrolls by steps of sidewaysCharacters, right for more than 0.

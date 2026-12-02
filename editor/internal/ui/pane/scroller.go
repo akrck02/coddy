@@ -43,6 +43,52 @@ func (list *Scroller) Clamp() {
 	list.OffsetX = max(list.OffsetX, 0)
 }
 
+// ScrollRows scrolls by a number of rows, down for more than 0.
+func (list *Scroller) ScrollRows(rows int) {
+	list.Offset += float32(rows) * list.RowHeight
+	list.Clamp()
+}
+
+// ScrollPages scrolls by a number of pages, down for more than 0: a page is what the list shows,
+// less two rows that stay in sight to read on from.
+func (list *Scroller) ScrollPages(pages int) {
+	list.Offset += float32(pages) * (list.Area.Height - list.RowHeight*2)
+	list.Clamp()
+}
+
+// ScrollToStart shows the first row.
+func (list *Scroller) ScrollToStart() {
+	list.Offset = 0
+	list.Clamp()
+}
+
+// ScrollToEnd shows the last row.
+func (list *Scroller) ScrollToEnd() {
+	list.Offset = list.ContentHeight()
+	list.Clamp()
+}
+
+// StepTo reveals the next of some rows, in order, below a third of the view (step more than 0), or
+// the previous one above it.
+func (list *Scroller) StepTo(rows []int, step int) {
+	marker := list.RowOf(list.Area.Y + list.Area.Height/3)
+	if step > 0 {
+		for _, row := range rows {
+			if row > marker {
+				list.RevealNearTop(row)
+				return
+			}
+		}
+		return
+	}
+	for index := len(rows) - 1; index >= 0; index-- {
+		if rows[index] < marker {
+			list.RevealNearTop(rows[index])
+			return
+		}
+	}
+}
+
 // Visible is the range of rows that can be seen.
 func (list *Scroller) Visible() (first, last int) {
 	if list.RowHeight <= 0 {

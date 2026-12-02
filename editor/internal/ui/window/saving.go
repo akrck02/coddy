@@ -21,13 +21,13 @@ type questions struct {
 
 // Unsaved tells whether a file has edits not saved: only the file open can.
 func (application *Window) Unsaved(file workspace.FileReference) bool {
-	return application.viewer.Unsaved() && application.viewer.Reference == file
+	return application.viewer.Editing.Unsaved() && application.viewer.Reference == file
 }
 
 // keepingEdits does what was asked for once the edits of the file open are safe: at once when
 // there are none, else after asking to save or discard them.
 func (application *Window) keepingEdits(then func()) {
-	if !application.viewer.Unsaved() {
+	if !application.viewer.Editing.Unsaved() {
 		then()
 		return
 	}
@@ -51,17 +51,17 @@ func (application *Window) quit() { application.keepingEdits(platform.Quit) }
 // save writes the file being edited, unless it changed on disk since it was read: then it asks.
 func (application *Window) save() bool {
 	view := &application.viewer
-	if view.Edit == nil || application.settings.ReadOnly {
+	if view.Editing.Buffer == nil || application.settings.ReadOnly {
 		return false
 	}
-	return application.write(view.EditedFrom())
+	return application.write(view.Editing.EditedFrom())
 }
 
 // write saves the file being edited over the file on disk as read describes it, and reads its
 // project again so the tree, the counts and the diff show the change.
 func (application *Window) write(read document.Stamp) bool {
 	view := &application.viewer
-	content := view.Edit.Text()
+	content := view.Editing.Buffer.Text()
 	stamp, err := document.Save(view.Project, view.Reference.Path, content, read)
 	if errors.Is(err, document.ChangedOnDisk) {
 		application.questions.conflict = dialogs.Question{Open: true, Title: workspace.BaseName(view.Reference.Path) + " changed on disk",
@@ -72,7 +72,7 @@ func (application *Window) write(read document.Stamp) bool {
 		application.toast.Say("Not saved: " + err.Error())
 		return false
 	}
-	view.Saved(content, stamp)
+	view.Editing.Saved(content, stamp)
 	if index := application.workspace.ProjectIndex(view.Project.Path); index >= 0 {
 		application.reload(index)
 	}
@@ -90,7 +90,7 @@ func (application *Window) keepMine() {
 // takeTheirs drops the edits and reads the file again from disk, then does what was waiting.
 func (application *Window) takeTheirs() {
 	view := &application.viewer
-	view.Edit = nil
+	view.Editing.Buffer = nil
 	application.workspace.Documents.Forget(view.Reference)
 	view.Document = nil
 	application.openFile(view.Reference)
@@ -132,7 +132,7 @@ func (application *Window) buildQuestions(context *ui.Context) {
 func (application *Window) answerUnsaved(save bool) {
 	switch {
 	case !save:
-		application.viewer.Discard()
+		application.viewer.Editing.Discard()
 		application.doWhatWasAsked()
 	case application.settings.ReadOnly:
 		application.toast.Say("Read-only: turn editing on (" + application.Binding("read-only").Hint() + ") to save")
@@ -172,7 +172,7 @@ const (
 
 // clipboardEdit cuts or copies the selection to the clipboard, or pastes the clipboard over it.
 func (application *Window) clipboardEdit(context *ui.Context, step int) {
-	application.viewer.Apply(application, func(buffer *text.Buffer) {
+	application.viewer.Apply(func(buffer *text.Buffer) {
 		switch step {
 		case cutting:
 			if cut := buffer.Cut(); cut != "" {
@@ -193,7 +193,7 @@ func (application *Window) typeInTheFile(context *ui.Context, commandRan bool) {
 	if commandRan || !application.editing() || application.ModalOpen() || context.WantsKeyboard() {
 		return
 	}
-	application.viewer.TypeText(application, application.keys)
+	application.viewer.TypeText(application.keys)
 }
 
 // copyPath puts the open file's path, from the project's top, on the clipboard.

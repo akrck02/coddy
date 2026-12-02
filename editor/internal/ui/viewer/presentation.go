@@ -2,6 +2,7 @@ package viewer
 
 import (
 	"github.com/akrck02/coddy/editor/internal/project/diff"
+	"github.com/akrck02/coddy/editor/internal/project/document"
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/go-renderer/draw2d"
 )
@@ -31,12 +32,12 @@ var (
 	uses      presentation = usesPresentation{}
 )
 
-// presentationFor is the presentation of the view's mode: the changes only for a file that changed.
-func (view *Viewer) presentationFor() presentation {
+// presentationFor is the presentation of a mode: the changes only for a document that changed.
+func presentationFor(mode Mode, shown *document.Document) presentation {
 	switch {
-	case view.Mode == UsesView:
+	case mode == UsesView:
 		return uses
-	case view.Mode == DiffView && view.Document != nil && view.Document.Changed:
+	case mode == DiffView && shown != nil && shown.Changed:
 		return changes
 	}
 	return wholeFile
@@ -48,7 +49,7 @@ type wholeFilePresentation struct{}
 // layOut steps ] and [ from one run of marked lines to the next.
 func (wholeFilePresentation) layOut(view *Viewer) {
 	view.countChanges()
-	for number := 1; number <= len(view.lines()); number++ {
+	for number := 1; number <= len(linesOf(view.Document)); number++ {
 		if view.Marks[number] != diff.NoMark && view.Marks[number-1] == diff.NoMark {
 			view.Hunks = append(view.Hunks, number-1)
 		}
@@ -64,8 +65,29 @@ func (wholeFilePresentation) gutterWidth(view *Viewer, numberWidth float32) floa
 // wholeFileGutterRoom is the room after the line numbers, in pixels, for the marks of a change.
 const wholeFileGutterRoom float32 = 14
 
+// paintRow paints a line of the whole file: its number, its mark, its code and the caret.
 func (wholeFilePresentation) paintRow(view *Viewer, painter painting, index int, top, baseline float32) {
-	view.paintFileLine(painter, index, top, baseline)
+	look, area := painter.look, painter.area
+	number := index + 1
+	editing := view.Editing.Buffer != nil && painter.window.Editing()
+	numberInk := look.LineNumber
+	if number == view.MarkedLine || (editing && index == view.Editing.Buffer.Caret().Line) {
+		painter.drawing.Rectangle(painter.rowArea(top), 0, look.Hover, draw2d.Color{}, 0)
+		numberInk = look.ActiveLineNumber
+	}
+	painter.number(number, area.X, painter.numberWidth, baseline, numberInk)
+	if view.ShowsStatus(painter.window) {
+		painter.mark(view.Marks[number], area.X+painter.numberWidth+4, top)
+	}
+	if view.Editing.Buffer != nil {
+		painter.selection(view.Editing.Buffer, index, top)
+	}
+	line := view.fileLine(index)
+	painter.code(line, baseline)
+	painter.comment(view.Comments[number], line.Columns, area.X+painter.gutter-20, baseline)
+	if editing {
+		painter.caret(view.Editing.Buffer, index, top)
+	}
 }
 
 func (wholeFilePresentation) marksAreGits() bool { return true }
@@ -82,7 +104,7 @@ type barMarks struct {
 func (view *Viewer) layOut() {
 	view.rows, view.diff, view.Hunks, view.Inline, view.Marks = nil, nil, nil, nil, nil
 	view.scrollMarks = barMarks{}
-	view.shown = view.presentationFor()
+	view.shown = presentationFor(view.Mode, view.Document)
 	defer func() { view.List.Count = view.RowCount() }()
 	if view.Document == nil {
 		return
@@ -99,9 +121,6 @@ func (view *Viewer) countChanges() {
 		view.Marks = diff.LineMarks(document.Diff)
 	}
 }
-
-// showsRows tells whether the view shows rows, folds among them, rather than the file's lines.
-func (view *Viewer) showsRows() bool { return view.shown.showsRows() }
 
 // barMarkKind is what a mark along the scroll bar stands for, which gives its colour.
 type barMarkKind int
@@ -121,7 +140,7 @@ type barMark struct {
 
 // barMarks marks each run of lines added, changed or with lines removed beside them.
 func (wholeFilePresentation) barMarks(view *Viewer) barMarks {
-	count := len(view.lines())
+	count := len(linesOf(view.Document))
 	marks := barMarks{rows: count}
 	for number := 1; number <= count; number++ {
 		switch view.Marks[number] {
@@ -167,13 +186,11 @@ const (
 	scrollMarkHeight float32 = 2
 )
 
-// paintScrollMarks marks the changes or uses along the scroll bar, one mark per laid-out run.
-func (view *Viewer) paintScrollMarks(drawing *draw2d.List, look theme.Look) {
-	marks := view.scrollMarks
+// paint marks the changes or uses along a scroll bar, one mark per laid-out run.
+func (marks barMarks) paint(drawing *draw2d.List, look theme.Look, bar draw2d.Rectangle) {
 	if marks.rows == 0 {
 		return
 	}
-	bar := view.List.BarArea()
 	rowHeight := bar.Height / float32(marks.rows)
 	for _, run := range marks.runs {
 		y := bar.Y + float32(run.first)*rowHeight

@@ -14,7 +14,7 @@ import (
 
 // openFolders adds repositories, or the repositories inside folders, and reads them.
 func (application *Window) openFolders(folders []string) {
-	if application.viewer.Unsaved() {
+	if application.viewer.Editing.Unsaved() {
 		application.keepingEdits(func() { application.openFolders(folders) })
 		return
 	}
@@ -26,7 +26,7 @@ func (application *Window) openFolders(folders []string) {
 
 // closeAll forgets every project.
 func (application *Window) closeAll() {
-	if application.viewer.Unsaved() {
+	if application.viewer.Editing.Unsaved() {
 		application.keepingEdits(application.closeAll)
 		return
 	}

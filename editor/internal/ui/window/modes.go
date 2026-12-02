@@ -153,7 +153,7 @@ func (application *Window) markUses() {
 	}
 	marked := application.usesOfFile(view.Reference)
 	view.SetUses(marked)
-	if len(marked) > 0 && view.Mode == viewer.FileView && view.Edit == nil {
+	if len(marked) > 0 && view.Mode == viewer.FileView && view.Editing.Buffer == nil {
 		view.SetMode(viewer.UsesView)
 	}
 }

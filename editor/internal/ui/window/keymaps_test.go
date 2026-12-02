@@ -145,16 +145,16 @@ func TestAProfileChangesAKeyOfTheEditorLikeAnyOther(test *testing.T) {
 	application.viewer.SetMode(viewer.FileView)
 	window.Type("ab")
 	window.Frames(2)
-	start := application.viewer.Edit.Text()
+	start := application.viewer.Editing.Buffer.Text()
 	if !strings.HasPrefix(start, "ab") {
 		test.Fatalf("typing ab in the file gave %q", firstLine(start))
 	}
 	press(window, input.KeyD, input.KeyAlt)
-	if text := application.viewer.Edit.Text(); text != strings.Replace(start, "ab", "a", 1) {
+	if text := application.viewer.Editing.Buffer.Text(); text != strings.Replace(start, "ab", "a", 1) {
 		test.Fatalf("⌥D, the profile's key to delete, left %q", firstLine(text))
 	}
 	press(window, input.KeyBackspace)
-	if text := application.viewer.Edit.Text(); !strings.HasPrefix(text, "a") {
+	if text := application.viewer.Editing.Buffer.Text(); !strings.HasPrefix(text, "a") {
 		test.Errorf("Backspace, a key the profile took away, still deleted: %q", firstLine(text))
 	}
 }

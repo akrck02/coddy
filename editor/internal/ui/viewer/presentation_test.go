@@ -84,13 +84,13 @@ func TestInTheChangesARemovedLineIsNoPlaceOfTheFile(test *testing.T) {
 
 func TestTheWholeFileShowsEveryLineAndStepsToItsMarkedRuns(test *testing.T) {
 	view := presenting(false, nil)
-	if view.Mode != FileView || view.RowCount() != presentedLines || view.showsRows() {
+	if view.Mode != FileView || view.RowCount() != presentedLines || view.shown.showsRows() {
 		test.Fatalf("the whole file shows in mode %d with %d rows, want its %d lines", view.Mode, view.RowCount(), presentedLines)
 	}
 	if len(view.Hunks) != 1 || view.Hunks[0] != changedLine-1 || view.Marks[changedLine] != diff.ModifiedMark {
 		test.Errorf("the whole file's runs are %v and line 10 is marked %v, want one run at row 9, modified", view.Hunks, view.Marks[changedLine])
 	}
-	view.StepHunk(1)
+	view.List.StepTo(view.Hunks, 1)
 	if first := view.List.RowOf(view.List.Area.Y); first <= 0 {
 		test.Errorf("stepping to the next run leaves row %d at the top, want the view scrolled down", first)
 	}

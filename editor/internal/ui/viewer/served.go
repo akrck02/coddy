@@ -12,6 +12,6 @@ func (view *Viewer) ServedFile() fleet.OpenFile {
 		return open
 	}
 	open.Path = view.Path()
-	open.Document, open.Buffer = view.Document, view.Edit
+	open.Document, open.Buffer = view.Document, view.Editing.Buffer
 	return open
 }
