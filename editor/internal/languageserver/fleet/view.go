@@ -78,7 +78,7 @@ func (fleet *Fleet) Views() []View {
 	var versions uint64 // the running servers' versions added up: as each only grows, the sum changes with any
 	for _, each := range fleet.places {
 		if each.client != nil {
-			versions += each.client.Version()
+			versions += each.client.ProgressVersion()
 		}
 	}
 	second, projects := shown.workingSecond(), fleet.models.Workspace.Projects

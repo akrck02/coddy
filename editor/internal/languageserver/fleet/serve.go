@@ -92,8 +92,8 @@ func (fleet *Fleet) tell(client *languageserver.Client, running *place, open Ope
 		return last.version
 	}
 	text := open.Text()
-	fleet.version++
-	now.version = fleet.version
+	fleet.toldVersion++
+	now.version = fleet.toldVersion
 	running.told = now
 	fleet.work.Run("", func(context.Context) func() {
 		if last.path != "" && last.path != now.path {

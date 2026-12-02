@@ -221,8 +221,9 @@ func (report *report) changed() {
 // Started is when the server was started.
 func (report *report) Started() time.Time { return report.started }
 
-// Version grows each time Progress changes, so a reader can keep what it drew until it does.
-func (report *report) Version() uint64 { return report.version.Load() }
+// ProgressVersion grows each time Progress changes, so a reader can keep what it drew until it
+// does. It is not the version of a document told, which the caller gives with each text.
+func (report *report) ProgressVersion() uint64 { return report.version.Load() }
 
 // becomeReady marks the server as having read the projects.
 func (report *report) becomeReady() {

@@ -257,8 +257,8 @@ func TestAClientTellsWhoStartedItThatWhatItSaysChanged(test *testing.T) {
 		test.Fatal(err)
 	}
 	defer client.Stop()
-	if told.Load() == 0 || client.Version() == 0 {
-		test.Errorf("starting changed version %d and told %d times, want both above 0", client.Version(), told.Load())
+	if told.Load() == 0 || client.ProgressVersion() == 0 {
+		test.Errorf("starting changed version %d and told %d times, want both above 0", client.ProgressVersion(), told.Load())
 	}
 }
 

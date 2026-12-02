@@ -241,10 +241,10 @@ repository, asking a server, searching) runs elsewhere, through a `work.Queue`
   draws only when something happens, so without this the result would wait for the next key.
   A language server's client calls `wake` too, the moment what it says of itself changes; while
   one is at work, the servers' views ask for a frame as each second starts, so its clock moves.
-  The client keeps what a server says in a report of its own, which lets go of its lock before
-  it calls `wake`: whoever is woken may ask what changed straight away. The documents and the
-  workspace folders it told the server have a lock each, so sending a file never waits for a
-  progress note.
+  The client keeps what a server says, and the workspace folders it reads, in a report of its
+  own, which lets go of its lock before it calls `wake`: whoever is woken may ask what changed
+  straight away. The documents it told the server have a lock of their own, so sending a file
+  never waits for a progress note.
 
 In tests and captures the queue is *synchronous*: every job runs at once, and the one frame shows
 its result.
@@ -314,15 +314,15 @@ What is kept, and what makes it stale:
 | The trees per filter typed | `sidebar` (`treeCache`) | kept for the last 4 filters, so Backspace is instant |
 | The command table (`shortcut.Table`) | `shortcut.Keymap` | a profile is chosen, made, removed, or one of its keys changes |
 | Markdown laid out | `viewer`, with `viewer/formatted` | the text's `document.TextVersion` changes |
-| The documents read | `workspace` | the file's time or size on disk changed, checked when it is opened |
-| What each file declares (the tree's letters) | `workspace`, by project path | the project is read again |
+| The documents read | `workspace.Documents` | the file's time or size on disk changed, checked when it is opened |
+| What each file declares (the tree's letters) | `declarations.Reader`, by the project as read | the project is read again: the new reading is a new project, whose files are read afresh |
 | The open file's place on disk | `viewer.Viewer.Path` | another file is opened |
 | Where each use of a name is drawn, in screen columns | `viewer` (`columnsOfUses`) | the uses or the file change |
 | The start of the mode's own action IDs, for `OwnBinding` | `window` (`ownPrefix`) | another mode is turned on |
 | What the mode on can do beyond every mode | `window` (`modePowers`) | another mode is turned on |
-| Each file's server root and key | `fleet` | the projects change |
+| Each file's server key, which holds its root | `fleet` | the projects change |
 | What each server was told | `fleet` | the open file's `document.TextVersion` changed |
-| The servers' views (status bar, panel) | `fleet.Fleet.Views` | a server says something new (`languageserver.Client.Version`), one starts, stops or rests, the projects change; each second while one is at work |
+| The servers' views (status bar, panel) | `fleet.Fleet.Views` | a server says something new (`languageserver.Client.ProgressVersion`), one starts, stops, rests or is measured, the projects change; each second while one is at work |
 
 Two of these deserve a word more.
 

@@ -1,5 +1,15 @@
 // Package fleet runs the language servers of a window: each starts with the first file of its
 // language, rests when unasked, and stops with the window.
+//
+// It keeps two kinds of facts apart. A place is one server running in one root, named by its
+// Key ("gopls /home/lamp"): its client, what it was told last, what it takes. A standing is how a
+// server fares by its name, wherever it runs: not installed, failed, crashed, waiting for another
+// server's import. A Go server per module is many places and one standing.
+//
+// Serve runs in every frame, so it only compares: the open file's text is told to its server when
+// it changed, and starting, installing and measuring go to the work queue. What the panel and the
+// status bar show is made again only when it may differ: the fleet's own facts changed (touched),
+// a server said something new, or the projects changed.
 package fleet
 
 import (
@@ -57,10 +67,10 @@ type Fleet struct {
 	help   ImportHelp
 	data   string
 	// places are where each server runs or ran, by Key; servers are how each one fares, by name
-	places  map[string]*place
-	servers map[string]*standing
-	version int  // grows with each text told, for every file and server
-	stopped bool // the window closed: a server that starts now stops at once
+	places      map[string]*place
+	servers     map[string]*standing
+	toldVersion int  // the version of the last text told, of any file to any server: each text gets the next
+	stopped     bool // the window closed: a server that starts now stops at once
 	// written is what servers wrote in the repositories, and what each project held before
 	written      *serverfiles.Record
 	keys         map[string]string // the Key of the server of each file asked, cached as finding its root reads the disk

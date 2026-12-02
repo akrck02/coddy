@@ -23,8 +23,10 @@ const folderFileLimit = 50000
 // folderBase stands for a plain folder's base, which it lacks, to avoid the no-base error.
 const folderBase = "disk"
 
+// Branch is none: a plain folder has no branches.
 func (*FolderControl) Branch(string) (string, error) { return "", nil }
 
+// DefaultBase is folderBase, a name for the disk, as a plain folder has no history to compare with.
 func (*FolderControl) DefaultBase(string) (string, error) { return folderBase, nil }
 
 // Files are the files under the folder, with slashes, leaving out hidden ones and LeftOut.
@@ -56,6 +58,7 @@ func (control *FolderControl) Files(stop context.Context, folder string) ([]stri
 	return files, err
 }
 
+// Changes are none: with no history, nothing in a plain folder is a change.
 func (*FolderControl) Changes(context.Context, string, versioncontrol.Comparison) ([]versioncontrol.Change, error) {
 	return nil, nil
 }
@@ -65,6 +68,7 @@ func (*FolderControl) ReadAt(folder, _, path string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(folder, filepath.FromSlash(path)))
 }
 
+// Diff is empty, as no file of a plain folder changed.
 func (*FolderControl) Diff(string, versioncontrol.Comparison, versioncontrol.Change) (versioncontrol.FileDiff, error) {
 	return versioncontrol.FileDiff{}, nil
 }

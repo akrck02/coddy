@@ -83,6 +83,7 @@ editor/                        a module of its own: Coddy, built on the sdk
       diff/                    a diff as shown: its rows and folds, its hunks, the gutter's marks
       tree/                    the tree of a project's folders, and the Layout a language gives it
       builds/                  what a project's builds publish and depend on, and a build Reader
+      serverfiles/             the files language servers wrote, told apart from the person's changes
     workspace/                 what is open: folders, projects, their bases, the documents read
     text/                      a file being edited: lines, caret, selection, undo
     format/                    a folder, no package: the formats text is shown in
@@ -90,7 +91,8 @@ editor/                        a module of its own: Coddy, built on the sdk
       highlight/               Chroma's tokens, cut into lines of coloured pieces
       markdown/                a Markdown file read into blocks, for the viewer to lay out
     languageserver/            one language server: how to run it and what to ask it, over jsonrpc
-      fleet/                   the language servers a window runs: start, tell, rest, install
+      fleet/                   the language servers a window runs: start, tell, rest, install, measure
+      datafolder/              a server's data folder: its indexes, its last reading time, kept models
     plugins/                   the plugins installed: their state, their programs, their settings' values
       manifest/                what a plugin.json declares: its program, contributions, settings, requirements
       keyring/                 the secrets plugins keep, in the system's keyring

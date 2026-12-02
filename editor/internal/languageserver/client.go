@@ -12,8 +12,9 @@ import (
 )
 
 // Client is one language server running, started and initialized, and what it was told. It
-// runs the process and speaks the protocol; what the server says of itself is its report, the
-// documents and folders it was told are kept apart, each behind a lock of its own.
+// runs the process and speaks the protocol. What the server says of itself, and the workspace
+// folders it reads, are its report; the documents told to it are kept apart, behind a lock of
+// their own, so sending a file never waits for a progress note.
 type Client struct {
 	Server  Server
 	Root    string // its root, or "" for one per window
@@ -62,7 +63,7 @@ func newClient(server Server, launch Launch) *Client {
 
 // Start runs a server where launch says and initializes it.
 func Start(requestContext context.Context, server Server, launch Launch) (*Client, error) {
-	path, err := Find(server)
+	path, err := findCommand(server)
 	if err != nil {
 		return nil, err
 	}
@@ -171,8 +172,8 @@ func firstOf(root string, folders []string) string {
 	return root
 }
 
-// Find is where a server's command is: on the PATH, or where installers put install.
-func Find(server Server) (string, error) {
+// findCommand is where a server's command is: on the PATH, or where installers put what they install.
+func findCommand(server Server) (string, error) {
 	path, err := install.Find(server.Command)
 	if err != nil {
 		return "", failure.Wrap(ServerNotFound, server.Name, err)
@@ -209,16 +210,17 @@ func (client *Client) readyWithoutWork() {
 	}
 }
 
-// A server that imports builds may get a home of its own for their build tool, so the reader can
-// stop the tool's daemons without touching those of the person's builds or IDE.
-
-// Home is a home of its own for the build tool a server imports with (Gradle's, from language/jvm/gradle).
+// Home is a home of its own for the build tool a server imports with (Gradle's, from
+// language/jvm/gradle), so the reader can stop the tool's daemons without touching those of the
+// person's builds or IDE. The client prepares it as the server starts and stops its daemons as
+// the server stops; the fleet, which gave it, stops them too once an import settles.
 type Home interface {
 	// Prepare makes the home in a server's data folder and gives the environment pointing at it;
 	// nil on failure.
 	Prepare(dataFolder string) []string
 	// StopDaemons stops the home's daemons and tells how many it stopped.
 	StopDaemons(dataFolder string) int
+	// Daemons counts the home's daemons running now.
 	Daemons(dataFolder string) int
 }
 
