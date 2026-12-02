@@ -137,7 +137,9 @@ there only for that card:
 {
   "name": "lighthouse",
   "author": "Someone",
-  "icon": "icon.svg"
+  "icon": "icon.svg",
+  "command": ["lighthouse"],
+  "speaks": "coddy"
 }
 ```
 
@@ -184,6 +186,8 @@ them for it, so the plugin never builds a settings screen of its own.
 ```json
 {
   "name": "github",
+  "command": ["github"],
+  "speaks": "coddy",
   "settings": [
     {
       "id": "pullRequests",
@@ -243,6 +247,7 @@ has the marker (and no `.git`, which git keeps) by asking the plugin.
 {
   "name": "mercurial",
   "command": ["mercurial"],
+  "speaks": "coddy",
   "contributes": { "versionControl": { "name": "Mercurial", "marker": ".hg" } }
 }
 ```
@@ -278,6 +283,7 @@ compares its head against its base, and shows the comments beside their lines.
 {
   "name": "github",
   "command": ["github"],
+  "speaks": "coddy",
   "contributes": { "reviewSource": { "name": "GitHub" } }
 }
 ```
