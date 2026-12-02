@@ -49,41 +49,25 @@ func (application *Window) OpenFileAt(reference workspace.FileReference, line in
 
 // stepChangedFile opens the next (or previous) changed file of the whole development.
 func (application *Window) stepChangedFile(step int) {
-	var order []workspace.FileReference
-	for _, reference := range application.changedOrder {
-		if application.Shows(reference) && !application.sidebar.LeavesOut(application.workspace.Projects[reference.Project], reference.Path) {
-			order = append(order, reference)
-		}
+	kept := func(reference workspace.FileReference) bool {
+		return application.Shows(reference) && !application.sidebar.LeavesOut(application.workspace.Projects[reference.Project], reference.Path)
 	}
-	if len(order) == 0 {
+	next, found := application.files.nextChanged(application.viewer.Reference, application.viewer.IsOpen(), step, kept)
+	if !found {
 		return
 	}
-	current := -1
-	for index, reference := range order {
-		if reference == application.viewer.Reference && application.viewer.IsOpen() {
-			current = index
-			break
-		}
-	}
-	next := current + step
-	if current < 0 && step < 0 {
-		next = len(order) - 1
-	}
-	next = (next + len(order)) % len(order)
-	application.OpenFile(order[next])
-	application.sidebar.RevealFile(application, order[next])
+	application.OpenFile(next)
+	application.sidebar.RevealFile(application, next)
 }
 
 // openByLabel opens a file named as "project/path/in/it", once the projects have been read.
 func (application *Window) openByLabel(label string) {
-	for _, candidate := range application.candidates {
-		if candidate.Label == label {
-			reference := workspace.FileReference{Project: candidate.Project, Path: candidate.Path}
-			application.OpenFile(reference)
-			application.sidebar.RevealFile(application, reference)
-			application.focus = viewerPane
-			return
-		}
+	reference, found := application.files.byLabel(label)
+	if !found {
+		application.toast.Say("No file " + label + " in the projects open")
+		return
 	}
-	application.toast.Say("No file " + label + " in the projects open")
+	application.OpenFile(reference)
+	application.sidebar.RevealFile(application, reference)
+	application.focus = viewerPane
 }

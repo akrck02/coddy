@@ -132,7 +132,7 @@ func (application *Window) ModalOpen() bool {
 
 // buildStatusBar says where the development stands, with the facts of this frame.
 func (application *Window) buildStatusBar(context *ui.Context) {
-	facts := statusbar.Facts{Loading: application.workspace.Reading(), ChangedFiles: len(application.changedOrder),
+	facts := statusbar.Facts{Loading: application.workspace.Reading(), ChangedFiles: len(application.files.changed),
 		ChangedProjects: projectsWithChanges(application.workspace.Projects), Projects: len(application.workspace.Projects),
 		CommitsOnly: !application.workspace.WorkingTree, ReadOnly: application.settings.ReadOnly}
 	facts.Progress = application.progress()

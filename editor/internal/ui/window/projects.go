@@ -7,7 +7,6 @@ import (
 
 	"github.com/akrck02/coddy/editor/internal/plugins"
 	"github.com/akrck02/coddy/editor/internal/project"
-	"github.com/akrck02/coddy/editor/internal/project/tree"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 )
@@ -74,23 +73,7 @@ func (application *Window) reload(index int) {
 // changed files and the sidebar's rows.
 func (application *Window) projectsChanged() {
 	application.servers.ProjectsChanged()
-	application.candidates = application.candidates[:0]
-	application.changedOrder = application.changedOrder[:0]
-	for index, project := range application.workspace.Projects {
-		if application.Hidden(project) {
-			continue
-		}
-		for _, path := range project.Files {
-			_, changed := project.ChangeOf(path)
-			application.candidates = append(application.candidates, finder.Candidate{
-				Project: index, Path: path, Label: project.Name + "/" + path, Changed: changed,
-			})
-		}
-		tree := tree.Build(project.ChangedPaths(), nil)
-		tree.Walk(func(path string) {
-			application.changedOrder = append(application.changedOrder, workspace.FileReference{Project: index, Path: path})
-		})
-	}
+	application.files.relist(application.workspace.Projects, application.Hidden)
 	application.finder.Stale = true
 	application.sidebar.Invalidate()
 	application.folder.Shown = application.folder.Shown && application.folder.Project < len(application.workspace.Projects)

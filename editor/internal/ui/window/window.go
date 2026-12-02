@@ -138,10 +138,10 @@ const (
 type Window struct {
 	settings Settings
 	// workspace is what is open: the folders, their projects and bases, the documents read
-	workspace    workspace.Workspace
-	candidates   []finder.Candidate
-	changedOrder []workspace.FileReference
-	work         *work.Queue
+	workspace workspace.Workspace
+	// files are the files the finder can open and the changed ones, in the sidebar's order
+	files listing
+	work  *work.Queue
 	// pluginMenu is what plugins add to the menu: their actions, and the pull requests to review
 	pluginMenu pluginmenu.Menu
 

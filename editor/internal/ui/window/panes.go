@@ -24,7 +24,7 @@ var (
 func (application *Window) FocusViewer() { application.focus = viewerPane }
 
 // Candidates are every file the finder can find by name.
-func (application *Window) Candidates() []finder.Candidate { return application.candidates }
+func (application *Window) Candidates() []finder.Candidate { return application.files.candidates }
 
 // Searchable tells whether the finder's content search looks in a project.
 func (application *Window) Searchable(index int) bool {
@@ -81,7 +81,7 @@ func (application *Window) ListEveryFile() {
 }
 
 // ChangedFiles are the files the development changed, in the order n goes through them.
-func (application *Window) ChangedFiles() []workspace.FileReference { return application.changedOrder }
+func (application *Window) ChangedFiles() []workspace.FileReference { return application.files.changed }
 
 // Reveal opens a file and shows it in the sidebar.
 func (application *Window) Reveal(file workspace.FileReference) {
