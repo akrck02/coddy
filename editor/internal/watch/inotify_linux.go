@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -17,6 +19,11 @@ const heard = syscall.IN_CREATE | syscall.IN_DELETE | syscall.IN_MOVED_FROM | sy
 
 // tellEvery is how often gathered changes are checked against the burst rule while there are any.
 const tellEvery = quietTime / 4
+
+// newFolderGrace is how long a folder the watcher added itself outlives a Watch that leaves it
+// out: a list read before the folder was made cannot hold it, and must not take its watch away
+// before the reading that follows its batch has listed it, or left it out as ignored.
+const newFolderGrace = 10 * time.Second
 
 // eventsBufferSize holds many events per read: a checkout brings thousands at once.
 const eventsBufferSize = 64 * 1024
@@ -33,11 +40,14 @@ type inotify struct {
 	gathered burst
 	fallback *Poll    // polls the folders inotify could not watch, nil until one could not
 	polled   []string // the folders the fallback polls
-	changed  chan Batch
-	nudge    chan struct{}
-	stop     chan struct{}
-	once     sync.Once
-	done     sync.WaitGroup
+	// added are the folders the watcher added itself, as they were made, by when
+	added   map[string]time.Time
+	clock   func() time.Time // time.Now; tests move it on
+	changed chan Batch
+	nudge   chan struct{}
+	stop    chan struct{}
+	once    sync.Once
+	done    sync.WaitGroup
 	// addWatch is syscall.InotifyAddWatch; tests replace it to run out of watches
 	addWatch func(instance int, path string, mask uint32) (int, error)
 }
@@ -58,7 +68,7 @@ func newInotify() (*inotify, error) {
 		return nil, err
 	}
 	watcher := &inotify{events: os.NewFile(uintptr(instance), "inotify"), byWatch: map[int32]string{},
-		byFolder: map[string]int32{}, changed: make(chan Batch, 1), nudge: make(chan struct{}, 1),
+		byFolder: map[string]int32{}, added: map[string]time.Time{}, clock: time.Now, changed: make(chan Batch, 1), nudge: make(chan struct{}, 1),
 		stop: make(chan struct{}), addWatch: syscall.InotifyAddWatch}
 	watcher.done.Add(2)
 	go watcher.read()
@@ -66,16 +76,19 @@ func newInotify() (*inotify, error) {
 	return watcher, nil
 }
 
-// Watch watches these folders and forgets the others, the folders it added itself included.
+// Watch watches these folders and forgets the others. A folder the watcher added itself as it was
+// made is forgotten only once it is older than newFolderGrace, as the list may predate it.
 func (watcher *inotify) Watch(folders []string) error {
 	watcher.lock.Lock()
 	defer watcher.lock.Unlock()
 	wanted := make(map[string]bool, len(folders))
 	for _, folder := range folders {
 		wanted[folder] = true
+		delete(watcher.added, folder) // listed: the caller's now
 	}
+	now := watcher.clock()
 	for folder, watch := range watcher.byFolder {
-		if !wanted[folder] {
+		if made, added := watcher.added[folder]; !wanted[folder] && (!added || now.Sub(made) >= newFolderGrace) {
 			watcher.forget(folder, watch)
 		}
 	}
@@ -108,6 +121,7 @@ func (watcher *inotify) add(folder string) bool {
 func (watcher *inotify) forget(folder string, watch int32) {
 	delete(watcher.byFolder, folder)
 	delete(watcher.byWatch, watch)
+	delete(watcher.added, folder)
 	// a folder removed lost its watch already, and an error here says only that
 	_, _ = syscall.InotifyRmWatch(int(watcher.events.Fd()), uint32(watch))
 }
@@ -181,22 +195,59 @@ func (watcher *inotify) handle(events []byte, now time.Time) {
 			continue // a watch forgotten while its events were on their way
 		}
 		if mask&syscall.IN_IGNORED != 0 {
-			delete(watcher.byWatch, watch) // the folder was removed: its watch went with it
-			delete(watcher.byFolder, folder)
+			watcher.dropRemoved(folder, watch)
 			continue
 		}
 		watcher.gathered.add(folder, now)
-		if mask&syscall.IN_ISDIR != 0 && mask&(syscall.IN_CREATE|syscall.IN_MOVED_TO) != 0 {
+		if mask&syscall.IN_ISDIR == 0 {
+			continue
+		}
+		if mask&syscall.IN_MOVED_FROM != 0 {
+			watcher.forgetTree(filepath.Join(folder, name))
+		}
+		if mask&(syscall.IN_CREATE|syscall.IN_MOVED_TO) != 0 {
 			watcher.addTree(filepath.Join(folder, name), now)
 		}
+	}
+}
+
+// dropRemoved forgets the watch of a folder removed, which the kernel ended. Its name may be
+// watched again already, by a folder made in its place: that watch stays.
+func (watcher *inotify) dropRemoved(folder string, watch int32) {
+	delete(watcher.byWatch, watch)
+	if watcher.byFolder[folder] == watch {
+		delete(watcher.byFolder, folder)
+		delete(watcher.added, folder)
+	}
+}
+
+// forgetTree forgets a folder moved away, and the folders inside it. Their watches follow the
+// folders, not their names, so a folder made later under one of those names would otherwise be
+// taken for one watched; where they moved to is watched again as a folder made there.
+func (watcher *inotify) forgetTree(moved string) {
+	inside := moved + string(filepath.Separator)
+	for folder, watch := range watcher.byFolder {
+		if folder == moved || strings.HasPrefix(folder, inside) {
+			watcher.forget(folder, watch)
+		}
+	}
+	polled := slices.DeleteFunc(slices.Clone(watcher.polled), func(folder string) bool {
+		return folder == moved || strings.HasPrefix(folder, inside)
+	})
+	if len(polled) != len(watcher.polled) {
+		_ = watcher.poll(polled) // a poll's Watch never fails
 	}
 }
 
 // addTree watches a folder just created and the folders inside it, and gathers each: what was
 // written in them before their watch is read once, by whoever reads the batch.
 func (watcher *inotify) addTree(folder string, now time.Time) {
+	_, before := watcher.byFolder[folder]
 	if !watcher.add(folder) {
 		_ = watcher.poll(append(watcher.polled, folder)) // a poll's Watch never fails
+	}
+	if _, watched := watcher.byFolder[folder]; watched && !before {
+		watcher.added[folder] = now
 	}
 	watcher.gathered.add(folder, now)
 	entries, err := os.ReadDir(folder)

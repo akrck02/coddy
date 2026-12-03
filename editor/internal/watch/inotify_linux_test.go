@@ -183,3 +183,85 @@ func makeTree(test testing.TB, folderCount, filesPerFolder int) []string {
 	}
 	return folders
 }
+
+// A folder moved in from outside is watched as one made there, with the folders inside it.
+func TestAFolderMovedInIsWatchedWithItsFolders(test *testing.T) {
+	root, outside := test.TempDir(), test.TempDir()
+	inner := filepath.Join(outside, "drafts", "brass")
+	if err := os.MkdirAll(inner, 0o755); err != nil {
+		test.Fatal(err)
+	}
+	watcher := startInotify(test)
+	if err := watcher.Watch([]string{root}); err != nil {
+		test.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(outside, "drafts"), filepath.Join(root, "drafts")); err != nil {
+		test.Fatal(err)
+	}
+	movedInner := filepath.Join(root, "drafts", "brass")
+	waitForFolder(test, watcher, movedInner)
+	write(test, filepath.Join(movedInner, "lamp.go"))
+	waitForFolder(test, watcher, movedInner)
+}
+
+// A folder moved away is forgotten under its old name, the folders inside it too, and watched
+// under its new one.
+func TestAFolderMovedAwayIsForgottenUnderItsOldName(test *testing.T) {
+	root := test.TempDir()
+	drafts := filepath.Join(root, "drafts")
+	if err := os.MkdirAll(filepath.Join(drafts, "brass"), 0o755); err != nil {
+		test.Fatal(err)
+	}
+	watcher := startInotify(test)
+	if err := watcher.Watch([]string{root, drafts, filepath.Join(drafts, "brass")}); err != nil {
+		test.Fatal(err)
+	}
+	notes := filepath.Join(root, "notes")
+	if err := os.Rename(drafts, notes); err != nil {
+		test.Fatal(err)
+	}
+	waitForFolder(test, watcher, root)
+	watcher.lock.Lock()
+	defer watcher.lock.Unlock()
+	for _, folder := range []string{drafts, filepath.Join(drafts, "brass")} {
+		if _, kept := watcher.byFolder[folder]; kept {
+			test.Errorf("%s is still watched after it moved away", folder)
+		}
+	}
+	for _, folder := range []string{notes, filepath.Join(notes, "brass")} {
+		if _, watched := watcher.byFolder[folder]; !watched {
+			test.Errorf("%s is not watched after the folder moved there", folder)
+		}
+	}
+}
+
+// A list read before a folder was made cannot name it: a Watch with that list keeps the folder's
+// watch, until it is older than newFolderGrace and a list has had time to leave it out on purpose.
+func TestAWatchWithAnOlderListKeepsAFolderJustMade(test *testing.T) {
+	root := test.TempDir()
+	watcher := startInotify(test)
+	if err := watcher.Watch([]string{root}); err != nil {
+		test.Fatal(err)
+	}
+	drafts := filepath.Join(root, "drafts")
+	if err := os.Mkdir(drafts, 0o755); err != nil {
+		test.Fatal(err)
+	}
+	waitForFolder(test, watcher, drafts)
+	if err := watcher.Watch([]string{root}); err != nil {
+		test.Fatal(err)
+	}
+	write(test, filepath.Join(drafts, "lamp.go"))
+	waitForFolder(test, watcher, drafts)
+	watcher.lock.Lock()
+	watcher.clock = func() time.Time { return time.Now().Add(newFolderGrace) }
+	watcher.lock.Unlock()
+	if err := watcher.Watch([]string{root}); err != nil {
+		test.Fatal(err)
+	}
+	watcher.lock.Lock()
+	defer watcher.lock.Unlock()
+	if _, kept := watcher.byFolder[drafts]; kept {
+		test.Errorf("%s is still watched past newFolderGrace, left out of the list", drafts)
+	}
+}
