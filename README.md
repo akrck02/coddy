@@ -9,6 +9,7 @@ Open a folder of projects, see which ones a development changed against their ba
 read each changed file's diff without leaving the keyboard. Fix what you find as you read, follow
 names across repositories with their language servers, or lock it and only read.
 
+[![Test](https://github.com/akrck02/coddy/actions/workflows/test.yaml/badge.svg)](https://github.com/akrck02/coddy/actions/workflows/test.yaml)
 [![Go](https://img.shields.io/github/go-mod/go-version/akrck02/coddy)](editor/go.mod)
 ![Platforms](https://img.shields.io/badge/runs%20on-macOS%20%7C%20Linux-informational)
 ![Status](https://img.shields.io/badge/status-experiment-orange)

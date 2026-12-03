@@ -1,0 +1,37 @@
+# Checks every push and pull request: the formatter, the linter and the tests of each module.
+name: Test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [editor, sdk, plugins]
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    env:
+      # Tests make commits in temporary repositories; this names their author without a git config.
+      GIT_AUTHOR_NAME: Test
+      GIT_AUTHOR_EMAIL: test@example.com
+      GIT_COMMITTER_NAME: Test
+      GIT_COMMITTER_EMAIL: test@example.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ matrix.module }}/go.mod
+          cache-dependency-path: ${{ matrix.module }}/go.sum
+      - name: OpenGL's, X11's and Wayland's headers, which the window builds against, and a virtual display
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev xvfb
+      - name: Formatted
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: xvfb-run -a go test ./...
