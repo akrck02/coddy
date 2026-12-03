@@ -99,7 +99,7 @@ editor/                        a module of its own: Coddy, built on the sdk
     install/                   finding the programs Coddy runs, and installing a missing one
     machine/                   what the computer has to give: room on a disk, a folder's size, a process's memory
     work/                      background jobs, and what they give back to the frame
-    watch/                     which folders changed on disk, one quiet burst at a time
+    watch/                     which folders changed on disk: inotify on Linux, else polling, one quiet burst at a time
     versioncontrol/            what Coddy asks of a version control, its powers, and a search without one
       git/                     the built-in one: the read-only git commands
     language/                  what Coddy knows of each language: names, extensions, server, icon, fences
