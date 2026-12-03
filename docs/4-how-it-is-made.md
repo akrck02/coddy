@@ -265,10 +265,13 @@ projects to read again (`window/watching.go`):
 - **Folders belong to the projects that asked for them.** A project watches each folder holding a
   file it lists and every folder above it up to its root (Java's `src/main/java/com/` holds only
   folders, yet a package made there must be heard), the folders git neither tracks nor ignores
-  with those inside them (`FolderLister`: `ls-files --others --exclude-standard --directory`, so a
-  folder just made is heard even empty), and its version control's state folders. A folder git
-  ignores, as a build's `out/`, is never watched, so a build writing there reads nothing. For git these come from `rev-parse --git-dir
-  --git-common-dir`: a worktree's own folder (`HEAD`, `index`) and the common one, with its refs.
+  with those inside them (`FolderLister`, so a folder just made is heard even empty), and its
+  version control's state folders. Git lists the untracked folders with `ls-files --others
+  --exclude-standard --directory`, which gives only the top of each, then its ignored folders
+  inside those (`--ignored`), which the walk down them skips: a `.gitignore` inside an untracked
+  folder counts too. A folder git ignores, as a build's `out/` or a `node_modules`, is never
+  walked nor watched, so a build writing there reads nothing. The state folders come from
+  `rev-parse --git-dir --git-common-dir`: a worktree's own folder (`HEAD`, `index`) and the common one, with its refs.
   A commit in a worktree moves a ref in the common folder, so every checkout of it reads again.
 - **A reading that began after the batch's last change has seen it**, so the batch is dropped:
   saving reads its project, and the save's own change, heard a moment later, is older than that

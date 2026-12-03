@@ -2,7 +2,6 @@ package window
 
 import (
 	"context"
-	"io/fs"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -207,9 +206,8 @@ func (opened *projects) watchAll() {
 
 // watchedFolders are the tree folders to watch of a project read: every folder holding a listed
 // file and each one above it up to the root, as a folder holding only folders hears a new one
-// made in it; and the folders its version control neither tracks nor ignores (untracked), with
-// those inside them, as a folder just made lists no file yet. A folder ignored, as a build's
-// output, is never watched.
+// made in it; and the folders its version control neither tracks nor ignores (untracked), as a
+// folder just made lists no file yet. A folder ignored, as a build's output, is never watched.
 func watchedFolders(read *project.Project, untracked []string) map[string]bool {
 	folders := map[string]bool{read.Path: true}
 	addWithParents := func(folder string) {
@@ -221,15 +219,7 @@ func watchedFolders(read *project.Project, untracked []string) map[string]bool {
 		addWithParents(filepath.Dir(filepath.Join(read.Path, filepath.FromSlash(file))))
 	}
 	for _, folder := range untracked {
-		top := filepath.Join(read.Path, filepath.FromSlash(folder))
-		addWithParents(filepath.Dir(top))
-		// a folder that cannot be read is left out: the folder above it tells of its change
-		_ = filepath.WalkDir(top, func(path string, entry fs.DirEntry, err error) error {
-			if err == nil && entry.IsDir() {
-				folders[path] = true
-			}
-			return nil
-		})
+		addWithParents(filepath.Join(read.Path, filepath.FromSlash(folder)))
 	}
 	return folders
 }

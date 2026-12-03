@@ -60,7 +60,8 @@ type Fetcher interface {
 // FolderLister is a version control that tells the folders it neither tracks nor ignores, as a
 // folder just made, even empty: the files it lists tell every other folder worth watching.
 type FolderLister interface {
-	// UntrackedFolders are those folders, as slash paths in folder, each without the ones inside it.
+	// UntrackedFolders are those folders, as slash paths in folder, every one: those inside one
+	// too, but never one it ignores nor any inside that.
 	UntrackedFolders(stop context.Context, folder string) ([]string, error)
 }
 

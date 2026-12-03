@@ -57,8 +57,8 @@ func TestABatchReadsAgainOnlyTheProjectsItChanged(test *testing.T) {
 }
 
 // A folder holding only folders, as Java's packages, is watched, so a package made in it is
-// heard; a folder git neither tracks nor ignores is watched with those inside it, even empty; a
-// folder git ignores, as a build's output, is not, nor anything inside it.
+// heard; a folder git neither tracks nor ignores is watched, even empty; a folder git ignores, as
+// a build's output, is not, nor anything inside it.
 func TestTheFoldersWatchedAreThoseOfTheListedFilesUpToTheRootAndTheUntrackedOnes(test *testing.T) {
 	root := test.TempDir()
 	for _, folder := range []string{"src/main/java/com/lamp", "src/drafts/deep", "out/classes/lamp"} {
@@ -67,7 +67,7 @@ func TestTheFoldersWatchedAreThoseOfTheListedFilesUpToTheRootAndTheUntrackedOnes
 		}
 	}
 	read := &project.Project{Path: root, Files: []string{"src/main/java/com/lamp/Lamp.java"}}
-	folders := watchedFolders(read, []string{"src/drafts"})
+	folders := watchedFolders(read, []string{"src/drafts", "src/drafts/deep"})
 	for _, wanted := range []string{"", "src", "src/main", "src/main/java", "src/main/java/com", "src/main/java/com/lamp", "src/drafts", "src/drafts/deep"} {
 		if !folders[filepath.Join(root, wanted)] {
 			test.Errorf("%q is not watched", wanted)

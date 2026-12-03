@@ -65,19 +65,22 @@ func realPath(test *testing.T, path string) string {
 	return real
 }
 
-// The folders git neither tracks nor ignores are listed, an empty one too, and an ignored one is not.
+// The folders git neither tracks nor ignores are listed, those inside them and empty ones too; an
+// ignored one is not, nor one a .gitignore inside an untracked folder leaves out.
 func TestTheUntrackedFoldersLeaveTheIgnoredOnesOut(test *testing.T) {
 	repository := gitRepository(test)
-	for _, folder := range []string{"drafts/deep", "out/classes"} {
+	for _, folder := range []string{"drafts/deep", "out/classes", "tools/src", "tools/out/classes", "tools/node_modules/pkg"} {
 		if err := os.MkdirAll(filepath.Join(repository, folder), 0o755); err != nil {
 			test.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(repository, ".gitignore"), []byte("out/\n"), 0o644); err != nil {
-		test.Fatal(err)
+	for path, text := range map[string]string{".gitignore": "out/\n", "tools/.gitignore": "build/\nnode_modules/\n", "tools/node_modules/pkg/index.js": "x\n"} {
+		if err := os.WriteFile(filepath.Join(repository, path), []byte(text), 0o644); err != nil {
+			test.Fatal(err)
+		}
 	}
 	folders, err := Control.UntrackedFolders(context.Background(), repository)
-	if err != nil || !slices.Equal(folders, []string{"drafts"}) {
-		test.Errorf("the untracked folders are %v, %v; want only drafts", folders, err)
+	if want := []string{"drafts", "drafts/deep", "tools", "tools/src"}; err != nil || !slices.Equal(folders, want) {
+		test.Errorf("the untracked folders are %v, %v; want %v", folders, err, want)
 	}
 }

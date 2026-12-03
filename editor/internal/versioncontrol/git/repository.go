@@ -2,6 +2,8 @@ package git
 
 import (
 	"context"
+	"io/fs"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -85,9 +87,39 @@ func (control) Files(stop context.Context, repository string) ([]string, error) 
 	return append(files, splitNull(untracked)...), nil
 }
 
-// UntrackedFolders are the folders git neither tracks nor ignores, empty ones included.
+// UntrackedFolders are the folders git neither tracks nor ignores, empty ones included, and every
+// folder inside them but those it ignores, as a .gitignore inside one may.
 func (control) UntrackedFolders(stop context.Context, repository string) ([]string, error) {
-	output, err := runStoppable(stop, repository, "ls-files", "-z", "--others", "--exclude-standard", "--directory")
+	tops, err := listedFolders(stop, repository, "--exclude-standard")
+	if err != nil || len(tops) == 0 {
+		return nil, err
+	}
+	ignored, err := listedFolders(stop, repository, append([]string{"--ignored", "--exclude-standard", "--"}, tops...)...)
+	if err != nil {
+		return nil, err
+	}
+	var folders []string
+	for _, top := range tops {
+		// a folder that cannot be read is left out: the folder above it tells of its change
+		_ = filepath.WalkDir(filepath.Join(repository, filepath.FromSlash(top)), func(path string, entry fs.DirEntry, err error) error {
+			if err != nil || !entry.IsDir() {
+				return nil
+			}
+			folder, _ := filepath.Rel(repository, path)
+			if folder = filepath.ToSlash(folder); slices.Contains(ignored, folder) || entry.Name() == Marker {
+				return filepath.SkipDir
+			}
+			folders = append(folders, folder)
+			return nil
+		})
+	}
+	return folders, nil
+}
+
+// listedFolders are the folders git lists among the files it does not track, as ls-files
+// --directory gives them: each without the ones inside it, as a slash path with no slash after.
+func listedFolders(stop context.Context, repository string, options ...string) ([]string, error) {
+	output, err := runStoppable(stop, repository, append([]string{"ls-files", "-z", "--others", "--directory"}, options...)...)
 	if err != nil {
 		return nil, err
 	}
