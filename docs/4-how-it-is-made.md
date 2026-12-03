@@ -264,8 +264,10 @@ projects to read again (`window/watching.go`):
 
 - **Folders belong to the projects that asked for them.** A project watches each folder holding a
   file it lists and every folder above it up to its root (Java's `src/main/java/com/` holds only
-  folders, yet a package made there must be heard), the folders made since that hold no file yet,
-  and its version control's state folders. For git these come from `rev-parse --git-dir
+  folders, yet a package made there must be heard), the folders git neither tracks nor ignores
+  with those inside them (`FolderLister`: `ls-files --others --exclude-standard --directory`, so a
+  folder just made is heard even empty), and its version control's state folders. A folder git
+  ignores, as a build's `out/`, is never watched, so a build writing there reads nothing. For git these come from `rev-parse --git-dir
   --git-common-dir`: a worktree's own folder (`HEAD`, `index`) and the common one, with its refs.
   A commit in a worktree moves a ref in the common folder, so every checkout of it reads again.
 - **A reading that began after the batch's last change has seen it**, so the batch is dropped:
@@ -305,7 +307,8 @@ in: no program between, the same speed. Only `plugins` imports it, and a test ke
 Why so few questions? A contract asks only what every version control can give. Git gives more:
 the commits ahead (`History`), the lines each file adds and removes (`Counter`), a content id that
 marks a reviewed file (`Fingerprinter`), a fast search (`Searcher`), a pull request fetched without
-checking it out (`Fetcher`), and the folders where it keeps its state (`StateStamper`, below). Each is an interface of its own, and the code that wants one checks
+checking it out (`Fetcher`), the folders it neither tracks nor ignores (`FolderLister`) and
+those where it keeps its state (`StateStamper`, both below). Each is an interface of its own, and the code that wants one checks
 for it and does without: a plugin's project has no counts, and a plain folder's search reads its
 files one by one (`versioncontrol.Search`), skipping binary files and those over a megabyte.
 

@@ -85,6 +85,21 @@ func (control) Files(stop context.Context, repository string) ([]string, error) 
 	return append(files, splitNull(untracked)...), nil
 }
 
+// UntrackedFolders are the folders git neither tracks nor ignores, empty ones included.
+func (control) UntrackedFolders(stop context.Context, repository string) ([]string, error) {
+	output, err := runStoppable(stop, repository, "ls-files", "-z", "--others", "--exclude-standard", "--directory")
+	if err != nil {
+		return nil, err
+	}
+	var folders []string
+	for _, path := range splitNull(output) {
+		if folder, isFolder := strings.CutSuffix(path, "/"); isFolder {
+			folders = append(folders, folder)
+		}
+	}
+	return folders, nil
+}
+
 // ReadAt reads a file as it was in a commit.
 func (control) ReadAt(repository, revision, path string) ([]byte, error) {
 	return run(repository, "cat-file", "blob", revision+":"+path)

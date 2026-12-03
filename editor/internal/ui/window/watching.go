@@ -2,8 +2,8 @@ package window
 
 import (
 	"context"
+	"io/fs"
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -21,17 +21,17 @@ type watching struct {
 	watcher watch.Watcher // nil watches nothing
 	// folders are the tree folders watched of each project, by its path; a map is replaced, never changed
 	folders map[string]map[string]bool
-	// heard are the folders batches named in each project since it was last read, by its path
-	heard map[string][]string
 	// reading is when the reading under way of each project began, by its path
 	reading map[string]time.Time
 	// held are the batches that wait for a project's reading under way, which began before them
 	held map[string]watch.Batch
 
-	// wanted is the last list of folders asked for; signal wakes the goroutine that watches them
+	// wanted is the last list of folders asked for; signal wakes the goroutine that watches them,
+	// until closed
 	lock   sync.Mutex
 	wanted []string
 	signal chan struct{}
+	closed bool
 }
 
 // watchedProject is what whatChanged knows of a project.
@@ -71,7 +71,7 @@ func whatChanged(projects []watchedProject, batch watch.Batch, stampNow func(ind
 // listen starts hearing the watcher's batches, and watching the folders asked for.
 func (opened *projects) listen() {
 	watched := &opened.watching
-	watched.folders, watched.heard = map[string]map[string]bool{}, map[string][]string{}
+	watched.folders = map[string]map[string]bool{}
 	watched.reading, watched.held = map[string]time.Time{}, map[string]watch.Batch{}
 	watched.signal = make(chan struct{}, 1)
 	go func() {
@@ -98,7 +98,12 @@ func (opened *projects) stopWatching() {
 	}
 	// a watcher that fails to close has nothing left to tell: the window is gone
 	_ = opened.watching.watcher.Close()
-	close(opened.watching.signal)
+	opened.watching.lock.Lock()
+	defer opened.watching.lock.Unlock()
+	if !opened.watching.closed {
+		opened.watching.closed = true
+		close(opened.watching.signal)
+	}
 }
 
 // changedOnDisk reads again the projects a batch changed, off the interface's goroutine as reading
@@ -108,7 +113,6 @@ func (opened *projects) changedOnDisk(batch watch.Batch) {
 	watched := make([]watchedProject, len(projects))
 	for index, read := range projects {
 		watched[index] = opened.watchedProject(read)
-		opened.noteHeard(read, batch.Folders)
 	}
 	opened.work.Run("", func(context.Context) func() {
 		refresh, wait := whatChanged(watched, batch, func(index int) string { return stampNow(projects[index]) })
@@ -145,16 +149,6 @@ func stampNow(read *project.Project) string {
 	return stamp
 }
 
-// noteHeard keeps the folders a batch named inside a project, but for its state's, so its next
-// reading looks in them for new folders to watch.
-func (opened *projects) noteHeard(read *project.Project, folders []string) {
-	for _, folder := range folders {
-		if inside(read.Path, folder) && !slices.Contains(read.StateFolders, folder) {
-			opened.watching.heard[read.Path] = append(opened.watching.heard[read.Path], folder)
-		}
-	}
-}
-
 // hold keeps a batch for a project until its reading under way arrives, merged with any kept;
 // once arrived already, it hears the batch again.
 func (opened *projects) hold(path string, batch watch.Batch) {
@@ -170,24 +164,19 @@ func (opened *projects) hold(path string, batch watch.Batch) {
 	opened.watching.held[path] = batch
 }
 
-// began notes that a project's reading began now, and gives what its reading looks in for the
-// folders to keep watching: the ones watched, and those heard since.
-func (opened *projects) began(path string) (watched map[string]bool, heard []string) {
-	if opened.watching.watcher == nil {
-		return nil, nil
+// began notes that a project's reading began now.
+func (opened *projects) began(path string) {
+	if opened.watching.watcher != nil {
+		opened.watching.reading[path] = time.Now()
 	}
-	opened.watching.reading[path] = time.Now()
-	return opened.watching.folders[path], slices.Clone(opened.watching.heard[path])
 }
 
-// arrived watches a project's folders once its reading arrived, forgets the folders heard it
-// looked in, and hears the batch held for it.
-func (opened *projects) arrived(loaded *project.Project, folders map[string]bool, looked int) {
+// arrived watches a project's folders once its reading arrived, and hears the batch held for it.
+func (opened *projects) arrived(loaded *project.Project, folders map[string]bool) {
 	if opened.watching.watcher == nil {
 		return
 	}
 	delete(opened.watching.reading, loaded.Path)
-	opened.watching.heard[loaded.Path] = opened.watching.heard[loaded.Path][looked:]
 	opened.watching.folders[loaded.Path] = folders
 	opened.watchAll()
 	if held, found := opened.watching.held[loaded.Path]; found {
@@ -205,8 +194,11 @@ func (opened *projects) watchAll() {
 	slices.Sort(folders)
 	watched := &opened.watching
 	watched.lock.Lock()
+	defer watched.lock.Unlock()
+	if watched.closed {
+		return // a reading arrived after the window closed: nothing is watched any more
+	}
 	watched.wanted = slices.Compact(folders)
-	watched.lock.Unlock()
 	select {
 	case watched.signal <- struct{}{}:
 	default: // the goroutine is already woken, and reads the latest list
@@ -215,49 +207,42 @@ func (opened *projects) watchAll() {
 
 // watchedFolders are the tree folders to watch of a project read: every folder holding a listed
 // file and each one above it up to the root, as a folder holding only folders hears a new one
-// made in it; and the folders not listed that hold no file, as a folder made empty lists
-// nothing yet: those watched before, and those inside the folders heard. A folder holding a
-// file not listed is ignored, as a build's output.
-func watchedFolders(read *project.Project, before map[string]bool, heard []string) map[string]bool {
+// made in it; and the folders its version control neither tracks nor ignores (untracked), with
+// those inside them, as a folder just made lists no file yet. A folder ignored, as a build's
+// output, is never watched.
+func watchedFolders(read *project.Project, untracked []string) map[string]bool {
 	folders := map[string]bool{read.Path: true}
-	for _, file := range read.Files {
-		for folder := filepath.Dir(filepath.Join(read.Path, filepath.FromSlash(file))); !folders[folder]; folder = filepath.Dir(folder) {
+	addWithParents := func(folder string) {
+		for ; !folders[folder] && inside(read.Path, folder); folder = filepath.Dir(folder) {
 			folders[folder] = true
 		}
 	}
-	for folder := range before {
-		if !folders[folder] {
-			addEmptyFolders(folders, folder)
-		}
+	for _, file := range read.Files {
+		addWithParents(filepath.Dir(filepath.Join(read.Path, filepath.FromSlash(file))))
 	}
-	for _, folder := range heard {
-		if inside(read.Path, folder) && !slices.Contains(read.StateFolders, folder) {
-			addEmptyFolders(folders, folder)
-		}
+	for _, folder := range untracked {
+		top := filepath.Join(read.Path, filepath.FromSlash(folder))
+		addWithParents(filepath.Dir(top))
+		// a folder that cannot be read is left out: the folder above it tells of its change
+		_ = filepath.WalkDir(top, func(path string, entry fs.DirEntry, err error) error {
+			if err == nil && entry.IsDir() {
+				folders[path] = true
+			}
+			return nil
+		})
 	}
 	return folders
 }
 
-// addEmptyFolders adds a folder that holds no file, unless it is listed, then looks the same way
-// into each folder inside it not listed. A folder holding a file not listed is left out whole.
-func addEmptyFolders(folders map[string]bool, folder string) {
-	entries, err := os.ReadDir(folder)
-	if err != nil {
-		return // gone since: the folder above it tells
+// untrackedFolders are the folders a project's version control neither tracks nor ignores; none
+// without the power, or when it cannot tell, as the files listed still give every other folder.
+func untrackedFolders(stop context.Context, read *project.Project) []string {
+	lister, found := read.Control.(versioncontrol.FolderLister)
+	if !found {
+		return nil
 	}
-	if !folders[folder] {
-		for _, entry := range entries {
-			if !entry.IsDir() {
-				return
-			}
-		}
-		folders[folder] = true
-	}
-	for _, entry := range entries {
-		if inner := filepath.Join(folder, entry.Name()); entry.IsDir() && !folders[inner] {
-			addEmptyFolders(folders, inner)
-		}
-	}
+	folders, _ := lister.UntrackedFolders(stop, read.Path) // nil on failure: see above
+	return folders
 }
 
 // inside tells whether a folder is a root or inside it.

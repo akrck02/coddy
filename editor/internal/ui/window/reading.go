@@ -83,7 +83,7 @@ func (opened *projects) read(index int, settle func()) {
 	path := opened.workspace.Projects[index].Path
 	options := opened.workspace.LoadOptions(path)
 	written := opened.serversWrote
-	watched, heard := opened.began(path)
+	opened.began(path)
 	watching := opened.watching.watcher != nil
 	opened.work.RunSettling("project "+path, func(stop context.Context) func() {
 		var loaded *project.Project
@@ -93,7 +93,7 @@ func (opened *projects) read(index int, settle func()) {
 			loaded = project.Load(stop, path, options)
 			sorting = written.SortOut(loaded, options.WorkingTree)
 			if watching {
-				folders = watchedFolders(loaded, watched, heard)
+				folders = watchedFolders(loaded, untrackedFolders(stop, loaded))
 			}
 		}) {
 			return nil
@@ -103,7 +103,7 @@ func (opened *projects) read(index int, settle func()) {
 				opened.toast.Say(sorting.Error())
 			}
 			opened.workspace.Loaded(loaded)
-			opened.arrived(loaded, folders, len(heard))
+			opened.arrived(loaded, folders)
 			opened.changed()
 			opened.viewer.Reopen(path, opened.reopen)
 		}

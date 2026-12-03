@@ -1,6 +1,7 @@
 package git
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -62,4 +63,21 @@ func realPath(test *testing.T, path string) string {
 		test.Fatal(err)
 	}
 	return real
+}
+
+// The folders git neither tracks nor ignores are listed, an empty one too, and an ignored one is not.
+func TestTheUntrackedFoldersLeaveTheIgnoredOnesOut(test *testing.T) {
+	repository := gitRepository(test)
+	for _, folder := range []string{"drafts/deep", "out/classes"} {
+		if err := os.MkdirAll(filepath.Join(repository, folder), 0o755); err != nil {
+			test.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(repository, ".gitignore"), []byte("out/\n"), 0o644); err != nil {
+		test.Fatal(err)
+	}
+	folders, err := Control.UntrackedFolders(context.Background(), repository)
+	if err != nil || !slices.Equal(folders, []string{"drafts"}) {
+		test.Errorf("the untracked folders are %v, %v; want only drafts", folders, err)
+	}
 }

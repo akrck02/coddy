@@ -57,32 +57,39 @@ func TestABatchReadsAgainOnlyTheProjectsItChanged(test *testing.T) {
 }
 
 // A folder holding only folders, as Java's packages, is watched, so a package made in it is
-// heard; a folder made empty stays watched; a folder holding files not listed, as a build's
-// output, is not.
-func TestTheFoldersWatchedAreThoseOfTheListedFilesUpToTheRootAndTheEmptyOnes(test *testing.T) {
+// heard; a folder git neither tracks nor ignores is watched with those inside it, even empty; a
+// folder git ignores, as a build's output, is not, nor anything inside it.
+func TestTheFoldersWatchedAreThoseOfTheListedFilesUpToTheRootAndTheUntrackedOnes(test *testing.T) {
 	root := test.TempDir()
-	for _, folder := range []string{"src/main/java/com/lamp", "src/drafts/deep", "out"} {
+	for _, folder := range []string{"src/main/java/com/lamp", "src/drafts/deep", "out/classes/lamp"} {
 		if err := os.MkdirAll(filepath.Join(root, folder), 0o755); err != nil {
 			test.Fatal(err)
 		}
 	}
-	for _, file := range []string{"src/main/java/com/lamp/Lamp.java", "out/Lamp.class"} {
-		if err := os.WriteFile(filepath.Join(root, file), nil, 0o644); err != nil {
-			test.Fatal(err)
-		}
-	}
 	read := &project.Project{Path: root, Files: []string{"src/main/java/com/lamp/Lamp.java"}}
-	folders := watchedFolders(read, nil, []string{filepath.Join(root, "src"), root})
+	folders := watchedFolders(read, []string{"src/drafts"})
 	for _, wanted := range []string{"", "src", "src/main", "src/main/java", "src/main/java/com", "src/main/java/com/lamp", "src/drafts", "src/drafts/deep"} {
 		if !folders[filepath.Join(root, wanted)] {
 			test.Errorf("%q is not watched", wanted)
 		}
 	}
-	if folders[filepath.Join(root, "out")] {
-		test.Error("out, which holds only files not listed, is watched")
+	for _, unwanted := range []string{"out", "out/classes", "out/classes/lamp"} {
+		if folders[filepath.Join(root, unwanted)] {
+			test.Errorf("%q, which git ignores, is watched", unwanted)
+		}
 	}
-	if again := watchedFolders(read, folders, nil); !again[filepath.Join(root, "src/drafts/deep")] {
-		test.Error("an empty folder watched before is forgotten by the next reading")
+}
+
+// A reading that arrives after the window closed asks nothing of the watcher, which is closed.
+func TestAReadingArrivingAfterTheWindowClosedWatchesNothing(test *testing.T) {
+	fake := watch.NewFake()
+	application := newReader(Settings{Folders: []string{makeRepository(test)}, Synchronous: true, ReadOnly: true, Watcher: fake})
+	newWindow(test, application)
+	application.Closed()
+	application.projects.refresh(0)
+	application.Closed()
+	if !application.projects.watching.closed {
+		test.Error("the window closed, but its watching is not")
 	}
 }
 

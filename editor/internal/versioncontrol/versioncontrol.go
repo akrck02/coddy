@@ -9,7 +9,7 @@ import (
 
 // VersionControl is what every version control gives: the branch, a base to compare with, the
 // files, the changes and both sides of a file. Optional powers (History, Counter, Fingerprinter,
-// Searcher, Fetcher, StateStamper) are interfaces of their own, as not every version control has them.
+// Searcher, Fetcher, FolderLister, StateStamper) are interfaces of their own, as not every version control has them.
 type VersionControl interface {
 	// Branch is the name of what is checked out.
 	Branch(folder string) (string, error)
@@ -55,6 +55,13 @@ type Searcher interface {
 // Fetcher is a version control that brings in a pull request's head and base without checking them out.
 type Fetcher interface {
 	Fetch(stop context.Context, folder, head, base string) (headCommit, baseRevision string, err error)
+}
+
+// FolderLister is a version control that tells the folders it neither tracks nor ignores, as a
+// folder just made, even empty: the files it lists tell every other folder worth watching.
+type FolderLister interface {
+	// UntrackedFolders are those folders, as slash paths in folder, each without the ones inside it.
+	UntrackedFolders(stop context.Context, folder string) ([]string, error)
 }
 
 // StateStamper is a version control that keeps its state in folders of its own, as git's .git: a
