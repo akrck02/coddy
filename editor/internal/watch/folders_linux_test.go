@@ -50,3 +50,26 @@ func TestClosingInotifyDuringABurstEnds(test *testing.T) {
 	}
 	<-writing
 }
+
+// A folder moved away takes its watch with it, as inotify watches the folder, not its name. A new
+// folder made under the old name must be watched in its turn, or what is written there is never told.
+func TestAFolderMadeUnderTheNameOfOneMovedAwayIsWatched(test *testing.T) {
+	root := test.TempDir()
+	drafts, notes := filepath.Join(root, "drafts"), filepath.Join(root, "notes")
+	if err := os.Mkdir(drafts, 0o755); err != nil {
+		test.Fatal(err)
+	}
+	watcher := startInotify(test)
+	if err := watcher.Watch([]string{root, drafts}); err != nil {
+		test.Fatal(err)
+	}
+	if err := os.Rename(drafts, notes); err != nil {
+		test.Fatal(err)
+	}
+	if err := os.Mkdir(drafts, 0o755); err != nil {
+		test.Fatal(err)
+	}
+	waitForFolder(test, watcher, root)
+	write(test, filepath.Join(drafts, "lamp.go"))
+	waitForFolder(test, watcher, drafts)
+}
