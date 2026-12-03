@@ -59,10 +59,10 @@ func TestAPollTellsAFolderWhereAFileWasWritten(test *testing.T) {
 	watched, other := test.TempDir(), test.TempDir()
 	poll := newPoll()
 	poll.Watch([]string{watched})
-	poll.pass(start)
+	passAt(poll, start)
 	write(test, filepath.Join(watched, "lamp.go"))
 	write(test, filepath.Join(other, "lamp.go"))
-	poll.pass(start.Add(time.Second))
+	passAt(poll, start.Add(time.Second))
 	poll.tell(start.Add(2 * time.Second))
 	select {
 	case batch := <-poll.Changed():
@@ -81,11 +81,11 @@ func TestAPollTellsAFileRewrittenAtTheSameSize(test *testing.T) {
 	write(test, index)
 	poll := newPoll()
 	poll.Watch([]string{folder})
-	poll.pass(start)
+	passAt(poll, start)
 	if err := os.Chtimes(index, start.Add(time.Hour), start.Add(time.Hour)); err != nil {
 		test.Fatal(err)
 	}
-	poll.pass(start.Add(time.Second))
+	passAt(poll, start.Add(time.Second))
 	poll.tell(start.Add(2 * time.Second))
 	if len(poll.Changed()) != 1 {
 		test.Error("a file rewritten at the same size was not told")
@@ -98,8 +98,8 @@ func TestAPollTellsNothingOfWhatAFolderHeldBeforeItWasWatched(test *testing.T) {
 	write(test, filepath.Join(folder, "lamp.go"))
 	poll := newPoll()
 	poll.Watch([]string{folder})
-	poll.pass(start)
-	poll.pass(start.Add(time.Second))
+	passAt(poll, start)
+	passAt(poll, start.Add(time.Second))
 	poll.tell(start.Add(2 * time.Second))
 	if len(poll.Changed()) != 0 {
 		test.Error("a folder was told changed though nothing changed in it")
@@ -111,7 +111,7 @@ func TestARunningPollTellsAChangeAndStopsOnClose(test *testing.T) {
 	folder := test.TempDir()
 	poll := newPoll()
 	poll.Watch([]string{folder})
-	poll.pass(time.Now()) // read before the write, so its first pass of its own sees it
+	poll.pass() // read before the write, so its first pass of its own sees it
 	write(test, filepath.Join(folder, "lamp.go"))
 	go poll.run()
 	select {
@@ -125,6 +125,12 @@ func TestARunningPollTellsAChangeAndStopsOnClose(test *testing.T) {
 	poll.Close()
 	for range poll.Changed() {
 	}
+}
+
+// passAt makes a pass whose folders the poll's clock says were read at now.
+func passAt(poll *Poll, now time.Time) {
+	poll.clock = func() time.Time { return now }
+	poll.pass()
 }
 
 // write makes a file with a line in it.
@@ -151,6 +157,23 @@ func TestAFakeWatcherTellsWhatTheTestSays(test *testing.T) {
 	watcher.Close()
 	if _, open := <-watcher.Changed(); open {
 		test.Error("Changed is still open after Close")
+	}
+}
+
+// A watcher never waits on whoever reads it: two batches told before one is read join, and a
+// batch told after Close is dropped, as a Poll does.
+func TestAFakeWatcherGathersBatchesUnreadAndNeverWaits(test *testing.T) {
+	fake := NewFake()
+	fake.Tell(Batch{Folders: []string{"/lamp/src"}, Last: start.Add(time.Second)})
+	fake.Tell(Batch{Folders: []string{"/lamp/docs", "/lamp/src"}, Last: start})
+	batch := <-fake.Changed()
+	if !slices.Equal(batch.Folders, []string{"/lamp/docs", "/lamp/src"}) || !batch.Last.Equal(start.Add(time.Second)) {
+		test.Errorf("the batches unread joined as %v up to %v, want both folders once up to the later time", batch.Folders, batch.Last)
+	}
+	fake.Close()
+	fake.Tell(Batch{Folders: []string{"/lamp/src"}, Last: start})
+	if _, open := <-fake.Changed(); open {
+		test.Error("a batch was told after Close")
 	}
 }
 
@@ -181,6 +204,6 @@ func BenchmarkAPollPassOverALargeTree(benchmark *testing.B) {
 	poll.Watch(folders)
 	benchmark.ReportAllocs()
 	for benchmark.Loop() {
-		poll.pass(start)
+		poll.pass()
 	}
 }

@@ -22,6 +22,8 @@ type Poll struct {
 	changed  chan Batch
 	stop     chan struct{}
 	once     sync.Once
+	// clock tells the time a folder was read at: time.Now, or a test's
+	clock func() time.Time
 }
 
 // NewPoll is a poll watching nothing yet; Close stops it.
@@ -33,7 +35,7 @@ func NewPoll() *Poll {
 
 // newPoll is a poll that does not run on its own, for tests that call pass.
 func newPoll() *Poll {
-	return &Poll{listings: map[string]listing{}, changed: make(chan Batch, 1), stop: make(chan struct{})}
+	return &Poll{listings: map[string]listing{}, changed: make(chan Batch, 1), stop: make(chan struct{}), clock: time.Now}
 }
 
 // Watch watches these folders and forgets the others. A new one is read at the next pass, and
@@ -76,37 +78,47 @@ func (poll *Poll) run() {
 		case <-time.After(wait):
 		}
 		began := time.Now()
-		poll.pass(began)
+		poll.pass()
 		wait = max(minimumPollInterval, pollCostTimes*time.Since(began))
-		poll.tell(time.Now())
+		poll.tell(poll.clock())
 	}
 }
 
-// pass reads each folder watched and gathers those whose entries changed since the pass before,
-// as changed at now. The disk is read without the lock, so Watch never waits for it.
-func (poll *Poll) pass(now time.Time) {
+// pass reads each folder watched and gathers those whose entries changed since the pass before.
+// Each is stamped with the clock once read, not as the pass began: a file written while the pass
+// reads the folders before it would otherwise be told before it was written, and a reading begun
+// in between would be skipped without seeing it. The disk is read without the lock, so Watch never
+// waits for it.
+func (poll *Poll) pass() {
 	poll.lock.Lock()
 	folders := make([]string, 0, len(poll.listings))
 	for folder := range poll.listings {
 		folders = append(folders, folder)
 	}
 	poll.lock.Unlock()
-	read := make(map[string]uint64, len(folders))
+	read := make(map[string]reading, len(folders))
 	for _, folder := range folders {
-		read[folder] = fingerprintOf(folder)
+		print := fingerprintOf(folder)
+		read[folder] = reading{print: print, at: poll.clock()}
 	}
 	poll.lock.Lock()
 	defer poll.lock.Unlock()
-	for folder, print := range read {
+	for folder, now := range read {
 		before, watched := poll.listings[folder]
 		if !watched {
 			continue // forgotten during the pass
 		}
-		if before.read && before.print != print {
-			poll.gathered.add(folder, now)
+		if before.read && before.print != now.print {
+			poll.gathered.add(folder, now.at)
 		}
-		poll.listings[folder] = listing{read: true, print: print}
+		poll.listings[folder] = listing{read: true, print: now.print}
 	}
+}
+
+// reading is a folder's fingerprint and the time it was read at.
+type reading struct {
+	print uint64
+	at    time.Time
 }
 
 // tell gives the changes gathered as a batch when they are due at now. It never waits: while the

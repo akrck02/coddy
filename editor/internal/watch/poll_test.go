@@ -17,11 +17,11 @@ func TestAFolderRemovedAndMadeAgainIsToldEachTime(test *testing.T) {
 	write(test, filepath.Join(folder, "lamp.go"))
 	poll := newPoll()
 	poll.Watch([]string{folder})
-	poll.pass(start)
+	passAt(poll, start)
 	if err := os.RemoveAll(folder); err != nil {
 		test.Fatal(err)
 	}
-	poll.pass(start.Add(time.Second))
+	passAt(poll, start.Add(time.Second))
 	poll.tell(start.Add(2 * time.Second))
 	if len(poll.Changed()) != 1 {
 		test.Fatal("a folder removed was not told")
@@ -31,7 +31,7 @@ func TestAFolderRemovedAndMadeAgainIsToldEachTime(test *testing.T) {
 		test.Fatal(err)
 	}
 	write(test, filepath.Join(folder, "lamp.go"))
-	poll.pass(start.Add(3 * time.Second))
+	passAt(poll, start.Add(3*time.Second))
 	poll.tell(start.Add(4 * time.Second))
 	if len(poll.Changed()) != 1 {
 		test.Error("a folder made again was not told")
@@ -44,15 +44,15 @@ func TestChangesHeardWhileABatchIsUnreadJoinTheNextOne(test *testing.T) {
 	first, second := test.TempDir(), test.TempDir()
 	poll := newPoll()
 	poll.Watch([]string{first, second})
-	poll.pass(start)
+	passAt(poll, start)
 	write(test, filepath.Join(first, "lamp.go"))
-	poll.pass(start.Add(time.Second))
+	passAt(poll, start.Add(time.Second))
 	poll.tell(start.Add(2 * time.Second)) // fills Changed
 	write(test, filepath.Join(second, "lamp.go"))
 	write(test, filepath.Join(first, "beam.go"))
 	told := make(chan struct{})
 	go func() {
-		poll.pass(start.Add(3 * time.Second))
+		passAt(poll, start.Add(3*time.Second))
 		poll.tell(start.Add(4 * time.Second))
 		close(told)
 	}()
@@ -79,10 +79,10 @@ func TestAFolderNoLongerWatchedIsNotTold(test *testing.T) {
 	kept, forgotten := test.TempDir(), test.TempDir()
 	poll := newPoll()
 	poll.Watch([]string{kept, forgotten})
-	poll.pass(start)
+	passAt(poll, start)
 	poll.Watch([]string{kept})
 	write(test, filepath.Join(forgotten, "lamp.go"))
-	poll.pass(start.Add(time.Second))
+	passAt(poll, start.Add(time.Second))
 	poll.tell(start.Add(2 * time.Second))
 	if len(poll.Changed()) != 0 {
 		test.Errorf("a folder forgotten was told: %v", (<-poll.Changed()).Folders)
@@ -96,7 +96,7 @@ func TestABatchEndsNoEarlierThanTheChangesItTells(test *testing.T) {
 	folder := test.TempDir()
 	poll := newPoll()
 	poll.Watch([]string{folder})
-	poll.pass(time.Now())
+	poll.pass()
 	began := time.Now() // as run takes it, before the pass reads any folder
 	time.Sleep(20 * time.Millisecond)
 	path := filepath.Join(folder, "lamp.go")
@@ -105,7 +105,7 @@ func TestABatchEndsNoEarlierThanTheChangesItTells(test *testing.T) {
 	if err != nil {
 		test.Fatal(err)
 	}
-	poll.pass(began)
+	poll.pass()
 	poll.tell(began.Add(2 * time.Second))
 	select {
 	case batch := <-poll.Changed():

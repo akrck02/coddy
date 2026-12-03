@@ -44,12 +44,14 @@ type burst struct {
 	toldAt  time.Time // when the last batch was told
 }
 
-// add notes a change in a folder, heard at now.
+// add notes a change in a folder, heard at now; changes may be added out of order.
 func (gathered *burst) add(folder string, now time.Time) {
-	if len(gathered.folders) == 0 {
+	if len(gathered.folders) == 0 || now.Before(gathered.first) {
 		gathered.first = now
 	}
-	gathered.last = now
+	if now.After(gathered.last) || len(gathered.folders) == 0 {
+		gathered.last = now
+	}
 	if !slices.Contains(gathered.folders, folder) {
 		gathered.folders = append(gathered.folders, folder)
 	}
