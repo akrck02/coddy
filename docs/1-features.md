@@ -235,7 +235,8 @@ to the next one):
   files, shown apart as above. It only runs `git cat-file`, `diff`,
   `ls-files`, `merge-base`, `rev-list`, `rev-parse` and `symbolic-ref` (any other command is
   refused by `editor/internal/versioncontrol/git/run.go`), without the optional locks, the file system monitor or
-  external diff programs: no commit, no push, no checkout. It never fetches, so a remote branch is
+  external diff programs: no commit, no push, no checkout. The one write is git's own: after a file
+  is touched with its text unchanged, `git diff` refreshes the stamps `.git/index` keeps, once. It never fetches, so a remote branch is
   as fresh as the last `git fetch` you ran.
 
 ## Design

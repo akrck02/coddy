@@ -81,3 +81,23 @@ func TestAJobReplacedByANewerOneStillSettles(test *testing.T) {
 		test.Errorf("%d jobs never settled", running)
 	}
 }
+
+// A watcher's goroutine hands its findings over with Post: they run on the goroutine that takes them, woken.
+func TestWhatIsPostedFromAnotherGoroutineRunsAtTheNextTake(test *testing.T) {
+	woken := make(chan struct{}, 1)
+	jobs := New(false, func() { woken <- struct{}{} })
+	ran := false
+	go jobs.Post(func() { ran = true })
+	select {
+	case <-woken:
+	case <-time.After(waitTo):
+		test.Fatal("posting did not wake the window")
+	}
+	if ran {
+		test.Fatal("what was posted ran before the window took it")
+	}
+	jobs.Take()
+	if !ran {
+		test.Error("the next Take did not run what was posted")
+	}
+}

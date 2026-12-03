@@ -1,5 +1,6 @@
-// Package git reads git repositories through the git command and never changes them. The one
-// exception is Fetch, which adds a pull request's objects and refs under .git, and nothing else.
+// Package git reads git repositories through the git command and changes nothing they hold. Two
+// exceptions: Fetch adds a pull request's objects and refs under .git, and git diff may rewrite
+// .git/index's cached file stamps (see readOnlyCommands).
 package git
 
 import (
@@ -13,7 +14,10 @@ import (
 	"github.com/akrck02/go-renderer/failure"
 )
 
-// readOnlyCommands are the only git commands run, none writing in the forms used here.
+// readOnlyCommands are the only git commands run. None changes a file, a ref or what is staged,
+// but `git diff` against a commit rewrites .git/index once when a file's stamp changed and its
+// text did not (a touch, or the same text saved again): it refreshes the stamps the index keeps,
+// even with --no-optional-locks. A second diff then writes nothing.
 var readOnlyCommands = map[string]bool{
 	"cat-file":     true,
 	"diff":         true,
@@ -26,7 +30,7 @@ var readOnlyCommands = map[string]bool{
 	"symbolic-ref": true,
 }
 
-// safetyOptions keep git from writing back its index or starting other programs while it reads.
+// safetyOptions keep git from taking optional locks or starting other programs while it reads.
 var safetyOptions = []string{
 	"--no-optional-locks",
 	"--no-pager",

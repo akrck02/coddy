@@ -199,21 +199,15 @@ func TestTheThemeKnowsNeitherTheControlsNorVersionControl(test *testing.T) {
 	}
 }
 
-func TestTheLanguageTableImportsNothingOfTheReader(test *testing.T) {
-	self := "github.com/akrck02/coddy/editor/internal/language"
-	for _, dependency := range dependencies(test, "language") {
-		if dependency != self && strings.HasPrefix(dependency, "github.com/akrck02/coddy/") {
-			test.Errorf("language imports %s", dependency)
-		}
-	}
-}
-
-// The machine is a base concept: what the computer has to give, for whatever is built on it.
-func TestTheMachineImportsNothingOfTheReader(test *testing.T) {
-	self := "github.com/akrck02/coddy/editor/internal/machine"
-	for _, dependency := range dependencies(test, "machine") {
-		if dependency != self && strings.HasPrefix(dependency, "github.com/akrck02/coddy/") {
-			test.Errorf("machine imports %s", dependency)
+// The language table, the machine and the watcher are base concepts: what any part of Coddy may
+// build on, knowing nothing of it.
+func TestTheBaseConceptsImportNothingOfTheReader(test *testing.T) {
+	for _, base := range []string{"language", "machine", "watch"} {
+		self := "github.com/akrck02/coddy/editor/internal/" + base
+		for _, dependency := range dependencies(test, base) {
+			if dependency != self && strings.HasPrefix(dependency, "github.com/akrck02/coddy/") {
+				test.Errorf("%s imports %s", base, dependency)
+			}
 		}
 	}
 }

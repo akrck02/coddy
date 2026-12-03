@@ -42,7 +42,7 @@ languageserver/fleet · plugins                          what the window runs: t
 workspace · language/jvm · project/serverfiles          what is open; Java and Kotlin; what servers wrote
 project/document · languageserver/datafolder · plugins/manifest   a file opened, a server's data folder, a plugin.json
 project · project/diff · languageserver · versioncontrol/git · format/highlight · language/jvm/gradle · jvm/maven · plugins/keyring   the domain
-action · configuration · project/builds · project/tree · text · versioncontrol · language · format/english · format/markdown · install · work · machine   the base: nothing of Coddy below them
+action · configuration · project/builds · project/tree · text · versioncontrol · language · format/english · format/markdown · install · work · watch · machine   the base: nothing of Coddy below them
 ```
 
 The floors are not chosen by taste: the imports decide them. A package sits higher than every
@@ -238,6 +238,8 @@ repository, asking a server, searching) runs elsewhere, through a `work.Queue`
 - A key names a job. A newer job with the same key cancels the older one through its
   `context.Context`, and the older result is thrown away. Asking for a definition twice in a row
   runs under the key `"definition"`, so only the second answer is ever shown.
+- `Post(apply)` hands a function to the interface's goroutine from any other one, such as a
+  watcher's: it runs at the next `Take`, like a job's result.
 - `Read` lets at most six repositories be read at once, so a big workspace on a slow disk does
   not start dozens of git processes together.
 - When a result comes back the queue calls `wake`, which asks the window for a frame. The window

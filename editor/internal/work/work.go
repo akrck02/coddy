@@ -79,9 +79,15 @@ func (work *Queue) RunSettling(key string, do func(stop context.Context) func(),
 func (work *Queue) WhenDone(done <-chan struct{}, then func()) {
 	go func() {
 		<-done
-		work.results <- then
-		work.wake()
+		work.Post(then)
 	}()
+}
+
+// Post hands apply to the interface's goroutine from any goroutine: the next Take runs it. It
+// waits while the results not yet taken fill the queue.
+func (work *Queue) Post(apply func()) {
+	work.results <- apply
+	work.wake()
 }
 
 // Cancel stops the job running under a key, if any, and drops its result.
