@@ -187,7 +187,7 @@ func TestFilesWrittenByAServerAreNotChanges(test *testing.T) {
 	if saved, _ := os.ReadFile(filepath.Join(folder, "lighthouse", "src", "lamp.go")); !strings.HasPrefix(string(saved), "// lit") {
 		test.Fatalf("lamp.go was not saved: %q", saved)
 	}
-	application.projects.reloadAll()
+	application.projects.refreshAll()
 	window.Frames(2)
 	project := application.workspace.Projects[0]
 	if _, changed := project.ChangeOf(".classpath"); changed || len(project.ServerFiles) != 1 || project.ServerFiles[0].Server != "fakels" {
@@ -208,7 +208,7 @@ func TestFilesWrittenByAServerAreListed(test *testing.T) {
 		Open: "lighthouse/src/lamp.go", Servers: writingServer(test)})
 	test.Cleanup(application.servers.Stop)
 	window := newWindow(test, application)
-	application.projects.reloadAll()
+	application.projects.refreshAll()
 	window.Frames(2)
 	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "fakels · 1") {
 		test.Fatalf("the project shows no badge of the server's files: %q", shown)
@@ -239,7 +239,7 @@ func TestACommitWhileAServerRunsStaysAChange(test *testing.T) {
 			test.Fatalf("git %v: %v\n%s", arguments, err, output)
 		}
 	}
-	application.projects.reloadAll()
+	application.projects.refreshAll()
 	window.Frames(2)
 	if _, changed := application.workspace.Projects[0].ChangeOf("src/keeper.go"); !changed {
 		test.Errorf("a commit made while the server ran left the review; the server's files are %+v", application.workspace.Projects[0].ServerFiles)

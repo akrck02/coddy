@@ -20,9 +20,9 @@ type edits struct {
 	// readOnly is the settings' read-only; readOnlyHint the key that turns it off, to say so
 	readOnly     *bool
 	readOnlyHint func() string
-	// reload reads a project again, by its place; reopen opens a file again, read from disk
-	reload func(project int)
-	reopen func(file workspace.FileReference)
+	// refresh reads a project again, by its place; reopen opens a file again, read from disk
+	refresh func(project int)
+	reopen  func(file workspace.FileReference)
 
 	unsaved, conflict dialogs.Question
 	then              func()
@@ -69,7 +69,7 @@ func (kept *edits) write(read document.Stamp) bool {
 	}
 	view.Editing.Saved(content, stamp)
 	if index := kept.workspace.ProjectIndex(view.Project.Path); index >= 0 {
-		kept.reload(index)
+		kept.refresh(index)
 	}
 	return true
 }

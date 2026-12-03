@@ -12,11 +12,11 @@ import (
 type baseChoice struct {
 	dialog    dialogs.Base
 	workspace *workspace.Workspace
-	// reload reads a project again, by its place; reloadAll reads every one again; relist lists
+	// refresh reads a project again, by its place; refreshAll reads every one again; relist lists
 	// the files again, as what is compared changed
-	reload    func(project int)
-	reloadAll func()
-	relist    func()
+	refresh    func(project int)
+	refreshAll func()
+	relist     func()
 }
 
 // open asks what to compare against for the project shown, or for every project with none.
@@ -47,12 +47,12 @@ func (choice *baseChoice) build(context *ui.Context) {
 func (choice *baseChoice) apply(chosen dialogs.Comparison) {
 	if chosen.Project == "" {
 		choice.workspace.SetBaseForAll(chosen.Ref)
-		choice.reloadAll()
+		choice.refreshAll()
 		return
 	}
 	choice.workspace.SetBase(chosen.Project, chosen.Ref)
 	if index := choice.workspace.ProjectIndex(chosen.Project); index >= 0 {
-		choice.reload(index)
+		choice.refresh(index)
 	}
 	choice.relist()
 }

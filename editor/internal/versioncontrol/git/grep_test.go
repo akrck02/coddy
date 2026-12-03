@@ -119,3 +119,33 @@ func TestAFileDeletedButNotCommittedIsNotListed(test *testing.T) {
 		test.Errorf("the working tree lists %v, want only beam.txt", files)
 	}
 }
+
+// A reading after a touch rewrites the index once, and the stamp tells it from a write outside.
+func TestTheStateStampChangesOnlyWhenTheIndexIsWritten(test *testing.T) {
+	repository := gitRepository(test)
+	before := Control.StateStamp(repository)
+	if before == "" {
+		test.Fatal("a repository with a commit has no state stamp")
+	}
+	anHourAgo := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(filepath.Join(repository, "lamp.txt"), anHourAgo, anHourAgo); err != nil {
+		test.Fatal(err)
+	}
+	comparison := versioncontrol.Comparison{MergeBase: "HEAD", WorkingTree: true}
+	read := func() string {
+		if _, err := Control.Changes(context.Background(), repository, comparison); err != nil {
+			test.Fatal(err)
+		}
+		return Control.StateStamp(repository)
+	}
+	afterTouch := read()
+	if afterTouch == before {
+		test.Error("reading a touched file did not rewrite the index, or the stamp did not tell")
+	}
+	if again := read(); again != afterTouch {
+		test.Errorf("a second reading changed the stamp from %q to %q", afterTouch, again)
+	}
+	if stamp := Control.StateStamp(test.TempDir()); stamp != "" {
+		test.Errorf("a folder that is no repository has the stamp %q", stamp)
+	}
+}

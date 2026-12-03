@@ -40,6 +40,9 @@ func TestASavedFileShowsAsChanged(test *testing.T) {
 	if _, changed := application.workspace.Projects[0].ChangeOf("src/keeper.go"); !changed {
 		test.Error("the project does not count the file saved as changed")
 	}
+	if counts := application.workspace.Projects[0].Counts["src/keeper.go"]; counts.Added != 1 || counts.Removed != 1 {
+		test.Errorf("the file saved counts +%d −%d, want +1 −1", counts.Added, counts.Removed)
+	}
 	if application.viewer.Editing.Buffer == nil || application.viewer.Editing.Buffer.Caret().Column != 3 {
 		test.Error("saving lost the caret")
 	}

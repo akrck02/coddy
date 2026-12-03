@@ -82,14 +82,6 @@ func (workspace *Workspace) ProjectIndex(path string) int {
 	return slices.IndexFunc(workspace.Projects, func(project *project.Project) bool { return project.Path == path })
 }
 
-// Unread empties the project at index, to be read again, and returns its path.
-func (workspace *Workspace) Unread(index int) string {
-	previous := workspace.Projects[index]
-	workspace.Projects[index] = unread(previous.Path, previous.Control)
-	workspace.Projects[index].Name, workspace.Projects[index].Root = previous.Name, previous.Root
-	return previous.Path
-}
-
 // unread is a project not read yet: its folder and the version control that reads it.
 func unread(path string, control versioncontrol.VersionControl) *project.Project {
 	return &project.Project{Name: BaseName(path), Path: path, Control: control}

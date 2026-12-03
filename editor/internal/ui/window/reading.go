@@ -50,7 +50,7 @@ func (opened *projects) open(folders []string) {
 	opened.workspace.Marked = opened.marked
 	opened.workspace.AddFolders(folders)
 	opened.viewer.Close()
-	opened.reloadAll()
+	opened.refreshAll()
 }
 
 // closeAll forgets every project.
@@ -64,20 +64,22 @@ func (opened *projects) closeAll() {
 	opened.changed()
 }
 
-// reloadAll reads every project again: after a change of base, or to see new commits.
-func (opened *projects) reloadAll() {
+// refreshAll reads every project again, counted in the status bar: ⌘R, a new base, opening.
+func (opened *projects) refreshAll() {
 	for index := range opened.workspace.Projects {
-		opened.reload(index)
+		opened.workspace.StartReading()
+		opened.read(index, opened.workspace.DoneReading) // also when a newer reading replaced it
 	}
 	opened.changed()
 }
 
-// reload reads one project again, on another goroutine.
-func (opened *projects) reload(index int) {
-	path := opened.workspace.Unread(index)
+// refresh reads one project again, silently, keeping the old reading in sight until the new one arrives.
+func (opened *projects) refresh(index int) { opened.read(index, nil) }
+
+// read reads one project again on another goroutine; settle runs once it ends, however.
+func (opened *projects) read(index int, settle func()) {
+	path := opened.workspace.Projects[index].Path
 	options := opened.workspace.LoadOptions(path)
-	opened.workspace.StartReading()
-	settle := opened.workspace.DoneReading // also when a newer reading replaced this one
 	written := opened.serversWrote
 	opened.work.RunSettling("project "+path, func(stop context.Context) func() {
 		var loaded *project.Project
@@ -179,7 +181,7 @@ func (opened *projects) current() int {
 // again, from disk or from the last commit.
 func (opened *projects) toggleWorkingTree() {
 	counted := opened.workspace.ToggleWorkingTree()
-	opened.reloadAll()
+	opened.refreshAll()
 	opened.toast.Say(workingTreeNote(counted))
 }
 

@@ -251,7 +251,7 @@ func startProjects(application *Window, chosen Settings) {
 		serversWrote: written, marked: plugins.VersionControls(chosen.Plugins), sidebar: &application.sidebar, finder: &application.finder,
 		folder: &application.folder, viewer: &application.viewer, edits: &application.edits, toast: &application.toast, keyboard: &application.keyboard,
 		chooseFolder: chosen.ChooseFolder, reopen: application.OpenFile}
-	application.base = baseChoice{workspace: &application.workspace, reload: application.projects.reload, reloadAll: application.projects.reloadAll, relist: application.projects.changed}
+	application.base = baseChoice{workspace: &application.workspace, refresh: application.projects.refresh, refreshAll: application.projects.refreshAll, relist: application.projects.changed}
 }
 
 // makePanes makes the panes and the dialogs over them, each with the models and the parts of the
@@ -276,7 +276,7 @@ func makePanes(application *Window, chosen Settings) {
 	application.viewer.StatusShown = application.sidebar.ShowsStatus
 	application.edits = edits{viewer: &application.viewer, workspace: &application.workspace, toast: &application.toast,
 		readOnly: &application.keyboard.ReadOnly, readOnlyHint: func() string { return application.keyboard.Binding("read-only").Hint() },
-		reload: application.projects.reload, reopen: application.OpenFile}
+		refresh: application.projects.refresh, reopen: application.OpenFile}
 	application.titleBar = titlebar.New(application.models, &application.viewer)
 	application.titleBar.MenuItems = application.pluginMenu.BuildItems
 }

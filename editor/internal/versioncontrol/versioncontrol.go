@@ -8,7 +8,7 @@ import (
 
 // VersionControl is what every version control gives: the branch, a base to compare with, the
 // files, the changes and both sides of a file. Optional powers (History, Counter, Fingerprinter,
-// Searcher, Fetcher) are interfaces of their own, as not every version control has them.
+// Searcher, Fetcher, StateStamper) are interfaces of their own, as not every version control has them.
 type VersionControl interface {
 	// Branch is the name of what is checked out.
 	Branch(folder string) (string, error)
@@ -54,6 +54,12 @@ type Searcher interface {
 // Fetcher is a version control that brings in a pull request's head and base without checking them out.
 type Fetcher interface {
 	Fetch(stop context.Context, folder, head, base string) (headCommit, baseRevision string, err error)
+}
+
+// StateStamper is a version control whose reads may rewrite its own state on disk, as git's index.
+type StateStamper interface {
+	// StateStamp names that state as it is now; "" when it cannot be read.
+	StateStamp(folder string) string
 }
 
 // ReadOnDisk reads a project's file as it is on disk now, whatever the version control.

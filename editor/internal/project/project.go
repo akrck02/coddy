@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"time"
 
 	"github.com/akrck02/coddy/editor/internal/versioncontrol"
 	"github.com/akrck02/go-renderer/failure"
@@ -44,6 +45,10 @@ type Project struct {
 	Root string
 
 	Loaded bool
+	// ReadFrom is when this reading began: a change on disk made before it is already in it.
+	ReadFrom time.Time
+	// StateStamp is the version control's state after this reading (StateStamper); "" without it.
+	StateStamp string
 	// Error is why the project was read only in part, with its code; nil when it was read whole
 	Error error
 }
@@ -77,7 +82,7 @@ type LoadOptions struct {
 // LoadProject reads a project's branch, base, changes and files. Cancelling stop leaves it
 // incomplete; optional powers the version control lacks (History, Counter) are done without.
 func Load(stop context.Context, path string, options LoadOptions) *Project {
-	project := &Project{Name: filepath.Base(path), Path: path, Control: options.Control, Head: options.Head, Loaded: true}
+	project := &Project{Name: filepath.Base(path), Path: path, Control: options.Control, Head: options.Head, Loaded: true, ReadFrom: time.Now()}
 	control := options.Control
 	if control == nil {
 		project.Error = NoVersionControl
@@ -111,6 +116,9 @@ func Load(stop context.Context, path string, options LoadOptions) *Project {
 		files = append(files, change.Path)
 	}
 	project.Files = sortedUnique(files)
+	if stamper, found := control.(versioncontrol.StateStamper); found {
+		project.StateStamp = stamper.StateStamp(path)
+	}
 	return project
 }
 

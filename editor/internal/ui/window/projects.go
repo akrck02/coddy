@@ -44,7 +44,7 @@ func (application *Window) ShownProject() *project.Project {
 // and gives the viewer the pull request's comments.
 func (application *Window) ShowReview(path string) {
 	if index := application.workspace.ProjectIndex(path); index >= 0 {
-		application.projects.reload(index)
+		application.projects.refresh(index)
 	}
 	application.projects.changed()
 	for _, each := range application.modes {

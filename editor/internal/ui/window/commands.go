@@ -188,7 +188,7 @@ func projectCommands(application *Window) []shortcut.Command {
 			Do: application.projects.OpenFolder}, Keys: keys("Command+O")}},
 		{Topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "reload", Icon: "refresh-cw", Description: "Read every project again",
 			Do: func() {
-				application.projects.reloadAll()
+				application.projects.refreshAll()
 				application.toast.Say("Reading the projects again")
 			}}, Keys: keys("Command+R")}},
 		{Topic: topicProjects, Binding: shortcut.Binding{Action: action.Action{ID: "leave-project", Icon: "arrow-left", Description: "Back to every project",

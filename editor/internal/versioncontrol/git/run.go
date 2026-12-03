@@ -102,4 +102,5 @@ var (
 	_ versioncontrol.Fingerprinter  = Control
 	_ versioncontrol.Searcher       = Control
 	_ versioncontrol.Fetcher        = Control
+	_ versioncontrol.StateStamper   = Control
 )
