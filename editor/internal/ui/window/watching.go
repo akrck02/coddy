@@ -1,0 +1,249 @@
+package window
+
+import (
+	"context"
+	"maps"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/akrck02/coddy/editor/internal/project"
+	"github.com/akrck02/coddy/editor/internal/versioncontrol"
+	"github.com/akrck02/coddy/editor/internal/watch"
+)
+
+// watching keeps the projects' folders watched, so a change on disk reads its project again.
+// Everything but the watcher's own goroutines lives on the interface's goroutine.
+type watching struct {
+	watcher watch.Watcher // nil watches nothing
+	// folders are the tree folders watched of each project, by its path; a map is replaced, never changed
+	folders map[string]map[string]bool
+	// reading is when the reading under way of each project began, by its path
+	reading map[string]time.Time
+	// held are the batches that wait for a project's reading under way, which began before them
+	held map[string]watch.Batch
+
+	// wanted is the last list of folders asked for; signal wakes the goroutine that watches them,
+	// until closed
+	lock   sync.Mutex
+	wanted []string
+	signal chan struct{}
+	closed bool
+}
+
+// watchedProject is what whatChanged knows of a project.
+type watchedProject struct {
+	folders      map[string]bool // its tree's folders watched
+	stateFolders []string
+	readFrom     time.Time // when its latest reading began, ended or not
+	reading      bool      // a reading is under way
+	stateStamp   string    // the state its last reading left, "" for unknown
+}
+
+// whatChanged tells which projects a batch reads again, and which wait for their reading under
+// way. A project is left alone when the batch names none of its folders, when it began reading
+// after the batch's last change, or when only its state folders changed and their stamp, as
+// stampNow reads it, is still the one its last reading left: its own reads wrote them.
+func whatChanged(projects []watchedProject, batch watch.Batch, stampNow func(index int) string) (refresh, wait []int) {
+	for index, watched := range projects {
+		inTree, inState := false, false
+		for _, folder := range batch.Folders {
+			inTree = inTree || watched.folders[folder]
+			inState = inState || slices.Contains(watched.stateFolders, folder)
+		}
+		switch {
+		case !inTree && !inState, watched.readFrom.After(batch.Last):
+			continue
+		case watched.reading:
+			wait = append(wait, index)
+		case !inTree && watched.stateStamp != "" && stampNow(index) == watched.stateStamp:
+			continue
+		default:
+			refresh = append(refresh, index)
+		}
+	}
+	return refresh, wait
+}
+
+// listen starts hearing the watcher's batches, and watching the folders asked for.
+func (opened *projects) listen() {
+	watched := &opened.watching
+	watched.folders = map[string]map[string]bool{}
+	watched.reading, watched.held = map[string]time.Time{}, map[string]watch.Batch{}
+	watched.signal = make(chan struct{}, 1)
+	go func() {
+		for batch := range watched.watcher.Changed() {
+			opened.work.Post(func() { opened.changedOnDisk(batch) })
+		}
+	}()
+	go func() {
+		for range watched.signal {
+			watched.lock.Lock()
+			folders := watched.wanted
+			watched.lock.Unlock()
+			if err := watched.watcher.Watch(folders); err != nil {
+				opened.work.Post(func() { opened.toast.Say("Changes on disk may go unheard: " + err.Error()) })
+			}
+		}
+	}()
+}
+
+// stopWatching stops the watcher and what hears it.
+func (opened *projects) stopWatching() {
+	if opened.watching.watcher == nil {
+		return
+	}
+	// a watcher that fails to close has nothing left to tell: the window is gone
+	_ = opened.watching.watcher.Close()
+	opened.watching.lock.Lock()
+	defer opened.watching.lock.Unlock()
+	if !opened.watching.closed {
+		opened.watching.closed = true
+		close(opened.watching.signal)
+	}
+}
+
+// changedOnDisk reads again the projects a batch changed, off the interface's goroutine as reading
+// their state stamps is reading the disk.
+func (opened *projects) changedOnDisk(batch watch.Batch) {
+	projects := slices.Clone(opened.workspace.Projects)
+	watched := make([]watchedProject, len(projects))
+	for index, read := range projects {
+		watched[index] = opened.watchedProject(read)
+	}
+	opened.work.Run("", func(context.Context) func() {
+		refresh, wait := whatChanged(watched, batch, func(index int) string { return stampNow(projects[index]) })
+		return func() {
+			for _, index := range wait {
+				opened.hold(projects[index].Path, batch)
+			}
+			for _, index := range refresh {
+				if now := opened.workspace.ProjectIndex(projects[index].Path); now >= 0 {
+					opened.refresh(now)
+				}
+			}
+		}
+	})
+}
+
+// watchedProject is what whatChanged needs of a project, as it is now.
+func (opened *projects) watchedProject(read *project.Project) watchedProject {
+	watched := watchedProject{folders: opened.watching.folders[read.Path], stateFolders: read.StateFolders,
+		readFrom: read.ReadFrom, stateStamp: read.StateStamp}
+	if began, found := opened.watching.reading[read.Path]; found {
+		watched.readFrom, watched.reading = began, true
+	}
+	return watched
+}
+
+// stampNow is the state a project's folders hold now; "" without a version control that stamps it.
+func stampNow(read *project.Project) string {
+	stamper, found := read.Control.(versioncontrol.StateStamper)
+	if !found {
+		return ""
+	}
+	stamp, _ := stamper.StateStamp(read.StateFolders)
+	return stamp
+}
+
+// hold keeps a batch for a project until its reading under way arrives, merged with any kept;
+// once arrived already, it hears the batch again.
+func (opened *projects) hold(path string, batch watch.Batch) {
+	if _, reading := opened.watching.reading[path]; !reading {
+		opened.changedOnDisk(batch)
+		return
+	}
+	kept, found := opened.watching.held[path]
+	if found {
+		batch.Folders = append(slices.Clone(kept.Folders), batch.Folders...)
+		batch.Last = later(kept.Last, batch.Last)
+	}
+	opened.watching.held[path] = batch
+}
+
+// began notes that a project's reading began now.
+func (opened *projects) began(path string) {
+	if opened.watching.watcher != nil {
+		opened.watching.reading[path] = time.Now()
+	}
+}
+
+// arrived watches a project's folders once its reading arrived, and hears the batch held for it.
+func (opened *projects) arrived(loaded *project.Project, folders map[string]bool) {
+	if opened.watching.watcher == nil {
+		return
+	}
+	delete(opened.watching.reading, loaded.Path)
+	opened.watching.folders[loaded.Path] = folders
+	opened.watchAll()
+	if held, found := opened.watching.held[loaded.Path]; found {
+		delete(opened.watching.held, loaded.Path)
+		opened.changedOnDisk(held)
+	}
+}
+
+// watchAll asks the watcher for every project's folders: its tree's and its state's.
+func (opened *projects) watchAll() {
+	var folders []string
+	for _, read := range opened.workspace.Projects {
+		folders = append(append(folders, slices.Collect(maps.Keys(opened.watching.folders[read.Path]))...), read.StateFolders...)
+	}
+	slices.Sort(folders)
+	watched := &opened.watching
+	watched.lock.Lock()
+	defer watched.lock.Unlock()
+	if watched.closed {
+		return // a reading arrived after the window closed: nothing is watched any more
+	}
+	watched.wanted = slices.Compact(folders)
+	select {
+	case watched.signal <- struct{}{}:
+	default: // the goroutine is already woken, and reads the latest list
+	}
+}
+
+// watchedFolders are the tree folders to watch of a project read: every folder holding a listed
+// file and each one above it up to the root, as a folder holding only folders hears a new one
+// made in it; and the folders its version control neither tracks nor ignores (untracked), as a
+// folder just made lists no file yet. A folder ignored, as a build's output, is never watched.
+func watchedFolders(read *project.Project, untracked []string) map[string]bool {
+	folders := map[string]bool{read.Path: true}
+	addWithParents := func(folder string) {
+		for ; !folders[folder] && inside(read.Path, folder); folder = filepath.Dir(folder) {
+			folders[folder] = true
+		}
+	}
+	for _, file := range read.Files {
+		addWithParents(filepath.Dir(filepath.Join(read.Path, filepath.FromSlash(file))))
+	}
+	for _, folder := range untracked {
+		addWithParents(filepath.Join(read.Path, filepath.FromSlash(folder)))
+	}
+	return folders
+}
+
+// untrackedFolders are the folders a project's version control neither tracks nor ignores; none
+// without the power, or when it cannot tell, as the files listed still give every other folder.
+func untrackedFolders(stop context.Context, read *project.Project) []string {
+	lister, found := read.Control.(versioncontrol.FolderLister)
+	if !found {
+		return nil
+	}
+	folders, _ := lister.UntrackedFolders(stop, read.Path) // nil on failure: see above
+	return folders
+}
+
+// inside tells whether a folder is a root or inside it.
+func inside(root, folder string) bool {
+	return folder == root || strings.HasPrefix(folder, root+string(filepath.Separator))
+}
+
+// later is the later of two times.
+func later(one, other time.Time) time.Time {
+	if other.After(one) {
+		return other
+	}
+	return one
+}

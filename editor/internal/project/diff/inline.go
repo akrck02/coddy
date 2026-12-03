@@ -1,0 +1,64 @@
+package diff
+
+import "github.com/akrck02/coddy/editor/internal/versioncontrol"
+
+// largestShareChanged is how much of a line may change for its changed part to be marked: past it,
+// marking nearly all of it would only add noise.
+const largestShareChanged = 0.7
+
+// InlineChanges finds, by row, the changed middle of each removed line and the added line paired
+// with it, in order within each run as diff tools do. text gives a line as shown.
+func InlineChanges(rows []Row, text func(line versioncontrol.DiffLine) []rune) map[int]Span {
+	spans := map[int]Span{}
+	for start := 0; start < len(rows); {
+		removals, insertions := changeRun(rows, start)
+		if len(removals) == 0 && len(insertions) == 0 {
+			start++
+			continue
+		}
+		for pair := 0; pair < len(removals) && pair < len(insertions); pair++ {
+			removed, added := removals[pair], insertions[pair]
+			oldSpan, newSpan, worth := changedMiddle(text(rows[removed].Line), text(rows[added].Line))
+			if worth {
+				spans[removed], spans[added] = oldSpan, newSpan
+			}
+		}
+		start += len(removals) + len(insertions)
+	}
+	return spans
+}
+
+// changeRun is the run of changed rows from start: its removed rows, then its added rows.
+func changeRun(rows []Row, start int) (removals, insertions []int) {
+	index := start
+	for ; index < len(rows) && !rows[index].IsFold() && rows[index].Line.Kind == versioncontrol.Removal; index++ {
+		removals = append(removals, index)
+	}
+	for ; index < len(rows) && !rows[index].IsFold() && rows[index].Line.Kind == versioncontrol.Insertion; index++ {
+		insertions = append(insertions, index)
+	}
+	return removals, insertions
+}
+
+// changedMiddle finds what two lines do not share at their start and end, and whether it is worth marking.
+func changedMiddle(old, new []rune) (oldSpan, newSpan Span, worth bool) {
+	prefix := 0
+	for prefix < len(old) && prefix < len(new) && old[prefix] == new[prefix] {
+		prefix++
+	}
+	suffix := 0
+	for suffix < len(old)-prefix && suffix < len(new)-prefix && old[len(old)-1-suffix] == new[len(new)-1-suffix] {
+		suffix++
+	}
+	oldSpan = Span{prefix, len(old) - suffix}
+	newSpan = Span{prefix, len(new) - suffix}
+	shared := prefix + suffix
+	if shared == 0 || (oldSpan.Start == oldSpan.End && newSpan.Start == newSpan.End) {
+		return oldSpan, newSpan, false
+	}
+	longest := max(len(old), len(new))
+	return oldSpan, newSpan, float64(longest-shared)/float64(longest) <= largestShareChanged
+}
+
+// Span is a range of columns in a line, from Start up to End.
+type Span struct{ Start, End int }

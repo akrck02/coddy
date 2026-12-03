@@ -1,0 +1,85 @@
+package language
+
+import (
+	"path/filepath"
+	"strings"
+)
+
+// The table's indexes, made once, so a lookup allocates nothing but a lower-case copy.
+var (
+	byExtension = indexBy(func(language Language) []string { return language.Extensions })
+	byFileName  = indexBy(func(language Language) []string { return language.FileNames })
+	byFence     = indexBy(func(language Language) []string { return language.Fences })
+)
+
+// indexBy maps each key the function gives of the table's languages to its language.
+func indexBy(keys func(Language) []string) map[string]*Language {
+	index := map[string]*Language{}
+	for position := range Languages {
+		for _, key := range keys(Languages[position]) {
+			index[key] = &Languages[position]
+		}
+	}
+	return index
+}
+
+// Of is the language of a file, by its name or its path: its whole name first, then its
+// extensions, the longest first, then what comes before its first dot.
+func Of(path string) (Language, bool) {
+	name := strings.ToLower(filepath.Base(path))
+	if language, found := byFileName[name]; found {
+		return *language, true
+	}
+	for index := 0; index < len(name); index++ {
+		if name[index] != '.' {
+			continue
+		}
+		if language, found := byExtension[name[index:]]; found {
+			return *language, true
+		}
+	}
+	stem, _, _ := strings.Cut(name, ".")
+	if language, found := byFileName[stem]; found {
+		return *language, true
+	}
+	return Language{}, false
+}
+
+// ServerLanguageOf is what the language server protocol calls a file's language; "" for none.
+func ServerLanguageOf(path string) string {
+	language, _ := Of(path) // a file of no language has no server
+	return language.ServerLanguage
+}
+
+// OfFence is the language a Markdown fence names, by one of its fence words or its extension
+// without the dot ("kotlin", "kt").
+func OfFence(word string) (Language, bool) {
+	word = strings.ToLower(word)
+	if language, found := byFence[word]; found {
+		return *language, true
+	}
+	if language, found := byExtension["."+word]; found && word != "" {
+		return *language, true
+	}
+	return Language{}, false
+}
+
+// NameOfServerLanguage is a server language's name as people write it ("Kotlin" for "kotlin").
+func NameOfServerLanguage(serverLanguage string) string {
+	for _, language := range Languages {
+		if language.ServerLanguage == serverLanguage {
+			return language.Name
+		}
+	}
+	return ""
+}
+
+// Named is the language of the table with a name ("Kotlin").
+func Named(name string) (Language, bool) {
+	for _, language := range Languages {
+		if language.Name == name {
+			return language, true
+		}
+	}
+	return Language{}, false
+}

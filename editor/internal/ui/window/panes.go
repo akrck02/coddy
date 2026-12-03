@@ -1,0 +1,108 @@
+package window
+
+import (
+	"github.com/akrck02/coddy/editor/internal/ui/finder"
+	"github.com/akrck02/coddy/editor/internal/ui/mode"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation"
+	"github.com/akrck02/coddy/editor/internal/ui/navigation/usesearch"
+	"github.com/akrck02/coddy/editor/internal/ui/pane"
+	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
+	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/workspace"
+)
+
+// The window has every power the panes may look for: a name changed on either side would
+// otherwise leave the power out without a word.
+var (
+	_ viewer.Marker       = mode.WithFileButton(nil) // the mode's button is the header's
+	_ usesearch.Host      = (*Window)(nil)
+	_ navigation.Host     = (*Window)(nil)
+	_ sidebar.ServerFiles = (*Window)(nil)
+)
+
+// What the panes ask of the window: each pane declares the little it needs as an interface.
+
+// OpenAt opens a file at a line, shows it in the sidebar and gives it the keyboard.
+func (application *Window) OpenAt(file workspace.FileReference, line int) {
+	application.OpenFileAt(file, line)
+	application.sidebar.RevealFile(application, file)
+	application.keyboard.Focus = pane.ViewerFocus
+}
+
+// ListEveryFile turns to the first mode that lists every file. It is asked by the sidebar while
+// it reveals a file, so it only changes what the sidebar lists; the sidebar goes on revealing.
+func (application *Window) ListEveryFile() {
+	for _, each := range application.modes {
+		if !each.ChangesOnly() {
+			application.turnOn(each)
+			application.sidebar.Stale = true
+			return
+		}
+	}
+}
+
+// Reveal opens a file and shows it in the sidebar.
+func (application *Window) Reveal(file workspace.FileReference) {
+	application.OpenFile(file)
+	application.sidebar.RevealFile(application, file)
+}
+
+// ExploreFolder shows a hint in the viewer to choose a file of a folder; "" is a project's top.
+func (application *Window) ExploreFolder(project int, folder string) {
+	if project < len(application.workspace.Projects) {
+		application.folder.Show(project, application.workspace.Projects[project].Name, folder)
+	}
+}
+
+// RevealFolder shows a folder of a project in the sidebar, with the keyboard, and brings the
+// sidebar back if it was folded away.
+func (application *Window) RevealFolder(project int, folder string) {
+	application.sidebar.RevealFolder(application, project, folder)
+	application.keyboard.Focus = pane.SidebarFocus
+}
+
+// Target is the file a key acts on: the one selected in the sidebar while it has the keyboard,
+// else the one open. inViewer tells whether it is the one open, or the viewer has the keyboard.
+func (application *Window) Target() (file workspace.FileReference, inViewer bool, found bool) {
+	switch {
+	case application.keyboard.Focus == pane.SidebarFocus:
+		if row, ok := application.sidebar.SelectedRow(); ok && row.Kind == sidebar.FileRow {
+			file, found = workspace.FileReference{Project: row.Project, Path: row.Path}, true
+		} else if application.viewer.IsOpen() {
+			file, found = application.viewer.Reference, true
+		}
+	case application.viewer.IsOpen():
+		file, found = application.viewer.Reference, true
+	}
+	opened := application.viewer.IsOpen() && application.viewer.Reference == file
+	return file, found && (application.keyboard.Focus == pane.ViewerFocus || opened), found
+}
+
+func toggleView(view *viewer.Viewer) {
+	switch {
+	case view.Mode != viewer.FileView:
+		view.SetMode(viewer.FileView)
+	case len(view.Uses) > 0:
+		view.SetMode(viewer.UsesView)
+	default:
+		view.SetMode(viewer.DiffView)
+	}
+}
+
+// ShowServerFiles lists the files language servers wrote in a project in the finder's panel, to
+// open any of them.
+func (application *Window) ShowServerFiles(project int) {
+	if project < 0 || project >= len(application.workspace.Projects) {
+		return
+	}
+	var files []finder.Use
+	for _, file := range application.workspace.Projects[project].ServerFiles {
+		// the reader cannot tell who wrote a file outside it: it says what it saw
+		note := "new while " + file.Server + " ran: by it, or by you outside the reader"
+		if file.Existed {
+			note = "changed while " + file.Server + " ran: by it, or by you outside the reader"
+		}
+		files = append(files, finder.Use{Project: project, Path: file.Path, Line: 1, Text: note})
+	}
+	application.finder.ShowUses(application, "the files servers wrote", files)
+}

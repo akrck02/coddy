@@ -50,7 +50,7 @@ by a `switch`:
 The tests that list every shortcut keep their tables, but as functions that return the cases
 (`windowShortcuts()`), so the test itself is a short loop.
 
-`TestNoFunctionIsLongerThanFortyLines` goes in `cmd/code-review/rules_test.go` beside the other
+`TestNoFunctionIsLongerThanFortyLines` goes in `cmd/coddy/rules_test.go` beside the other
 rules. It uses the standard library's `go/parser`, so it adds no dependency. It names each
 function over the limit with its file and line.
 
@@ -87,3 +87,8 @@ What changed from the plan:
 What was left as it is: the sidebar's `paintEnterButton` and `paintRight` still take the row's
 `top` along with its area, since working it out again from the area could round differently and
 move a pixel.
+
+**Later (24 November 2026).** `TestNoFunctionIsLongerThanFortyLines` was taken out with the other
+tests of how the code is written: the author chose that tests check what the program does, and
+that the length of a function is a rule of review (proposal 11's Result). Functions still keep to
+about 40 lines; a reviewer checks it.

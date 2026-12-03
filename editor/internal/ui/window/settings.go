@@ -1,0 +1,56 @@
+package window
+
+import (
+	"github.com/akrck02/coddy/editor/internal/ui/theme"
+	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
+)
+
+// What follows are the window's settings: those the program keeps between runs, and the settings
+// screen made from the window's models.
+
+// setReadOnly turns editing off for every file, or on again; unsaved edits stay.
+func (application *Window) setReadOnly(on bool) {
+	application.keyboard.ReadOnly = on
+	application.toast.Say("Editing on: type in a file opened whole")
+	if on {
+		application.toast.Say("Read-only: files are only read")
+	}
+}
+
+// appearance is the theme and the icon theme the window starts in, among those offered, with
+// the problems drawing them told to tell.
+func (settings Settings) appearance(tell func(problem error)) theme.Appearance {
+	appearance := theme.NewAppearance(settings.Themes, settings.Theme, settings.Dark, settings.IconThemes, settings.IconTheme, tell)
+	appearance.ThemesFolder, appearance.IconThemesFolder = theme.Folder(), icontheme.Folder()
+	if settings.ThemesFolder != "" {
+		appearance.ThemesFolder = settings.ThemesFolder
+	}
+	if settings.IconThemesFolder != "" {
+		appearance.IconThemesFolder = settings.IconThemesFolder
+	}
+	return appearance
+}
+
+// Preferences are what the reader chose while the window ran, kept to start the same the next time.
+type Preferences struct {
+	OnlyChanged, ReadOnly, SidebarFolded, HidesStatus bool
+	// Theme and IconTheme name those chosen, IconTheme "" for Lucide's icons
+	Theme, IconTheme  string
+	KeyProfile        string
+	DocumentMegabytes int
+	Folders           []string
+}
+
+// Preferences are what the reader chose, as the window is now.
+func (application *Window) Preferences() Preferences {
+	chosen := Preferences{
+		OnlyChanged: application.sidebar.OnlyChanged(), ReadOnly: application.keyboard.ReadOnly,
+		SidebarFolded: application.sidebarFold.folded, HidesStatus: application.sidebar.HidesStatus,
+		Theme: application.appearance.Theme().Name, KeyProfile: application.commands.Chosen(),
+		DocumentMegabytes: application.workspace.Documents.Megabytes(), Folders: application.workspace.Folders,
+	}
+	if icons := application.appearance.IconTheme(); icons != nil {
+		chosen.IconTheme = icons.Name
+	}
+	return chosen
+}
