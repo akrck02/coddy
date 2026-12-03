@@ -66,3 +66,26 @@ func TestAFileThatComesBackIsNoLongerSaidDeleted(test *testing.T) {
 		test.Error("the edits were lost when the file came back")
 	}
 }
+
+// Undoing every edit over a file changed on disk leaves a buffer with nothing to keep: it shows
+// the file as it is on disk now, and the title no longer says it changed.
+func TestUndoingTheEditsOverAFileChangedOnDiskShowsTheDisk(test *testing.T) {
+	application, window, path := editingKeeper(test)
+	typeText(window, "x")
+	if err := os.WriteFile(path, []byte("theirs\n"), 0o644); err != nil {
+		test.Fatal(err)
+	}
+	application.projects.refresh(0)
+	window.Frames(1)
+	press(window, input.KeyZ, input.KeySuper)
+	window.Frames(1)
+	if application.viewer.Editing.Unsaved() {
+		test.Fatal("one undo did not take the buffer back to the file as read")
+	}
+	if text := application.viewer.Editing.Buffer.Text(); text != "theirs\n" {
+		test.Errorf("with no edits left the buffer shows %q, not the file on disk", text)
+	}
+	if slices.Contains(window.Texts(), viewer.ChangedOnDisk) {
+		test.Error("with no edits left the title still says the file changed on disk")
+	}
+}

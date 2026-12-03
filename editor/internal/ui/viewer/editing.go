@@ -140,6 +140,10 @@ func (view *Viewer) Apply(change func(buffer *text.Buffer)) {
 	}
 	version, caret := view.Editing.Buffer.Version(), view.Editing.Buffer.Caret()
 	change(view.Editing.Buffer)
+	if view.Editing.onDisk == ChangedOnDisk && !view.Editing.Buffer.Modified() {
+		view.Editing.keep(view.Editing.document) // no edits left to keep: the file as it is on disk now
+		view.layOut()
+	}
 	// TypeText applies every frame: scroll only when something moved, not away from where the reader scrolled
 	if view.Editing.Buffer.Caret() != caret || view.Editing.Buffer.Version() != version {
 		view.code.reveal(&view.List, view.Editing.Buffer)

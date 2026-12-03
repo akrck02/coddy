@@ -76,11 +76,14 @@ func SavedHere(full, text string) bool {
 	return saved.texts[full] == text
 }
 
-// writeWhole writes a file through a temporary one beside it, renamed over it.
+// writeWhole writes a file through a temporary one beside it, renamed over it, making its folder if gone.
 func writeWhole(full string, content []byte) error {
 	permissions := fs.FileMode(0o644)
 	if info, err := os.Stat(full); err == nil {
 		permissions = info.Mode().Perm()
+	}
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil { // its folder may be gone with it
+		return err
 	}
 	temporary, err := os.CreateTemp(filepath.Dir(full), "."+filepath.Base(full)+".saving-*")
 	if err != nil {

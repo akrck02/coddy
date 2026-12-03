@@ -15,7 +15,12 @@ func TestEachErrorCarriesItsCode(test *testing.T) {
 	os.WriteFile(filepath.Join(owner.Path, "file"), []byte("on disk"), 0o644)
 	_, changed := Save(owner, "file", "mine", Stamp{})
 	_, outside := Save(owner, "../escape", "mine", Stamp{})
-	_, notSaved := Save(owner, "missing/folder/file", "mine", Stamp{})
+	locked := filepath.Join(owner.Path, "locked")
+	if err := os.Mkdir(locked, 0o555); err != nil {
+		test.Fatal(err)
+	}
+	test.Cleanup(func() { os.Chmod(locked, 0o755) }) // lets the test's folder be removed
+	_, notSaved := Save(owner, "locked/file", "mine", Stamp{})
 	large := &project.Project{Path: test.TempDir()}
 	os.WriteFile(filepath.Join(large.Path, "large"), bytes.Repeat([]byte("a"), largestShown+1), 0o644)
 	tooLarge := Open(large, "large", true).Error
@@ -28,7 +33,7 @@ func TestEachErrorCarriesItsCode(test *testing.T) {
 	}{
 		{"a file changed since it was read", changed, ChangedOnDisk},
 		{"a path out of the project", outside, OutsideTheProject},
-		{"a file in a folder that does not exist", notSaved, NotSaved},
+		{"a file in a folder that cannot be written", notSaved, NotSaved},
 		{"a file too large to show", tooLarge, TooLarge},
 		{"a link to nothing", dangling, DanglingLink},
 	}
