@@ -101,3 +101,25 @@ func TestWhatIsPostedFromAnotherGoroutineRunsAtTheNextTake(test *testing.T) {
 		test.Error("the next Take did not run what was posted")
 	}
 }
+
+// Many goroutines post while the window runs and replaces keyed jobs: each posted result runs once,
+// on the goroutine that takes them, and nothing races (go test -race).
+func TestWhatManyGoroutinesPostRunsOnceEachWhileJobsAreReplaced(test *testing.T) {
+	jobs := New(false, func() {})
+	const posters, each = 8, 50
+	ran := 0
+	for range posters {
+		go func() {
+			for range each {
+				jobs.Post(func() { ran++ })
+			}
+		}()
+	}
+	for deadline := time.Now().Add(waitTo); ran < posters*each && time.Now().Before(deadline); {
+		jobs.Run("project", func(context.Context) func() { return nil })
+		jobs.Take()
+	}
+	if ran != posters*each {
+		test.Errorf("%d of %d posted results ran", ran, posters*each)
+	}
+}
