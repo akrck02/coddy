@@ -3,7 +3,10 @@ package window
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+
+	"github.com/akrck02/coddy/editor/internal/ui/viewer"
 
 	"github.com/akrck02/go-renderer/input"
 )
@@ -29,5 +32,37 @@ func TestAFileDeletedWithItsFolderIsSavedBackByKeepMine(test *testing.T) {
 	content, err := os.ReadFile(path)
 	if err != nil || string(content) != want {
 		test.Errorf("Keep mine left the file as %q (%v), want the buffer's text; the window shows %v", content, err, window.Texts())
+	}
+}
+
+// A file deleted on disk that comes back as it was read is no longer said deleted, and the edits
+// over it stay.
+func TestAFileThatComesBackIsNoLongerSaidDeleted(test *testing.T) {
+	application, window, path := editingKeeper(test)
+	original, err := os.ReadFile(path)
+	if err != nil {
+		test.Fatal(err)
+	}
+	typeText(window, "// ")
+	want := application.viewer.Editing.Buffer.Text()
+	if err := os.Remove(path); err != nil {
+		test.Fatal(err)
+	}
+	application.projects.refresh(0)
+	window.Frames(1)
+	if !slices.Contains(window.Texts(), viewer.DeletedOnDisk) {
+		test.Fatalf("the title does not say the file was deleted: %v", window.Texts())
+	}
+	if err := os.WriteFile(path, original, 0o644); err != nil {
+		test.Fatal(err)
+	}
+	application.projects.refresh(0)
+	window.Frames(1)
+	shown := window.Texts()
+	if slices.Contains(shown, viewer.DeletedOnDisk) || slices.Contains(shown, viewer.ChangedOnDisk) {
+		test.Errorf("the file came back as read and the title still says %v", shown)
+	}
+	if buffer := application.viewer.Editing.Buffer; buffer == nil || buffer.Text() != want {
+		test.Error("the edits were lost when the file came back")
 	}
 }
