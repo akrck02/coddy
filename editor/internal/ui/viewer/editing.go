@@ -32,11 +32,19 @@ type Editing struct {
 	// editedFrom is the file the edits started from: saving checks the disk against it
 	editedFrom document.Stamp
 	savedAt    time.Time
+	// onDisk is what happened on disk under the buffer since it was read: "", ChangedOnDisk or DeletedOnDisk
+	onDisk string
 }
+
+// What happened on disk to a file under its buffer, as its title says it.
+const (
+	ChangedOnDisk = "changed on disk"
+	DeletedOnDisk = "deleted on disk"
+)
 
 // start makes the buffer of a document that can be edited, or drops it.
 func (edit *Editing) start(document *document.Document) {
-	edit.document = document
+	edit.document, edit.onDisk = document, ""
 	if !document.Editable {
 		edit.Buffer = nil
 		return
@@ -50,12 +58,19 @@ func (edit *Editing) start(document *document.Document) {
 	}
 }
 
-// keep keeps unsaved edits over a document read again, or the caret when its text is the same.
+// keep keeps unsaved edits over a document read again, or the caret when its text is the same; a
+// file deleted on disk keeps its buffer, to save it again.
 func (edit *Editing) keep(document *document.Document) {
 	buffer := edit.Buffer
+	edit.onDisk = ""
 	switch {
+	case buffer != nil && document.Missing:
+		edit.document, edit.onDisk = document, DeletedOnDisk
 	case buffer != nil && buffer.Modified():
 		edit.document = document // unsaved edits stay, measured against the file they started from
+		if document.Stamp != edit.editedFrom {
+			edit.onDisk = ChangedOnDisk
+		}
 	case buffer == nil || !document.Editable:
 		edit.start(document)
 	case buffer.Text() == document.Text:
@@ -69,7 +84,7 @@ func (edit *Editing) keep(document *document.Document) {
 }
 
 // stop drops the buffer, as no file is edited.
-func (edit *Editing) stop() { edit.Buffer, edit.document = nil, nil }
+func (edit *Editing) stop() { edit.Buffer, edit.document, edit.onDisk = nil, nil, "" }
 
 // colouredLine is a line of the buffer: as coloured last, or plain while its colours are not
 // made again since it changed.
@@ -90,13 +105,16 @@ func (edit *Editing) Unsaved() bool { return edit.Buffer != nil && edit.Buffer.M
 // EditedFrom is what the file was when the edits started from it, for saving over it safely.
 func (edit *Editing) EditedFrom() document.Stamp { return edit.editedFrom }
 
+// OnDisk is what happened on disk under the buffer since it was read: "", ChangedOnDisk or DeletedOnDisk.
+func (edit *Editing) OnDisk() string { return edit.onDisk }
+
 // SavedAt is when the file was saved last, zero for never.
 func (edit *Editing) SavedAt() time.Time { return edit.savedAt }
 
 // Saved records that the buffer was written: what it wrote, and the file's stamp now.
 func (edit *Editing) Saved(content string, stamp document.Stamp) {
 	edit.Buffer.MarkSaved()
-	edit.editedFrom, edit.savedAt = stamp, time.Now()
+	edit.editedFrom, edit.savedAt, edit.onDisk = stamp, time.Now(), ""
 	if edit.document != nil {
 		edit.document.Text, edit.document.Stamp = content, stamp
 	}

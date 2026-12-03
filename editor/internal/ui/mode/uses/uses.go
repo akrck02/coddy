@@ -30,6 +30,7 @@ type Mode struct {
 	search mode.UsesSearch
 	found  found
 	note   string
+	stale  bool // files changed on disk since the search
 	// notePainter paints the note, made once: a closure made each frame would cost an allocation.
 	// noteContext and noteStyle are what the frame painting it gave
 	notePainter func(area draw2d.Rectangle, drawing *draw2d.List)
@@ -95,7 +96,7 @@ func (uses *Mode) SetUses(name string, home int, found []mode.Use, note string) 
 		uses.current = -1
 		uses.nameGraph, uses.projectsGraph = nameGraph{}, projectsGraph{readers: uses.projectsGraph.readers}
 	}
-	uses.note = note
+	uses.note, uses.stale = note, false
 	uses.nameGraph.forget()
 	uses.projectsGraph.forget() // it lights the projects with uses
 	uses.models.Projects.Relist()
@@ -103,6 +104,9 @@ func (uses *Mode) SetUses(name string, home int, found []mode.Use, note string) 
 
 // SearchWith gives the mode what searches the uses again and finds who uses a declaration.
 func (uses *Mode) SearchWith(search mode.UsesSearch) { uses.search = search }
+
+// FilesChanged marks the uses found as stale, until they are searched again.
+func (uses *Mode) FilesChanged() { uses.stale = uses.found.name != "" }
 
 // SetUsesNote changes only the note, which changes many times a second, so the uses are not
 // laid out again.

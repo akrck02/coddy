@@ -2,12 +2,15 @@ package window
 
 import (
 	"context"
+	"maps"
+	"slices"
 
 	"github.com/akrck02/coddy/editor/internal/languageserver/fleet"
 	"github.com/akrck02/coddy/editor/internal/project"
 	"github.com/akrck02/coddy/editor/internal/project/serverfiles"
 	"github.com/akrck02/coddy/editor/internal/ui/chosenfolder"
 	"github.com/akrck02/coddy/editor/internal/ui/finder"
+	"github.com/akrck02/coddy/editor/internal/ui/mode"
 	"github.com/akrck02/coddy/editor/internal/ui/pane"
 	"github.com/akrck02/coddy/editor/internal/ui/sidebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
@@ -36,6 +39,8 @@ type projects struct {
 	keyboard *pane.Keyboard
 	// watching reads a project again when its folders change on disk
 	watching watching
+	// usesMode is the mode that shows uses, nil for none, told when files change under its search
+	usesMode *mode.UsesHolder
 	// files are the files the finder can open and the changed ones, in the sidebar's order
 	files listing
 	// chooseFolder is the system's folder chooser, nil for none; reopen opens a file again
@@ -102,12 +107,27 @@ func (opened *projects) read(index int, settle func()) {
 			if sorting != nil {
 				opened.toast.Say(sorting.Error())
 			}
+			opened.tellUses(loaded)
 			opened.workspace.Loaded(loaded)
 			opened.arrived(loaded, folders)
 			opened.changed()
 			opened.viewer.Reopen(path, opened.reopen)
 		}
 	}, settle)
+}
+
+// tellUses tells the uses mode when a reading found other files, or other texts of the changed or servers' ones.
+func (opened *projects) tellUses(loaded *project.Project) {
+	index := opened.workspace.ProjectIndex(loaded.Path)
+	if index < 0 || *opened.usesMode == nil {
+		return
+	}
+	before := opened.workspace.Projects[index]
+	same := slices.Equal(before.Files, loaded.Files) && maps.Equal(before.Fingerprints, loaded.Fingerprints) &&
+		slices.Equal(before.ServerFiles, loaded.ServerFiles)
+	if before.Loaded && !same {
+		(*opened.usesMode).FilesChanged()
+	}
 }
 
 // changed rebuilds what is made from the projects: the finder's files, the order of the changed

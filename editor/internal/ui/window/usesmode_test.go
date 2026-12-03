@@ -1,6 +1,7 @@
 package window
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -190,5 +191,34 @@ func TestALongNoteLeavesTheViewsButtonsInSight(test *testing.T) {
 	}
 	if right := button.Rect.X + button.Rect.Width; right > 1200 {
 		test.Errorf("the views' graph button ends at %v, past the window's 1200", right)
+	}
+}
+
+// The uses tab says the uses are stale once files changed on disk since the search, not when a
+// reading finds the same files, and searching again clears it.
+func TestTheUsesTabSaysItIsStaleOnceFilesChange(test *testing.T) {
+	application, window := readerOfUses(test)
+	harbour := application.workspace.ProjectIndex(filepath.Join(filepath.Dir(application.workspace.Projects[0].Path), "harbour"))
+	application.projects.refresh(harbour)
+	window.Frames(1)
+	if shown := strings.Join(window.Texts(), " "); strings.Contains(shown, "stale") {
+		test.Errorf("a reading that found the same files made the uses stale: %q", shown)
+	}
+	quay := filepath.Join(application.workspace.Projects[harbour].Path, "src/main/java/org/harbour/Quay.java")
+	if err := os.WriteFile(quay, []byte("package org.harbour;\n\npublic class Quay {\n}\n"), 0o644); err != nil {
+		test.Fatal(err)
+	}
+	application.projects.refresh(harbour)
+	window.Frames(1)
+	if shown := strings.Join(window.Texts(), " "); !strings.Contains(shown, "stale: files changed") {
+		test.Errorf("after Quay.java changed the tab says %q", shown)
+	}
+	press(window, input.KeyR, input.KeyAlt)
+	for frame := 0; frame < 40 && application.uses.Last() != nil && application.uses.Last().Noted() != ""; frame++ {
+		window.Frames(1)
+	}
+	window.Frames(1)
+	if shown := strings.Join(window.Texts(), " "); strings.Contains(shown, "stale") {
+		test.Errorf("searching again left the uses stale: %q", shown)
 	}
 }

@@ -3,6 +3,8 @@ package document
 
 import (
 	"crypto/sha256"
+	"errors"
+	"io/fs"
 	"os"
 	"strings"
 	"unicode/utf8"
@@ -35,6 +37,8 @@ type Document struct {
 	Editable bool
 	Text     string
 	Stamp    Stamp
+	// Missing: read from disk, where the file is no longer
+	Missing bool
 }
 
 // Open reads a file of a project as it is now and, if changed, at the base, with its diff.
@@ -51,6 +55,7 @@ func Open(project *project.Project, path string, workingTree bool) *Document {
 	if newError != nil {
 		document.Error = newError
 	}
+	document.Missing = workingTree && (errors.Is(newError, fs.ErrNotExist) || (document.Changed && change.Status == versioncontrol.Deleted))
 	oldContent := document.readBase(project)
 	if versioncontrol.IsBinary(newContent) || versioncontrol.IsBinary(oldContent) {
 		document.Binary = true

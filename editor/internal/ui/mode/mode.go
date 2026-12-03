@@ -72,6 +72,8 @@ type UsesHolder interface {
 	UsesIn(file workspace.FileReference) map[int][]diff.Span
 	// SearchWith gives the mode what searches the uses again and finds who uses a declaration.
 	SearchWith(search UsesSearch)
+	// FilesChanged tells that files changed on disk since the search: the uses may be stale.
+	FilesChanged()
 }
 
 // UsesSearch is what a UsesHolder asks of the search of uses beyond the uses it is given.

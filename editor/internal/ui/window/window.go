@@ -254,7 +254,7 @@ func startProjects(application *Window, chosen Settings) {
 	application.projects = projects{workspace: &application.workspace, work: application.work, servers: application.servers,
 		serversWrote: written, marked: plugins.VersionControls(chosen.Plugins), sidebar: &application.sidebar, finder: &application.finder,
 		folder: &application.folder, viewer: &application.viewer, edits: &application.edits, toast: &application.toast, keyboard: &application.keyboard,
-		chooseFolder: chosen.ChooseFolder, reopen: application.OpenFile}
+		chooseFolder: chosen.ChooseFolder, reopen: application.OpenFile, usesMode: &application.usesMode}
 	if chosen.Watcher != nil {
 		application.projects.watching.watcher = chosen.Watcher
 		application.projects.listen()

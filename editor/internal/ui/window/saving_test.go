@@ -3,6 +3,7 @@ package window
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -227,5 +228,58 @@ func TestEscOnTheQuestionAboutEditsForgetsWhatWasAskedFor(test *testing.T) {
 	}
 	if application.viewer.Reference != edited {
 		test.Errorf("keeping mine after Esc opened %s, the file asked for before", application.viewer.Reference.Path)
+	}
+}
+
+// Unsaved edits over a file another program changed are kept, and the title says so at once,
+// before saving asks; saving clears it.
+func TestAnEditedFileChangedOnDiskSaysSoInItsTitle(test *testing.T) {
+	application, window, path := editingKeeper(test)
+	typeText(window, "x")
+	os.WriteFile(path, []byte("theirs\n"), 0o644)
+	application.projects.refresh(0)
+	window.Frames(1)
+	if text := application.viewer.Editing.Buffer.Text(); !strings.HasPrefix(text, "xpackage") {
+		test.Errorf("the edits were not kept: %q", text)
+	}
+	if !slices.Contains(window.Texts(), viewer.ChangedOnDisk) {
+		test.Errorf("the title does not say the file changed on disk: %v", window.Texts())
+	}
+	press(window, input.KeyS, input.KeySuper)
+	answer(test, window, "Keep mine")
+	window.Frames(1)
+	if slices.Contains(window.Texts(), viewer.ChangedOnDisk) {
+		test.Error("once saved, the title still says the file changed on disk")
+	}
+}
+
+// A file deleted on disk keeps its text in the viewer, clean or edited, tracked or not, so it can be
+// saved again; the title says it was deleted.
+func TestAFileDeletedOnDiskKeepsItsBuffer(test *testing.T) {
+	for _, untracked := range []bool{false, true} {
+		for _, edited := range []bool{false, true} {
+			application, window, path := editingKeeper(test)
+			if untracked {
+				path = filepath.Join(filepath.Dir(path), "lantern.go")
+				os.WriteFile(path, []byte("package lamp\n"), 0o644)
+				application.projects.refresh(0)
+				application.OpenFile(workspace.FileReference{Project: 0, Path: "src/lantern.go"})
+				window.Frames(1)
+			}
+			if edited {
+				typeText(window, "x")
+			}
+			want := application.viewer.Editing.Buffer.Text()
+			os.Remove(path)
+			application.projects.refresh(0)
+			window.Frames(1)
+			if buffer := application.viewer.Editing.Buffer; buffer == nil || buffer.Text() != want {
+				test.Errorf("untracked %v, edited %v: the buffer was dropped or changed", untracked, edited)
+				continue
+			}
+			if !slices.Contains(window.Texts(), viewer.DeletedOnDisk) {
+				test.Errorf("untracked %v, edited %v: the title does not say the file was deleted: %v", untracked, edited, window.Texts())
+			}
+		}
 	}
 }

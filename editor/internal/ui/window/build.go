@@ -198,7 +198,7 @@ func front(covered, folderShown, fileOpen bool) titlebar.Front {
 func openFileTitle(view *viewer.Viewer) title.File {
 	return title.File{Reference: view.Reference, Document: view.Document,
 		Added: view.Added, Gone: view.Gone, ShowsStatus: view.ShowsStatus(),
-		Unsaved: view.Editing.Unsaved(), SavedAt: view.Editing.SavedAt()}
+		Unsaved: view.Editing.Unsaved(), SavedAt: view.Editing.SavedAt(), OnDisk: view.Editing.OnDisk()}
 }
 
 // buildNotes are the notes of the pointer resting: a hover card, or why a project is left out.

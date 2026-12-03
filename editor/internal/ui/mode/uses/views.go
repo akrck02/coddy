@@ -16,6 +16,9 @@ const (
 	projectsView
 )
 
+// staleNote is what the tab says once files changed on disk since the search.
+const staleNote = "stale: files changed · ⌥R searches again"
+
 // viewNames name the views, for the help and the tabs.
 var viewNames = []string{"a list", "a graph of the name", "a graph of the repositories"}
 
@@ -51,6 +54,9 @@ func (uses *Mode) buildTabs(context *ui.Context) {
 		context.IconSized("scan-search", 14, palette.InkQuiet)
 		context.Text(uses.found.name, ui.TextStyle{Weight: draw2d.Bold})
 		context.Text(uses.tabWords.Of(uses.found.tally(), tabTitle), ui.TextStyle{Size: palette.SmallTextSize, Color: palette.InkSoft})
+		if uses.stale {
+			context.Text(staleNote, ui.TextStyle{Size: palette.SmallTextSize, Color: palette.Warning})
+		}
 		uses.buildNote(context)
 		chosen := int(uses.view)
 		if context.IconTabs("uses view", &chosen, []ui.IconTab{

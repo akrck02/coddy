@@ -27,6 +27,7 @@ type File struct {
 	ShowsStatus bool
 	Unsaved     bool      // edits wait to be saved
 	SavedAt     time.Time // when the file was saved last, zero for never
+	OnDisk      string    // what happened on disk under the edits ("changed on disk"), "" for nothing
 }
 
 // Title is a file's title. It keeps its words between frames, so an idle frame makes none.
@@ -43,6 +44,9 @@ func New(models pane.Models) Title { return Title{models: models} }
 // the folders nearest the file stay longest.
 func (title *Title) Build(context *ui.Context, file File, room float32, compact bool) {
 	title.buildPath(context, file, room, compact)
+	if file.OnDisk != "" {
+		context.Text(file.OnDisk, ui.TextStyle{Size: context.Theme.SmallTextSize, Color: context.Theme.Warning})
+	}
 	if file.Document == nil {
 		context.Caption("Reading…")
 		return
@@ -55,6 +59,9 @@ func (title *Title) Build(context *ui.Context, file File, room float32, compact 
 // roomForFolders is the width left for the file's folder once the rest of the title has its room.
 func roomForFolders(context *ui.Context, file File, project string, room float32, name string, compact bool) float32 {
 	room -= context.TextWidth(name, ui.TextStyle{Weight: draw2d.Medium}) + 40
+	if file.OnDisk != "" {
+		room -= context.TextWidth(file.OnDisk, ui.TextStyle{Size: context.Theme.SmallTextSize}) + 10
+	}
 	if !compact {
 		room -= context.TextWidth(project, ui.TextStyle{Color: context.Theme.InkQuiet}) + 20
 	}
