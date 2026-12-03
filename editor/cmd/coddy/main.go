@@ -34,6 +34,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/theme"
 	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 	"github.com/akrck02/coddy/editor/internal/ui/window"
+	"github.com/akrck02/coddy/editor/internal/watch"
 	"github.com/akrck02/go-renderer/opengl/overlay"
 	ui "github.com/akrck02/go-ui"
 	platform "github.com/akrck02/go-ui/window"
@@ -133,6 +134,9 @@ func settingsOf(asked commandLine, options platform.Options) window.Settings {
 		DocumentMegabytes: rememberedNumber(documentsPreference),
 		Plugins:           installed,
 		PluginsFolder:     plugins.DefaultFolder(),
+	}
+	if options.CapturePath == "" {
+		settings.Watcher = watch.New() // a capture draws one frame: nothing on disk changes meanwhile
 	}
 	addJavaAndKotlin(&settings)
 	return settings

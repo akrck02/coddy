@@ -52,7 +52,8 @@
 
 Git is only read: a handful of plumbing commands, no fetch, no commit, no checkout. Files are
 written only when you save them, and what a language server writes in a repository is shown
-apart from your changes. The window is [Go UI](https://github.com/akrck02/go-ui) over
+apart from your changes. Coddy hears the disk: a file another program writes, a checkout or a
+commit reads its project again in place, the old reading in sight until the new one arrives. The window is [Go UI](https://github.com/akrck02/go-ui) over
 [Go Renderer](https://github.com/akrck02/go-renderer), dressed in
 [Bubble](https://github.com/akrck02/bubble)'s shapes; code is coloured with
 [chroma](https://github.com/alecthomas/chroma). [More on how it is made →](4-how-it-is-made.md)

@@ -123,7 +123,8 @@ func TestAFileDeletedButNotCommittedIsNotListed(test *testing.T) {
 // A reading after a touch rewrites the index once, and the stamp tells it from a write outside.
 func TestTheStateStampChangesOnlyWhenTheIndexIsWritten(test *testing.T) {
 	repository := gitRepository(test)
-	before := Control.StateStamp(repository)
+	folders := Control.StateFolders(repository)
+	before, _ := Control.StateStamp(folders)
 	if before == "" {
 		test.Fatal("a repository with a commit has no state stamp")
 	}
@@ -136,7 +137,8 @@ func TestTheStateStampChangesOnlyWhenTheIndexIsWritten(test *testing.T) {
 		if _, err := Control.Changes(context.Background(), repository, comparison); err != nil {
 			test.Fatal(err)
 		}
-		return Control.StateStamp(repository)
+		stamp, _ := Control.StateStamp(folders)
+		return stamp
 	}
 	afterTouch := read()
 	if afterTouch == before {
@@ -145,7 +147,7 @@ func TestTheStateStampChangesOnlyWhenTheIndexIsWritten(test *testing.T) {
 	if again := read(); again != afterTouch {
 		test.Errorf("a second reading changed the stamp from %q to %q", afterTouch, again)
 	}
-	if stamp := Control.StateStamp(test.TempDir()); stamp != "" {
-		test.Errorf("a folder that is no repository has the stamp %q", stamp)
+	if folders := Control.StateFolders(test.TempDir()); folders != nil {
+		test.Errorf("a folder that is no repository has the state folders %v", folders)
 	}
 }

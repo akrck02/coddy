@@ -32,6 +32,7 @@ import (
 	"github.com/akrck02/coddy/editor/internal/ui/theme/icontheme"
 	"github.com/akrck02/coddy/editor/internal/ui/titlebar"
 	"github.com/akrck02/coddy/editor/internal/ui/viewer"
+	"github.com/akrck02/coddy/editor/internal/watch"
 	"github.com/akrck02/coddy/editor/internal/work"
 	"github.com/akrck02/coddy/editor/internal/workspace"
 	ui "github.com/akrck02/go-ui"
@@ -83,6 +84,9 @@ type Settings struct {
 	// Synchronous reads everything before the first frame instead of in the background: for
 	// capturing a frame to a picture, where there is only one frame.
 	Synchronous bool
+	// Watcher hears changes on disk, so each project changed is read again; nil hears none, and
+	// projects are read again on ⌘R only. The window closes it.
+	Watcher watch.Watcher
 	// ReadOnly stops editing: files are only read.
 	ReadOnly bool
 	// SidebarFolded starts with the sidebar folded away, the file taking the window's width.
@@ -251,6 +255,10 @@ func startProjects(application *Window, chosen Settings) {
 		serversWrote: written, marked: plugins.VersionControls(chosen.Plugins), sidebar: &application.sidebar, finder: &application.finder,
 		folder: &application.folder, viewer: &application.viewer, edits: &application.edits, toast: &application.toast, keyboard: &application.keyboard,
 		chooseFolder: chosen.ChooseFolder, reopen: application.OpenFile}
+	if chosen.Watcher != nil {
+		application.projects.watching.watcher = chosen.Watcher
+		application.projects.listen()
+	}
 	application.base = baseChoice{workspace: &application.workspace, refresh: application.projects.refresh, refreshAll: application.projects.refreshAll, relist: application.projects.changed}
 }
 
@@ -301,6 +309,7 @@ func (application *Window) Driver() uidrive.Driver { return application.tap }
 // stops the language servers and the plugins.
 func (application *Window) Closed() {
 	windowOpen.Store(false)
+	application.projects.stopWatching()
 	application.servers.Stop()
 	application.plugins.Stop()
 }

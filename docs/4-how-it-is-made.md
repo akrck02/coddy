@@ -254,6 +254,34 @@ repository, asking a server, searching) runs elsewhere, through a `work.Queue`
 In tests and captures the queue is *synchronous*: every job runs at once, and the one frame shows
 its result.
 
+### 👂 Hearing the disk
+
+A project is read again when its folders change on disk, so a file saved by another editor, a
+checkout or a commit shows without `⌘R`. The `watch` package hears the folders (inotify on Linux,
+else polling) and tells one `Batch` per quiet burst: the folders changed and the time of the last
+change. A goroutine posts each batch to the window, and `whatChanged`, a pure function, says which
+projects to read again (`window/watching.go`):
+
+- **Folders belong to the projects that asked for them.** A project watches each folder holding a
+  file it lists and every folder above it up to its root (Java's `src/main/java/com/` holds only
+  folders, yet a package made there must be heard), the folders made since that hold no file yet,
+  and its version control's state folders. For git these come from `rev-parse --git-dir
+  --git-common-dir`: a worktree's own folder (`HEAD`, `index`) and the common one, with its refs.
+  A commit in a worktree moves a ref in the common folder, so every checkout of it reads again.
+- **A reading that began after the batch's last change has seen it**, so the batch is dropped:
+  saving reads its project, and the save's own change, heard a moment later, is older than that
+  reading. A change heard while a reading that began before it runs waits for it to arrive.
+- **The state as Coddy's own reading left it is no change.** `git diff` rewrites the index once
+  after a file is touched with its text unchanged. Each reading stamps its state folders
+  (`StateStamp`: their files' names, times and sizes, leaving locks and messages out) right after
+  its last git call that may write; a batch that names only state folders whose stamp is still
+  that one reads nothing. A state written after that call is another program's: the stamp is
+  left empty, so its change is read. Only a `git add` landing while Coddy's own `git diff` runs
+  is taken for Coddy's, and shows with the next change.
+
+Nothing of this runs in a frame: the stamps are read in a job, and the folders are handed to the
+watcher by a goroutine of its own, as asking inotify for thousands of folders takes milliseconds.
+
 ## 🌿 Git, and other version controls
 
 Everything Coddy knows of a development comes from its version control, read off the frame.
@@ -277,7 +305,7 @@ in: no program between, the same speed. Only `plugins` imports it, and a test ke
 Why so few questions? A contract asks only what every version control can give. Git gives more:
 the commits ahead (`History`), the lines each file adds and removes (`Counter`), a content id that
 marks a reviewed file (`Fingerprinter`), a fast search (`Searcher`), a pull request fetched without
-checking it out (`Fetcher`). Each is an interface of its own, and the code that wants one checks
+checking it out (`Fetcher`), and the folders where it keeps its state (`StateStamper`, below). Each is an interface of its own, and the code that wants one checks
 for it and does without: a plugin's project has no counts, and a plain folder's search reads its
 files one by one (`versioncontrol.Search`), skipping binary files and those over a megabyte.
 

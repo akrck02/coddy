@@ -2,8 +2,6 @@ package git
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -98,20 +96,4 @@ func splitNull(output []byte) []string {
 		return nil
 	}
 	return strings.Split(text, "\x00")
-}
-
-// StateStamp names the index, a worktree's own, by its time and size.
-func (control) StateStamp(repository string) string {
-	path, err := runText(repository, "rev-parse", "--git-path", "index")
-	if err != nil {
-		return ""
-	}
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(repository, path)
-	}
-	information, err := os.Stat(path)
-	if err != nil {
-		return "" // a repository without commits may have no index yet
-	}
-	return strconv.FormatInt(information.ModTime().UnixNano(), 10) + " " + strconv.FormatInt(information.Size(), 10)
 }

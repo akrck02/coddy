@@ -47,7 +47,10 @@ type Project struct {
 	Loaded bool
 	// ReadFrom is when this reading began: a change on disk made before it is already in it.
 	ReadFrom time.Time
-	// StateStamp is the version control's state after this reading (StateStamper); "" without it.
+	// StateFolders hold the version control's state (StateStamper); nil without it.
+	StateFolders []string
+	// StateStamp is the state its folders held once this reading's last call that may write
+	// them ended; "" without it, or when something else wrote them since.
 	StateStamp string
 	// Error is why the project was read only in part, with its code; nil when it was read whole
 	Error error
@@ -88,6 +91,9 @@ func Load(stop context.Context, path string, options LoadOptions) *Project {
 		project.Error = NoVersionControl
 		return project
 	}
+	if stamper, found := control.(versioncontrol.StateStamper); found {
+		project.StateFolders = stamper.StateFolders(path)
+	}
 	var err error
 	if project.Branch, err = control.Branch(path); err != nil {
 		project.Error = err
@@ -116,9 +122,6 @@ func Load(stop context.Context, path string, options LoadOptions) *Project {
 		files = append(files, change.Path)
 	}
 	project.Files = sortedUnique(files)
-	if stamper, found := control.(versioncontrol.StateStamper); found {
-		project.StateStamp = stamper.StateStamp(path)
-	}
 	return project
 }
 
@@ -162,11 +165,26 @@ func (project *Project) loadChanges(stop context.Context, workingTree bool) []ve
 		// counts that cannot be read leave the files without their +/− numbers; the changes still show
 		project.Counts, _ = counter.CountLines(stop, path, comparison)
 	}
+	project.stampState(time.Now())
 	if project.Counts == nil {
 		project.Counts = map[string]versioncontrol.LineCounts{}
 	}
 	project.Fingerprints = fingerprints(stop, project, comparison, changes)
 	return changes
+}
+
+// stampState keeps the state's stamp once the reads that may rewrite it ended at written. A state
+// written after that is another program's, so the stamp is left empty and a change to the
+// state reads the project again.
+func (project *Project) stampState(written time.Time) {
+	stamper, found := project.Control.(versioncontrol.StateStamper)
+	if !found || project.StateFolders == nil {
+		return
+	}
+	project.StateStamp = ""
+	if stamp, newest := stamper.StateStamp(project.StateFolders); !newest.After(written) {
+		project.StateStamp = stamp
+	}
 }
 
 // ChangedPaths are the paths of the files the development changed, sorted.

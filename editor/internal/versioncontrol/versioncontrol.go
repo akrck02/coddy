@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // VersionControl is what every version control gives: the branch, a base to compare with, the
@@ -56,10 +57,15 @@ type Fetcher interface {
 	Fetch(stop context.Context, folder, head, base string) (headCommit, baseRevision string, err error)
 }
 
-// StateStamper is a version control whose reads may rewrite its own state on disk, as git's index.
+// StateStamper is a version control that keeps its state in folders of its own, as git's .git: a
+// commit, a checkout or a staging writes there, and so may its own reads, as git's index.
 type StateStamper interface {
-	// StateStamp names that state as it is now; "" when it cannot be read.
-	StateStamp(folder string) string
+	// StateFolders are the folders holding a folder's state, each to be watched without its
+	// subfolders; nil when they cannot be read.
+	StateFolders(folder string) []string
+	// StateStamp names the state those folders hold now, leaving out what changes without meaning,
+	// such as locks, and tells when the newest of it was written; "" when it cannot be read.
+	StateStamp(folders []string) (stamp string, newest time.Time)
 }
 
 // ReadOnDisk reads a project's file as it is on disk now, whatever the version control.

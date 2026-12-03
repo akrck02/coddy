@@ -34,6 +34,8 @@ type projects struct {
 	toast   *pane.Toast
 	// keyboard tells which pane the keyboard is in, as the project you are in follows it
 	keyboard *pane.Keyboard
+	// watching reads a project again when its folders change on disk
+	watching watching
 	// files are the files the finder can open and the changed ones, in the sidebar's order
 	files listing
 	// chooseFolder is the system's folder chooser, nil for none; reopen opens a file again
@@ -81,12 +83,18 @@ func (opened *projects) read(index int, settle func()) {
 	path := opened.workspace.Projects[index].Path
 	options := opened.workspace.LoadOptions(path)
 	written := opened.serversWrote
+	watched, heard := opened.began(path)
+	watching := opened.watching.watcher != nil
 	opened.work.RunSettling("project "+path, func(stop context.Context) func() {
 		var loaded *project.Project
 		var sorting error
+		var folders map[string]bool
 		if !opened.work.Read(stop, func() {
 			loaded = project.Load(stop, path, options)
 			sorting = written.SortOut(loaded, options.WorkingTree)
+			if watching {
+				folders = watchedFolders(loaded, watched, heard)
+			}
 		}) {
 			return nil
 		}
@@ -95,6 +103,7 @@ func (opened *projects) read(index int, settle func()) {
 				opened.toast.Say(sorting.Error())
 			}
 			opened.workspace.Loaded(loaded)
+			opened.arrived(loaded, folders, len(heard))
 			opened.changed()
 			opened.viewer.Reopen(path, opened.reopen)
 		}
